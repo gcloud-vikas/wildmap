@@ -1,0 +1,366 @@
+# Procedural city. Everything is generated from a seed, so the map costs
+# almost no storage: the same seed always gives the same city.
+extends Node3D
+
+const MB = preload("res://scripts/mesh_builder.gd")
+
+const BLOCKS := 8
+const BLOCK := 40.0
+const ROAD := 12.0
+const CURB_H := 0.2
+
+const BUILDING_COLORS := [
+	Color("c9b8a3"), Color("a7b4c2"), Color("d8d2c4"), Color("b5876b"),
+	Color("8d9aa6"), Color("e0c9a6"), Color("9fae9a"), Color("c48f7a"),
+	Color("b8a9c9"), Color("d6b48c"),
+]
+
+var seed_value := 1
+var rng := RandomNumberGenerator.new()
+
+# Data other systems use.
+var spawn_point := Vector3.ZERO
+var car_spawns: Array = []   # Array[Transform3D]
+var seats: Array = []        # {pos, yaw, stand}
+var ladders: Array = []      # {stand, yaw, top}  (for tests)
+var low_walls: Array = []    # {stand, yaw, top}  (for tests)
+
+var _pitch := BLOCK + ROAD
+var _total := 0.0
+var _origin := 0.0
+var _vc_mat: Material
+var _bld_mat: Material
+
+
+func generate() -> void:
+	rng.seed = seed_value
+	_vc_mat = MB.vc_material()
+	_bld_mat = _make_building_material()
+	_total = BLOCKS * _pitch + ROAD
+	_origin = -_total / 2.0
+	_make_ground()
+	_make_roads()
+	var park_idx := int(BLOCKS / 2.0) - 1
+	for i in BLOCKS:
+		for j in BLOCKS:
+			var c := Vector3(_block_center(i), 0.0, _block_center(j))
+			_make_block(c, i == park_idx and j == park_idx)
+	_make_car_spawns(park_idx)
+
+
+func _block_center(i: int) -> float:
+	return _origin + ROAD + i * _pitch + BLOCK / 2.0
+
+
+func _road_center(k: int) -> float:
+	return _origin + ROAD / 2.0 + k * _pitch
+
+
+# ---------------------------------------------------------------- materials
+
+func _make_building_material() -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode specular_disabled;
+varying vec3 wpos;
+varying vec3 wnorm;
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	vec3 base = COLOR.rgb;
+	float side = 1.0 - step(0.5, abs(wnorm.y));
+	float u = abs(wnorm.x) > 0.5 ? wpos.z : wpos.x;
+	float fy = fract(wpos.y / 3.2);
+	float fu = fract(u / 2.6);
+	float win = side * step(0.35, fy) * step(fy, 0.8) * step(0.22, fu) * step(fu, 0.78) * step(2.6, wpos.y);
+	vec3 roof = base * 0.55;
+	vec3 col = mix(base, roof, step(0.5, wnorm.y));
+	ALBEDO = mix(col, vec3(0.05, 0.08, 0.12), win);
+	ROUGHNESS = mix(0.95, 0.25, win);
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	return m
+
+
+func _flat(col: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.95
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	return m
+
+
+# ---------------------------------------------------------------- helpers
+
+func _add_mesh(parent: Node3D, mesh: Mesh) -> void:
+	if mesh.get_surface_count() == 0:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.visibility_range_end = 700.0
+	parent.add_child(mi)
+
+
+func _add_col(body: StaticBody3D, center: Vector3, size: Vector3, basis := Basis.IDENTITY) -> void:
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	cs.transform = Transform3D(basis, center)
+	body.add_child(cs)
+
+
+# ---------------------------------------------------------------- ground + roads
+
+func _make_ground() -> void:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(4000, 4000)
+	mi.mesh = pm
+	mi.material_override = _flat(Color("6a9f4e"))
+	add_child(mi)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = WorldBoundaryShape3D.new()
+	body.add_child(cs)
+	add_child(body)
+
+
+func _make_roads() -> void:
+	var asphalt := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(_total, _total)
+	asphalt.mesh = pm
+	asphalt.position.y = 0.02
+	asphalt.material_override = _flat(Color("3b3d40"))
+	add_child(asphalt)
+
+	var mb := MB.new()
+	var white := Color("e8e6dc")
+	for k in BLOCKS + 1:
+		var rc := _road_center(k)
+		for b in BLOCKS:
+			var start := _origin + ROAD + b * _pitch
+			var d := 2.0
+			while d + 3.0 <= BLOCK - 1.0:
+				var along := start + d + 1.5
+				mb.add_box(Vector3(along, 0.04, rc), Vector3(3.0, 0.02, 0.18), white)
+				mb.add_box(Vector3(rc, 0.04, along), Vector3(0.18, 0.02, 3.0), white)
+				d += 6.0
+	_add_mesh(self, mb.build(_vc_mat))
+
+
+# ---------------------------------------------------------------- blocks
+
+func _make_block(c: Vector3, forced_park: bool) -> void:
+	var chunk := Node3D.new()
+	add_child(chunk)
+	var mb := MB.new()
+	var bb := MB.new()
+	var body := StaticBody3D.new()
+	chunk.add_child(body)
+
+	var slab_c := c + Vector3(0, CURB_H / 2.0, 0)
+	mb.add_box(slab_c, Vector3(BLOCK, CURB_H, BLOCK), Color("a19f99"))
+	_add_col(body, slab_c, Vector3(BLOCK, CURB_H, BLOCK))
+
+	if forced_park or rng.randf() < 0.13:
+		_make_park(chunk, mb, body, c, forced_park)
+	else:
+		_make_buildings(chunk, mb, bb, body, c)
+
+	_add_mesh(chunk, mb.build(_vc_mat))
+	_add_mesh(chunk, bb.build(_bld_mat))
+
+
+func _make_park(chunk: Node3D, mb, body: StaticBody3D, c: Vector3, forced: bool) -> void:
+	var top := CURB_H
+	var half := BLOCK / 2.0 - 2.0
+	mb.add_box(c + Vector3(0, top + 0.02, 0), Vector3(half * 2, 0.04, half * 2), Color("5f9e4a"))
+	var path := Color("c8b48a")
+	mb.add_box(c + Vector3(0, top + 0.03, 0), Vector3(3, 0.04, half * 2), path)
+	mb.add_box(c + Vector3(0, top + 0.03, 0), Vector3(half * 2, 0.04, 3), path)
+
+	# Benches facing the paths.
+	var base := c + Vector3(0, top, 0)
+	_add_bench(mb, body, base + Vector3(2.8, 0, 7), PI / 2.0)
+	_add_bench(mb, body, base + Vector3(-2.8, 0, -7), -PI / 2.0)
+	_add_bench(mb, body, base + Vector3(7, 0, 2.8), 0.0)
+	_add_bench(mb, body, base + Vector3(-7, 0, -2.8), PI)
+
+	var features: Array = []
+	if forced or rng.randf() < 0.6:
+		var p := base + Vector3(-11, 0, -11)
+		_add_low_wall(mb, body, p, 0.0)
+		features.append(p)
+	if forced or rng.randf() < 0.5:
+		var p := base + Vector3(11, 0, -11)
+		_add_rock(chunk, mb, p)
+		features.append(p)
+
+	var n := rng.randi_range(6, 10)
+	var tries := 0
+	while n > 0 and tries < 60:
+		tries += 1
+		var x := rng.randf_range(-half + 1.5, half - 1.5)
+		var z := rng.randf_range(-half + 1.5, half - 1.5)
+		if absf(x) < 4.5 or absf(z) < 4.5:
+			continue
+		var p := base + Vector3(x, 0, z)
+		var ok := true
+		for f in features:
+			if p.distance_to(f) < 6.5:
+				ok = false
+		if forced and p.distance_to(base + Vector3(0, 0, 6)) < 4.0:
+			ok = false
+		if not ok:
+			continue
+		_add_tree(mb, body, p)
+		n -= 1
+
+	if forced:
+		spawn_point = base + Vector3(1.5, 0.1, 10.0)
+
+
+func _add_bench(mb, body: StaticBody3D, base: Vector3, yaw: float) -> void:
+	var bas := Basis(Vector3.UP, yaw)
+	var wood := Color("8b5a2b")
+	var metal := Color("3a3a3a")
+	mb.add_box(base + bas * Vector3(0, 0.45, 0), Vector3(1.8, 0.07, 0.5), wood, bas)
+	mb.add_box(base + bas * Vector3(0, 0.78, 0.23), Vector3(1.8, 0.45, 0.06), wood, bas)
+	for sx in [-0.75, 0.75]:
+		mb.add_box(base + bas * Vector3(sx, 0.22, 0), Vector3(0.08, 0.44, 0.45), metal, bas)
+	_add_col(body, base + bas * Vector3(0, 0.25, 0), Vector3(1.8, 0.5, 0.5), bas)
+	_add_col(body, base + bas * Vector3(0, 0.78, 0.23), Vector3(1.8, 0.45, 0.06), bas)
+	seats.append({
+		"pos": base + bas * Vector3(0, 0.49, 0.02),
+		"yaw": yaw,
+		"stand": base + bas * Vector3(0, 0.05, -0.9),
+	})
+
+
+func _add_tree(mb, body: StaticBody3D, base: Vector3) -> void:
+	var trunk := Color("6b4423")
+	var g := Color.from_hsv(rng.randf_range(0.25, 0.34), rng.randf_range(0.5, 0.7), rng.randf_range(0.45, 0.6))
+	var h := rng.randf_range(2.2, 3.2)
+	mb.add_box(base + Vector3(0, h / 2.0, 0), Vector3(0.45, h, 0.45), trunk)
+	mb.add_box(base + Vector3(0, h + 0.9, 0), Vector3(2.8, 2.0, 2.8), g)
+	mb.add_box(base + Vector3(0, h + 2.4, 0), Vector3(1.8, 1.1, 1.8), g.lightened(0.08))
+	_add_col(body, base + Vector3(0, h / 2.0, 0), Vector3(0.45, h, 0.45))
+
+
+func _add_low_wall(mb, body: StaticBody3D, base: Vector3, yaw: float) -> void:
+	var bas := Basis(Vector3.UP, yaw)
+	var h := 1.5
+	mb.add_box(base + Vector3(0, h / 2.0, 0), Vector3(5.0, h, 0.6), Color("9c8f80"), bas)
+	_add_col(body, base + Vector3(0, h / 2.0, 0), Vector3(5.0, h, 0.6), bas)
+	# Stand on the -Z side of the wall, facing +Z.
+	low_walls.append({"stand": base + bas * Vector3(0, 0.1, -1.2), "yaw": yaw + PI, "top": base.y + h})
+
+
+func _add_rock(chunk: Node3D, mb, base: Vector3) -> void:
+	var rock := StaticBody3D.new()
+	rock.add_to_group("climbable")
+	chunk.add_child(rock)
+	var grey := Color("7d7a74")
+	mb.add_box(base + Vector3(0, 2.5, 0), Vector3(4.0, 5.0, 3.0), grey)
+	mb.add_box(base + Vector3(0.6, 5.3, 0.3), Vector3(2.6, 0.6, 2.0), grey.darkened(0.1))
+	_add_col(rock, base + Vector3(0, 2.5, 0), Vector3(4.0, 5.0, 3.0))
+	_add_col(rock, base + Vector3(0.6, 5.3, 0.3), Vector3(2.6, 0.6, 2.0))
+
+
+func _make_buildings(chunk: Node3D, mb, bb, body: StaticBody3D, c: Vector3) -> void:
+	var inner := BLOCK - 6.0
+	var w := (inner - 2.0) / 2.0
+	var off := w / 2.0 + 1.0
+	var lots: Array = []
+	match rng.randi_range(0, 2):
+		0:
+			lots = [[c, Vector2(inner, inner)]]
+		1:
+			lots = [[c + Vector3(-off, 0, 0), Vector2(w, inner)], [c + Vector3(off, 0, 0), Vector2(w, inner)]]
+		_:
+			for sx in [-1.0, 1.0]:
+				for sz in [-1.0, 1.0]:
+					lots.append([c + Vector3(sx * off, 0, sz * off), Vector2(w, w)])
+
+	var dist := clampf(Vector2(c.x, c.z).length() / (_total * 0.5), 0.0, 1.0)
+	var hmax := lerpf(72.0, 14.0, dist)
+	for lot in lots:
+		var lc: Vector3 = lot[0]
+		var ls: Vector2 = lot[1]
+		var fw := ls.x - rng.randf_range(0.0, 3.0)
+		var fd := ls.y - rng.randf_range(0.0, 3.0)
+		var floors := rng.randi_range(2, maxi(2, int(hmax / 3.2)))
+		var h := floors * 3.2
+		var col: Color = BUILDING_COLORS[rng.randi() % BUILDING_COLORS.size()]
+		var bc := lc + Vector3(0, CURB_H + h / 2.0, 0)
+		bb.add_box(bc, Vector3(fw, h, fd), col)
+		_add_col(body, bc, Vector3(fw, h, fd))
+
+		if rng.randf() < 0.7:
+			var ac := lc + Vector3(rng.randf_range(-fw / 5.0, fw / 5.0), CURB_H + h + 0.6, rng.randf_range(-fd / 5.0, fd / 5.0))
+			mb.add_box(ac, Vector3(2.0, 1.2, 1.5), Color("8a8f93"))
+			_add_col(body, ac, Vector3(2.0, 1.2, 1.5))
+
+		if h <= 26.0 and rng.randf() < 0.45:
+			var n := Vector3.ZERO
+			var d := lc - c
+			if absf(d.x) > 0.5 and absf(d.x) >= absf(d.z):
+				n = Vector3(signf(d.x), 0, 0)
+			elif absf(d.z) > 0.5:
+				n = Vector3(0, 0, signf(d.z))
+			else:
+				n = [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK][rng.randi() % 4]
+			var half_ext := fw / 2.0 if absf(n.x) > 0.5 else fd / 2.0
+			_add_ladder(chunk, mb, lc + n * half_ext, n, h)
+
+
+func _add_ladder(chunk: Node3D, mb, face: Vector3, n: Vector3, h: float) -> void:
+	var lat := Vector3(n.z, 0, -n.x)
+	var bas := Basis(lat, Vector3.UP, n)
+	var center := face + n * 0.125 + Vector3(0, CURB_H + h / 2.0, 0)
+	var metal := Color("4a4f55")
+	for sx in [-0.4, 0.4]:
+		mb.add_box(center + lat * sx, Vector3(0.08, h, 0.08), metal, bas)
+	var y := 0.3
+	while y < h:
+		mb.add_box(face + n * 0.125 + Vector3(0, CURB_H + y, 0), Vector3(0.8, 0.05, 0.05), metal, bas)
+		y += 0.35
+	var lb := StaticBody3D.new()
+	lb.add_to_group("climbable")
+	chunk.add_child(lb)
+	_add_col(lb, center, Vector3(0.9, h, 0.25), bas)
+	var stand := face + n * 0.7
+	stand.y = CURB_H + 0.1
+	ladders.append({"stand": stand, "yaw": atan2(n.x, n.z), "top": CURB_H + h})
+
+
+# ---------------------------------------------------------------- parked cars
+
+func _make_car_spawns(park_idx: int) -> void:
+	# One car is always parked right next to the spawn park.
+	var px := _block_center(park_idx)
+	var pz := _road_center(park_idx + 1)
+	car_spawns.append(_car_xform(Vector3(px + 4.0, 0.4, pz - 3.5), Vector3.RIGHT))
+	for k in BLOCKS + 1:
+		var rc := _road_center(k)
+		for b in BLOCKS:
+			var along := _block_center(b)
+			for side in [-1.0, 1.0]:
+				if rng.randf() < 0.07:
+					var dir: Vector3 = Vector3.RIGHT * side
+					car_spawns.append(_car_xform(Vector3(along, 0.4, rc - 3.5 * side), dir))
+				if rng.randf() < 0.07:
+					var dir2: Vector3 = Vector3.BACK * side
+					car_spawns.append(_car_xform(Vector3(rc + 3.5 * side, 0.4, along), dir2))
+
+
+func _car_xform(pos: Vector3, heading: Vector3) -> Transform3D:
+	# Cars drive along their +Z axis.
+	return Transform3D(Basis.looking_at(-heading, Vector3.UP), pos)

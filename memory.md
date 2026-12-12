@@ -20,7 +20,9 @@ built for Vikas's own use. Storyline plus full open freedom.
 
 ### Platform and engine
 - Android mobile game (touch controls).
-- Engine: **Godot 4**, with unused engine modules stripped out of the export to cut size.
+- Engine: **Godot 4.5.1**, Compatibility (OpenGL ES 3) renderer — runs on low-end phones.
+- Android build: non-Gradle export, **arm64-v8a only**, package `com.vikas.wildmap`.
+- Planned later: custom stripped engine template to cut size further (needs Android NDK).
 - Fully offline. No ads, no in-app purchases, no accounts, no network features.
 
 ### Size
@@ -106,12 +108,39 @@ Each phase ends with something playable.
 
 ## 4. Current status
 
-- Repo created and connected.
-- `memory.md` written (this file).
-- Next: Phase 1.
+Phase 1 is built and passing all 18 automated gameplay checks.
+
+Done in phase 1:
+- Procedural city from seed `20261213`: 8×8 blocks, roads with lane markings, buildings
+  (windows drawn by a shader, no textures), parks with paths, trees, benches,
+  a low wall and a climbing rock; ladders on some buildings up to the roof.
+- Player: walk, run, jump, climb (ladders, rock faces), mantle onto ledges up to ~2.4 m,
+  step up curbs, sit on benches or on the ground. Body built from boxes, animated in code.
+- Cars: parked around the city, enter/exit, drive, steer, brake/reverse, handbrake,
+  auto-flip when stuck upside down.
+- Touch controls: floating joystick (left), drag to look (right), JUMP/BRAKE, RUN,
+  ENTER/EXIT, SIT/STAND, SAVE. Keyboard works too for PC testing.
+- Saves: main + backup only; autosave every 60 s and when the app is paused/closed;
+  falls back to backup if main is damaged.
+
+Size:
+- APK (arm64) ≈ 25.7 MB. Game content is well under 1 MB; the rest is the Godot engine
+  (`libgodot_android.so` ≈ 70 MB uncompressed). Shrinking the engine is the main
+  lever for the 10 MB goal.
+
+Next: Phase 2 (combat + phone with cheat apps).
+
+### How to test
+- Gameplay checks: `godot --headless --path . -- --test`
+- Screenshots: `xvfb-run godot --path . --rendering-driver opengl3 -- --shots <dir>`
+- Android export: `godot --headless --path . --export-release Android build/wildmap.apk`
+  (keystore path/user/password via `GODOT_ANDROID_KEYSTORE_RELEASE_*` env vars; keystore is
+  not stored in the repo).
 
 ---
 
 ## 5. Change log
 
 - 2026-12-13 — Project defined, name **Wildmap** chosen, repo created, memory.md written.
+- 2026-12-13 — Forest biome added to the plan.
+- 2026-12-13 — Phase 1 built: city, movement, climbing, sitting, cars, touch controls, 2-slot saves.
