@@ -233,7 +233,7 @@ func _build_bike(T: Dictionary) -> void:
 func seat_transform() -> Transform3D:
 	# The rider faces -Z, the bike drives along +Z, so turn the rider around.
 	var lean := Basis(Vector3.BACK, _lean) if is_bike else Basis.IDENTITY
-	return global_transform * Transform3D(lean, Vector3.ZERO) * Transform3D(Basis(Vector3.UP, PI), Vector3(0, -0.02, 0.28))
+	return global_transform * Transform3D(lean, Vector3.ZERO) * Transform3D(Basis(Vector3.UP, PI), Vector3(0, -0.06, -0.3))
 
 
 func forward_speed() -> float:

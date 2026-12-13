@@ -1,7 +1,7 @@
 # Home screen (over a slow camera flight around the city) and the pause menu.
 extends Node
 
-const VERSION := "0.6.0"
+const VERSION := "0.6.1"
 
 var main
 var _orbit := 0.0
@@ -115,7 +115,6 @@ func pause() -> void:
 	var d = main.dialog
 	d.big_title = false
 	d.transparent = false
-	get_tree().paused = true
 	d.open("Paused", [
 		{"label": "Resume", "color": Color("2e7d32"), "call": func(): d.close()},
 		{"label": "Save game", "call": func():
@@ -128,6 +127,7 @@ func pause() -> void:
 			main.save_now(false)
 			show_home()},
 	], "", func(): get_tree().paused = false)
+	get_tree().paused = true
 
 
 # ---------------------------------------------------------------- camera flight

@@ -3,6 +3,7 @@
 extends Node3D
 
 const MB = preload("res://scripts/mesh_builder.gd")
+const Signs = preload("res://scripts/signs.gd")
 
 const BLOCKS := 12
 const BLOCK := 40.0
@@ -33,6 +34,10 @@ const GANGS := [
 ]
 const HOSPITAL_BLOCK := Vector2i(BLOCKS / 2 + 1, BLOCKS / 2)
 const GARAGE_BLOCK := Vector2i(BLOCKS / 2 - 2, BLOCKS / 2 - 1)
+const POLICE_BLOCK := Vector2i(BLOCKS / 2 + 1, BLOCKS / 2 - 2)
+var police_point := Vector3.ZERO
+var kiosk_centers: Array = []      # counter centre for each kiosk (vendor stands behind)
+var _signs: Array = []             # [text, pos, normal, height, colour] made after generate()
 var garage_slots: Array = []       # Transform3D for each car parking slot
 var bike_slots: Array = []         # Transform3D for each bike slot
 var helipads: Array = []           # Vector3 helipad centres in the city
@@ -72,6 +77,8 @@ func generate() -> void:
 			_add_mesh(chunk, mb.build(_vc_mat))
 			_add_mesh(chunk, bb.build(_bld_mat))
 	_make_car_spawns(park_idx)
+	for sg in _signs:
+		Signs.on_wall(self, sg[0], sg[1], sg[2], sg[3], sg[4])
 
 
 func _block_center(i: int) -> float:
@@ -215,7 +222,7 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool, chunk: Node3D, mb
 	for g in GANGS.size():
 		if idx in GANGS[g].blocks:
 			gang = g
-	var is_park := forced_park or (idx != HOSPITAL_BLOCK and idx != GARAGE_BLOCK and rng.randf() < 0.13)
+	var is_park := forced_park or (not (idx in [HOSPITAL_BLOCK, GARAGE_BLOCK, POLICE_BLOCK]) and rng.randf() < 0.13)
 	blocks[idx] = {"center": c, "park": is_park, "gang": gang}
 	if is_park:
 		_make_park(chunk, mb, body, c, forced_park)
@@ -224,6 +231,8 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool, chunk: Node3D, mb
 		_add_ladder(chunk, mb, c + Vector3(0, 0, -15.0), Vector3.BACK * -1.0, 16.0)
 	elif idx == GARAGE_BLOCK:
 		_make_garage(mb, body, c)
+	elif idx == POLICE_BLOCK:
+		_make_police(mb, body, c)
 	elif _shop_type(idx) != "":
 		_make_shop_block(mb, bb, body, c, idx)
 	else:
@@ -302,7 +311,30 @@ func _make_hospital(mb, body: StaticBody3D, c: Vector3) -> void:
 		mb.add_box(c + bas * Vector3(0, CURB_H + 1.5, w / 2.0 + 0.06), Vector3(4.0, 3.0, 0.1), Color("6a8fb0"), bas)
 	mb.add_box(c + Vector3(0, CURB_H + h + 0.06, 0), Vector3(8, 0.1, 8), Color("2f8f3a"))
 	hospital_point = c + Vector3(0, CURB_H + 0.1, w / 2.0 + 2.5)
+	_signs.append(["HOSPITAL", c + Vector3(0, CURB_H + 5.0, w / 2.0 + 0.1), Vector3.BACK, 2.0, Color("d0202a")])
 	helipads.append(c + Vector3(0, CURB_H + h + 0.15, 0))
+
+
+func _make_police(mb, body: StaticBody3D, c: Vector3) -> void:
+	var w := 28.0
+	var h := 12.0
+	var bc := c + Vector3(0, CURB_H + h / 2.0, -4.0)
+	mb.add_box(bc, Vector3(w, h, 22.0), Color("dfe6ee"))
+	_add_col(body, bc, Vector3(w, h, 22.0))
+	var face := c + Vector3(0, CURB_H, 7.0)
+	mb.add_box(face + Vector3(0, h - 0.6, 0.06), Vector3(w, 1.2, 0.1), Color("1f3b73"))
+	mb.add_box(face + Vector3(0, 1.4, 0.06), Vector3(6.0, 2.8, 0.1), Color("2b3f55"))
+	mb.add_box(face + Vector3(0, 3.2, 1.0), Vector3(8.0, 0.2, 2.2), Color("1f3b73"))
+	for sx in [-4.2, 4.2]:
+		mb.add_box(face + Vector3(sx, 3.6, 0.15), Vector3(0.6, 0.6, 0.3), Color("1e88e5"))
+	_signs.append(["POLICE STATION", face + Vector3(0, 5.0, 0.12), Vector3.BACK, 1.6, Color("ffffff")])
+	police_point = face + Vector3(0, 0.1, 3.0)
+	for sx in [-8.0, 8.0]:
+		car_spawns.append(Transform3D(Basis.looking_at(Vector3.LEFT, Vector3.UP), face + Vector3(sx, 0.4, 9.0)))
+		police_cars.append(car_spawns.size() - 1)
+
+
+var police_cars: Array = []        # indexes into car_spawns that are police cars
 
 
 func _make_garage(mb, body: StaticBody3D, c: Vector3) -> void:
@@ -326,6 +358,7 @@ func _make_garage(mb, body: StaticBody3D, c: Vector3) -> void:
 		bike_slots.append(_car_xform(p, Vector3.FORWARD))
 		mb.add_box(c + Vector3(-12 + i * 4, top + 0.05, -3.4), Vector3(0.12, 0.02, 2.2), Color("f39c12"))
 	garage_zone = AABB(c + Vector3(-17, -1, -6), Vector3(34, 8, 23))
+	_signs.append(["MY GARAGE", c + Vector3(0, top + 6.2, -5.88), Vector3.BACK, 1.1, Color("1b2340")])
 
 
 func _add_kiosk(mb, body: StaticBody3D, c: Vector3, side: int) -> void:
@@ -339,6 +372,8 @@ func _add_kiosk(mb, body: StaticBody3D, c: Vector3, side: int) -> void:
 	mb.add_box(base + bas * Vector3(0, 1.1, 0), Vector3(1.6, 0.2, 0.5), Color("c0392b"), bas)
 	_add_col(body, base + bas * Vector3(0, 0.5, 0), Vector3(2.2, 1.0, 0.8), bas)
 	kiosks.append(base + bas * Vector3(0, 0.1, 1.3))
+	kiosk_centers.append(base)
+	_signs.append(["STREET FOOD", base + bas * Vector3(0, 2.55, 0.92), bas * Vector3(0, 0, 1), 0.38, Color("ffffff")])
 
 
 func _add_bench(mb, body: StaticBody3D, base: Vector3, yaw: float) -> void:
@@ -415,6 +450,7 @@ func _make_shop_block(mb, bb, body: StaticBody3D, c: Vector3, idx: Vector2i) -> 
 	mb.add_box(face + n * 0.1 + Vector3(0, 4.4, 0), Vector3(8.5, 1.4, 0.12), Color("f5f5f5"), bas)
 	mb.add_box(face + n * 0.15 + Vector3(0, 4.4, 0), Vector3(7.5, 0.7, 0.1), col.darkened(0.25), bas)
 	shop_fronts.append({"type": typ, "door": face + n * 1.6 + Vector3(0, 0.1, 0), "normal": n})
+	_signs.append(["BULLSEYE GUNS" if typ == "gun" else "THREADS CLOTHING", face + n * 0.2 + Vector3(0, 4.4, 0), n, 0.6, col.darkened(0.3)])
 
 
 func _make_buildings(chunk: Node3D, mb, bb, body: StaticBody3D, c: Vector3) -> void:

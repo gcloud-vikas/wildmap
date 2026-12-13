@@ -319,6 +319,14 @@ func _draw_minimap(s: float) -> void:
 			dp = c + dir * minf(lim / maxf(absf(dir.x), absf(dir.y)), (dp - c).length())
 		draw_circle(dp, 7 * s, Color("ff3fbf"))
 		draw_circle(dp, 3 * s, Color.WHITE)
+	# Nearby places (homes, shops, food, hospital, police, garage).
+	for mk in main.life.map_markers():
+		var mp: Vector2 = to_s.call(mk[0])
+		if not rect.grow(-6 * s).has_point(mp):
+			continue
+		draw_circle(mp, (3.0 if mk[3] == "food" else 6.0) * s, mk[2])
+		if mk[3] != "food":
+			draw_string(_font, mp + Vector2(-4, 4) * s, String(mk[1]).substr(0, 1), HORIZONTAL_ALIGNMENT_LEFT, -1, int(10 * s), Color.BLACK if mk[3] == "home" else Color.WHITE)
 	# North marker.
 	var north := c + Vector2(0, -1).rotated(yaw) * (rect.size.x * 0.5 - 10 * s)
 	draw_circle(north, 9 * s, Color(0, 0, 0, 0.6))

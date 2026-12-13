@@ -208,7 +208,22 @@ Each phase ends with something playable.
 
 ## 4. Current status
 
-Phases 1–5 are built. All 115 automated gameplay checks pass.
+Phases 1–5 are built, plus the 0.6.1 phone-test fixes. All 122 automated gameplay checks pass.
+
+0.6.1 (from Vikas's phone test):
+- Pause freeze fixed: closing ANY dialog un-pauses (Settings/Load opened from Pause used to
+  leave the game paused forever with no buttons working).
+- NPCs never spawn on the player: `_road_point_around` returns null when no open ground
+  (e.g. at sea); no ambushes while swimming or driving. Camera never goes under the sea.
+- Wanted level: police search around `crime_pos`; out of sight the stars drop one by one
+  (every 6 s, every 3 s once >250 m away); cops >160 m off give up.
+- Bike rider sits on the seat with hands on the grips (pose solved by IK, see humanoid "ride").
+- Vendors stand behind every food counter (spawned within 90 m). Police station block
+  (BLOCKS/2+1, BLOCKS/2-2) with 2 police cars.
+- Name signs (Label3D, scripts/signs.gd): HOSPITAL, POLICE STATION, MY GARAGE, BULLSEYE GUNS,
+  THREADS CLOTHING, STREET FOOD; FOR SALE $X / MY HOME on homes; town shop names; village names.
+- Map + minimap icons from `life.map_markers()`: H home (yellow for sale, green owned),
+  G guns, C clothes, F food, + hospital, P police, Ga garage; legend in the phone map.
 
 Phase 1 (city + movement):
 - Procedural city from seed `20261213`: 8×8 blocks, roads, buildings (shader windows),
@@ -319,3 +334,6 @@ Next: Phase 6 (relationships + life director).
   (rainbow block logo, VI Games mark). Cheats hidden behind phone developer options.
 - 2026-12-13 — Map re-laid along a climate gradient (snow was next to desert — Vikas:
   illogical). Added dry grassland region and Prairie Rest village. Engine braking added.
+- 2026-12-13 — 0.6.1: phone-test fixes (pause freeze, NPC spawning on player while swimming,
+  wanted decay, bike rider/hands, camera under water) + vendors, police station, name signs,
+  map icons.

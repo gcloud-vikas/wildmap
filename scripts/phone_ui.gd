@@ -368,6 +368,8 @@ func _draw() -> void:
 					hide_phone()
 					main.teleport(d))
 				_text_at(Vector2(sc.position.x + 12 * s, y0 + 100 * s), "Route  " + nav.distance_text(), 14, Color("ff9fe0"))
+			_text_at(Vector2(sc.position.x + 12 * s, y0 + 122 * s), "H home ($ for sale)  G guns  C clothes", 11, Color(1, 1, 1, 0.7))
+			_text_at(Vector2(sc.position.x + 12 * s, y0 + 138 * s), "F food  + hospital  P police  Ga garage", 11, Color(1, 1, 1, 0.7))
 		"garage":
 			_draw_garage(sc)
 		"psettings":
@@ -490,8 +492,27 @@ func _button(r: Rect2, label: String, cb: Callable) -> void:
 	_hits.append([r, cb])
 
 
+# Map icons: homes, shops, food, hospital, police, garage.
+func _draw_markers(to_screen: Callable, area: Rect2, small: bool) -> void:
+	var s := _s()
+	for mk in main.life.map_markers():
+		var p: Vector2 = to_screen.call(mk[0])
+		if not area.grow(-4).has_point(p):
+			continue
+		if mk[3] == "food":
+			draw_circle(p, (2.5 if small else 4.0) * s, mk[2])
+			continue
+		var r := (6.5 if small else 9.0) * s
+		draw_circle(p, r + 1.5 * s, Color(0, 0, 0, 0.7))
+		draw_circle(p, r, mk[2])
+		var fs := int((9 if small else 12) * s)
+		var tw := _font.get_string_size(mk[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(_font, p + Vector2(-tw / 2.0, fs * 0.36), mk[1], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE if mk[3] != "home" or not mk[2].is_equal_approx(Color("fdd835")) else Color.BLACK)
+
+
 # Draws the player's arrow, the destination pin and the route on a map.
 func _draw_nav(to_screen: Callable, area: Rect2) -> void:
+	_draw_markers(to_screen, area, map_mode == "island")
 	var nav = main.nav
 	if nav.destination != null:
 		var pts := PackedVector2Array()

@@ -58,6 +58,9 @@ func close() -> void:
 	left = false
 	if main and main.ui and not main.phone.open:
 		main.ui.blocked = false
+	# The pause menu pauses the game; any way of closing the last dialog resumes it.
+	if is_inside_tree():
+		get_tree().paused = false
 	if on_close.is_valid():
 		var cb := on_close
 		on_close = Callable()

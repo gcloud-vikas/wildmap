@@ -239,7 +239,7 @@ func _physics_process(delta: float) -> void:
 				for n in main.npcs.npcs():
 					if n.kind == "cop" and n.state == "attack":
 						cops += 1
-				_check("cops chase at 2 stars", cops >= 2, "%d cops" % cops)
+				_check("cops chase at 2 stars", cops >= 2, "%d cops, %d stars, %.0f m from crime, swim=%s" % [cops, main.npcs.wanted, p.global_position.distance_to(main.npcs.crime_pos), p.is_swimming()])
 				main.set_cheat("god", true)
 			if at(9.0):
 				main.run_cheat("clear_wanted")
@@ -775,6 +775,38 @@ func _physics_process(delta: float) -> void:
 				DirAccess.remove_absolute("user://save_backup.json")
 				_next()
 		38:
+			if at(0.0):
+				main.menu.pause()
+				main.menu._settings(main.menu.pause)
+				main.dialog.close()
+				_check("closing Settings opened from the pause menu un-pauses the game", not get_tree().paused)
+				main.menu.pause()
+				main.menu._load_menu()
+				main.dialog.close()
+				_check("closing Load opened from the pause menu un-pauses the game", not get_tree().paused)
+				var far := Vector3(200.0, main.terrain.SEA - 1.0, 4400.0)
+				_check("no spawn point is invented out at sea", main.npcs._road_point_around(far, 30.0) == null)
+				main.npcs.set_wanted(3)
+				main.teleport(main.npcs.crime_pos + Vector3(400, 0, 0))
+				main.set_cheat("god", true)
+			if at(14.0):
+				_check("escaping far away makes the stars drop", main.npcs.wanted < 3, "%d stars" % main.npcs.wanted)
+				main.set_cheat("god", false)
+				main.npcs.set_wanted(0)
+				var kinds := {}
+				for mk in main.life.map_markers():
+					kinds[mk[3]] = true
+				_check("map marks homes, shops, food, hospital, police, garage", kinds.has("home") and kinds.has("gun") and kinds.has("clothes") and kinds.has("food") and kinds.has("hospital") and kinds.has("police") and kinds.has("garage"))
+				main.teleport(main.life.food[main.life.food.size() - 1])
+			if at(16.0):
+				_check("a vendor stands behind the food stall", main.life._vendors.size() > 0)
+				var police := 0
+				for v in get_tree().get_nodes_in_group("vehicles"):
+					if v.vtype == "police":
+						police += 1
+				_check("police station with police cars exists", main.world.police_point != Vector3.ZERO and police >= 2, "%d police cars" % police)
+				_next()
+		39:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

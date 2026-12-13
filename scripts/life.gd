@@ -4,6 +4,8 @@ extends Node
 
 const MB = preload("res://scripts/mesh_builder.gd")
 const W = preload("res://scripts/weapons.gd")
+const Signs = preload("res://scripts/signs.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
 
 var main
 var hunger := 100.0
@@ -12,6 +14,9 @@ var reputation := 0
 var homes: Array = []          # {id, name, price, door: Vector3, owned}
 var shops: Array = []          # {type, name, door: Vector3}
 var food: Array = []           # Vector3 stand points for food stalls
+var food_centers: Array = []   # counter centre of each stall (the vendor stands behind it)
+var _vendors := {}             # food index -> humanoid
+var _labels := {}              # key -> Label3D shown near the player
 var _signs := {}               # home id -> sign node
 var _starve_t := 0.0
 
@@ -62,8 +67,10 @@ func setup() -> void:
 			n += 1
 		elif hd[4] in ["kiosk", "stall"]:
 			food.append(_door(hd))
-	for k in w.kiosks:
-		food.append(k)
+			food_centers.append(hd[0])
+	for i in w.kiosks.size():
+		food.append(w.kiosks[i])
+		food_centers.append(w.kiosk_centers[i])
 
 
 func _village_pos(name: String) -> Vector2:
@@ -211,11 +218,28 @@ func _update_sign(h: Dictionary) -> void:
 	_signs[h.id] = mi
 
 
+# Everything the map should mark: [position, letter, colour, kind].
+func map_markers() -> Array:
+	var m: Array = []
+	var w = main.world
+	m.append([w.hospital_point, "+", Color("e53935"), "hospital"])
+	m.append([w.police_point, "P", Color("1e88e5"), "police"])
+	m.append([w.garage_zone.get_center(), "Ga", Color("f9a825"), "garage"])
+	for h in homes:
+		m.append([h.door, "H", Color("43a047") if h.owned else Color("fdd835"), "home"])
+	for s in shops:
+		m.append([s.door, "G" if s.type == "gun" else "C", Color("c62828") if s.type == "gun" else Color("8e24aa"), s.type])
+	for f in food:
+		m.append([f, "F", Color("fb8c00"), "food"])
+	return m
+
+
 func _process(delta: float) -> void:
 	if main.in_menu:
 		return
 	# For-sale / home signs appear when you are near.
 	var pp: Vector3 = main.player.global_position
+	_update_labels_and_vendors(pp, delta)
 	for h in homes:
 		var near: bool = (h.door as Vector3).distance_to(pp) < 200.0
 		var has: bool = _signs.has(h.id) and is_instance_valid(_signs[h.id])
@@ -234,6 +258,81 @@ func _process(delta: float) -> void:
 		if _starve_t > 5.0:
 			_starve_t = 0.0
 			main.player.take_damage(1.0)
+
+
+func _label(key: String, want: bool, text: String, pos: Vector3, normal: Vector3, h: float, col: Color) -> void:
+	var has: bool = _labels.has(key) and is_instance_valid(_labels[key])
+	if want and not has:
+		_labels[key] = Signs.on_wall(main, text, pos, normal, h, col)
+		_labels[key].billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	elif want and has and _labels[key].text != text:
+		_labels[key].text = text
+	elif not want and has:
+		_labels[key].queue_free()
+		_labels.erase(key)
+
+
+var _label_t := 0.0
+
+
+func _update_labels_and_vendors(pp: Vector3, delta: float) -> void:
+	for v in _vendors.values():
+		if is_instance_valid(v):
+			v.animate(delta)
+	_label_t += delta
+	if _label_t < 0.5:
+		return
+	_label_t = 0.0
+	var cam_dir: Vector3 = -main.cam_rig.forward_flat()
+	# Homes: "FOR SALE $X" / "HOME" over the sign.
+	for h in homes:
+		var near: bool = (h.door as Vector3).distance_to(pp) < 120.0
+		var txt: String = "MY HOME" if h.owned else "FOR SALE  $%s" % _commas(h.price)
+		_label("home_" + h.id, near, txt, (h.door as Vector3) + Vector3(1.6, 2.4, 0), cam_dir, 0.45, Color("c8f7c5") if h.owned else Color("fff3a0"))
+	# Town shops (city shops have fixed signs).
+	for i in shops.size():
+		var s: Dictionary = shops[i]
+		if absf(s.door.x) < main.world.city_half() and absf(s.door.z) < main.world.city_half():
+			continue
+		var near: bool = (s.door as Vector3).distance_to(pp) < 150.0
+		_label("shop_%d" % i, near, s.name.to_upper(), (s.door as Vector3) + Vector3(0, 3.2, 0), cam_dir, 0.6, Color.WHITE)
+	# Village name signs.
+	for v in main.terrain.villages:
+		var vp := Vector3(v.pos.x, main.terrain.height(v.pos.x, v.pos.y) + 4.0, v.pos.y)
+		_label("village_" + v.name, vp.distance_to(pp) < 260.0, v.name.to_upper(), vp, cam_dir, 2.2, Color("ffe082"))
+	# Vendors behind food counters near the player.
+	for i in food.size():
+		var stand: Vector3 = food[i]
+		var near: bool = stand.distance_to(pp) < 90.0
+		var has: bool = _vendors.has(i) and is_instance_valid(_vendors[i])
+		if near and not has:
+			var c: Vector3 = food_centers[i]
+			var dir: Vector3 = stand - c
+			dir.y = 0.0
+			dir = dir.normalized()
+			var hm = Humanoid.new()
+			main.add_child(hm)
+			hm.build({"shirt": [Color("e74c3c"), Color("f1c40f"), Color("ecf0f1")][i % 3], "skin": [Color("f1c7a5"), Color("b07a52"), Color("8a5a3b")][i % 3], "hair_style": i % 3})
+			hm.global_position = Vector3(c.x, c.y, c.z) - dir * 0.75
+			hm.rotation.y = atan2(-dir.x, -dir.z)
+			_vendors[i] = hm
+			if absf(stand.x) > main.world.city_half() or absf(stand.z) > main.world.city_half():
+				_label("food_%d" % i, true, "FOOD", c + Vector3(0, 2.9, 0) + dir * 0.6, dir, 0.45, Color.WHITE)
+		elif not near and has:
+			_vendors[i].queue_free()
+			_vendors.erase(i)
+			_label("food_%d" % i, false, "", Vector3.ZERO, Vector3.BACK, 1.0, Color.WHITE)
+		if has and stand.distance_to(pp) < 6.0 and _vendors[i].overlay == "" and randf() < 0.1:
+			_vendors[i].play("wave", 1.5)
+
+
+func _commas(v: int) -> String:
+	var s := str(v)
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return s + out
 
 
 func on_ate() -> void:

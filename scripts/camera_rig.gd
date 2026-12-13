@@ -85,3 +85,7 @@ func _process(delta: float) -> void:
 
 	global_position = global_position.lerp(_focus(), 1.0 - exp(-18.0 * delta))
 	rotation = Vector3(pitch, yaw, 0.0)
+	# Never let the camera dip under the sea surface.
+	var under: float = (-3.0 + 0.45) - cam.global_position.y
+	if under > 0.0:
+		global_position.y += under

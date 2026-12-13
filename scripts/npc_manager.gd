@@ -19,6 +19,7 @@ var main
 var world
 var player
 var wanted := 0
+var crime_pos := Vector3.ZERO      # where the police are looking for you
 var _unseen := 0.0
 var _rng := RandomNumberGenerator.new()
 var _pickups: Array = []      # [node, kind, value]
@@ -113,18 +114,19 @@ func _random_corner_near(center: Vector3, min_d: float, max_d: float, only_block
 	return null
 
 
-func _road_point_around(center: Vector3, dist: float) -> Vector3:
+func _road_point_around(center: Vector3, dist: float):
 	# Finds open ground (street or pavement, not a roof) roughly dist away.
 	var space := get_world_3d().direct_space_state
 	var a0 := _rng.randf() * TAU
-	for i in 12:
+	for i in 36:
 		var a := a0 + i * TAU / 12.0
-		var p := center + Vector3(cos(a), 0, sin(a)) * dist
+		var scale: float = [1.0, 0.7, 1.35][i / 12]
+		var p := center + Vector3(cos(a), 0, sin(a)) * dist * scale
 		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, 80.0, p.z), Vector3(p.x, -5.0, p.z))
 		var r := space.intersect_ray(q)
 		if not r.is_empty() and r.position.y < main.terrain.ground_height(p.x, p.z) + 0.5 and r.position.y > main.terrain.SEA:
 			return r.position + Vector3.UP * 0.1
-	return player.global_position + Vector3.UP * 0.2
+	return null       # nowhere sensible (e.g. out at sea): spawn nobody
 
 
 # ---------------------------------------------------------------- events
@@ -135,6 +137,7 @@ func set_wanted(v: int) -> void:
 	v = clampi(v, 0, 5)
 	if v > wanted:
 		_unseen = 0.0
+		crime_pos = player.global_position
 	if v == 0 and wanted > 0:
 		for n in npcs():
 			if n.kind == "cop" and n.state == "attack":
@@ -298,18 +301,31 @@ func _update_cops(delta: float, all: Array) -> void:
 	for n in all:
 		if n.kind == "cop" and n.state == "attack":
 			cops.append(n)
-	if cops.size() < mini(wanted * 2, 8):
-		var p := _road_point_around(player.global_position, _rng.randf_range(30.0, 45.0))
-		var c = spawn("cop", p, -1, "pistol" if wanted < 4 else "smg")
-		c.attack(player)
+	var pp: Vector3 = player.global_position
+	var away: bool = pp.distance_to(crime_pos) > 250.0
+	# Cops only come after you near the trouble, not anywhere on the island.
+	if cops.size() < mini(wanted * 2, 8) and not away and not player.is_swimming():
+		var p = _road_point_around(pp, _rng.randf_range(30.0, 45.0))
+		if p != null:
+			var c = spawn("cop", p, -1, "pistol" if wanted < 4 else "smg")
+			c.attack(player)
 	var seen := false
 	for c in cops:
-		if c.global_position.distance_to(player.global_position) < 60.0 and c._unseen < 0.5:
+		var d: float = c.global_position.distance_to(pp)
+		if d < 60.0 and c._unseen < 0.5:
 			seen = true
+		elif d > 160.0:
+			c.start_wander(world.block_index(c.global_position))
 	_unseen = 0.0 if seen else _unseen + delta
-	if _unseen > 8.0 + wanted * 3.0:
-		set_wanted(0)
-		main.ui.toast("Lost the cops")
+	# Out of sight, the stars drop one at a time - faster once you've left the area.
+	var step := 3.0 if away else 6.0
+	if _unseen > 4.0 + step:
+		_unseen = 4.0
+		set_wanted(wanted - 1)
+		if wanted == 0:
+			main.ui.toast("Lost the cops")
+		else:
+			main.ui.toast("Wanted level dropping")
 
 
 func _update_ambush(delta: float) -> void:
@@ -319,12 +335,14 @@ func _update_ambush(delta: float) -> void:
 	if _ambush_t > 0.0:
 		return
 	_ambush_t = _rng.randf_range(150.0, 300.0)
-	if wanted > 0 or hostiles().size() > 0:
+	if wanted > 0 or hostiles().size() > 0 or player.is_swimming() or player.is_driving():
 		return
 	var g: int = _rng.randi() % world.GANGS.size()
 	var back: Vector3 = -main.cam_rig.forward_flat()
 	for i in 3:
-		var p: Vector3 = _road_point_around(player.global_position + back * 18.0, 3.0 + i * 2.0)
+		var p = _road_point_around(player.global_position + back * 18.0, 3.0 + i * 2.0)
+		if p == null or (p as Vector3).distance_to(player.global_position) < 8.0:
+			continue
 		var n = spawn("gang", p, g, ["bat", "pistol", "fist"][i])
 		n.attack(player)
 	main.ui.toast("Ambush by %s! Fight or escape" % world.GANGS[g].name)

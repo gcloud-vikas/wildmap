@@ -79,9 +79,12 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = WORLD_SEED + 7
 	var types := ["sedan", "sedan", "sedan", "taxi", "van", "sports", "bike", "dirtbike"]
-	for t in world.car_spawns:
+	for ci in world.car_spawns.size():
+		var t: Transform3D = world.car_spawns[ci]
 		var car = CAR_SCRIPT.new()
 		car.vtype = types[rng.randi() % types.size()]
+		if ci in world.police_cars:
+			car.vtype = "police"
 		car.body_color = CAR_COLORS[rng.randi() % CAR_COLORS.size()]
 		add_child(car)
 		car.global_transform = t
