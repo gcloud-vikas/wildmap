@@ -12,7 +12,8 @@ var invert_y := false
 var controls_size := 1
 var needs := false              # hunger & energy (off by default)
 var show_fps := false
-var drive_buttons := false       # false = joystick steering, true = left/right + gas/brake buttons
+var drive_buttons := false
+var bg_loading := true          # terrain built on background threads       # false = joystick steering, true = left/right + gas/brake buttons
 
 
 func load_settings() -> void:
@@ -26,6 +27,7 @@ func load_settings() -> void:
 	needs = bool(cf.get_value("game", "needs", needs))
 	show_fps = bool(cf.get_value("game", "show_fps", show_fps))
 	drive_buttons = bool(cf.get_value("game", "drive_buttons", drive_buttons))
+	bg_loading = bool(cf.get_value("game", "bg_loading", bg_loading))
 
 
 func save_settings() -> void:
@@ -37,6 +39,7 @@ func save_settings() -> void:
 	cf.set_value("game", "needs", needs)
 	cf.set_value("game", "show_fps", show_fps)
 	cf.set_value("game", "drive_buttons", drive_buttons)
+	cf.set_value("game", "bg_loading", bg_loading)
 	cf.save(PATH)
 
 
@@ -52,6 +55,7 @@ func apply() -> void:
 	main.get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][quality]
 	main.ui.size_mul = [0.85, 1.0, 1.2][controls_size]
 	main.ui.drive_buttons = drive_buttons
+	main.terrain.threaded = bg_loading
 
 
 func rows(reopen: Callable) -> Array:
@@ -74,6 +78,10 @@ func rows(reopen: Callable) -> Array:
 	r.append({"label": "Hunger & energy", "sub": "When on, you need to eat and sleep", "value": "On" if needs else "Off", "call": func():
 		needs = not needs
 		_changed(reopen)})
+	r.append({"label": "Background loading", "sub": "If the game closes by itself, try Off", "value": "On" if bg_loading else "Off", "call": func():
+		bg_loading = not bg_loading
+		_changed(reopen)})
+	r.append({"label": "Copy problem report", "sub": "If the game closes by itself, tap this and paste it to the developer", "call": func(): main.diag.copy_report()})
 	r.append({"label": "Show FPS", "value": "On" if show_fps else "Off", "call": func():
 		show_fps = not show_fps
 		_changed(reopen)})

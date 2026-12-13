@@ -1,7 +1,7 @@
 # Home screen (over a slow camera flight around the city) and the pause menu.
 extends Node
 
-const VERSION := "0.7.0"
+const VERSION := "0.7.1"
 
 var main
 var _orbit := 0.0
@@ -18,6 +18,11 @@ func show_home() -> void:
 	var rows: Array = []
 	if info != null:
 		rows.append({"label": "Continue", "sub": _describe(info), "color": Color("2e7d32"), "call": func(): _load(saves.MAIN_PATH)})
+	if main.diag != null and main.diag.crashed_last_time:
+		rows.append({"label": "Wildmap closed by itself last time", "sub": "Tap to copy a report, then paste it to the developer", "color": Color("b71c1c"), "call": func():
+			main.diag.copy_report()
+			main.diag.crashed_last_time = false
+			show_home()})
 	rows.append({"label": "New game", "sub": "Create your character and start fresh", "call": _confirm_new})
 	rows.append({"label": "Load saved game", "sub": "Main save or backup", "call": _load_menu})
 	rows.append({"label": "Settings", "call": func(): _settings(show_home)})

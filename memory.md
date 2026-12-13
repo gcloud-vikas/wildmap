@@ -207,6 +207,11 @@ Each phase ends with something playable.
    control style (left/right arrows + accelerate/brake buttons) as a setting.
 7. **Interiors** — walk inside homes (bed to sleep, fridge to store food, wardrobe for
    clothes, furniture upgrades), hospital (heal), shops, cafés.
+   Add-ons (Vikas, 2026-12-13): fridge/wardrobe storage for bought food and clothes; a mall
+   (shops, food court, café, cinema); hair salon (hair style + colour); body/gender options in the
+   avatar (male/female body, more hair styles); fuel stations + optional fuel gauge (setting,
+   like hunger); NPC outfits by region (beach wear on the coast, light clothes and hats in the
+   desert, jackets and beanies in the snow).
 8. **Relationships + life director** — friends, girlfriend(s) (NPC or player), dates at
    cafés, she follows you until you say bye, take her home or drop her anywhere, calls.
    Romantic moves (hold hands, hug, slow dance, kiss — nothing beyond kissing on screen),
@@ -221,6 +226,24 @@ Each phase ends with something playable.
 ## 4. Current status
 
 Phases 1–6 are built. All 137 automated gameplay checks pass.
+
+0.7.1 — boards, flat ground, night lights, crash diagnostics:
+- No floating text: scripts/boards.gd builds real boards when within 230 m of the player —
+  WELCOME TO / LEAVING boards where roads enter every settlement and on the 4 city highways,
+  FOR SALE $X / MY HOME yard boards at homes, wooden signposts at special places, names
+  mounted on town shop fronts and stall awning plates. City wall signs stay.
+- Flat ground: every settlement/suburb building (and the path in front of a house) sits on a
+  flattened pad (`terrain._house_pad`, kept clear of roads).
+- Night: street lamps (city block corners/sides + island roads near homes + settlement centres;
+  heads are one MultiMesh), 6 real OmniLights follow the nearest lamps, glowing head/tail lights
+  on every vehicle (scripts/glow.gd shared materials), real SpotLight headlights on the vehicle
+  you drive, slightly brighter moonlight/ambient.
+- Crash diagnostics (scripts/diag.gd): file logging on phones, heartbeat (memory, objects,
+  chunks, npcs, cars, position) every 15 s, running-flag to detect an unclean exit; home screen
+  shows "Wildmap closed by itself last time" → copies a report to the clipboard; also
+  Settings → Copy problem report. Settings → Background loading (Off = terrain on main thread)
+  to test whether worker threads cause the phone crash. tests/soak.gd (`-- --soak 7`) roams the
+  island; 7-minute run on desktop: no crash, memory flat ~57 MB.
 
 0.7.0 — World comes alive (phase 6):
 - Traffic (scripts/traffic.gd): sedans, taxis, vans, sports cars, bikes (with riders), buses,

@@ -84,7 +84,7 @@ func _apply() -> void:
 	var elev := deg_to_rad(lerpf(8.0, 62.0, maxf(day, 0.0)))
 	sun.rotation = Vector3(-elev, deg_to_rad(-38.0 + (hour - 13.0) * 12.0), 0)
 	# At night the same light acts as a dim blue moon.
-	sun.light_energy = maxf(1.15 * light, 0.32 * (1.0 - light))
+	sun.light_energy = maxf(1.15 * light, 0.45 * (1.0 - light))
 	sun.light_color = Color(1.0, 0.92, 0.85).lerp(Color(1.0, 0.6, 0.35), dusk).lerp(Color(0.55, 0.65, 1.0), 1.0 - light)
 	if light < 0.05:
 		sun.rotation = Vector3(-deg_to_rad(45.0), deg_to_rad(30.0), 0)
@@ -92,7 +92,7 @@ func _apply() -> void:
 	var day_top := Color("4a86c8")
 	var day_hor := Color("bcd4e6")
 	var night_top := Color("0b1226")
-	var night_hor := Color("26324a")
+	var night_hor := Color("2e3c58")
 	var top := night_top.lerp(day_top, light)
 	var hor := night_hor.lerp(day_hor, light).lerp(Color("f08a4b"), dusk * 0.6)
 	var rainy := weather == "rain"
@@ -103,7 +103,7 @@ func _apply() -> void:
 	sky_mat.sky_horizon_color = hor
 	sky_mat.ground_horizon_color = hor
 	sky_mat.ground_bottom_color = Color("2a3322").lerp(Color("6a7a5a"), light)
-	env.ambient_light_energy = lerpf(0.45, 0.55, light) * (0.8 if rainy else 1.0)
+	env.ambient_light_energy = lerpf(0.75, 0.55, light) * (0.8 if rainy else 1.0)
 	env.fog_light_color = hor
 	match weather:
 		"fog":

@@ -31,6 +31,9 @@ var avatar
 var life
 var places
 var traffic
+var boards
+var lights
+var diag
 var jobs
 var logo_texture: Texture2D
 var in_menu := false
@@ -137,6 +140,15 @@ func _ready() -> void:
 	life = preload("res://scripts/life.gd").new()
 	life.main = self
 	add_child(life)
+	diag = preload("res://scripts/diag.gd").new()
+	diag.main = self
+	add_child(diag)
+	boards = preload("res://scripts/boards.gd").new()
+	boards.main = self
+	add_child(boards)
+	lights = preload("res://scripts/lights.gd").new()
+	lights.main = self
+	add_child(lights)
 	traffic = preload("res://scripts/traffic.gd").new()
 	traffic.main = self
 	add_child(traffic)
@@ -157,16 +169,19 @@ func _ready() -> void:
 	water.follow = cam_rig
 	_setup_fixed_vehicles()
 	nav.setup()
+	boards.setup()
 	life.setup()
+	life.add_boards()
 	places.setup()
 	traffic.setup()
+	lights.setup()
 	jobs.setup()
 	settings.load_settings()
 	settings.apply()
 
 	var args := OS.get_cmdline_user_args()
 	var testing := false
-	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene"]:
+	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak"]:
 		if a in args:
 			testing = true
 	if testing:
@@ -184,6 +199,11 @@ func _ready() -> void:
 		var ss = load("res://tests/splash_scene.gd").new()
 		ss.main = self
 		add_child(ss)
+	if "--soak" in args:
+		var sk = load("res://tests/soak.gd").new()
+		sk.main = self
+		add_child(sk)
+		cheats["god"] = true
 	if "--navdbg" in args:
 		var nd = load("res://tests/navdbg.gd").new()
 		nd.main = self

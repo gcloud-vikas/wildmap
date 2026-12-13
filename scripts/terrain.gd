@@ -22,6 +22,7 @@ var CITY_BLEND := 570.0
 const ROAD_W := 11.0
 const TRACK_W := 6.0             # dirt / mud tracks
 var VIEW := 6                    # chunk rings kept around the player (quality setting)
+var threaded := true             # build chunks on background threads (setting)
 const COLLIDE := 1               # chunk rings with collision
 
 const BIOMES := ["snow", "forest", "meadow", "farm", "dry", "desert", "coast"]
@@ -54,7 +55,8 @@ var _road_grid := {}             # Vector2i chunk -> [segment indices]
 var villages: Array = []         # {name, pos, biome}
 var road_dirt: Array = []        # per road segment: true for dirt/mud tracks
 var places: Array = []           # special places: {id, name, kind, pos: Vector3, yaw, r, front: Vector3}
-var _pads: Array = []            # flattened ground: [center: Vector2, radius, height]
+var _pads: Array = []            # flattened ground: [center: Vector2, radius, height, blend]
+var lamps: Array = []            # street lamp head positions outside the city
 var _pad_grid := {}              # chunk -> [pad indices]
 var _chunks := {}                # Vector2i -> {node, res, collide}
 var _queue: Array = []
@@ -93,6 +95,7 @@ func setup() -> void:
 	_road_mat = rm
 	_build_roads()
 	_build_houses()
+	_build_lamps()
 	map_image = Image.create(MAP_RES, MAP_RES, false, Image.FORMAT_RGB8)
 
 
@@ -183,8 +186,8 @@ func height(x: float, z: float) -> float:
 		for pi in _pad_grid[key]:
 			var pd: Array = _pads[pi]
 			var d := Vector2(x, z).distance_to(pd[0])
-			if d < pd[1] + 14.0:
-				h = lerpf(h, pd[2], 1.0 - smoothstep(pd[1], pd[1] + 14.0, d))
+			if d < pd[1] + pd[3]:
+				h = lerpf(h, pd[2], 1.0 - smoothstep(pd[1], pd[1] + pd[3], d))
 	return h
 
 
@@ -367,7 +370,9 @@ func _build_houses() -> void:
 		if steep:
 			continue
 		var idx := houses.size()
-		houses.append([Vector3(p.x, h, p.y), atan2(-face.x, -face.y), cols[rng.randi() % cols.size()], Vector3(rng.randf_range(8, 11), rng.randf_range(3.5, 6.5), rng.randf_range(7, 9)), "house"])
+		var hsz := Vector3(rng.randf_range(8, 11), rng.randf_range(3.5, 6.5), rng.randf_range(7, 9))
+		houses.append([Vector3(p.x, h, p.y), atan2(-face.x, -face.y), cols[rng.randi() % cols.size()], hsz, "house"])
+		_house_pad(p, atan2(-face.x, -face.y), hsz, "house", h)
 		var key := Vector2i(floori(p.x / CHUNK), floori(p.y / CHUNK))
 		if not _house_grid.has(key):
 			_house_grid[key] = []
@@ -437,6 +442,7 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 		"kiosk", "stall":
 			B.call(Vector3(0, 0.5, 0), Vector3(sz.x * 0.75, 1.0, sz.z * 0.4), Color("d9c7a0"))
 			B.call(Vector3(0, sz.y, 0), Vector3(sz.x, 0.12, sz.z), col, false)
+			B.call(Vector3(0, sz.y + 0.3, -sz.z * 0.5 + 0.05), Vector3(sz.x * 0.85, 0.5, 0.08), col.darkened(0.35), false)
 			for sx in [-sz.x * 0.4, sz.x * 0.4]:
 				B.call(Vector3(sx, sz.y * 0.5, -sz.z * 0.3), Vector3(0.08, sz.y, 0.08), Color("555555"), false)
 		"containers":
@@ -510,6 +516,14 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 			B.call(Vector3(0, 27.0, 0), Vector3(3.2, 0.8, 3.2), Color("333333"), false)
 		"deco":
 			B.call(Vector3(0, sz.y / 2.0, 0), sz, col, false)
+		"lamp":
+			B.call(Vector3(0, 3.0, 0), Vector3(0.16, 6.0, 0.16), Color("3d4249"))
+			B.call(Vector3(0, 5.95, -0.8), Vector3(0.1, 0.1, 1.6), Color("3d4249"), false)
+		"board":
+			# Sign board on two posts; the text is added by boards.gd.
+			for sx in [-sz.x * 0.4, sz.x * 0.4]:
+				B.call(Vector3(sx, (sz.y + 0.2) / 2.0, 0.05), Vector3(0.14, sz.y + 0.2, 0.14), Color("5d4037"))
+			B.call(Vector3(0, sz.y - sz.z / 2.0, 0), Vector3(sz.x, sz.z, 0.1), col)
 		"hedge":
 			B.call(Vector3(0, sz.y / 2.0, 0), sz, col)
 		"dome":
@@ -809,6 +823,7 @@ func _place(p: Vector2, kind: String, yaw: float, col: Color, size: Vector3, _rn
 			return
 	var idx := houses.size()
 	houses.append([Vector3(p.x, h, p.y), yaw, col, size, kind])
+	_house_pad(p, yaw, size, kind, h)
 	# Long piers span several chunks: register them everywhere they reach.
 	var reach := maxf(size.x, size.z) * 0.5
 	var keys := {}
@@ -874,8 +889,15 @@ func _process(_delta: float) -> void:
 	if c != _last_center:
 		_last_center = c
 		_plan(c)
+	# Without background threads: build one chunk per frame right here.
+	if not threaded and _inflight.is_empty():
+		if _queue.size() > 0:
+			var job: Array = _queue.pop_front()
+			_instantiate(_compute_chunk(job[0], job[1], job[2]))
+		_build_map_rows(2)
+		return
 	# Start background jobs (two at a time), then add finished chunks.
-	while _inflight.size() < 2 and _queue.size() > 0:
+	while threaded and _inflight.size() < 2 and _queue.size() > 0:
 		var job: Array = _queue.pop_front()
 		var key: Vector2i = job[0]
 		if _inflight.has(key):
@@ -1416,10 +1438,10 @@ func _build_places(lines: Array) -> void:
 		_place_parts(pl)
 
 
-func _add_pad(c: Vector2, r: float, h: float) -> void:
+func _add_pad(c: Vector2, r: float, h: float, blend := 14.0) -> void:
 	var idx := _pads.size()
-	_pads.append([c, r, h])
-	var reach := r + 14.0
+	_pads.append([c, r, h, blend])
+	var reach := r + blend
 	for cx in range(floori((c.x - reach) / CHUNK), floori((c.x + reach) / CHUNK) + 1):
 		for cz in range(floori((c.y - reach) / CHUNK), floori((c.y + reach) / CHUNK) + 1):
 			var key := Vector2i(cx, cz)
@@ -1618,3 +1640,92 @@ func _place_parts(pl: Dictionary) -> void:
 	pl["stash"] = _pp(pl, stash) if pl.kind != "camp" else null
 	pl["fire"] = _pp(pl, Vector3(3, 0, 0)) if pl.kind == "camp" else null
 	pl["tent"] = _pp(pl, Vector3(-3, 0, 1.0)) if pl.kind == "camp" else null
+
+
+const NO_PAD := ["pier", "boat", "lift", "palm", "pool"]
+
+
+# Flattens the ground under a building (and the path in front of a house),
+# so nothing floats above or sinks into a slope.
+func _house_pad(p: Vector2, yaw: float, sz: Vector3, kind: String, h: float) -> void:
+	if kind in NO_PAD:
+		return
+	var front := Vector2(-sin(yaw), -cos(yaw))
+	var c := p
+	var r := maxf(sz.x, sz.z) * 0.5 + 2.0
+	if kind == "house":
+		c = p + front * 2.5
+		r += 2.0
+	var blend := 6.0
+	var rd = _road_info(c.x, c.y)
+	if rd != null:
+		r = minf(r, rd[0] - rd[2] * 0.5 - 1.0 - blend)
+	r = maxf(r, 2.5)
+	_add_pad(c, r, h, blend)
+
+
+func _register(hd: Array) -> void:
+	var p: Vector3 = hd[0]
+	var size: Vector3 = hd[3]
+	var idx := houses.size()
+	houses.append(hd)
+	var reach := maxf(size.x, size.z) * 0.6
+	var keys := {}
+	for o in [Vector2.ZERO, Vector2(reach, reach), Vector2(-reach, reach), Vector2(reach, -reach), Vector2(-reach, -reach)]:
+		keys[Vector2i(floori((p.x + o.x) / CHUNK), floori((p.z + o.y) / CHUNK))] = true
+	for key in keys:
+		if not _house_grid.has(key):
+			_house_grid[key] = []
+		_house_grid[key].append(idx)
+
+
+func _add_lamp(p: Vector2, toward: Vector2) -> void:
+	var h := height(p.x, p.y)
+	if h < SEA + 0.8:
+		return
+	var yaw := atan2(-toward.x, -toward.y)
+	_register([Vector3(p.x, h, p.y), yaw, Color("3d4249"), Vector3(0.4, 6.0, 1.6), "lamp"])
+	lamps.append(Vector3(p.x, h, p.y) + Basis(Vector3.UP, yaw) * Vector3(0, 5.85, -1.5))
+
+
+func _house_near(p: Vector2, r: float) -> bool:
+	var key := Vector2i(floori(p.x / CHUNK), floori(p.y / CHUNK))
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			var k2 := key + Vector2i(dx, dz)
+			if not _house_grid.has(k2):
+				continue
+			for i in _house_grid[k2]:
+				var hd: Array = houses[i]
+				if hd[4] in ["house", "cabin", "farmhouse", "adobe", "shop", "kiosk", "stall", "lodge"] and Vector2(hd[0].x, hd[0].z).distance_to(p) < r:
+					return true
+	return false
+
+
+# Street lamps along roads wherever people live, and around each settlement.
+func _build_lamps() -> void:
+	var side := 1.0
+	for si in roads.size():
+		if road_dirt[si]:
+			continue
+		var a: Vector3 = roads[si][0]
+		var b: Vector3 = roads[si][1]
+		var a2 := Vector2(a.x, a.z)
+		var b2 := Vector2(b.x, b.z)
+		var L := a2.distance_to(b2)
+		var dir := (b2 - a2) / maxf(L, 0.01)
+		var nrm := Vector2(-dir.y, dir.x)
+		var s := 20.0
+		while s < L:
+			var q := a2 + dir * s
+			if _city_k(q.x, q.y) < 0.5 and (near_settlement(q.x, q.y, 140.0) or _house_near(q, 45.0)):
+				_add_lamp(q + nrm * side * (ROAD_W * 0.5 + 1.2), -nrm * side)
+				side = -side
+			s += 42.0
+	for v in villages:
+		var c: Vector2 = v.pos
+		for k in 5:
+			var ang := k * TAU / 5.0 + 0.3
+			var q := c + Vector2(cos(ang), sin(ang)) * 17.0
+			if not on_road(q.x, q.y):
+				_add_lamp(q, (c - q).normalized())

@@ -3,6 +3,7 @@
 extends VehicleBody3D
 
 const MB = preload("res://scripts/mesh_builder.gd")
+const Glow = preload("res://scripts/glow.gd")
 
 const BRAKE := 60.0
 const MAX_REVERSE := 10.0
@@ -136,6 +137,10 @@ func _ready() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.build(MB.vc_material())
 	add_child(mi)
+	# Head and tail lights that glow at night.
+	var hy := body_y + 0.08
+	var hw := sz.x / 2.0 - 0.35
+	_lights([Vector3(hw, hy, hl + 0.04), Vector3(-hw, hy, hl + 0.04)], [Vector3(hw, hy, -hl - 0.04), Vector3(-hw, hy, -hl - 0.04)], Vector3(0.4, 0.18, 0.04), self)
 
 	if vtype == "muscle":
 		mb.add_box(Vector3(0, body_y + sz.y / 2.0 + 0.08, hl * 0.55), Vector3(0.6, 0.16, 1.0), dark)
@@ -221,6 +226,7 @@ func _build_bike(T: Dictionary) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.build(MB.vc_material())
 	_lean_node.add_child(mi)
+	_lights([Vector3(0, 0.88, 0.82)], [Vector3(0, 0.7, -1.05)], Vector3(0.16, 0.12, 0.04), _lean_node)
 	var wheel_mesh := CylinderMesh.new()
 	wheel_mesh.top_radius = wr
 	wheel_mesh.bottom_radius = wr
@@ -252,6 +258,17 @@ func _build_bike(T: Dictionary) -> void:
 			wm.rotation.z = PI / 2.0
 			wm.position = Vector3(-0.14, 0, 0)
 			w.add_child(wm)
+
+
+func _lights(heads: Array, tails: Array, size: Vector3, parent: Node3D) -> void:
+	for pair in [[heads, Glow.head()], [tails, Glow.tail()]]:
+		var mb := MB.new()
+		for p in pair[0]:
+			mb.add_box(p, size, Color.WHITE)
+		var m := MeshInstance3D.new()
+		m.mesh = mb.build(pair[1])
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(m)
 
 
 # Where a rider sits (local space) for showing the player on a bike.

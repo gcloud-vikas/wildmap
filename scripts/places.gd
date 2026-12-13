@@ -236,18 +236,6 @@ func _process(delta: float) -> void:
 				main.ui.toast("Campsite: cook and sleep here")
 			else:
 				main.ui.toast("Discovered: %s  (%d / %d)" % [pl.name, count_found(), count_total()])
-		# Name sign.
-		var want_sign := d < 220.0
-		if want_sign and not _signs.has(pl.id):
-			var front: Vector3 = pl.front
-			var sp: Vector3 = pl.pos + front * (pl.r * 0.75 + 2.0) + Vector3.UP * 3.2
-			sp.y = main.terrain.height(sp.x, sp.z) + 3.2
-			var l := Signs.on_wall(main, pl.name.to_upper(), sp, front, 1.0 if pl.r > 20.0 else 0.7, Color("ffe082"))
-			l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-			_signs[pl.id] = l
-		elif not want_sign and _signs.has(pl.id):
-			_signs[pl.id].queue_free()
-			_signs.erase(pl.id)
 		# Stash crate.
 		if pl.stash != null and not opened.has(pl.id):
 			var want := d < 120.0

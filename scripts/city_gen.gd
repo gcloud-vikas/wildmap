@@ -40,6 +40,7 @@ var kiosk_centers: Array = []      # counter centre for each kiosk (vendor stand
 var _signs: Array = []             # [text, pos, normal, height, colour] made after generate()
 var garage_slots: Array = []       # Transform3D for each car parking slot
 var bike_slots: Array = []         # Transform3D for each bike slot
+var lamps: Array = []              # street lamp head positions (glow at night)
 var helipads: Array = []           # Vector3 helipad centres in the city
 var shop_fronts: Array = []        # {type, door, normal} shops built into city buildings
 var garage_zone := AABB()          # park a rare car in here to collect it
@@ -239,6 +240,13 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool, chunk: Node3D, mb
 		_make_buildings(chunk, mb, bb, body, c)
 		if rng.randf() < 0.3:
 			_add_kiosk(mb, body, c, rng.randi() % 4)
+	# Street lamps on the corners and the middle of each side.
+	for o in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+		var lp := c + Vector3(o.x, 0, o.y) * (BLOCK / 2.0 - 0.7)
+		var out := Vector3(o.x, 0, o.y).normalized()
+		mb.add_box(lp + Vector3(0, CURB_H + 3.0, 0), Vector3(0.16, 6.0, 0.16), Color("3d4249"))
+		mb.add_box(lp + Vector3(0, CURB_H + 5.95, 0) + out * 0.8, Vector3(0.1, 0.1, 0.1) + Vector3(absf(out.x), 0, absf(out.z)) * 1.6, Color("3d4249"))
+		lamps.append(lp + Vector3(0, CURB_H + 5.85, 0) + out * 1.5)
 	if gang >= 0:
 		# Gang colours painted along the curb mark the turf.
 		var gc: Color = GANGS[gang].color
@@ -373,7 +381,9 @@ func _add_kiosk(mb, body: StaticBody3D, c: Vector3, side: int) -> void:
 	_add_col(body, base + bas * Vector3(0, 0.5, 0), Vector3(2.2, 1.0, 0.8), bas)
 	kiosks.append(base + bas * Vector3(0, 0.1, 1.3))
 	kiosk_centers.append(base)
-	_signs.append(["STREET FOOD", base + bas * Vector3(0, 2.55, 0.92), bas * Vector3(0, 0, 1), 0.38, Color("ffffff")])
+	# Name board standing on the front edge of the awning.
+	mb.add_box(base + bas * Vector3(0, 2.62, 0.86), Vector3(2.3, 0.52, 0.08), awn.darkened(0.35), bas)
+	_signs.append(["STREET FOOD", base + bas * Vector3(0, 2.62, 0.9), bas * Vector3(0, 0, 1), 0.36, Color("ffffff")])
 
 
 func _add_bench(mb, body: StaticBody3D, base: Vector3, yaw: float) -> void:

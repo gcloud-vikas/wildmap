@@ -34,7 +34,7 @@ func setup() -> void:
 	var w = main.world
 	# Homes for sale around the island.
 	var gc: Vector3 = w.block_center_of(w.GARAGE_BLOCK)
-	_add_home("loft", "City Loft (by the garage)", 2500, gc + Vector3(-10, 0.1, -4.6))
+	_add_home("loft", "City Loft (by the garage)", 2500, gc + Vector3(-10, 0.1, -4.6), Vector3.BACK)
 	var targets := [
 		["suburb", "Suburb House", 12000, Vector2(0, t.city_half + 260.0), ["house"]],
 		["harbor", "Harbor Point Apartment", 15000, _village_pos("Harbor Point"), ["house"]],
@@ -55,7 +55,7 @@ func setup() -> void:
 				bd = d
 				best = hd
 		if best != null:
-			_add_home(tg[0], tg[1], tg[2], _door(best))
+			_add_home(tg[0], tg[1], tg[2], _door(best), Basis(Vector3.UP, best[1]) * Vector3(0, 0, -1))
 	# Shops: two in the city next to the start, plus every town shop.
 	for sf in w.shop_fronts:
 		shops.append({"type": sf.type, "name": "Bullseye Guns" if sf.type == "gun" else "Threads Clothing", "door": sf.door})
@@ -63,7 +63,7 @@ func setup() -> void:
 	for hd in t.houses:
 		if hd[4] == "shop":
 			var typ := "gun" if n % 2 == 0 else "clothes"
-			shops.append({"type": typ, "name": "Town Gun Store" if typ == "gun" else "Town Outfitters", "door": _door(hd)})
+			shops.append({"type": typ, "name": "Town Gun Store" if typ == "gun" else "Town Outfitters", "door": _door(hd), "hd": hd})
 			n += 1
 		elif hd[4] in ["kiosk", "stall"]:
 			food.append(_door(hd))
@@ -88,8 +88,24 @@ func _door(hd: Array) -> Vector3:
 	return p
 
 
-func _add_home(id: String, name: String, price: int, door: Vector3) -> void:
-	homes.append({"id": id, "name": name, "price": price, "door": door, "owned": false})
+func _add_home(id: String, name: String, price: int, door: Vector3, front: Vector3) -> void:
+	homes.append({"id": id, "name": name, "price": price, "door": door, "owned": false, "front": front})
+
+
+# Yard boards for every home (needs boards.setup() to have run).
+func add_boards() -> void:
+	var t = main.terrain
+	for h in homes:
+		var f: Vector3 = h.front
+		var side := Vector3(-f.z, 0, f.x)
+		var p: Vector3 = (h.door as Vector3) + f * 1.4 + side * 2.6
+		p.y = t.ground_height(p.x, p.z) if h.id != "loft" else (h.door as Vector3).y - 0.1
+		main.boards.add("home_" + h.id, p, f, "", "", 1.6, 0.8, 0.9)
+		_update_sign(h)
+	# Town shop names on their fronts.
+	for s in shops:
+		if s.has("hd"):
+			main.boards.set_text("shop_%s" % str(s.hd[0]), s.name.to_upper())
 
 
 func owned_homes() -> Array:
@@ -204,18 +220,10 @@ func _gun_shop(s: Dictionary) -> void:
 # ---------------------------------------------------------------- signs + needs
 
 func _update_sign(h: Dictionary) -> void:
-	if _signs.has(h.id) and is_instance_valid(_signs[h.id]):
-		_signs[h.id].queue_free()
-	var mb := MB.new()
-	var col := Color("2e7d32") if h.owned else Color("f1c40f")
-	mb.add_box(Vector3(0, 0.7, 0), Vector3(0.1, 1.4, 0.1), Color("5d4037"))
-	mb.add_box(Vector3(0, 1.5, 0), Vector3(1.2, 0.7, 0.08), col)
-	mb.add_box(Vector3(0, 1.5, 0.05), Vector3(0.9, 0.12, 0.02), Color("ffffff"))
-	var mi := MeshInstance3D.new()
-	mi.mesh = mb.build(MB.vc_material())
-	main.add_child(mi)
-	mi.global_position = (h.door as Vector3) + Vector3(1.6, -0.1, 0)
-	_signs[h.id] = mi
+	if h.owned:
+		main.boards.set_text("home_" + h.id, "MY HOME", Color("2e7d32"))
+	else:
+		main.boards.set_text("home_" + h.id, "FOR SALE $%s" % _commas(h.price), Color("e65100"))
 
 
 # Everything the map should mark: [position, letter, colour, kind].
@@ -241,14 +249,6 @@ func _process(delta: float) -> void:
 	# For-sale / home signs appear when you are near.
 	var pp: Vector3 = main.player.global_position
 	_update_labels_and_vendors(pp, delta)
-	for h in homes:
-		var near: bool = (h.door as Vector3).distance_to(pp) < 200.0
-		var has: bool = _signs.has(h.id) and is_instance_valid(_signs[h.id])
-		if near and not has:
-			_update_sign(h)
-		elif not near and has:
-			_signs[h.id].queue_free()
-			_signs.erase(h.id)
 	if not main.settings.needs or main.player.is_dead():
 		return
 	hunger = maxf(0.0, hunger - delta * 100.0 / 1200.0)
@@ -284,23 +284,6 @@ func _update_labels_and_vendors(pp: Vector3, delta: float) -> void:
 	if _label_t < 0.5:
 		return
 	_label_t = 0.0
-	var cam_dir: Vector3 = -main.cam_rig.forward_flat()
-	# Homes: "FOR SALE $X" / "HOME" over the sign.
-	for h in homes:
-		var near: bool = (h.door as Vector3).distance_to(pp) < 120.0
-		var txt: String = "MY HOME" if h.owned else "FOR SALE  $%s" % _commas(h.price)
-		_label("home_" + h.id, near, txt, (h.door as Vector3) + Vector3(1.6, 2.4, 0), cam_dir, 0.45, Color("c8f7c5") if h.owned else Color("fff3a0"))
-	# Town shops (city shops have fixed signs).
-	for i in shops.size():
-		var s: Dictionary = shops[i]
-		if absf(s.door.x) < main.world.city_half() and absf(s.door.z) < main.world.city_half():
-			continue
-		var near: bool = (s.door as Vector3).distance_to(pp) < 150.0
-		_label("shop_%d" % i, near, s.name.to_upper(), (s.door as Vector3) + Vector3(0, 3.2, 0), cam_dir, 0.6, Color.WHITE)
-	# Village name signs.
-	for v in main.terrain.villages:
-		var vp := Vector3(v.pos.x, main.terrain.height(v.pos.x, v.pos.y) + 4.0, v.pos.y)
-		_label("village_" + v.name, vp.distance_to(pp) < 260.0, v.name.to_upper(), vp, cam_dir, 2.2, Color("ffe082"))
 	# Vendors behind food counters near the player.
 	for i in food.size():
 		var stand: Vector3 = food[i]
@@ -317,12 +300,9 @@ func _update_labels_and_vendors(pp: Vector3, delta: float) -> void:
 			hm.global_position = Vector3(c.x, c.y, c.z) - dir * 0.75
 			hm.rotation.y = atan2(-dir.x, -dir.z)
 			_vendors[i] = hm
-			if absf(stand.x) > main.world.city_half() or absf(stand.z) > main.world.city_half():
-				_label("food_%d" % i, true, "FOOD", c + Vector3(0, 2.9, 0) + dir * 0.6, dir, 0.45, Color.WHITE)
 		elif not near and has:
 			_vendors[i].queue_free()
 			_vendors.erase(i)
-			_label("food_%d" % i, false, "", Vector3.ZERO, Vector3.BACK, 1.0, Color.WHITE)
 		if has and stand.distance_to(pp) < 6.0 and _vendors[i].overlay == "" and randf() < 0.1:
 			_vendors[i].play("wave", 1.5)
 
@@ -358,6 +338,7 @@ func from_save(d) -> void:
 	var owned = d.get("homes", [])
 	for h in homes:
 		h.owned = owned is Array and h.id in owned
+		_update_sign(h)
 
 
 func reset() -> void:
@@ -366,7 +347,5 @@ func reset() -> void:
 	energy = 100.0
 	for h in homes:
 		h.owned = false
-	for id in _signs.keys():
-		if is_instance_valid(_signs[id]):
-			_signs[id].queue_free()
-	_signs.clear()
+	for h in homes:
+		_update_sign(h)
