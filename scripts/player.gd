@@ -5,7 +5,10 @@ extends CharacterBody3D
 const W = preload("res://scripts/weapons.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 
-enum { NORMAL, CLIMB, MANTLE, SIT, DRIVE, DEAD }
+enum { NORMAL, CLIMB, MANTLE, SIT, DRIVE, DEAD, SWIM }
+
+const SEA := -3.0
+const SWIM_SPEED := 3.0
 
 const WALK := 4.5
 const RUN := 9.0
@@ -43,6 +46,8 @@ var _combo := 0
 var _eat_t := 0.0
 var _dead_t := 0.0
 var _emote := ""
+var _exited_car = null
+var _exit_t := 0.0
 
 
 func _ready() -> void:
@@ -163,6 +168,8 @@ func _find_ledge(need_wall: bool, min_h: float, max_h: float):
 # ---------------------------------------------------------------- health
 
 func take_damage(amount: float, _from = null) -> void:
+	if "--verbose" in OS.get_cmdline_user_args():
+		print("player hit %.0f from %s" % [amount, _from])
 	if state == DEAD or cheat("god"):
 		return
 	if armor > 0.0:
@@ -244,6 +251,12 @@ func emote(name: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	_cool = maxf(0.0, _cool - delta)
+	if _exited_car != null:
+		_exit_t -= delta
+		if _exit_t <= 0.0:
+			if is_instance_valid(_exited_car):
+				remove_collision_exception_with(_exited_car)
+			_exited_car = null
 	match state:
 		NORMAL:
 			_do_normal(delta)
@@ -255,6 +268,8 @@ func _physics_process(delta: float) -> void:
 			_do_sit(delta)
 		DRIVE:
 			_do_drive(delta)
+		SWIM:
+			_do_swim(delta)
 		DEAD:
 			_dead_t += delta
 			human.rotation.x = lerpf(human.rotation.x, -PI / 2.0, 1.0 - exp(-8.0 * delta))
@@ -418,7 +433,7 @@ func _do_normal(delta: float) -> void:
 
 	if mag > 0.3 and not attacking:
 		var hit = _ray_forward(0.8, 0.75)
-		if hit != null and hit.collider.is_in_group("climbable") and facing_dir().dot(dir) > 0.6:
+		if hit != null and _climbable(hit) and facing_dir().dot(dir) > 0.6:
 			_start_climb(hit)
 			return
 		if not is_on_floor() and velocity.y < 3.0:
@@ -431,6 +446,47 @@ func _do_normal(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor() and is_on_wall() and hv.length() > 0.5:
 		_try_step(hv, delta)
+	if global_position.y < SEA - 1.15:
+		_start_swim()
+
+
+func is_swimming() -> bool:
+	return state == SWIM
+
+
+func _start_swim() -> void:
+	state = SWIM
+	human.clear()
+	_emote = ""
+	velocity.y = minf(velocity.y, 0.0) * 0.3
+
+
+func _do_swim(delta: float) -> void:
+	var mv: Vector2 = ui.get_move()
+	var yaw: float = cam.yaw
+	var fwd := Vector3(-sin(yaw), 0, -cos(yaw))
+	var right := Vector3(cos(yaw), 0, -sin(yaw))
+	var dir := fwd * mv.y + right * mv.x
+	var mag := minf(dir.length(), 1.0)
+	if mag > 0.05:
+		dir = dir.normalized()
+		facing = lerp_angle(facing, atan2(-dir.x, -dir.z), 1.0 - exp(-6.0 * delta))
+	var sp := SWIM_SPEED * (1.5 if ui.is_held("run") else 1.0) * mag
+	velocity.x = move_toward(velocity.x, dir.x * sp, 6.0 * delta)
+	velocity.z = move_toward(velocity.z, dir.z * sp, 6.0 * delta)
+	# Float with the head just above the surface.
+	var target_y := SEA - 1.35
+	velocity.y = clampf((target_y - global_position.y) * 4.0, -4.0, 3.0)
+	ui.consume("jump")
+	ui.consume("attack")
+	move_and_slide()
+	if is_on_wall() and mag > 0.3:
+		_try_step(Vector3(velocity.x, 0, velocity.z), delta)
+	# Climb out where the ground comes up close to the surface.
+	var below = _ray(global_position + Vector3.UP * 1.0, global_position + Vector3.DOWN * 0.6)
+	if below != null and below.position.y > SEA - 1.25:
+		state = NORMAL
+		global_position.y = below.position.y + 0.05
 
 
 func _try_step(hv: Vector3, delta: float) -> void:
@@ -445,6 +501,15 @@ func _try_step(hv: Vector3, delta: float) -> void:
 
 
 # ---------------------------------------------------------------- climb / mantle
+
+# Ladders and rock faces are always climbable; terrain only where it is steep.
+func _climbable(hit: Dictionary) -> bool:
+	if not hit.collider.is_in_group("climbable"):
+		return false
+	if hit.collider.is_in_group("terrain"):
+		return hit.normal.y < 0.62
+	return true
+
 
 func _start_climb(hit: Dictionary) -> void:
 	state = CLIMB
@@ -466,7 +531,7 @@ func _do_climb(_delta: float) -> void:
 		facing = atan2(-_climb_normal.x, -_climb_normal.z)
 		return
 	var hit = _ray_forward(1.2, 0.9)
-	if hit == null or not hit.collider.is_in_group("climbable"):
+	if hit == null or not _climbable(hit):
 		var l = _find_ledge(false, -0.3, 2.0)
 		if l != null:
 			_start_mantle(l)
@@ -570,7 +635,7 @@ func _exit_vehicle() -> void:
 	car.steer_in = 0.0
 	car.handbrake = false
 	var b: Basis = car.global_basis
-	var spots := [Vector3(1.7, 0.3, 0.3), Vector3(-1.7, 0.3, 0.3), Vector3(0, 0.3, -3.2), Vector3(0, 2.3, 0)]
+	var spots := [Vector3(2.1, 0.3, 0.3), Vector3(-2.1, 0.3, 0.3), Vector3(0, 0.3, -3.4), Vector3(0, 0.3, 3.4), Vector3(0, 2.6, 0)]
 	var chosen: Vector3 = car.global_position + Vector3.UP * 2.3
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _shape.shape
@@ -588,6 +653,11 @@ func _exit_vehicle() -> void:
 	facing = atan2(-f.x, -f.z)
 	vehicle = null
 	state = NORMAL
+	# Never collide with the car we just left until we are clear of it,
+	# otherwise any overlap would fling the car away.
+	add_collision_exception_with(car)
+	_exited_car = car
+	_exit_t = 1.0
 	_shape.disabled = false
 	human.visible = true
 	cam.set_target(self)
@@ -598,6 +668,9 @@ func _exit_vehicle() -> void:
 func _animate(delta: float) -> void:
 	if state != DEAD:
 		human.rotation.y = facing
+		var swim_tilt := -1.25 if (state == SWIM and Vector2(velocity.x, velocity.z).length() > 0.4) else 0.0
+		human.rotation.x = lerpf(human.rotation.x, swim_tilt, 1.0 - exp(-6.0 * delta))
+		human.position.y = lerpf(human.position.y, 1.0 if swim_tilt != 0.0 else 0.0, 1.0 - exp(-6.0 * delta))
 	var hs := Vector2(velocity.x, velocity.z).length()
 	match state:
 		NORMAL:
@@ -612,6 +685,8 @@ func _animate(delta: float) -> void:
 			human.mode = "mantle"
 		SIT:
 			human.mode = "sit_bench" if _sit_bench else "sit_ground"
+		SWIM:
+			human.mode = "swim" if hs > 0.4 else "tread"
 		DEAD:
 			human.mode = "dead"
 	human.speed = hs

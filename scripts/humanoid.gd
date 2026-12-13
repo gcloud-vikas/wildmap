@@ -173,6 +173,8 @@ func animate(delta: float) -> void:
 			phase += delta * (3.0 + speed * 1.15)
 		"climb":
 			phase += delta * speed * 2.4
+		"swim":
+			phase += delta * (2.2 + speed * 0.8)
 
 	var res := _target_pose()
 	var p: Dictionary = res[0]
@@ -283,6 +285,26 @@ func _target_pose() -> Array:
 			p["ua_r"] = Vector3(-0.5, 0, 0.25)
 			p["spine"] = Vector3(0.2, 0, 0)
 			p["head"] = Vector3(-0.1, sin(t * 0.25 + _seed) * 0.5, 0)
+		"swim":
+			# Front crawl; the owner tilts the whole body flat on the water.
+			p["ua_l"] = Vector3(1.6 + sin(phase) * 1.6, 0, -0.25 - maxf(0.0, cos(phase)) * 0.5)
+			p["ua_r"] = Vector3(1.6 - sin(phase) * 1.6, 0, 0.25 + maxf(0.0, -cos(phase)) * 0.5)
+			p["la_l"] = Vector3(0.3, 0, 0)
+			p["la_r"] = Vector3(0.3, 0, 0)
+			p["th_l"] = Vector3(sin(phase * 2.0) * 0.3 - 0.1, 0, 0)
+			p["th_r"] = Vector3(-sin(phase * 2.0) * 0.3 - 0.1, 0, 0)
+			p["sh_l"] = Vector3(-0.2, 0, 0)
+			p["sh_r"] = Vector3(-0.2, 0, 0)
+			p["ft_l"] = Vector3(0.6, 0, 0)
+			p["ft_r"] = Vector3(0.6, 0, 0)
+			p["head"] = Vector3(-0.9, sin(phase) * 0.4, 0)
+		"tread":
+			p["ua_l"] = Vector3(0.4, 0, -1.1 + sin(t * 3.0) * 0.3)
+			p["ua_r"] = Vector3(0.4, 0, 1.1 - sin(t * 3.0) * 0.3)
+			p["th_l"] = Vector3(0.4 + sin(t * 3.0) * 0.3, 0, 0)
+			p["th_r"] = Vector3(0.4 - sin(t * 3.0) * 0.3, 0, 0)
+			p["sh_l"] = Vector3(-0.6, 0, 0)
+			p["sh_r"] = Vector3(-0.6, 0, 0)
 		"dead":
 			p["ua_l"] = Vector3(0, 0, -1.2)
 			p["ua_r"] = Vector3(0, 0, 1.4)

@@ -110,7 +110,7 @@ func _apply() -> void:
 		"rain":
 			env.fog_density = 0.006
 		_:
-			env.fog_density = 0.0012
+			env.fog_density = 0.0011
 	_rain.emitting = rainy
 	if main and main.world and main.world._bld_mat:
 		main.world._bld_mat.set_shader_parameter("night", 1.0 - light)

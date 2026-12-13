@@ -15,7 +15,17 @@ const TYPES := {
 	"van": {"name": "Van", "size": Vector3(2.0, 0.8, 4.9), "cabin": Vector4(1.94, 1.05, 3.6, -0.5), "engine": 5000.0, "top": 30.0, "wheel": 0.4},
 	"taxi": {"name": "Taxi", "size": Vector3(1.8, 0.6, 4.3), "cabin": Vector4(1.58, 0.56, 2.1, -0.3), "engine": 5200.0, "top": 38.0, "wheel": 0.38},
 	"police": {"name": "Police car", "size": Vector3(1.85, 0.6, 4.4), "cabin": Vector4(1.6, 0.56, 2.1, -0.3), "engine": 6500.0, "top": 46.0, "wheel": 0.38},
+	# Rare cars - hidden around the island.
+	"hypercar": {"name": "Hypercar", "size": Vector3(2.0, 0.38, 4.6), "cabin": Vector4(1.4, 0.36, 1.6, -0.2), "engine": 11000.0, "top": 78.0, "wheel": 0.36, "rare": true},
+	"supercar": {"name": "Supercar", "size": Vector3(1.95, 0.42, 4.5), "cabin": Vector4(1.45, 0.38, 1.7, -0.35), "engine": 9500.0, "top": 66.0, "wheel": 0.36, "rare": true},
+	"muscle": {"name": "Muscle car", "size": Vector3(1.9, 0.6, 4.7), "cabin": Vector4(1.6, 0.48, 1.9, -0.5), "engine": 8500.0, "top": 56.0, "wheel": 0.4, "rare": true},
+	"rally": {"name": "Rally car", "size": Vector3(1.85, 0.6, 4.2), "cabin": Vector4(1.6, 0.55, 2.0, -0.3), "engine": 8000.0, "top": 52.0, "wheel": 0.42, "grip": 4.5, "rare": true},
+	"monster": {"name": "Monster truck", "size": Vector3(2.3, 0.9, 4.6), "cabin": Vector4(2.0, 0.8, 2.2, -0.2), "engine": 9000.0, "top": 40.0, "wheel": 0.85, "grip": 4.0, "rare": true},
+	"classic": {"name": "Classic roadster", "size": Vector3(1.8, 0.55, 4.4), "cabin": Vector4(1.5, 0.3, 1.2, -0.4), "engine": 6500.0, "top": 48.0, "wheel": 0.4, "rare": true},
 }
+
+const SEA := -3.0
+var rare_id := ""
 
 var vtype := "sedan"
 var ENGINE := 5200.0
@@ -81,7 +91,7 @@ func _ready() -> void:
 		mb.add_box(Vector3(0.3, cab_y + cb.y / 2.0 + 0.16, cb.w), Vector3(0.5, 0.14, 0.3), Color("1e88e5"))
 	if vtype == "taxi":
 		mb.add_box(Vector3(0, cab_y + cb.y / 2.0 + 0.18, cb.w), Vector3(0.7, 0.2, 0.3), Color("222222"))
-	if vtype == "sports":
+	if vtype in ["sports", "hypercar", "supercar"]:
 		mb.add_box(Vector3(0, body_y + sz.y / 2.0 + 0.12, -hl + 0.2), Vector3(sz.x - 0.1, 0.06, 0.35), dark)
 	mb.add_box(Vector3(0, body_y - sz.y / 2.0 + 0.1, hl + 0.02), Vector3(sz.x + 0.04, 0.22, 0.1), Color("555555"))
 	mb.add_box(Vector3(0, body_y - sz.y / 2.0 + 0.1, -hl - 0.02), Vector3(sz.x + 0.04, 0.22, 0.1), Color("555555"))
@@ -92,6 +102,17 @@ func _ready() -> void:
 	mi.mesh = mb.build(MB.vc_material())
 	add_child(mi)
 
+	if vtype == "muscle":
+		mb.add_box(Vector3(0, body_y + sz.y / 2.0 + 0.08, hl * 0.55), Vector3(0.6, 0.16, 1.0), dark)
+		for sx in [-0.35, 0.35]:
+			mb.add_box(Vector3(sx, body_y + sz.y / 2.0 + 0.01, 0), Vector3(0.22, 0.02, sz.z), Color("f2f2f2"))
+	if vtype == "rally":
+		mb.add_box(Vector3(0, body_y + sz.y / 2.0 + 0.01, 0), Vector3(0.5, 0.02, sz.z), Color("f2f2f2"))
+		mb.add_box(Vector3(0, cab_y + cb.y / 2.0 + 0.12, cb.w + 0.3), Vector3(1.2, 0.1, 0.25), Color("222222"))
+	if vtype == "monster":
+		mb.add_box(Vector3(0, body_y - sz.y / 2.0 - 0.3, 0), Vector3(1.2, 0.3, sz.z * 0.8), Color("333333"))
+	if vtype == "hypercar":
+		mb.add_box(Vector3(0, body_y + 0.05, 0), Vector3(sz.x + 0.02, 0.06, sz.z * 0.9), Color("111111"))
 	var wr: float = T.wheel
 	var wx := sz.x / 2.0 - 0.05
 	var wz := sz.z / 2.0 - 0.75
@@ -106,15 +127,15 @@ func _ready() -> void:
 	wheel_mesh.material = wmat
 	for p in [Vector3(wx, 0.5, wz), Vector3(-wx, 0.5, wz), Vector3(wx, 0.5, -wz), Vector3(-wx, 0.5, -wz)]:
 		var w := VehicleWheel3D.new()
-		w.position = p
+		w.position = p if vtype != "monster" else p + Vector3(0, 0.3, 0)
 		w.wheel_radius = wr
 		w.wheel_rest_length = 0.22
 		w.suspension_travel = 0.25
 		w.suspension_stiffness = 45.0
 		w.suspension_max_force = 20000.0
-		w.damping_compression = 0.5
-		w.damping_relaxation = 0.7
-		w.wheel_friction_slip = 3.0
+		w.damping_compression = 1.2
+		w.damping_relaxation = 1.6
+		w.wheel_friction_slip = float(T.get("grip", 3.0))
 		w.wheel_roll_influence = 0.2
 		w.use_as_steering = p.z > 0.0
 		w.use_as_traction = p.z < 0.0
@@ -154,6 +175,11 @@ func _physics_process(delta: float) -> void:
 		br = 3.0
 	if handbrake:
 		br = BRAKE
+	if global_position.y < SEA - 0.6:
+		ef = 0.0          # flooded engine
+		linear_damp = 2.0
+	else:
+		linear_damp = 0.0
 	engine_force = ef
 	brake = br
 

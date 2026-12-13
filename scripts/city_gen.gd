@@ -32,6 +32,9 @@ const GANGS := [
 	{"name": "Blue Wolves", "color": Color("2747b8"), "blocks": [Vector2i(6, 0), Vector2i(7, 0), Vector2i(6, 1), Vector2i(7, 1)]},
 ]
 const HOSPITAL_BLOCK := Vector2i(5, 4)
+const GARAGE_BLOCK := Vector2i(2, 3)
+var garage_slots: Array = []       # Transform3D for each parking slot
+var garage_zone := AABB()          # park a rare car in here to collect it
 var low_walls: Array = []    # {stand, yaw, top}  (for tests)
 
 var _pitch := BLOCK + ROAD
@@ -131,15 +134,13 @@ func _add_col(body: StaticBody3D, center: Vector3, size: Vector3, basis := Basis
 # ---------------------------------------------------------------- ground + roads
 
 func _make_ground() -> void:
-	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(4000, 4000)
-	mi.mesh = pm
-	mi.material_override = _flat(Color("6a9f4e"))
-	add_child(mi)
+	# Solid ground under the city only; the island terrain covers the rest.
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
-	cs.shape = WorldBoundaryShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(_total, 2.0, _total)
+	cs.shape = b
+	cs.position = Vector3(0, -1.0, 0)
 	body.add_child(cs)
 	add_child(body)
 
@@ -207,12 +208,14 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool) -> void:
 	for g in GANGS.size():
 		if idx in GANGS[g].blocks:
 			gang = g
-	var is_park := forced_park or (idx != HOSPITAL_BLOCK and rng.randf() < 0.13)
+	var is_park := forced_park or (idx != HOSPITAL_BLOCK and idx != GARAGE_BLOCK and rng.randf() < 0.13)
 	blocks[idx] = {"center": c, "park": is_park, "gang": gang}
 	if is_park:
 		_make_park(chunk, mb, body, c, forced_park)
 	elif idx == HOSPITAL_BLOCK:
 		_make_hospital(mb, body, c)
+	elif idx == GARAGE_BLOCK:
+		_make_garage(mb, body, c)
 	else:
 		_make_buildings(chunk, mb, bb, body, c)
 		if rng.randf() < 0.3:
@@ -292,6 +295,25 @@ func _make_hospital(mb, body: StaticBody3D, c: Vector3) -> void:
 		mb.add_box(c + bas * Vector3(0, CURB_H + 1.5, w / 2.0 + 0.06), Vector3(4.0, 3.0, 0.1), Color("6a8fb0"), bas)
 	mb.add_box(c + Vector3(0, CURB_H + h + 0.06, 0), Vector3(8, 0.1, 8), Color("2f8f3a"))
 	hospital_point = c + Vector3(0, CURB_H + 0.1, w / 2.0 + 2.5)
+
+
+func _make_garage(mb, body: StaticBody3D, c: Vector3) -> void:
+	var top := CURB_H
+	var bc := c + Vector3(0, top + 3.5, -12.0)
+	mb.add_box(bc, Vector3(32, 7, 12), Color("5d6d7e"))
+	_add_col(body, bc, Vector3(32, 7, 12))
+	for i in 3:
+		mb.add_box(c + Vector3(-10 + i * 10, top + 2.4, -5.95), Vector3(7.5, 4.6, 0.1), Color("2c3e50"))
+	mb.add_box(c + Vector3(0, top + 6.2, -5.95), Vector3(30, 0.8, 0.12), Color("f39c12"))
+	mb.add_box(c + Vector3(0, top + 0.02, 6.0), Vector3(34, 0.04, 22), Color("2f3236"))
+	for row in 2:
+		var z := 0.5 + row * 10.0
+		for i in 6:
+			mb.add_box(c + Vector3(-15 + i * 6, top + 0.05, z + 3.0), Vector3(0.15, 0.02, 5.5), Color("eeeeee"))
+		for i in 5:
+			var p := c + Vector3(-12 + i * 6, top + 0.4, z + 3.0)
+			garage_slots.append(_car_xform(p, Vector3.FORWARD if row == 0 else Vector3.BACK))
+	garage_zone = AABB(c + Vector3(-17, -1, -5), Vector3(34, 8, 22))
 
 
 func _add_kiosk(mb, body: StaticBody3D, c: Vector3, side: int) -> void:

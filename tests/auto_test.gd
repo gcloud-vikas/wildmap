@@ -20,6 +20,8 @@ func _check(name: String, ok: bool, info := "") -> void:
 
 
 func _next() -> void:
+	if "--verbose" in OS.get_cmdline_user_args():
+		print("step %d done: state=%d hp=%.0f pos=%s" % [step, main.player.state, main.player.health, main.player.global_position])
 	step += 1
 	t = -0.001
 
@@ -40,6 +42,8 @@ func at(x: float) -> bool:
 func _physics_process(delta: float) -> void:
 	_pt = t
 	t += delta
+	if "--verbose" in OS.get_cmdline_user_args() and _car != null and is_instance_valid(_car) and step >= 10 and step <= 12:
+		print("s%d t=%.2f car y=%.3f v=%s pstate=%d ppos=%s" % [step, t, _car.global_position.y, _car.linear_velocity.snapped(Vector3.ONE * 0.1), main.player.state, main.player.global_position.snapped(Vector3.ONE * 0.01)])
 	var p = main.player
 	var ui = main.ui
 	match step:
@@ -169,7 +173,7 @@ func _physics_process(delta: float) -> void:
 			var d = main.saves.load_game()
 			var lp := Vector3(d.pos[0], d.pos[1], d.pos[2])
 			_check("save writes main + backup", ok1 and ok2 and both)
-			_check("load returns latest save", lp.distance_to(pos1) < 0.5 and int(d.money) == 123)
+			_check("load returns latest save", lp.distance_to(pos1) < 0.5 and int(d.money) == 123, "%s vs %s, $%d" % [lp, pos1, int(d.money)])
 			var f := FileAccess.open("user://save_main.json", FileAccess.WRITE)
 			f.store_string("{broken")
 			f.close()
@@ -347,6 +351,116 @@ func _physics_process(delta: float) -> void:
 				_check("gang turf: members turn hostile", main.npcs.hostiles().size() >= 1, "%d hostile" % main.npcs.hostiles().size())
 				_next()
 		23:
+			if at(0.0):
+				main.teleport(main.world.spawn_point)
+			if t > 4.0:
+				var n: int = main.terrain.loaded_chunks()
+				_check("island terrain streams in around the player", n >= 120, "%d chunks loaded, %d pending" % [n, main.terrain.pending_jobs()])
+				var t0 := Time.get_ticks_usec()
+				var tr = main.terrain
+				var b := {}
+				for v in tr.villages:
+					b[tr.biome_at(v.pos.x, v.pos.y)] = true
+				_check("all biomes exist", b.has("forest") and b.has("snow") and b.has("desert") and b.has("farm") and b.has("coast"), str(b.keys()))
+				var peak := -INF
+				for i in 40:
+					for j in 40:
+						peak = maxf(peak, tr.height(-3500.0 + i * 50.0, -3800.0 + j * 50.0))
+				_check("snow mountains are high", peak > 200.0, "peak %.0f m" % peak)
+				_check("island is GTA-sized (9 km across)", tr.HALF * 2.0 >= 9000.0)
+				_next()
+		24:
+			if at(0.0):
+				var v: Dictionary = main.terrain.villages[0]
+				main.teleport(Vector3(v.pos.x + 30.0, 0, v.pos.y))
+				_face(0.0)
+				ui.test_move = Vector2(0.3, 1)
+			if at(4.0):
+				ui.test_move = Vector2.ZERO
+				var y: float = p.global_position.y
+				var gh: float = main.terrain.height(p.global_position.x, p.global_position.z)
+				_check("walk around the forest village on terrain", p.is_on_floor() and absf(y - gh) < 1.5, "y=%.1f ground=%.1f" % [y, gh])
+				_next()
+		25:
+			if at(0.0):
+				# Find deep water south of the city and jump in.
+				var z := 1000.0
+				while z < 4400.0 and main.terrain.height(400.0, z) > main.terrain.SEA - 6.0:
+					z += 50.0
+				_target = {"p": Vector3(400.0, 0, z)}
+				main.terrain.ensure_loaded(_target.p)
+				p.global_position = Vector3(400.0, main.terrain.SEA + 1.0, z)
+				p.velocity = Vector3.ZERO
+			if at(1.5):
+				_check("falling into the sea starts swimming", p.is_swimming(), "state=%d y=%.1f" % [p.state, p.global_position.y])
+				_check("swimmer floats at the surface", absf(p.global_position.y - (main.terrain.SEA - 1.35)) < 0.3)
+				_p0 = p.global_position
+				ui.test_move = Vector2(0, 1)
+			if at(3.5):
+				ui.test_move = Vector2.ZERO
+				var d: float = Vector2(p.global_position.x - _p0.x, p.global_position.z - _p0.z).length()
+				_check("swimming moves the player", d > 3.0, "%.1f m" % d)
+				_next()
+		26:
+			if at(0.0):
+				var seg: Array = main.terrain.roads[10]
+				var a: Vector3 = seg[0]
+				var b2: Vector3 = seg[1]
+				main.teleport(a)
+				var dir := (b2 - a)
+				dir.y = 0.0
+				dir = dir.normalized()
+				main.player.global_position = a + Vector3.UP * 0.5 + dir.rotated(Vector3.UP, PI / 2.0) * 2.6
+				main.spawn_vehicle("hypercar")
+				_car = main._spawned_cars[-1]
+				_car.global_transform = Transform3D(Basis.looking_at(-dir, Vector3.UP), a + Vector3.UP * 1.0)
+			if at(0.8):
+				ui.press("action")
+			if at(1.2):
+				_check("enter a hypercar on the highway", p.is_driving())
+				_face(atan2(-_car.global_basis.z.x, -_car.global_basis.z.z))
+				ui.test_move = Vector2(0, 1)
+				_target = {"max_ms": 0.0}
+			if t > 1.2 and t < 6.0:
+				_target.max_ms = maxf(_target.max_ms, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+			if at(6.0):
+				ui.test_move = Vector2.ZERO
+				var fs: float = _car.forward_speed()
+				_check("hypercar is fast on the open road", fs > 30.0, "%.0f m/s after 4.8 s" % fs)
+				_check("car stays on the road surface", _car.global_basis.y.y > 0.8 and _car.global_position.y > main.terrain.SEA)
+				_check("streaming keeps frames smooth while driving fast", _target.max_ms < 60.0, "worst frame %.1f ms (headless)" % _target.max_ms)
+				ui.test_held["jump"] = true
+			if at(8.0):
+				ui.test_held["jump"] = false
+				ui.press("action")
+				_next()
+		27:
+			if at(0.5):
+				var col = main.collection
+				var r: Dictionary = col.RARE[0]
+				_target = {"id": r.id}
+				main.teleport(col.spots[r.id] + Vector3(25, 0, 0))
+			if at(2.5):
+				var col = main.collection
+				var car = col._out.get(_target.id, null)
+				_check("a rare car waits at its hidden spot", car != null and is_instance_valid(car), str(col.spots[_target.id]))
+				if car != null:
+					var slot: Transform3D = main.world.garage_slots[0]
+					main.teleport(slot.origin + Vector3(0, 0, 6))
+					car.global_transform = slot
+					car.linear_velocity = Vector3.ZERO
+			if at(4.0):
+				var col = main.collection
+				_check("parking it in the garage adds it to the collection", col.is_found(_target.id), "%d/20" % col.found.size())
+				main.save_now(false)
+				var d = main.saves.load_game()
+				_check("collection is saved", d.collection.has(_target.id))
+				col.deliver(_target.id)
+				_check("garage app can deliver a collected car", col._out.has(_target.id))
+				DirAccess.remove_absolute("user://save_main.json")
+				DirAccess.remove_absolute("user://save_backup.json")
+				_next()
+		28:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

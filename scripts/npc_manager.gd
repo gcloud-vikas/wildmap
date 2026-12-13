@@ -122,7 +122,7 @@ func _road_point_around(center: Vector3, dist: float) -> Vector3:
 		var p := center + Vector3(cos(a), 0, sin(a)) * dist
 		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, 80.0, p.z), Vector3(p.x, -5.0, p.z))
 		var r := space.intersect_ray(q)
-		if not r.is_empty() and r.position.y < 0.5:
+		if not r.is_empty() and r.position.y < main.terrain.ground_height(p.x, p.z) + 0.5 and r.position.y > main.terrain.SEA:
 			return r.position + Vector3.UP * 0.1
 	return player.global_position + Vector3.UP * 0.2
 
@@ -359,7 +359,7 @@ func _update_car_hits() -> void:
 		for n in get_tree().get_nodes_in_group("damageable"):
 			if n.has_method("is_dead") and n.is_dead():
 				continue
-			if n == player and player.is_driving():
+			if n == player and (player.is_driving() or player._exited_car == car):
 				continue
 			var rel: Vector3 = n.global_position - car.global_position
 			rel.y = 0.0

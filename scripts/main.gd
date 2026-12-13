@@ -20,6 +20,9 @@ var npcs
 var fx
 var sky
 var saves
+var terrain
+var water
+var collection
 var money := 100
 var play_time := 0.0
 var cheats := {}
@@ -42,6 +45,20 @@ func _ready() -> void:
 	add_child(world)
 	world.generate()
 	sky._apply()
+
+	terrain = preload("res://scripts/terrain.gd").new()
+	terrain.name = "Terrain"
+	terrain.main = self
+	add_child(terrain)
+	terrain.setup()
+	water = preload("res://scripts/water.gd").new()
+	add_child(water)
+	collection = preload("res://scripts/collection.gd").new()
+	collection.main = self
+	collection.terrain = terrain
+	collection.world = world
+	add_child(collection)
+	collection.setup()
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = WORLD_SEED + 7
@@ -85,8 +102,18 @@ func _ready() -> void:
 
 	_load_or_spawn()
 	cam_rig.set_target(player)
+	terrain.focus = player
+	water.follow = cam_rig
+	terrain.ensure_loaded(player.global_position)
 
 	var args := OS.get_cmdline_user_args()
+	var wi := args.find("--world-shots")
+	if wi != -1:
+		var ws = load("res://tests/world_shots.gd").new()
+		ws.main = self
+		if wi + 1 < args.size():
+			ws.out_dir = args[wi + 1]
+		add_child(ws)
 	if "--mapshot" in args:
 		var ms = load("res://tests/mapshot.gd").new()
 		ms.main = self
@@ -136,6 +163,11 @@ func _load_or_spawn() -> void:
 	if ch is Dictionary:
 		for k in ch:
 			cheats[k] = bool(ch[k])
+	var fl = d.get("collection", null)
+	if fl is Array:
+		for id in fl:
+			if collection.info(String(id)).size() > 0 and not collection.is_found(String(id)):
+				collection.found.append(String(id))
 	sky.hour = float(d.get("hour", 13.0))
 	sky.set_weather(String(d.get("weather", "clear")))
 
@@ -158,6 +190,7 @@ func save_now(show := true) -> bool:
 		"cheats": cheats,
 		"hour": sky.hour,
 		"weather": sky.weather,
+		"collection": collection.found,
 	})
 	if show:
 		ui.toast("Game saved" if ok else "Save failed")
@@ -173,6 +206,10 @@ func player_died() -> void:
 	player.revive_at(world.hospital_point)
 	cam_rig.set_target(player)
 	ui.toast("You woke up at the hospital  -$%d" % fee)
+
+
+func on_chunk_built(_k: Vector2i, _node: Node3D, _col: bool) -> void:
+	pass
 
 
 func spawn_vehicle(vtype: String) -> void:
@@ -198,9 +235,10 @@ func spawn_vehicle(vtype: String) -> void:
 func teleport(pos: Vector3) -> void:
 	if player.is_driving():
 		player._exit_vehicle()
-	var q := PhysicsRayQueryParameters3D.create(Vector3(pos.x, 300.0, pos.z), Vector3(pos.x, -5.0, pos.z))
+	terrain.ensure_loaded(pos)
+	var q := PhysicsRayQueryParameters3D.create(Vector3(pos.x, 900.0, pos.z), Vector3(pos.x, -40.0, pos.z))
 	var r := get_world_3d().direct_space_state.intersect_ray(q)
-	var y: float = r.position.y + 0.2 if not r.is_empty() else 1.0
+	var y: float = r.position.y + 0.2 if not r.is_empty() else terrain.ground_height(pos.x, pos.z) + 0.5
 	var target := Vector3(pos.x, y, pos.z)
 	if player.is_dead():
 		player.revive_at(target)

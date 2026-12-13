@@ -1,0 +1,741 @@
+# The island outside the city: 9 km x 9 km, generated from noise and streamed
+# in 128 m chunks around the camera, so it costs almost no storage.
+#
+# Layout (north = -Z):
+#   centre: the city (flat)      north: forest      north-west: snow mountains
+#   west: desert with mesas      east: farmland     south: beaches and coast
+# Highways leave the city in four directions and a ring road links the regions.
+extends Node3D
+
+const MB = preload("res://scripts/mesh_builder.gd")
+
+const HALF := 4500.0             # island half size (map is 9 km across)
+const SEA := -3.0                # water level
+const CHUNK := 128.0
+const CITY_FLAT := 300.0         # fully flat out to this distance (square)
+const CITY_BLEND := 470.0
+const ROAD_W := 11.0
+const VIEW := 6                  # chunk rings kept around the player
+const COLLIDE := 1               # chunk rings with collision
+
+const BIOMES := ["forest", "snow", "desert", "farm", "coast", "meadow"]
+const BIOME_CENTERS := {
+	"forest": Vector2(700, -2500),
+	"snow": Vector2(-2300, -2700),
+	"desert": Vector2(-2900, 700),
+	"farm": Vector2(2800, 300),
+	"coast": Vector2(300, 3100),
+}
+
+var seed_value := 7
+var main
+var focus: Node3D
+
+var n_warp := FastNoiseLite.new()
+var n_hills := FastNoiseLite.new()
+var n_detail := FastNoiseLite.new()
+var n_ridge := FastNoiseLite.new()
+var n_mesa := FastNoiseLite.new()
+var n_river := FastNoiseLite.new()
+var n_field := FastNoiseLite.new()
+
+var roads: Array = []            # [a: Vector3, b: Vector3] with heights
+var _road_grid := {}             # Vector2i chunk -> [segment indices]
+var villages: Array = []         # {name, pos, biome}
+var _chunks := {}                # Vector2i -> {node, res, collide}
+var _queue: Array = []
+var _mat: Material
+var _road_mat: Material
+var _last_center := Vector2i(99999, 99999)
+var map_image: Image
+var _map_row := 0
+const MAP_RES := 192
+
+
+func setup() -> void:
+	var s := seed_value
+	for n in [n_warp, n_hills, n_detail, n_ridge, n_mesa, n_river, n_field]:
+		n.seed = s
+		s += 101
+	n_warp.frequency = 1.0 / 1400.0
+	n_hills.frequency = 1.0 / 700.0
+	n_hills.fractal_octaves = 4
+	n_detail.frequency = 1.0 / 110.0
+	n_ridge.frequency = 1.0 / 900.0
+	n_ridge.fractal_octaves = 4
+	n_ridge.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	n_mesa.frequency = 1.0 / 500.0
+	n_river.frequency = 1.0 / 1500.0
+	n_river.fractal_octaves = 2
+	n_field.noise_type = FastNoiseLite.TYPE_CELLULAR
+	n_field.frequency = 1.0 / 70.0
+	n_field.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
+	_mat = MB.vc_material()
+	var rm := StandardMaterial3D.new()
+	rm.vertex_color_use_as_albedo = true
+	rm.roughness = 0.9
+	_road_mat = rm
+	_build_roads()
+	_build_villages()
+	map_image = Image.create(MAP_RES, MAP_RES, false, Image.FORMAT_RGB8)
+
+
+# ---------------------------------------------------------------- shape
+
+func _city_k(x: float, z: float) -> float:
+	var m := maxf(absf(x), absf(z))
+	return 1.0 - smoothstep(CITY_FLAT, CITY_BLEND, m)
+
+
+func land_mask(x: float, z: float) -> float:
+	var w := n_warp.get_noise_2d(x, z) * 700.0
+	var e := maxf(absf(x), absf(z)) * 0.65 + Vector2(x, z).length() * 0.35 + w
+	return clampf((HALF - 350.0 - e) / 500.0, 0.0, 1.0)
+
+
+func biome_weights(x: float, z: float) -> Dictionary:
+	var wx := x + n_warp.get_noise_2d(z, x) * 900.0
+	var wz := z + n_warp.get_noise_2d(x + 500.0, z) * 900.0
+	var p := Vector2(wx, wz)
+	var w := {"meadow": 0.12}
+	var total := 0.12
+	for b in BIOME_CENTERS:
+		var d: float = p.distance_to(BIOME_CENTERS[b]) / 1700.0
+		var v := exp(-d * d)
+		w[b] = v
+		total += v
+	for b in w:
+		w[b] /= total
+	return w
+
+
+func biome_at(x: float, z: float) -> String:
+	if _city_k(x, z) > 0.5:
+		return "city"
+	if land_mask(x, z) < 0.35:
+		return "ocean"
+	var w := biome_weights(x, z)
+	var best := "meadow"
+	var bv := -1.0
+	for b in w:
+		if w[b] > bv:
+			bv = w[b]
+			best = b
+	return best
+
+
+# Terrain height without roads.
+func base_height(x: float, z: float) -> float:
+	var w := biome_weights(x, z)
+	var hills := n_hills.get_noise_2d(x, z)
+	var det := n_detail.get_noise_2d(x, z)
+	var h := 0.0
+	h += w.meadow * (6.0 + hills * 18.0 + det * 2.0)
+	h += w.forest * (14.0 + hills * 45.0 + det * 4.0)
+	var ridge := n_ridge.get_noise_2d(x, z) * 0.5 + 0.5
+	h += w.snow * (70.0 + ridge * ridge * 420.0 + hills * 60.0 + det * 6.0)
+	var dune := (sin(x * 0.012 + n_detail.get_noise_2d(z, x) * 2.0) * 0.5 + 0.5) * 7.0
+	var mesa := smoothstep(0.35, 0.42, n_mesa.get_noise_2d(x, z)) * 42.0
+	h += w.desert * (8.0 + dune + mesa + hills * 10.0)
+	h += w.farm * (4.0 + hills * 5.0)
+	h += w.coast * (3.0 + hills * 14.0 + det * 2.0)
+	# Rivers in the lowlands.
+	var r := absf(n_river.get_noise_2d(x, z))
+	if r < 0.03 and h < 45.0:
+		h = lerpf(SEA - 3.5, h, smoothstep(0.012, 0.03, r))
+	# City is flat at 0.
+	var ck := _city_k(x, z)
+	h = lerpf(h, 0.0, ck)
+	# Coastline down to the sea floor.
+	var land := land_mask(x, z)
+	h = lerpf(-28.0, h, smoothstep(0.0, 0.6, land))
+	return h
+
+
+func height(x: float, z: float) -> float:
+	if absf(x) < 214.0 and absf(z) < 214.0:
+		return -0.1      # under the city's own ground
+	var h := base_height(x, z)
+	var rd = _road_info(x, z)
+	if rd != null:
+		var k := 1.0 - smoothstep(ROAD_W * 0.5 + 1.0, ROAD_W * 0.5 + 12.0, rd[0])
+		h = lerpf(h, rd[1], k)
+	return h
+
+
+# Ground height including the city slabs (used for spawning and teleports).
+func ground_height(x: float, z: float) -> float:
+	if absf(x) < 214.0 and absf(z) < 214.0:
+		return 0.2
+	return height(x, z)
+
+
+func is_water(x: float, z: float) -> bool:
+	return height(x, z) < SEA - 0.3
+
+
+# ---------------------------------------------------------------- roads
+
+func _build_roads() -> void:
+	var lines: Array = []
+	var ends := [Vector2(0, -3900), Vector2(0, 3800), Vector2(3900, 0), Vector2(-3900, 0)]
+	for e in ends:
+		lines.append([e.normalized() * 214.0, e])
+	# Ring road linking all regions.
+	var ring: Array = []
+	for i in 12:
+		var a := i * TAU / 12.0 + 0.13
+		var r := 2350.0 + sin(a * 3.0) * 250.0
+		ring.append(Vector2(cos(a), sin(a)) * r)
+	for i in 12:
+		lines.append([ring[i], ring[(i + 1) % 12]])
+	# Branches up into the snow lodge and down to the beach town.
+	lines.append([Vector2(-1650, -1650), Vector2(-2200, -2450)])
+	lines.append([Vector2(1500, 1900), Vector2(1900, 3300)])
+	for ln in lines:
+		var a: Vector2 = ln[0]
+		var b: Vector2 = ln[1]
+		var n := maxi(1, int(a.distance_to(b) / 80.0))
+		var pts: Array = []
+		for i in n + 1:
+			var p := a.lerp(b, float(i) / n)
+			pts.append(p)
+		# Smoothed heights so roads are drivable; never below the sea.
+		var hs: Array = []
+		for p in pts:
+			var s := 0.0
+			for o in [Vector2.ZERO, Vector2(30, 0), Vector2(-30, 0), Vector2(0, 30), Vector2(0, -30)]:
+				s += base_height(p.x + o.x, p.y + o.y)
+			hs.append(maxf(s / 5.0, SEA + 1.5))
+		for k in 2:
+			for i in range(1, hs.size() - 1):
+				hs[i] = (hs[i - 1] + hs[i] * 2.0 + hs[i + 1]) / 4.0
+		if _city_k(pts[0].x, pts[0].y) > 0.5:
+			hs[0] = 0.02
+		for i in n:
+			var seg := [Vector3(pts[i].x, hs[i], pts[i].y), Vector3(pts[i + 1].x, hs[i + 1], pts[i + 1].y)]
+			var idx := roads.size()
+			roads.append(seg)
+			var mn := Vector2(minf(seg[0].x, seg[1].x), minf(seg[0].z, seg[1].z)) - Vector2.ONE * 30.0
+			var mx := Vector2(maxf(seg[0].x, seg[1].x), maxf(seg[0].z, seg[1].z)) + Vector2.ONE * 30.0
+			for cx in range(floori(mn.x / CHUNK), floori(mx.x / CHUNK) + 1):
+				for cz in range(floori(mn.y / CHUNK), floori(mx.y / CHUNK) + 1):
+					var key := Vector2i(cx, cz)
+					if not _road_grid.has(key):
+						_road_grid[key] = []
+					_road_grid[key].append(idx)
+
+
+# Returns [distance, road height] to the nearest road, or null if none near.
+func _road_info(x: float, z: float):
+	var key := Vector2i(floori(x / CHUNK), floori(z / CHUNK))
+	if not _road_grid.has(key):
+		return null
+	var best := INF
+	var bh := 0.0
+	var p := Vector2(x, z)
+	for i in _road_grid[key]:
+		var a: Vector3 = roads[i][0]
+		var b: Vector3 = roads[i][1]
+		var a2 := Vector2(a.x, a.z)
+		var b2 := Vector2(b.x, b.z)
+		var ab := b2 - a2
+		var t := clampf((p - a2).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		var d := p.distance_to(a2 + ab * t)
+		if d < best:
+			best = d
+			bh = lerpf(a.y, b.y, t)
+	if best > ROAD_W * 0.5 + 14.0:
+		return null
+	return [best, bh]
+
+
+func on_road(x: float, z: float) -> bool:
+	var r = _road_info(x, z)
+	return r != null and r[0] < ROAD_W * 0.5 + 1.5
+
+
+# ---------------------------------------------------------------- villages
+
+func _build_villages() -> void:
+	var spots := [
+		["Pinewood", Vector2(0, -2380), "forest"],
+		["Frostpeak Lodge", Vector2(-2180, -2470), "snow"],
+		["Dune Rock", Vector2(-2380, 0), "desert"],
+		["Greenfield", Vector2(2380, 0), "farm"],
+		["Sunny Bay", Vector2(1880, 3260), "coast"],
+		["Harbor Point", Vector2(0, 3650), "coast"],
+	]
+	for s in spots:
+		villages.append({"name": s[0], "pos": s[1], "biome": s[2]})
+
+
+# ---------------------------------------------------------------- colours
+
+func _color(x: float, z: float, h: float, slope: float, biome: String) -> Color:
+	if h < SEA + 0.8:
+		return Color("b8a67e")       # sand under / at the water
+	if biome == "city":
+		return Color("5d8a45")
+	var c := Color("6a9f4e")
+	match biome:
+		"forest":
+			c = Color("355f30")
+		"meadow":
+			c = Color("5d8a45")
+		"snow":
+			c = Color("5e7a4e")
+		"desert":
+			c = Color("c4a46c")
+			if h > 30.0:
+				c = Color("a5663b")
+		"farm":
+			var f := n_field.get_noise_2d(x, z)
+			c = [Color("6f8f40"), Color("a8933f"), Color("587f36"), Color("86663f"), Color("8fa152")][int((f * 0.5 + 0.5) * 4.99)]
+		"coast":
+			c = Color("66944a")
+			if h < 3.0:
+				c = Color("d2c08f")
+	if slope < 0.72:
+		c = c.lerp(Color("7d7a74"), 0.85)
+	var snowline := 150.0 if biome != "snow" else 120.0
+	if h > snowline + n_detail.get_noise_2d(x, z) * 20.0:
+		c = Color("f2f4f7") if slope > 0.6 else Color("c9ccd1")
+	return c
+
+
+# ---------------------------------------------------------------- streaming
+
+func _ring_res(ring: int) -> int:
+	if ring <= 1:
+		return 32
+	if ring <= 3:
+		return 16
+	return 8
+
+
+func _process(_delta: float) -> void:
+	if focus == null:
+		return
+	var fp := focus.global_position
+	var c := Vector2i(floori(fp.x / CHUNK), floori(fp.z / CHUNK))
+	if c != _last_center:
+		_last_center = c
+		_plan(c)
+	# Start background jobs (two at a time), then add finished chunks.
+	while _inflight.size() < 2 and _queue.size() > 0:
+		var job: Array = _queue.pop_front()
+		var key: Vector2i = job[0]
+		if _inflight.has(key):
+			continue
+		_inflight[key] = job
+		WorkerThreadPool.add_task(_job.bind(job[0], job[1], job[2]))
+	_mutex.lock()
+	var done := _done.duplicate()
+	_done.clear()
+	_mutex.unlock()
+	for d in done:
+		_inflight.erase(d.key)
+		if _wanted.has(d.key) and _wanted[d.key] == [d.res, d.col]:
+			_instantiate(d)
+	_build_map_rows(2)
+
+
+var _inflight := {}
+var _done: Array = []
+var _mutex := Mutex.new()
+var _wanted := {}
+
+
+func _job(k: Vector2i, res: int, col: bool) -> void:
+	var d := _compute_chunk(k, res, col)
+	_mutex.lock()
+	_done.append(d)
+	_mutex.unlock()
+
+
+func _plan(c: Vector2i) -> void:
+	_queue.clear()
+	_wanted.clear()
+	for dx in range(-VIEW, VIEW + 1):
+		for dz in range(-VIEW, VIEW + 1):
+			var k := c + Vector2i(dx, dz)
+			var ring := maxi(absi(dx), absi(dz))
+			if absf((k.x + 0.5) * CHUNK) > HALF + 600 or absf((k.y + 0.5) * CHUNK) > HALF + 600:
+				continue
+			var res := _ring_res(ring)
+			var col := ring <= COLLIDE
+			_wanted[k] = [res, col]
+			var have = _chunks.get(k, null)
+			if have == null or have.res != res or have.collide != col:
+				_queue.append([k, res, col, ring])
+	_queue.sort_custom(func(a, b): return a[3] < b[3])
+	for k in _chunks.keys():
+		if not _wanted.has(k):
+			_chunks[k].node.queue_free()
+			_chunks.erase(k)
+
+
+# Builds the chunks right around a point immediately (after teleports/loading).
+func ensure_loaded(p: Vector3) -> void:
+	var c := Vector2i(floori(p.x / CHUNK), floori(p.z / CHUNK))
+	_last_center = c
+	_plan(c)
+	var keep: Array = []
+	for job in _queue:
+		var k: Vector2i = job[0]
+		if maxi(absi(k.x - c.x), absi(k.y - c.y)) <= 1:
+			_instantiate(_compute_chunk(job[0], job[1], job[2]))
+		else:
+			keep.append(job)
+	_queue = keep
+
+
+func has_collision_at(p: Vector3) -> bool:
+	var k := Vector2i(floori(p.x / CHUNK), floori(p.z / CHUNK))
+	return _chunks.has(k) and _chunks[k].collide
+
+
+func loaded_chunks() -> int:
+	return _chunks.size()
+
+
+func pending_jobs() -> int:
+	return _queue.size() + _inflight.size()
+
+
+# Runs on a worker thread: pure data, no scene nodes.
+func _compute_chunk(k: Vector2i, res: int, col: bool) -> Dictionary:
+	var out := {"key": k, "res": res, "col": col}
+	var ox := k.x * CHUNK
+	var oz := k.y * CHUNK
+	var step := CHUNK / res
+	var n := res + 1
+	out.step = step
+	out.n = n
+	var all_city := true
+	for cz in 3:
+		for cx in 3:
+			var x0 := ox + cx * CHUNK * 0.5
+			var z0 := oz + cz * CHUNK * 0.5
+			if maxf(absf(x0), absf(z0)) > 214.0:
+				all_city = false
+	out.all_city = all_city
+	if all_city:
+		return out
+	var hs := PackedFloat32Array()
+	hs.resize((n + 2) * (n + 2))
+	for j in n + 2:
+		for i in n + 2:
+			hs[j * (n + 2) + i] = height(ox + (i - 1) * step, oz + (j - 1) * step)
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var cols := PackedColorArray()
+	for j in n:
+		for i in n:
+			var x := ox + i * step
+			var z := oz + j * step
+			var h := hs[(j + 1) * (n + 2) + i + 1]
+			var hl := hs[(j + 1) * (n + 2) + i]
+			var hr := hs[(j + 1) * (n + 2) + i + 2]
+			var hd := hs[j * (n + 2) + i + 1]
+			var hu := hs[(j + 2) * (n + 2) + i + 1]
+			var nrm := Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
+			verts.append(Vector3(x, h, z))
+			norms.append(nrm)
+			var c := _color(x, z, h, nrm.y, biome_at(x, z))
+			if h > SEA and on_road(x, z):
+				c = Color("4a4c50")
+			cols.append(c.srgb_to_linear())
+	var idx := PackedInt32Array()
+	for j in res:
+		for i in res:
+			var a := j * n + i
+			idx.append_array([a, a + 1, a + n, a + 1, a + n + 1, a + n])
+	var edges := [[0, 1], [n * (n - 1), 1], [0, n], [n - 1, n]]
+	for e in edges:
+		for s in n - 1:
+			var v0: int = e[0] + s * e[1]
+			var v1: int = v0 + e[1]
+			var b0 := verts.size()
+			verts.append(verts[v0] - Vector3.UP * 4.0)
+			verts.append(verts[v1] - Vector3.UP * 4.0)
+			norms.append(norms[v0])
+			norms.append(norms[v1])
+			cols.append(cols[v0])
+			cols.append(cols[v1])
+			idx.append_array([v0, v1, b0, v1, b0 + 1, b0])
+			idx.append_array([v0, b0, v1, v1, b0, b0 + 1])
+	out.verts = verts
+	out.norms = norms
+	out.cols = cols
+	out.idx = idx
+	if col:
+		var data := PackedFloat32Array()
+		data.resize(n * n)
+		for j in n:
+			for i in n:
+				data[j * n + i] = hs[(j + 1) * (n + 2) + i + 1] / step
+		out.hdata = data
+	var props := MB.new()
+	var shapes: Array = []
+	if res >= 16:
+		_add_props(props, shapes, k)
+	out.props = props
+	out.shapes = shapes
+	var roads_mb := MB.new()
+	_add_roads(roads_mb, k)
+	out.roads = roads_mb
+	return out
+
+
+# Main thread: turn computed data into nodes.
+func _instantiate(d: Dictionary) -> void:
+	var k: Vector2i = d.key
+	if _chunks.has(k):
+		_chunks[k].node.queue_free()
+	var node := Node3D.new()
+	add_child(node)
+	_chunks[k] = {"node": node, "res": d.res, "collide": d.col}
+	if d.all_city:
+		return
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = d.verts
+	arr[Mesh.ARRAY_NORMAL] = d.norms
+	arr[Mesh.ARRAY_COLOR] = d.cols
+	arr[Mesh.ARRAY_INDEX] = d.idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	m.surface_set_material(0, _mat)
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	node.add_child(mi)
+	for extra in [d.props, d.roads]:
+		if not extra.is_empty():
+			var pm := MeshInstance3D.new()
+			pm.mesh = extra.build(_mat)
+			node.add_child(pm)
+	if d.col:
+		var body := StaticBody3D.new()
+		body.add_to_group("terrain")
+		body.add_to_group("climbable")
+		node.add_child(body)
+		var hm := HeightMapShape3D.new()
+		hm.map_width = d.n
+		hm.map_depth = d.n
+		hm.map_data = d.hdata
+		var cs := CollisionShape3D.new()
+		cs.shape = hm
+		cs.scale = Vector3.ONE * d.step
+		cs.position = Vector3(k.x * CHUNK + CHUNK * 0.5, 0, k.y * CHUNK + CHUNK * 0.5)
+		body.add_child(cs)
+		if d.shapes.size() > 0:
+			var pb := StaticBody3D.new()
+			node.add_child(pb)
+			for sh in d.shapes:
+				var bcs := CollisionShape3D.new()
+				var bx := BoxShape3D.new()
+				bx.size = sh[1]
+				bcs.shape = bx
+				bcs.transform = Transform3D(sh[2], sh[0])
+				pb.add_child(bcs)
+	if main and main.has_method("on_chunk_built"):
+		main.on_chunk_built(k, node, d.col)
+
+
+func _add_roads(mb, k: Vector2i) -> void:
+	if not _road_grid.has(k):
+		return
+	for i in _road_grid[k]:
+		var a: Vector3 = roads[i][0]
+		var b: Vector3 = roads[i][1]
+		var mid := (a + b) * 0.5
+		if Vector2i(floori(mid.x / CHUNK), floori(mid.z / CHUNK)) != k:
+			continue
+		if _city_k(mid.x, mid.z) > 0.9:
+			continue
+		var d := b - a
+		var side := Vector3(-d.z, 0, d.x).normalized()
+		var up := Vector3.UP * 0.12
+		var hw := ROAD_W * 0.5
+		var col := Color("3b3d40")
+		mb.add_quad(a - side * hw + up, b - side * hw + up, b + side * hw + up, a + side * hw + up, Vector3.UP, col)
+		mb.add_quad(a - side * 0.12 + up * 1.1, b - side * 0.12 + up * 1.1, b + side * 0.12 + up * 1.1, a + side * 0.12 + up * 1.1, Vector3.UP, Color("c9a92e"))
+
+
+func _add_props(mb, body: Array, k: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(k.x, k.y, seed_value))
+	var count := 46
+	for t in count:
+		var x := k.x * CHUNK + rng.randf() * CHUNK
+		var z := k.y * CHUNK + rng.randf() * CHUNK
+		var r := rng.randf()
+		var biome := biome_at(x, z)
+		if biome == "city" or biome == "ocean":
+			continue
+		var h := height(x, z)
+		if h < SEA + 0.6 or on_road(x, z) or _road_info(x, z) != null and _road_info(x, z)[0] < ROAD_W:
+			continue
+		var p := Vector3(x, h, z)
+		match biome:
+			"forest":
+				if r < 0.75:
+					_pine(mb, body, p, rng, h > 140.0)
+				elif r < 0.85:
+					_rock(mb, body, p, rng)
+			"snow":
+				if h < 260.0 and r < 0.45:
+					_pine(mb, body, p, rng, h > 110.0)
+				elif r < 0.55:
+					_rock(mb, body, p, rng)
+			"meadow":
+				if r < 0.22:
+					_round_tree(mb, body, p, rng)
+				elif r < 0.27:
+					_rock(mb, body, p, rng)
+			"desert":
+				if r < 0.12:
+					_cactus(mb, body, p, rng)
+				elif r < 0.2:
+					_rock(mb, body, p, rng)
+			"farm":
+				if r < 0.06:
+					_round_tree(mb, body, p, rng)
+			"coast":
+				if h < 6.0 and r < 0.12:
+					_palm(mb, body, p, rng)
+				elif r < 0.15:
+					_round_tree(mb, body, p, rng)
+	for v in villages:
+		var vp: Vector2 = v.pos
+		if Vector2i(floori(vp.x / CHUNK), floori(vp.y / CHUNK)) == k:
+			_village(mb, body, v, rng)
+
+
+func _box_col(shapes: Array, center: Vector3, size: Vector3, basis := Basis.IDENTITY) -> void:
+	shapes.append([center, size, basis])
+
+
+func _pine(mb, body, p: Vector3, rng: RandomNumberGenerator, snowy: bool) -> void:
+	var s := rng.randf_range(0.8, 1.4)
+	var g := Color("2f5e34") if not snowy else Color("3d5c45")
+	mb.add_box(p + Vector3(0, 1.2 * s, 0), Vector3(0.4, 2.4, 0.4) * s, Color("5a3a22"))
+	for i in 3:
+		var w := (2.8 - i * 0.8) * s
+		mb.add_box(p + Vector3(0, (2.4 + i * 1.5) * s, 0), Vector3(w, 1.5 * s, w), g.lightened(i * 0.05))
+		if snowy:
+			mb.add_box(p + Vector3(0, (3.2 + i * 1.5) * s, 0), Vector3(w * 0.8, 0.12, w * 0.8), Color("f2f4f7"))
+	_box_col(body, p + Vector3(0, 1.5 * s, 0), Vector3(0.5, 3.0, 0.5) * s)
+
+
+func _round_tree(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
+	var s := rng.randf_range(0.8, 1.3)
+	mb.add_box(p + Vector3(0, 1.3 * s, 0), Vector3(0.45, 2.6, 0.45) * s, Color("6b4423"))
+	mb.add_box(p + Vector3(0, 3.4 * s, 0), Vector3(3.0, 2.2, 3.0) * s, Color("4e8a3a"))
+	_box_col(body, p + Vector3(0, 1.3 * s, 0), Vector3(0.5, 2.6, 0.5) * s)
+
+
+func _palm(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
+	var lean := Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
+	mb.add_box(p + Vector3(0, 2.5, 0), Vector3(0.35, 5.0, 0.35), Color("8a6a45"), lean)
+	var top := p + lean * Vector3(0, 5.0, 0)
+	for i in 4:
+		var b := Basis(Vector3.UP, i * PI / 2.0 + 0.4)
+		mb.add_box(top + b * Vector3(0, 0, 1.2), Vector3(0.6, 0.12, 2.6), Color("3f8f3a"), b)
+	_box_col(body, p + Vector3(0, 2.5, 0), Vector3(0.4, 5.0, 0.4))
+
+
+func _cactus(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
+	var g := Color("4f7f3a")
+	var h := rng.randf_range(1.6, 3.2)
+	mb.add_box(p + Vector3(0, h / 2.0, 0), Vector3(0.45, h, 0.45), g)
+	mb.add_box(p + Vector3(0.45, h * 0.55, 0), Vector3(0.5, 0.3, 0.3), g)
+	mb.add_box(p + Vector3(0.6, h * 0.7, 0), Vector3(0.3, 0.7, 0.3), g)
+	_box_col(body, p + Vector3(0, h / 2.0, 0), Vector3(0.5, h, 0.5))
+
+
+func _rock(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
+	var s := Vector3(rng.randf_range(1.0, 3.0), rng.randf_range(0.6, 1.8), rng.randf_range(1.0, 3.0))
+	var b := Basis(Vector3.UP, rng.randf() * TAU)
+	mb.add_box(p + Vector3(0, s.y * 0.35, 0), s, Color("85817a"), b)
+	_box_col(body, p + Vector3(0, s.y * 0.35, 0), s, b)
+
+
+func _village(mb, body, v: Dictionary, rng: RandomNumberGenerator) -> void:
+	var vp: Vector2 = v.pos
+	var palette := {
+		"forest": [Color("8b5a2b"), Color("a0522d")],
+		"snow": [Color("7a4a2a"), Color("5d4037")],
+		"desert": [Color("d9b98c"), Color("c8a272")],
+		"farm": [Color("b03a2e"), Color("e8dcc0")],
+		"coast": [Color("f2f2f2"), Color("8fd3e8")],
+	}
+	var cols: Array = palette.get(v.biome, [Color("cccccc"), Color("999999")])
+	for i in 8:
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var along := (int(i / 2) - 1.5) * 22.0
+		var px := vp.x + along
+		var pz := vp.y + side * 18.0
+		# Houses sit beside the road that runs through the village.
+		if absf(vp.x) < absf(vp.y):
+			px = vp.x + side * 18.0
+			pz = vp.y + along
+		var h := height(px, pz)
+		var w := rng.randf_range(7.0, 10.0)
+		var d := rng.randf_range(7.0, 9.0)
+		var ht := rng.randf_range(3.5, 5.5)
+		var base := Vector3(px, h, pz)
+		var c: Color = cols[rng.randi() % cols.size()]
+		mb.add_box(base + Vector3(0, ht / 2.0 - 1.0, 0), Vector3(w, ht + 2.0, d), c)
+		mb.add_box(base + Vector3(0, ht + 0.6, 0), Vector3(w + 0.8, 1.2, d + 0.8), Color("5b3a2a") if v.biome != "snow" else Color("eef2f6"))
+		mb.add_box(base + Vector3(0, 1.0, (d / 2.0 + 0.02) * -side), Vector3(1.2, 2.2, 0.06), Color("3a2a1a"))
+		_box_col(body, base + Vector3(0, ht / 2.0 - 1.0, 0), Vector3(w, ht + 2.0, d))
+
+
+# ---------------------------------------------------------------- map image
+
+func _build_map_rows(rows: int) -> void:
+	if _map_row >= MAP_RES:
+		return
+	for r in rows:
+		if _map_row >= MAP_RES:
+			return
+		if _map_row == MAP_RES - 1:
+			_draw_map_roads()
+		var z := -HALF + (_map_row + 0.5) / MAP_RES * 2.0 * HALF
+		for i in MAP_RES:
+			var x := -HALF + (i + 0.5) / MAP_RES * 2.0 * HALF
+			map_image.set_pixel(i, _map_row, _map_color(x, z))
+		_map_row += 1
+
+
+func _draw_map_roads() -> void:
+	for seg in roads:
+		var a: Vector3 = seg[0]
+		var b: Vector3 = seg[1]
+		var steps := int(a.distance_to(b) / 10.0) + 1
+		for i in steps + 1:
+			var p := a.lerp(b, float(i) / steps)
+			var px := int((p.x + HALF) / (2.0 * HALF) * MAP_RES)
+			var pz := int((p.z + HALF) / (2.0 * HALF) * MAP_RES)
+			if px >= 0 and pz >= 0 and px < MAP_RES and pz < MAP_RES:
+				map_image.set_pixel(px, pz, Color("2b2d31"))
+
+
+func map_ready() -> bool:
+	return _map_row >= MAP_RES
+
+
+func _map_color(x: float, z: float) -> Color:
+	var h := height(x, z)
+	if h < SEA:
+		return Color("2b6cb0").lerp(Color("1a3f73"), clampf((SEA - h) / 20.0, 0.0, 1.0))
+	if _city_k(x, z) > 0.6:
+		return Color("8d8d8d")
+	if on_road(x, z):
+		return Color("3b3d40")
+	var c := _color(x, z, h, 1.0, biome_at(x, z))
+	var shade := clampf(1.0 - h / 900.0, 0.75, 1.0)
+	return c * shade

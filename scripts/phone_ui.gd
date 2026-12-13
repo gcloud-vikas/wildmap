@@ -16,6 +16,9 @@ var _press_index := -1
 var _font: Font
 var _hits: Array = []         # [Rect2, callable] rebuilt each draw
 var _last_tap := Vector2.ZERO
+var map_mode := "island"      # island | city
+var garage_page := 0
+var _map_tex: ImageTexture
 
 const HOME := [
 	[
@@ -23,6 +26,7 @@ const HOME := [
 		{"id": "messages", "label": "Messages", "color": Color("1e88e5"), "icon": "M"},
 		{"id": "map", "label": "Map", "color": Color("00897b"), "icon": "Mp"},
 		{"id": "emotes", "label": "Moves", "color": Color("8e24aa"), "icon": "Mv"},
+		{"id": "garage", "label": "Garage", "color": Color("f9a825"), "icon": "Ga"},
 		{"id": "cheatlist", "label": "Cheat List", "color": Color("546e7a"), "icon": "?"},
 	],
 	[
@@ -187,6 +191,11 @@ func open_app(app: Dictionary) -> void:
 			_text("Messages", "No messages yet.")
 		"map":
 			view = "map"
+			map_mode = "island"
+			_map_tex = ImageTexture.create_from_image(main.terrain.map_image)
+		"garage":
+			view = "garage"
+			garage_page = 0
 		"emotes":
 			view = "emotes"
 		"cheatlist":
@@ -282,7 +291,17 @@ func _draw() -> void:
 			_draw_list(sc, EMOTES, func(id): hide_phone(); main.player.emote(id))
 		"map":
 			_title(sc, "Map  ·  tap to teleport")
-			_draw_map(Rect2(sc.position + Vector2(8, 44) * s, sc.size - Vector2(16, 60) * s))
+			var area := Rect2(sc.position + Vector2(8, 44) * s, Vector2(sc.size.x - 16 * s, sc.size.x - 16 * s))
+			if map_mode == "city":
+				_draw_map(area)
+			else:
+				_draw_island(area)
+			var tog := Rect2(Vector2(sc.position.x + 10 * s, area.end.y + 10 * s), Vector2(sc.size.x - 20 * s, 36 * s))
+			_round_rect(tog, 8 * s, Color("2b3a4c"))
+			_text_at(tog.position + Vector2(14, 24) * s, "Show city" if map_mode == "island" else "Show whole island", 15, Color.WHITE)
+			_hits.append([tog, func(): map_mode = "city" if map_mode == "island" else "island"])
+		"garage":
+			_draw_garage(sc)
 		"text":
 			_title(sc, text_title)
 			var y := sc.position.y + 70 * s
@@ -370,6 +389,62 @@ func _draw_map(area: Rect2) -> void:
 		var wz: float = (m.y - area.position.y) / area.size.y * 2.0 * half - half
 		hide_phone()
 		main.teleport(Vector3(wx, 0, wz))])
+
+
+func _draw_island(area: Rect2) -> void:
+	var t = main.terrain
+	if _map_tex == null or not t.map_ready():
+		_map_tex = ImageTexture.create_from_image(t.map_image)
+	draw_texture_rect(_map_tex, area, false)
+	var half: float = t.HALF
+	var to_screen := func(p: Vector3) -> Vector2:
+		return area.position + Vector2((p.x + half) / (2.0 * half) * area.size.x, (p.z + half) / (2.0 * half) * area.size.y)
+	for v in t.villages:
+		var vp: Vector2 = to_screen.call(Vector3(v.pos.x, 0, v.pos.y))
+		draw_circle(vp, 3.0 * _s(), Color.WHITE)
+		_text_at(vp + Vector2(5, 4) * _s(), v.name, 10, Color(1, 1, 1, 0.9))
+	var gz: Vector2 = to_screen.call(main.world.garage_zone.get_center())
+	draw_rect(Rect2(gz - Vector2(4, 4) * _s(), Vector2(8, 8) * _s()), Color("f9a825"))
+	if not t.map_ready():
+		_text_at(area.position + Vector2(10, 20) * _s(), "Mapping the island...", 13, Color.WHITE)
+	var pp: Vector2 = to_screen.call(main.player.global_position)
+	draw_circle(pp, 5 * _s(), Color("ffeb3b"))
+	draw_arc(pp, 8 * _s(), 0, TAU, 20, Color.BLACK, 2.0)
+	_hits.append([area, func():
+		var m := _last_tap
+		var wx: float = (m.x - area.position.x) / area.size.x * 2.0 * half - half
+		var wz: float = (m.y - area.position.y) / area.size.y * 2.0 * half - half
+		hide_phone()
+		main.teleport(Vector3(wx, 0, wz))])
+
+
+func _draw_garage(sc: Rect2) -> void:
+	var s := _s()
+	var col = main.collection
+	_title(sc, "Garage  %d/%d" % [col.found.size(), col.RARE.size()])
+	_text_at(Vector2(sc.position.x + 14 * s, sc.position.y + 52 * s), "Find rare cars, park them in your garage", 11, Color(1, 1, 1, 0.6))
+	var per := 8
+	var y := sc.position.y + 66 * s
+	for i in range(garage_page * per, mini((garage_page + 1) * per, col.RARE.size())):
+		var r: Dictionary = col.RARE[i]
+		var rr := Rect2(Vector2(sc.position.x + 10 * s, y), Vector2(sc.size.x - 20 * s, 38 * s))
+		var owned: bool = col.is_found(r.id)
+		_round_rect(rr, 8 * s, Color("2b3a4c") if owned else Color("222a33"))
+		if owned:
+			draw_rect(Rect2(rr.position + Vector2(8, 10) * s, Vector2(18, 18) * s), r.color)
+			_text_at(rr.position + Vector2(34, 18) * s, r.name, 15, Color.WHITE)
+			_text_at(rr.position + Vector2(34, 33) * s, main.CAR_SCRIPT.TYPES[r.type].name + "  ·  tap to deliver", 10, Color(1, 1, 1, 0.6))
+			var id: String = r.id
+			_hits.append([rr, func(): hide_phone(); col.deliver(id)])
+		else:
+			_text_at(rr.position + Vector2(12, 18) * s, "???", 15, Color(1, 1, 1, 0.5))
+			_text_at(rr.position + Vector2(12, 33) * s, "Hidden somewhere in the %s" % r.biome, 10, Color(1, 1, 1, 0.45))
+		y += 43 * s
+	var pages := int(ceil(col.RARE.size() / float(per)))
+	var nav := Rect2(Vector2(sc.position.x + 10 * s, sc.end.y - 44 * s), Vector2(sc.size.x - 20 * s, 34 * s))
+	_round_rect(nav, 8 * s, Color("2b3a4c"))
+	_text_at(nav.position + Vector2(14, 23) * s, "Page %d/%d  ·  tap for next" % [garage_page + 1, pages], 13, Color.WHITE)
+	_hits.append([nav, func(): garage_page = (garage_page + 1) % pages])
 
 
 func _round_rect(r: Rect2, rad: float, col: Color) -> void:

@@ -16,4 +16,8 @@ func _process(_d):
 		main.sky.env.fog_enabled = false
 	if f == 40:
 		get_viewport().get_texture().get_image().save_png("/tmp/map_top.png")
+	if f > 40 and main.terrain.map_ready():
+		var img: Image = main.terrain.map_image.duplicate()
+		img.resize(960, 960, Image.INTERPOLATE_NEAREST)
+		img.save_png("/tmp/island_map.png")
 		get_tree().quit()

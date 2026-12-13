@@ -48,6 +48,16 @@ built for Vikas's own use. Storyline plus full open freedom.
 
 ### World
 - **One huge, fully open map. No locked places / no areas gated by progress.**
+- **Island 9 km × 9 km (81 km², about GTA V's size)**, generated from noise and streamed in
+  128 m chunks around the player (detail drops with distance; collision only nearby;
+  chunks are built on background threads so there is no stutter).
+- Layout (north up): city centre; forest north; snow mountains north-west (peaks ~400 m);
+  desert with mesas west; farmland east; beaches and coast south; sea all around;
+  rivers and lakes across the lowlands.
+- Roads: 4 highways out of the city + a ring road linking every region, branches to the
+  snow lodge and beach town.
+- Villages: Pinewood (forest), Frostpeak Lodge (snow), Dune Rock (desert),
+  Greenfield (farm), Sunny Bay and Harbor Point (coast).
 - Biomes, all in one world:
   - City
   - Snow
@@ -65,6 +75,12 @@ built for Vikas's own use. Storyline plus full open freedom.
 
 ### Vehicles
 - Cars, bikes (motorbikes), helicopter.
+- **Rare collectibles**: 20 rare cars hidden around the island (hypercars, supercars,
+  muscle, rally, monster trucks, classics), each with its own name and colour.
+  Drive one into the **home garage** (next to the starting park) to add it to the
+  collection; collected cars stay parked there and the phone's Garage app can deliver
+  them. Collection is saved. **Rare super bikes come with bikes in phase 4**; the garage
+  moves into the player's home when homes arrive in phase 5.
 
 ### Combat and police
 - GTA-style weapons.
@@ -138,11 +154,9 @@ built for Vikas's own use. Storyline plus full open freedom.
 Each phase ends with something playable.
 
 1. **City + movement** — DONE.
-2. **Body + combat + phone** — better body animation, gestures, dances; NPCs walking the
-   streets; health; melee and weapons; cops and wanted level; enemies (fight or escape);
-   NPC cash drops; eating; touchscreen phone with cheat apps.
-3. **Full world** — snow, desert, farm, forest, mountains, water; swimming and trekking.
-4. **More vehicles** — bikes and helicopter (added to the spawner app).
+2. **Body + combat + phone** — DONE.
+3. **Full world** — DONE.
+4. **More vehicles** — bikes, rare super bikes (collectible), helicopter (spawner app).
 5. **Life** — avatar creator, money/food/energy, homes, shopping, jobs, volunteering.
 6. **Relationships + life director** — friends, partners, dates, parties, calls.
 7. **Activities** — fishing, beach, parties, dancing.
@@ -153,7 +167,7 @@ Each phase ends with something playable.
 
 ## 4. Current status
 
-Phases 1 and 2 are built. All 47 automated gameplay checks pass.
+Phases 1, 2 and 3 are built. All 63 automated gameplay checks pass.
 
 Phase 1 (city + movement):
 - Procedural city from seed `20261213`: 8×8 blocks, roads, buildings (shader windows),
@@ -180,14 +194,24 @@ Phase 2 (body + combat + phone):
 - Vehicles: sedan, sports, van, taxi, police car.
 - HUD: health/armor bars, money, wanted stars, weapon box (tap to switch).
 
+Phase 3 (full world):
+- 9 km island with all biomes, roads, villages, rivers, lakes, sea (see World above).
+- Swimming (front crawl, treading water, climb out at shore); cars flood in deep water.
+- Trekking up hills; steep terrain is climbable like rock faces.
+- 20 rare cars + home garage collection + phone Garage app; phone Map shows the whole
+  island (tap to teleport) with a city view toggle.
+- Fixed: leaving a car could fling it into the air and kill the player.
+
 Size:
 - APK (arm64) ≈ 26 MB; game content well under 1 MB, the rest is the Godot engine.
+  The 81 km² world adds almost nothing because it is generated, not stored.
 
-Next: Phase 3 (full world: snow, desert, farm, forest, mountains, water, swimming).
+Next: Phase 4 (bikes, rare super bikes, helicopter).
 
 ### How to test
 - Gameplay checks: `godot --headless --path . -- --test`
 - Screenshots: `xvfb-run godot --path . --rendering-driver opengl3 -- --shots <dir>`
+- Region screenshots: `... -- --world-shots <dir>`; top-down + island map: `... -- --mapshot`
 - Android export: `godot --headless --path . --export-release Android build/wildmap.apk`
   (keystore path/user/password via `GODOT_ANDROID_KEYSTORE_RELEASE_*` env vars; keystore is
   not stored in the repo).
@@ -205,3 +229,7 @@ Next: Phase 3 (full world: snow, desert, farm, forest, mountains, water, swimmin
 - 2026-12-13 — Phase 2 built: skinned animated people, pedestrians, combat, police, gangs,
   food, hospital, phone with cheat apps, day/night, weather, 5 vehicle types.
   Fixed: touch controls had zero size on screen (invisible) since phase 1.
+- 2026-12-13 — Map must be big (GTA-sized) to avoid boring repetition; budget 50–100 MB.
+  Rare super cars/bikes to find and park at home as a collection.
+- 2026-12-13 — Phase 3 built: 9 km island, biomes, roads, villages, water, swimming,
+  climbable slopes, 20 rare cars + garage collection.
