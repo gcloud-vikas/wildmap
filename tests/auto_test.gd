@@ -139,7 +139,7 @@ func _physics_process(delta: float) -> void:
 				ui.test_move = Vector2(1, 0.6)
 				_next()
 		9:
-			if t > 1.5:
+			if t > 0.8:
 				var dy: float = angle_difference(_yaw0, _car.global_rotation.y)
 				_check("car steers right with joystick right", dy < -0.3, "yaw change %.2f rad" % dy)
 				ui.test_move = Vector2(0, -1)
@@ -185,11 +185,175 @@ func _physics_process(delta: float) -> void:
 			DirAccess.remove_absolute("user://save_backup.json")
 			_next()
 		14:
+			if at(0.0):
+				p.global_position = main.world.spawn_point
+				main.money = 100
+			if t > 3.0:
+				var civ := 0
+				for n in main.npcs.npcs():
+					if n.kind == "civ" and n.state != "dead":
+						civ += 1
+				_check("pedestrians walk the city", civ >= 8, "%d civilians" % civ)
+				var moving := false
+				for n in main.npcs.npcs():
+					if n.velocity.length() > 0.5:
+						moving = true
+				_check("pedestrians move", moving)
+				_next()
+		15:
+			if at(0.0):
+				_face(0.0)
+				p.weapon = "fist"
+				p.human.set_held("fist")
+				_target = {"n": main.npcs.spawn("civ", p.global_position + Vector3(0, 0.2, -1.3))}
+				_target.n.brave = true
+				_target.n.state = "idle_test"
+				_p0 = Vector3(main.money, 0, 0)
+				main.set_cheat("god", true)
+			if floori(t / 0.45) != floori(_pt / 0.45):
+				ui.press("attack")
+			if not is_instance_valid(_target.n) or _target.n.is_dead() or t > 8.0:
+				var fi := "%.1f s" % t
+				if is_instance_valid(_target.n):
+					fi += " npc=%s hp=%.0f d=%.1f pstate=%d w=%s cool=%.2f" % [_target.n.state, _target.n.hp, _target.n.global_position.distance_to(p.global_position), p.state, p.weapon, p._cool]
+				_check("fist fight: punch a brave NPC until down", is_instance_valid(_target.n) and _target.n.is_dead(), fi)
+				_check("assault raises wanted level", main.npcs.wanted >= 1, "%d stars" % main.npcs.wanted)
+				_next()
+		16:
+			if at(1.5):
+				var pk: int = main.npcs._pickups.size()
+				_check("knocked-out NPC drops cash", pk >= 1 or main.money > int(_p0.x), "%d pickups" % pk)
+				p.global_position = main.npcs._pickups[0][0].global_position - Vector3.UP * 0.4 if pk > 0 else p.global_position
+			if at(2.5):
+				_check("walking over cash collects it", main.money > int(_p0.x), "$%d -> $%d" % [int(_p0.x), main.money])
+				main.npcs.set_wanted(2)
+			if at(6.0):
+				var cops := 0
+				for n in main.npcs.npcs():
+					if n.kind == "cop" and n.state == "attack":
+						cops += 1
+				_check("cops chase at 2 stars", cops >= 2, "%d cops" % cops)
+				main.set_cheat("god", true)
+			if at(9.0):
+				main.run_cheat("clear_wanted")
+			if at(9.5):
+				var cops2 := 0
+				for n in main.npcs.npcs():
+					if n.kind == "cop" and n.state == "attack":
+						cops2 += 1
+				_check("clear-stars cheat calls off cops", main.npcs.wanted == 0 and cops2 == 0)
+				_next()
+		17:
+			if at(0.0):
+				main.run_cheat("all_weapons")
+				_check("all-guns cheat gives weapons", p.ammo.get("pistol", 0) > 0 and p.ammo.get("rifle", 0) > 0)
+				while p.weapon != "pistol":
+					p.next_weapon()
+				_face(0.0)
+				p.global_position = main.world.spawn_point
+				_target = {"n": main.npcs.spawn("gang", p.global_position + Vector3(0, 0.3, -9.0), 0, "fist")}
+				_target.n.state = "idle_test"
+				ui.test_held["attack"] = true
+				_p0 = Vector3(p.ammo.pistol, 0, 0)
+			if not is_instance_valid(_target.n) or _target.n.is_dead() or t > 8.0:
+				ui.test_held["attack"] = false
+				main.set_cheat("god", false)
+				_check("shoot an enemy with the pistol", is_instance_valid(_target.n) and _target.n.is_dead(), "%.1f s, %d rounds" % [t, int(_p0.x) - p.ammo.pistol])
+				main.npcs.set_wanted(0)
+				_next()
+		18:
+			if at(0.3):
+				p.human.clear()
+				var k: Vector3 = main.world.kiosks[0]
+				p.global_position = k
+				p.health = 50.0
+				main.money = 100
+			if at(0.8):
+				_check("context button offers food at a stall", p.context_label() == "EAT $5", p.context_label())
+				ui.press("action")
+			if at(3.0):
+				_check("eating restores health and costs $5", p.health > 80.0 and main.money == 95, "hp %.0f, $%d" % [p.health, main.money])
+				_next()
+		19:
+			if at(0.0):
+				main.money = 1000
+				p.take_damage(500.0)
+				_check("player can die", p.is_dead())
+			if at(4.5):
+				var d: float = p.global_position.distance_to(main.world.hospital_point)
+				_check("wake up at hospital after death", d < 2.0 and not p.is_dead() and p.health == 100.0, "%.1f m away" % d)
+				_check("hospital charges a fee", main.money < 1000, "$%d" % main.money)
+				_next()
+		20:
+			if at(0.0):
+				main.set_cheat("god", true)
+				p.take_damage(500.0)
+				_check("god mode blocks damage", p.health == 100.0)
+				main.set_cheat("god", false)
+				main.phone.show_phone()
+				_check("phone opens and slows the game", main.phone.open and Engine.time_scale < 0.2)
+				main.phone.open_app(main.phone.HOME[1][1])
+				_check("phone folder opens", main.phone.view == "folder" and main.phone.folder == "Vehicles")
+				var before: int = get_tree().get_nodes_in_group("vehicles").size()
+				main.spawn_vehicle("sports")
+				_check("vehicle spawner app delivers a car", get_tree().get_nodes_in_group("vehicles").size() == before + 1)
+				main.phone.hide_phone()
+				_check("phone closes and game speed returns", not main.phone.open and Engine.time_scale == 1.0)
+			if at(0.5):
+				_car = main._spawned_cars[-1]
+				_check("spawned car is next to player", _car.global_position.distance_to(p.global_position) < 8.0)
+				main.teleport(main.world.block_center_of(Vector2i(6, 6)))
+			if at(1.5):
+				_check("map teleport moves player", p.global_position.distance_to(main.world.block_center_of(Vector2i(6, 6))) < 3.0 and p.is_on_floor(), str(p.global_position))
+				p.emote("dance2")
+			if at(2.5):
+				_check("dance emote plays", p.human.overlay == "dance2")
+				ui.test_move = Vector2(0, 1)
+			if at(2.8):
+				ui.test_move = Vector2.ZERO
+				_check("moving stops the dance", p.human.overlay == "")
+				main.run_cheat("time_night")
+			if at(3.0):
+				var night: float = main.world._bld_mat.get_shader_parameter("night")
+				_check("night cheat darkens sky and lights windows", night > 0.8 and main.sky.sky_mat.sky_top_color.v < 0.2, "night=%.2f" % night)
+				main.run_cheat("weather_rain")
+				_check("rain cheat starts rain", main.sky._rain.emitting)
+				main.run_cheat("time_noon")
+				main.run_cheat("weather_clear")
+				_next()
+		21:
+			if at(0.0):
+				p.global_position = main.world.spawn_point
+				main.npcs._ambush_t = 0.0
+			if at(0.5):
+				_check("gang ambush happens", main.npcs.hostiles().size() >= 3, "%d attackers" % main.npcs.hostiles().size())
+				main.set_cheat("god", true)
+			if at(2.5):
+				main.teleport(Vector3(180, 0, 180))
+			if at(4.0):
+				_check("escaping far away loses the enemies", main.npcs.hostiles().size() == 0)
+				main.set_cheat("god", false)
+				_next()
+		22:
+			if at(0.0):
+				var turf: Vector2i = main.world.GANGS[0].blocks[0]
+				main.teleport(main.world.block_center_of(turf) + Vector3(main.world.RING, 0, 0))
+				main.npcs.spawn("gang", p.global_position + Vector3(0, 0.3, 12.0), 0, "fist")
+			if t > 8.0:
+				var info := "in_turf=%d turf_t=%.1f" % [main.npcs._in_turf, main.npcs._turf_t]
+				for n in main.npcs.npcs():
+					if n.kind == "gang":
+						info += " [%s %.0fm %s]" % [n.state, n.global_position.distance_to(p.global_position), n._line_of_sight(p)]
+				_check("gang turf: members turn hostile", main.npcs.hostiles().size() >= 1, "%d hostile" % main.npcs.hostiles().size())
+				_next()
+		23:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))
 				if not r[1]:
 					fails += 1
 			print("RESULT: %d/%d passed" % [results.size() - fails, results.size()])
+			DirAccess.remove_absolute("user://save_main.json")
+			DirAccess.remove_absolute("user://save_backup.json")
 			get_tree().quit(1 if fails > 0 else 0)
 			_next()

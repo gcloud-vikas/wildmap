@@ -1,0 +1,275 @@
+# A person in the street: civilian, cop or gang member.
+# Civilians walk the pavements, cross streets and flee from danger.
+# Cops and gang members chase, fight and shoot. Anyone can be fought or escaped.
+extends CharacterBody3D
+
+const W = preload("res://scripts/weapons.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
+
+const GRAVITY := 20.0
+const STEP_H := 0.45
+
+var kind := "civ"            # civ | cop | gang
+var gang := -1
+var manager
+var world
+var hp := 50.0
+var weapon := "fist"
+var state := "wander"        # wander | flee | attack | dead
+var target = null
+var human
+var facing := 0.0
+var brave := false           # civilians that fight back
+
+var _goal := Vector3.ZERO
+var _block := Vector2i.ZERO
+var _corner := 0
+var _dir := 1
+var _crossing := false
+var _cool := 0.0
+var _state_t := 0.0
+var _unseen := 0.0
+var _shape: CollisionShape3D
+var _dropped := false
+var _rng := RandomNumberGenerator.new()
+
+
+func setup(look: Dictionary) -> void:
+	_rng.randomize()
+	add_to_group("damageable")
+	add_to_group("npcs")
+	_shape = CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.32
+	cap.height = 1.8
+	_shape.shape = cap
+	_shape.position.y = 0.9
+	add_child(_shape)
+	floor_snap_length = 0.5
+	floor_max_angle = deg_to_rad(50.0)
+	human = Humanoid.new()
+	add_child(human)
+	human.build(look)
+	human.set_held(weapon)
+	match kind:
+		"cop":
+			hp = 80.0
+		"gang":
+			hp = 70.0
+		_:
+			hp = 45.0
+			brave = _rng.randf() < 0.2
+
+
+func is_dead() -> bool:
+	return state == "dead"
+
+
+func start_wander(block: Vector2i) -> void:
+	state = "wander"
+	target = null
+	_block = block
+	_corner = _rng.randi() % 4
+	_dir = 1 if _rng.randf() < 0.5 else -1
+	_goal = _corner_pos(_block, _corner)
+	human.clear()
+	human.set_held(weapon if kind != "civ" else "")
+
+
+func attack(t) -> void:
+	if state == "dead" or t == null:
+		return
+	state = "attack"
+	target = t
+	_state_t = 0.0
+	_unseen = 0.0
+	human.set_held(weapon)
+
+
+func flee_from(pos: Vector3) -> void:
+	if state == "dead" or state == "attack":
+		return
+	state = "flee"
+	_state_t = 0.0
+	var away := global_position - pos
+	away.y = 0.0
+	if away.length() < 0.1:
+		away = Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1))
+	_goal = global_position + away.normalized() * 40.0
+
+
+func take_damage(amount: float, from = null) -> void:
+	if state == "dead":
+		return
+	hp -= amount
+	var fx = get_tree().get_first_node_in_group("fx")
+	if fx:
+		fx.blood(global_position + Vector3.UP * 1.3)
+	if hp <= 0.0:
+		_die(from)
+		return
+	human.play("hit", 0.25)
+	if from != null:
+		if kind != "civ" or brave:
+			attack(from)
+		else:
+			flee_from(from.global_position)
+
+
+func _die(killer) -> void:
+	state = "dead"
+	_state_t = 0.0
+	velocity = Vector3.ZERO
+	_shape.disabled = true
+	remove_from_group("damageable")
+	human.clear()
+	human.mode = "dead"
+	if manager != null:
+		manager.on_npc_killed(self, killer)
+
+
+func _corner_pos(b: Vector2i, i: int) -> Vector3:
+	var c: Vector3 = world.block_center_of(b)
+	var sx := 1.0 if (i == 0 or i == 3) else -1.0
+	var sz := 1.0 if (i == 0 or i == 1) else -1.0
+	return c + Vector3(sx * world.RING, 0, sz * world.RING)
+
+
+func _next_wander_goal() -> void:
+	if _crossing:
+		_crossing = false
+		_goal = _corner_pos(_block, _corner)
+		return
+	# Sometimes cross the street to the next block, otherwise walk to the next corner.
+	if _rng.randf() < 0.3:
+		var i := _corner
+		var sx := 1 if (i == 0 or i == 3) else -1
+		var sz := 1 if (i == 0 or i == 1) else -1
+		var along_x := _rng.randf() < 0.5
+		var nb := _block + (Vector2i(sx, 0) if along_x else Vector2i(0, sz))
+		if world.has_block(nb):
+			_block = nb
+			var nsx := -sx if along_x else sx
+			var nsz := sz if along_x else -sz
+			_corner = [0, 1, 2, 3].filter(func(k): return (1 if (k == 0 or k == 3) else -1) == nsx and (1 if (k == 0 or k == 1) else -1) == nsz)[0]
+			_crossing = true
+			_goal = _corner_pos(_block, _corner)
+			return
+	_corner = (_corner + _dir + 4) % 4
+	_goal = _corner_pos(_block, _corner)
+
+
+func _line_of_sight(to: Node3D) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.5, to.global_position + Vector3.UP * 1.3)
+	q.exclude = [get_rid()]
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	return r.is_empty() or r.collider == to or (to.has_method("is_driving") and to.is_driving() and r.collider == to.vehicle)
+
+
+func _physics_process(delta: float) -> void:
+	_state_t += delta
+	_cool = maxf(0.0, _cool - delta)
+	var want := Vector3.ZERO
+	var spd := 0.0
+	match state:
+		"dead":
+			human.rotation.x = lerpf(human.rotation.x, -PI / 2.0, 1.0 - exp(-8.0 * delta))
+			human.position.y = lerpf(human.position.y, 0.15, 1.0 - exp(-8.0 * delta))
+			human.animate(delta)
+			return
+		"wander":
+			var to := _goal - global_position
+			to.y = 0.0
+			if to.length() < 0.8:
+				_next_wander_goal()
+			else:
+				want = to.normalized()
+				spd = 1.4 if kind == "civ" else 1.6
+		"flee":
+			var to := _goal - global_position
+			to.y = 0.0
+			want = to.normalized() if to.length() > 1.0 else Vector3.ZERO
+			spd = 5.5
+			if _state_t > 9.0:
+				start_wander(world.block_index(global_position))
+		"attack":
+			spd = _do_attack(delta)
+			if state != "attack":
+				return
+			var tv: Vector3 = target.global_position - global_position
+			tv.y = 0.0
+			want = tv.normalized() if tv.length() > 0.01 else Vector3.ZERO
+			if spd == 0.0 and tv.length() > 0.01:
+				facing = lerp_angle(facing, atan2(-tv.x, -tv.z), 1.0 - exp(-10.0 * delta))
+
+	if want != Vector3.ZERO and spd > 0.0:
+		facing = lerp_angle(facing, atan2(-want.x, -want.z), 1.0 - exp(-8.0 * delta))
+	velocity.x = want.x * spd
+	velocity.z = want.z * spd
+	if not is_on_floor():
+		velocity.y -= GRAVITY * delta
+	var hv := Vector3(velocity.x, 0, velocity.z)
+	move_and_slide()
+	if is_on_floor() and is_on_wall() and hv.length() > 0.5:
+		_try_step(hv, delta)
+
+	human.rotation.y = facing
+	var hs := hv.length()
+	human.mode = "idle" if hs < 0.3 else ("run" if hs > 4.0 else "walk")
+	human.speed = hs
+	human.animate(delta)
+
+
+# Returns the move speed for this frame (0 = stand and shoot/punch).
+func _do_attack(_delta: float) -> float:
+	if target == null or not is_instance_valid(target) or (target.has_method("is_dead") and target.is_dead()):
+		start_wander(world.block_index(global_position))
+		return 0.0
+	var dist := global_position.distance_to(target.global_position)
+	var sees := _line_of_sight(target)
+	_unseen = 0.0 if sees else _unseen + get_physics_process_delta_time()
+	if dist > 80.0 or _unseen > 8.0:
+		if manager:
+			manager.on_lost_target(self)
+		start_wander(world.block_index(global_position))
+		return 0.0
+	var d: Dictionary = W.DATA[weapon]
+	if W.is_melee(weapon):
+		if dist < 1.6:
+			if _cool <= 0.0:
+				_cool = float(d.rate) + 0.35
+				human.play("punch_r" if _rng.randf() < 0.5 else "punch_l", 0.32)
+				var fwd := Vector3(-sin(facing), 0, -cos(facing))
+				W.melee(self, fwd, weapon)
+			return 0.0
+		return 5.0
+	# Ranged: close in until in range with a clear view, then shoot.
+	if dist > float(d.range) * 0.6 or not sees:
+		human.clear()
+		return 5.0
+	human.hold(d.pose)
+	if _cool <= 0.0:
+		_cool = float(d.rate) * 2.5 + _rng.randf_range(0.2, 0.8)
+		var origin := global_position + Vector3.UP * 1.45
+		var aim: Vector3 = target.global_position + Vector3.UP * 1.1 - origin
+		# NPCs miss more at range so fights stay fair.
+		var miss := clampf(dist / 40.0, 0.05, 0.5)
+		aim += Vector3(_rng.randf_range(-miss, miss), _rng.randf_range(-miss, miss) * 0.5, _rng.randf_range(-miss, miss)) * aim.length()
+		var muzzle := origin + Vector3(-sin(facing), 0, -cos(facing)) * 0.6
+		var ends := W.fire(self, muzzle, aim.normalized(), weapon, [get_rid()])
+		var fx = get_tree().get_first_node_in_group("fx")
+		for e in ends:
+			if fx:
+				fx.tracer(muzzle, e)
+	return 0.0
+
+
+func _try_step(hv: Vector3, delta: float) -> void:
+	var motion := hv.normalized() * maxf(hv.length() * delta, 0.08)
+	var t := global_transform
+	if test_move(t, Vector3.UP * STEP_H):
+		return
+	var up_t := t.translated(Vector3.UP * STEP_H)
+	if test_move(up_t, motion):
+		return
+	global_position = up_t.origin + motion

@@ -5,43 +5,60 @@ extends Node
 var main
 var out_dir := "/tmp/shots"
 var frame := 0
-var shot := 0
 
 
 func _process(_delta: float) -> void:
 	frame += 1
 	var p = main.player
 	var cam = main.cam_rig
-	if frame == 5:
-		cam.yaw = 0.6
-		cam.pitch = -0.25
-	if frame == 60:
-		_save("1_spawn_park")
-		var car = main.get_tree().get_nodes_in_group("vehicles")[0]
-		p.global_position = car.global_position + car.global_basis.x * 2.0
-		main.ui.press("action")
-	if frame == 75:
-		var car = p.vehicle
-		cam.yaw = atan2(-car.global_basis.z.x, -car.global_basis.z.z) + 0.5
-		cam.pitch = -0.2
-	if frame == 130:
-		_save("2_car")
-		main.ui.press("action")
-	if frame == 145:
-		var L: Dictionary = main.world.ladders[0]
-		p.global_position = L.stand
-		p.facing = L.yaw
-		cam.yaw = L.yaw + 0.9
-		cam.pitch = -0.1
-	if frame == 200:
-		_save("3_ladder")
-		cam.set_target(null)
-		cam.global_position = Vector3(160, 120, 160)
-		cam.rotation = Vector3(-0.55, 0.78, 0)
-		cam.arm.spring_length = 0.0
-	if frame == 230:
-		_save("4_city_aerial")
-		get_tree().quit()
+	match frame:
+		2:
+			p.global_position = main.world.spawn_point
+		5:
+			cam.yaw = 2.6
+			cam.pitch = -0.2
+		150:
+			_save("1_street_people")
+			p.emote("wave")
+			cam.yaw = p.facing + PI
+			cam.pitch = -0.15
+		185:
+			_save("2_wave")
+			p.emote("dance1")
+		215:
+			_save("3_dance")
+			main.run_cheat("all_weapons")
+			while p.weapon != "rifle":
+				p.next_weapon()
+			main.ui.test_held["attack"] = true
+			cam.yaw = p.facing + 0.6
+		240:
+			_save("4_shooting")
+			main.ui.test_held["attack"] = false
+			p.human.clear()
+			main.phone.show_phone()
+			main.phone.open_app(main.phone.HOME[1][2])
+		250:
+			_save("5_phone_player_cheats")
+			main.phone.view = "map"
+		258:
+			_save("6_phone_map")
+			main.phone.hide_phone()
+			main.run_cheat("time_night")
+			cam.yaw = 0.8
+			cam.pitch = -0.05
+		300:
+			_save("7_night")
+			main.run_cheat("time_noon")
+			main.spawn_vehicle("police")
+			main.spawn_vehicle("sports")
+		320:
+			cam.set_target(main._spawned_cars[-1])
+			cam.yaw = 2.2
+			cam.pitch = -0.25
+		360:
+			_save("8_cars")
+			get_tree().quit()
 
 
 func _save(name: String) -> void:

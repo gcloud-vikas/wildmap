@@ -1,0 +1,377 @@
+# Spawns and directs everyone in the streets: pedestrians, cops, gangs.
+# Also handles the wanted level, cash drops, ambushes and car hits.
+extends Node3D
+
+const NPC = preload("res://scripts/npc.gd")
+const MB = preload("res://scripts/mesh_builder.gd")
+const W = preload("res://scripts/weapons.gd")
+
+const CIV_COUNT := 14
+const SPAWN_R := 75.0
+const DESPAWN_R := 115.0
+
+const SKINS := [Color("f1c7a5"), Color("d9a77e"), Color("b07a52"), Color("8a5a3b"), Color("5e3b26")]
+const HAIRS := [Color("1a120b"), Color("3b2414"), Color("6b4a2b"), Color("b8915a"), Color("777777")]
+const SHIRTS := [Color("e74c3c"), Color("3498db"), Color("2ecc71"), Color("f1c40f"), Color("9b59b6"), Color("ecf0f1"), Color("e67e22"), Color("1abc9c"), Color("34495e"), Color("ff7eb6")]
+const PANTS := [Color("2c3e50"), Color("3d3d3d"), Color("6d5a46"), Color("1f3a5f"), Color("7f8c8d")]
+
+var main
+var world
+var player
+var wanted := 0
+var _unseen := 0.0
+var _rng := RandomNumberGenerator.new()
+var _pickups: Array = []      # [node, kind, value]
+var _ambush_t := 200.0
+var _in_turf := -1
+var _turf_t := 0.0
+var _had_hostiles := false
+var _pickup_mesh: ArrayMesh
+var _gun_mesh: ArrayMesh
+
+
+func _ready() -> void:
+	_rng.randomize()
+	_ambush_t = _rng.randf_range(150.0, 300.0)
+	var mb := MB.new()
+	mb.add_box(Vector3.ZERO, Vector3(0.35, 0.2, 0.22), Color("3fb34f"))
+	mb.add_box(Vector3(0, 0.0, 0), Vector3(0.12, 0.22, 0.24), Color("f1c40f"))
+	_pickup_mesh = mb.build(MB.vc_material())
+	var gb := MB.new()
+	gb.add_box(Vector3.ZERO, Vector3(0.12, 0.15, 0.5), Color("2b2b2b"))
+	gb.add_box(Vector3(0, 0.15, 0), Vector3(0.5, 0.06, 0.06), Color("f1c40f"))
+	_gun_mesh = gb.build(MB.vc_material())
+
+
+func npcs() -> Array:
+	return get_tree().get_nodes_in_group("npcs")
+
+
+func hostiles() -> Array:
+	var out := []
+	for n in npcs():
+		if n.state == "attack" and n.target == player:
+			out.append(n)
+	return out
+
+
+func cheat(id: String) -> bool:
+	return main.cheats.get(id, false)
+
+
+# ---------------------------------------------------------------- spawning
+
+func _look(kind: String, gang := -1) -> Dictionary:
+	var l := {
+		"skin": SKINS[_rng.randi() % SKINS.size()],
+		"hair": HAIRS[_rng.randi() % HAIRS.size()],
+		"hair_style": _rng.randi() % 3,
+		"shirt": SHIRTS[_rng.randi() % SHIRTS.size()],
+		"pants": PANTS[_rng.randi() % PANTS.size()],
+		"width": _rng.randf_range(0.9, 1.15),
+	}
+	if kind == "cop":
+		l.shirt = Color("1f3b73")
+		l.pants = Color("16213a")
+		l.hair_style = 2
+	elif kind == "gang":
+		l.shirt = world.GANGS[gang].color
+		l.pants = Color("1b1b1b")
+	return l
+
+
+func spawn(kind: String, pos: Vector3, gang := -1, weapon := "fist"):
+	var n = NPC.new()
+	n.kind = kind
+	n.gang = gang
+	n.weapon = weapon
+	n.manager = self
+	n.world = world
+	add_child(n)
+	n.setup(_look(kind, gang))
+	n.global_position = pos
+	n.facing = _rng.randf() * TAU
+	n.start_wander(world.block_index(pos))
+	return n
+
+
+func _random_corner_near(center: Vector3, min_d: float, max_d: float, only_blocks := []):
+	var bi: Vector2i = world.block_index(center)
+	for tries in 12:
+		var b := bi + Vector2i(_rng.randi_range(-2, 2), _rng.randi_range(-2, 2))
+		if only_blocks.size() > 0:
+			b = only_blocks[_rng.randi() % only_blocks.size()]
+		if not world.has_block(b):
+			continue
+		var c: Vector3 = world.block_center_of(b)
+		var p := c + Vector3((1 if _rng.randf() < 0.5 else -1) * world.RING, 0.05, _rng.randf_range(-world.RING, world.RING))
+		if _rng.randf() < 0.5:
+			p = c + Vector3(_rng.randf_range(-world.RING, world.RING), 0.05, (1 if _rng.randf() < 0.5 else -1) * world.RING)
+		var d := p.distance_to(center)
+		if d >= min_d and d <= max_d:
+			return p
+	return null
+
+
+func _road_point_around(center: Vector3, dist: float) -> Vector3:
+	# Finds open ground (street or pavement, not a roof) roughly dist away.
+	var space := get_world_3d().direct_space_state
+	var a0 := _rng.randf() * TAU
+	for i in 12:
+		var a := a0 + i * TAU / 12.0
+		var p := center + Vector3(cos(a), 0, sin(a)) * dist
+		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, 80.0, p.z), Vector3(p.x, -5.0, p.z))
+		var r := space.intersect_ray(q)
+		if not r.is_empty() and r.position.y < 0.5:
+			return r.position + Vector3.UP * 0.1
+	return player.global_position + Vector3.UP * 0.2
+
+
+# ---------------------------------------------------------------- events
+
+func set_wanted(v: int) -> void:
+	if cheat("never_wanted"):
+		v = 0
+	v = clampi(v, 0, 5)
+	if v > wanted:
+		_unseen = 0.0
+	if v == 0 and wanted > 0:
+		for n in npcs():
+			if n.kind == "cop" and n.state == "attack":
+				n.start_wander(world.block_index(n.global_position))
+	wanted = v
+
+
+func on_gunshot(pos: Vector3, shooter) -> void:
+	var witnessed := false
+	for n in npcs():
+		if n.state == "dead":
+			continue
+		var d: float = n.global_position.distance_to(pos)
+		if d < 35.0:
+			witnessed = true
+			if n.kind == "civ" and not n.brave:
+				n.flee_from(pos)
+			elif n.kind == "cop" and shooter == player:
+				n.attack(player)
+	if witnessed and shooter == player:
+		set_wanted(maxi(wanted, 1))
+
+
+func on_player_attack(npc) -> void:
+	if npc == null or not npc.is_in_group("npcs"):
+		return
+	match npc.kind:
+		"civ":
+			set_wanted(maxi(wanted, 1))
+		"cop":
+			set_wanted(maxi(wanted + (1 if wanted < 2 else 0), 2))
+		"gang":
+			_gang_war(npc.gang)
+
+
+func _gang_war(g: int) -> void:
+	for n in npcs():
+		if n.kind == "gang" and n.gang == g and n.state != "dead":
+			if n.global_position.distance_to(player.global_position) < 60.0:
+				n.attack(player)
+
+
+func on_npc_killed(npc, killer) -> void:
+	var cash := 0
+	match npc.kind:
+		"civ":
+			cash = _rng.randi_range(5, 30)
+		"cop":
+			cash = _rng.randi_range(20, 50)
+		"gang":
+			cash = _rng.randi_range(30, 90)
+	_drop(npc.global_position + Vector3(0.4, 0.4, 0.2), "cash", cash)
+	if npc.weapon != "fist":
+		_drop(npc.global_position + Vector3(-0.4, 0.4, -0.2), npc.weapon, int(W.DATA[npc.weapon].get("pickup", 12)))
+	if killer == player:
+		if npc.kind == "civ":
+			set_wanted(wanted + 1 if wanted > 0 else 1)
+		elif npc.kind == "cop":
+			set_wanted(wanted + 1)
+		elif npc.kind == "gang":
+			_gang_war(npc.gang)
+
+
+func on_lost_target(_npc) -> void:
+	pass
+
+
+func _drop(pos: Vector3, kind: String, value: int) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _pickup_mesh if kind == "cash" else _gun_mesh
+	add_child(mi)
+	mi.global_position = pos
+	_pickups.append([mi, kind, value, 60.0])
+
+
+func reset_after_death() -> void:
+	set_wanted(0)
+	for n in npcs():
+		if n.state == "attack":
+			n.start_wander(world.block_index(n.global_position))
+	_had_hostiles = false
+
+
+# ---------------------------------------------------------------- update
+
+func _physics_process(delta: float) -> void:
+	if player == null:
+		return
+	var ppos: Vector3 = player.global_position
+	var all := npcs()
+
+	# Despawn far or long-dead people.
+	for n in all:
+		var d: float = n.global_position.distance_to(ppos)
+		if (n.state == "dead" and n._state_t > 25.0) or (d > DESPAWN_R and n.state != "attack"):
+			n.queue_free()
+
+	# Pedestrians.
+	var civs := 0
+	for n in all:
+		if n.kind == "civ" and n.state != "dead":
+			civs += 1
+	if civs < CIV_COUNT:
+		var p = _random_corner_near(ppos, 22.0, SPAWN_R)
+		if p != null:
+			spawn("civ", p)
+
+	# Gang members on their turf.
+	for g in world.GANGS.size():
+		var turf: Array = world.GANGS[g].blocks
+		var near := false
+		for b in turf:
+			if world.block_center_of(b).distance_to(ppos) < 100.0:
+				near = true
+		if not near:
+			continue
+		var count := 0
+		for n in all:
+			if n.kind == "gang" and n.gang == g and n.state != "dead":
+				count += 1
+		if count < 7:
+			var p = _random_corner_near(ppos, 18.0, 110.0, turf)
+			if p != null:
+				spawn("gang", p, g, ["fist", "bat", "pistol", "smg"][_rng.randi() % 4])
+
+	_update_turf(delta)
+	_update_cops(delta, all)
+	_update_ambush(delta)
+	_update_pickups(delta)
+	_update_car_hits()
+
+	var h := hostiles().size()
+	if h > 0:
+		_had_hostiles = true
+	elif _had_hostiles and wanted == 0 and not player.is_dead():
+		_had_hostiles = false
+		main.ui.toast("You escaped")
+
+
+func _update_turf(delta: float) -> void:
+	var g: int = world.gang_at(player.global_position)
+	if g != _in_turf:
+		_in_turf = g
+		_turf_t = 0.0
+		if g >= 0:
+			main.ui.toast("%s turf - watch out" % world.GANGS[g].name)
+	if g >= 0 and not cheat("calm_gangs") and not player.is_dead():
+		_turf_t += delta
+		if _turf_t > 4.0:
+			for n in npcs():
+				if n.kind == "gang" and n.gang == g and n.state == "wander" and n.global_position.distance_to(player.global_position) < 30.0 and n._line_of_sight(player):
+					n.attack(player)
+
+
+func _update_cops(delta: float, all: Array) -> void:
+	if cheat("never_wanted") and wanted > 0:
+		set_wanted(0)
+	if wanted <= 0:
+		return
+	var cops := []
+	for n in all:
+		if n.kind == "cop" and n.state == "attack":
+			cops.append(n)
+	if cops.size() < mini(wanted * 2, 8):
+		var p := _road_point_around(player.global_position, _rng.randf_range(30.0, 45.0))
+		var c = spawn("cop", p, -1, "pistol" if wanted < 4 else "smg")
+		c.attack(player)
+	var seen := false
+	for c in cops:
+		if c.global_position.distance_to(player.global_position) < 60.0 and c._unseen < 0.5:
+			seen = true
+	_unseen = 0.0 if seen else _unseen + delta
+	if _unseen > 8.0 + wanted * 3.0:
+		set_wanted(0)
+		main.ui.toast("Lost the cops")
+
+
+func _update_ambush(delta: float) -> void:
+	if cheat("calm_gangs") or player.is_dead():
+		return
+	_ambush_t -= delta
+	if _ambush_t > 0.0:
+		return
+	_ambush_t = _rng.randf_range(150.0, 300.0)
+	if wanted > 0 or hostiles().size() > 0:
+		return
+	var g: int = _rng.randi() % world.GANGS.size()
+	var back: Vector3 = -main.cam_rig.forward_flat()
+	for i in 3:
+		var p: Vector3 = _road_point_around(player.global_position + back * 18.0, 3.0 + i * 2.0)
+		var n = spawn("gang", p, g, ["bat", "pistol", "fist"][i])
+		n.attack(player)
+	main.ui.toast("Ambush by %s! Fight or escape" % world.GANGS[g].name)
+
+
+func _update_pickups(delta: float) -> void:
+	for i in range(_pickups.size() - 1, -1, -1):
+		var pk: Array = _pickups[i]
+		var mi: MeshInstance3D = pk[0]
+		mi.rotation.y += delta * 2.5
+		pk[3] -= delta
+		if player.state != player.DEAD and mi.global_position.distance_to(player.global_position + Vector3.UP * 0.4) < 1.4:
+			if pk[1] == "cash":
+				main.money += int(pk[2])
+				main.ui.toast("+$%d" % pk[2])
+			else:
+				player.give_weapon(pk[1], int(pk[2]))
+				main.ui.toast("Picked up %s" % W.DATA[pk[1]].name)
+			pk[3] = 0.0
+		if pk[3] <= 0.0:
+			mi.queue_free()
+			_pickups.remove_at(i)
+
+
+func _update_car_hits() -> void:
+	for car in get_tree().get_nodes_in_group("vehicles"):
+		var v: Vector3 = car.linear_velocity
+		var sp := v.length()
+		if sp < 7.0:
+			continue
+		var fwd: Vector3 = car.global_basis.z
+		for n in get_tree().get_nodes_in_group("damageable"):
+			if n.has_method("is_dead") and n.is_dead():
+				continue
+			if n == player and player.is_driving():
+				continue
+			var rel: Vector3 = n.global_position - car.global_position
+			rel.y = 0.0
+			var along := rel.dot(fwd)
+			var side := absf(rel.dot(car.global_basis.x))
+			if absf(along) < 2.6 and side < 1.3:
+				var now := Time.get_ticks_msec()
+				if now - int(n.get_meta("car_hit", 0)) < 700:
+					continue
+				n.set_meta("car_hit", now)
+				n.take_damage(sp * 3.0, car.driver)
+				if n.has_method("is_dead") and car.driver == player and n.is_in_group("npcs"):
+					on_player_attack(n)
+				if "velocity" in n:
+					n.velocity += v.normalized() * 6.0 + Vector3.UP * 4.0

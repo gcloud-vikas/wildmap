@@ -37,6 +37,15 @@ func set_target(t: Node3D) -> void:
 	set_process(t != null)
 
 
+func forward_flat() -> Vector3:
+	return Vector3(-sin(yaw), 0, -cos(yaw))
+
+
+func aim_dir() -> Vector3:
+	var d := Vector3(-sin(yaw) * cos(pitch + 0.25), sin(pitch + 0.25), -cos(yaw) * cos(pitch + 0.25))
+	return d.normalized()
+
+
 func _is_car() -> bool:
 	return target != null and target.is_in_group("vehicles")
 

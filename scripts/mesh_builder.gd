@@ -6,6 +6,9 @@ extends RefCounted
 var verts := PackedVector3Array()
 var norms := PackedVector3Array()
 var cols := PackedColorArray()
+var bones := PackedInt32Array()
+var weights := PackedFloat32Array()
+var bone := -1   # when >= 0, every new vertex is skinned to this bone
 
 
 static func vc_material() -> StandardMaterial3D:
@@ -27,6 +30,9 @@ func add_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, col: C
 		verts.append(p)
 		norms.append(n)
 		cols.append(lin)
+		if bone >= 0:
+			bones.append_array([bone, 0, 0, 0])
+			weights.append_array([1.0, 0.0, 0.0, 0.0])
 
 
 func add_box(center: Vector3, size: Vector3, col: Color, basis := Basis.IDENTITY) -> void:
@@ -54,6 +60,9 @@ func build(material: Material) -> ArrayMesh:
 	arr[Mesh.ARRAY_VERTEX] = verts
 	arr[Mesh.ARRAY_NORMAL] = norms
 	arr[Mesh.ARRAY_COLOR] = cols
+	if not bones.is_empty():
+		arr[Mesh.ARRAY_BONES] = bones
+		arr[Mesh.ARRAY_WEIGHTS] = weights
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	if material:
 		m.surface_set_material(0, material)

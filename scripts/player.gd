@@ -1,11 +1,11 @@
-# The player: walk, run, jump, climb (ladders and rock faces), mantle onto
-# ledges, sit (benches or ground) and drive cars. The body is built from boxes
-# and animated in code, so there are no model or animation files.
+# The player: walk, run, jump, climb, mantle, sit, drive, fight, shoot, eat,
+# emote and dance. Uses the shared skinned humanoid body.
 extends CharacterBody3D
 
-const MB = preload("res://scripts/mesh_builder.gd")
+const W = preload("res://scripts/weapons.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
 
-enum { NORMAL, CLIMB, MANTLE, SIT, DRIVE }
+enum { NORMAL, CLIMB, MANTLE, SIT, DRIVE, DEAD }
 
 const WALK := 4.5
 const RUN := 9.0
@@ -18,14 +18,19 @@ const HIP_Y := 0.95
 var ui
 var cam
 var world
+var main
 var state := NORMAL
 var facing := 0.0
 var vehicle = null
 
-var model: Node3D
-var parts := {}
+var health := 100.0
+var armor := 0.0
+var ammo := {"fist": -1}          # weapon -> rounds (-1 = unlimited)
+var weapon := "fist"
+
+var human
+var model: Node3D                 # the humanoid node
 var _shape: CollisionShape3D
-var _anim_t := 0.0
 var _mantle_from := Vector3.ZERO
 var _mantle_mid := Vector3.ZERO
 var _mantle_to := Vector3.ZERO
@@ -33,9 +38,16 @@ var _mantle_t := 0.0
 var _climb_normal := Vector3.BACK
 var _sit_bench := false
 var _sit_return := Vector3.ZERO
+var _cool := 0.0
+var _combo := 0
+var _eat_t := 0.0
+var _dead_t := 0.0
+var _emote := ""
 
 
 func _ready() -> void:
+	add_to_group("damageable")
+	add_to_group("player")
 	_shape = CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.35
@@ -45,52 +57,13 @@ func _ready() -> void:
 	add_child(_shape)
 	floor_snap_length = 0.5
 	floor_max_angle = deg_to_rad(50.0)
-	_build_model()
+	human = Humanoid.new()
+	add_child(human)
+	human.build({})
+	model = human
 
 
-# ---------------------------------------------------------------- model
-
-func _part(pname: String, parent: Node3D, pivot: Vector3, center: Vector3, size: Vector3, col: Color) -> Node3D:
-	var p := Node3D.new()
-	p.position = pivot
-	parent.add_child(p)
-	var mb := MB.new()
-	mb.add_box(center, size, col)
-	var mi := MeshInstance3D.new()
-	mi.mesh = mb.build(MB.vc_material())
-	p.add_child(mi)
-	parts[pname] = p
-	return p
-
-
-func _build_model() -> void:
-	model = Node3D.new()
-	add_child(model)
-	var skin := Color("d9a77e")
-	var shirt := Color("2f6db5")
-	var pants := Color("2c3240")
-	var shoes := Color("1a1a1a")
-	var torso := _part("torso", model, Vector3(0, HIP_Y, 0), Vector3(0, 0.3, 0), Vector3(0.5, 0.62, 0.28), shirt)
-	var head := _part("head", torso, Vector3(0, 0.62, 0), Vector3(0, 0.16, 0), Vector3(0.3, 0.32, 0.3), skin)
-	var hair := MB.new()
-	hair.add_box(Vector3(0, 0.34, 0.02), Vector3(0.32, 0.08, 0.32), Color("2a1b10"))
-	hair.add_box(Vector3(0, 0.18, -0.155), Vector3(0.18, 0.05, 0.02), Color("1a1a1a"))
-	var hm := MeshInstance3D.new()
-	hm.mesh = hair.build(MB.vc_material())
-	head.add_child(hm)
-	for side in [-1.0, 1.0]:
-		var sname := "l" if side < 0.0 else "r"
-		_part("arm_" + sname, torso, Vector3(0.33 * side, 0.56, 0), Vector3(0, -0.3, 0), Vector3(0.15, 0.62, 0.15), shirt)
-		var thigh := _part("thigh_" + sname, model, Vector3(0.12 * side, HIP_Y, 0), Vector3(0, -0.23, 0), Vector3(0.2, 0.48, 0.22), pants)
-		var shin := _part("shin_" + sname, thigh, Vector3(0, -0.47, 0), Vector3(0, -0.22, 0), Vector3(0.18, 0.46, 0.2), pants)
-		var foot := MB.new()
-		foot.add_box(Vector3(0, -0.44, -0.05), Vector3(0.19, 0.08, 0.3), shoes)
-		var fm := MeshInstance3D.new()
-		fm.mesh = foot.build(MB.vc_material())
-		shin.add_child(fm)
-
-
-# ---------------------------------------------------------------- helpers
+# ---------------------------------------------------------------- queries
 
 func facing_dir() -> Vector3:
 	return Vector3(-sin(facing), 0, -cos(facing))
@@ -102,6 +75,14 @@ func is_driving() -> bool:
 
 func is_sitting() -> bool:
 	return state == SIT
+
+
+func is_dead() -> bool:
+	return state == DEAD
+
+
+func cheat(id: String) -> bool:
+	return main != null and main.cheats.get(id, false)
 
 
 func _ray(from: Vector3, to: Vector3):
@@ -129,7 +110,28 @@ func nearest_vehicle(max_d := 4.0):
 	return best
 
 
-# Finds a ledge in front whose top is between min_h and max_h above the feet.
+func nearest_kiosk(max_d := 2.6):
+	if world == null:
+		return null
+	for k in world.kiosks:
+		if (k as Vector3).distance_to(global_position) < max_d:
+			return k
+	return null
+
+
+# Label for the context button, or "" when there is nothing to do.
+func context_label() -> String:
+	if state == DRIVE:
+		return "EXIT"
+	if state != NORMAL:
+		return ""
+	if nearest_vehicle() != null:
+		return "ENTER"
+	if nearest_kiosk() != null:
+		return "EAT $5"
+	return ""
+
+
 func _find_ledge(need_wall: bool, min_h: float, max_h: float):
 	var fwd := facing_dir()
 	var base := global_position
@@ -158,9 +160,90 @@ func _find_ledge(need_wall: bool, min_h: float, max_h: float):
 	return top + fwd * 0.15
 
 
+# ---------------------------------------------------------------- health
+
+func take_damage(amount: float, _from = null) -> void:
+	if state == DEAD or cheat("god"):
+		return
+	if armor > 0.0:
+		var a := minf(armor, amount * 0.7)
+		armor -= a
+		amount -= a
+	health -= amount
+	if state == NORMAL and _emote == "" and not human.overlay.begins_with("aim"):
+		human.play("hit", 0.25)
+	var fx = get_tree().get_first_node_in_group("fx")
+	if fx:
+		fx.blood(global_position + Vector3.UP * 1.3)
+	if health <= 0.0:
+		health = 0.0
+		_die()
+
+
+func heal(amount: float) -> void:
+	health = minf(100.0, health + amount)
+
+
+func _die() -> void:
+	if state == DRIVE:
+		_exit_vehicle()
+	if state == SIT and _sit_bench:
+		global_position = _sit_return
+	state = DEAD
+	_dead_t = 0.0
+	_shape.disabled = true
+	human.clear()
+	human.mode = "dead"
+	velocity = Vector3.ZERO
+
+
+func revive_at(pos: Vector3) -> void:
+	state = NORMAL
+	health = 100.0
+	_shape.disabled = false
+	human.rotation = Vector3(0, facing, 0)
+	human.position = Vector3.ZERO
+	human.mode = "idle"
+	global_position = pos
+	velocity = Vector3.ZERO
+
+
+func give_weapon(w: String, rounds: int) -> void:
+	if W.is_melee(w):
+		ammo[w] = -1
+	else:
+		ammo[w] = int(ammo.get(w, 0)) + rounds
+
+
+func next_weapon() -> void:
+	var owned: Array = []
+	for w in W.ORDER:
+		if ammo.has(w):
+			owned.append(w)
+	var i := owned.find(weapon)
+	weapon = owned[(i + 1) % owned.size()]
+	human.set_held(weapon)
+	human.clear()
+
+
+func emote(name: String) -> void:
+	if state != NORMAL:
+		return
+	if name == "sit":
+		_start_sit()
+		return
+	_emote = name
+	human.set_held("")
+	if name.begins_with("dance"):
+		human.hold(name)
+	else:
+		human.play(name, 2.5)
+
+
 # ---------------------------------------------------------------- main loop
 
 func _physics_process(delta: float) -> void:
+	_cool = maxf(0.0, _cool - delta)
 	match state:
 		NORMAL:
 			_do_normal(delta)
@@ -172,6 +255,12 @@ func _physics_process(delta: float) -> void:
 			_do_sit(delta)
 		DRIVE:
 			_do_drive(delta)
+		DEAD:
+			_dead_t += delta
+			human.rotation.x = lerpf(human.rotation.x, -PI / 2.0, 1.0 - exp(-8.0 * delta))
+			human.position.y = lerpf(human.position.y, 0.15, 1.0 - exp(-8.0 * delta))
+			if _dead_t > 3.0 and main != null:
+				main.player_died()
 	_animate(delta)
 	if global_position.y < -30.0:
 		respawn()
@@ -180,10 +269,88 @@ func _physics_process(delta: float) -> void:
 func respawn() -> void:
 	if state == DRIVE:
 		_exit_vehicle()
-	state = NORMAL
-	_shape.disabled = false
-	global_position = world.spawn_point
-	velocity = Vector3.ZERO
+	revive_at(world.spawn_point)
+
+
+func _aim_target(w: String):
+	var d: Dictionary = W.DATA[w]
+	var fwd: Vector3 = cam.forward_flat() if cam else facing_dir()
+	var best = null
+	var best_score := INF
+	var rng: float = maxf(float(d.range), 3.0)
+	for n in get_tree().get_nodes_in_group("damageable"):
+		if n == self or (n.has_method("is_dead") and n.is_dead()):
+			continue
+		var v: Vector3 = n.global_position - global_position
+		var dist := v.length()
+		if dist > rng or dist < 0.3:
+			continue
+		var flat := Vector3(v.x, 0, v.z).normalized()
+		var dot := fwd.dot(flat)
+		if dot < 0.8:
+			continue
+		var hit = _ray(global_position + Vector3.UP * 1.4, n.global_position + Vector3.UP * 1.2)
+		if hit != null and hit.collider != n:
+			continue
+		var score := dist * (2.0 - dot)
+		if score < best_score:
+			best_score = score
+			best = n
+	return best
+
+
+# Returns true while attacking (facing then follows the aim, not the stick).
+func _do_attack(delta: float, held: bool, pressed: bool) -> bool:
+	var d: Dictionary = W.DATA[weapon]
+	if W.is_melee(weapon):
+		if pressed and _cool <= 0.0:
+			_cool = d.rate
+			_combo += 1
+			var anim := "kick" if (_combo % 3 == 0 and weapon == "fist") else ("punch_r" if _combo % 2 == 1 else "punch_l")
+			human.play(anim, 0.45 if anim == "kick" else 0.32)
+			var t = _aim_target(weapon)
+			if t != null and global_position.distance_to(t.global_position) < 3.0:
+				var v: Vector3 = t.global_position - global_position
+				facing = atan2(-v.x, -v.z)
+			var hit = W.melee(self, facing_dir(), weapon)
+			if hit != null and main:
+				main.npcs.on_player_attack(hit)
+			return true
+		return false
+	if not held and not pressed:
+		if human.overlay.begins_with("aim"):
+			human.clear()
+		return false
+	human.hold(d.pose)
+	var target = _aim_target(weapon)
+	var origin := global_position + Vector3.UP * 1.45
+	var dir: Vector3
+	if target != null:
+		dir = (target.global_position + Vector3.UP * 1.2 - origin).normalized()
+	else:
+		dir = cam.aim_dir() if cam else facing_dir()
+	facing = lerp_angle(facing, atan2(-dir.x, -dir.z), 1.0 - exp(-25.0 * delta))
+	if _cool <= 0.0 and (pressed or d.get("auto", false) or held):
+		var left: int = ammo.get(weapon, 0)
+		if left == 0 and not cheat("inf_ammo"):
+			if main:
+				main.ui.toast("Out of ammo")
+			next_weapon()
+			return false
+		_cool = d.rate if (d.get("auto", false) or pressed) else maxf(d.rate, 0.45)
+		if not cheat("inf_ammo") and left > 0:
+			ammo[weapon] = left - 1
+		var muzzle := origin + facing_dir() * 0.6
+		var ends := W.fire(self, muzzle, dir, weapon, [get_rid()])
+		var fx = get_tree().get_first_node_in_group("fx")
+		for e in ends:
+			if fx:
+				fx.tracer(muzzle, e)
+		if main:
+			main.npcs.on_gunshot(global_position, self)
+			if target != null:
+				main.npcs.on_player_attack(target)
+	return true
 
 
 func _do_normal(delta: float) -> void:
@@ -195,11 +362,33 @@ func _do_normal(delta: float) -> void:
 	var mag := minf(dir.length(), 1.0)
 	if mag > 0.05:
 		dir = dir.normalized()
-	var speed := (RUN if ui.is_held("run") else WALK) * mag
+
+	if _eat_t > 0.0:
+		_eat_t -= delta
+		mag = 0.0
+		if _eat_t <= 0.0:
+			heal(35.0)
+			human.set_held(weapon)
+			if main:
+				main.ui.toast("Ate a meal  +35 health")
+
+	if _emote != "":
+		var still_playing: bool = human.overlay == _emote
+		if mag > 0.3 or not still_playing:
+			human.clear()
+			_emote = ""
+			human.set_held(weapon)
+
+	var run_speed := RUN * (1.6 if cheat("fast_run") else 1.0)
+	var speed := (run_speed if ui.is_held("run") else WALK) * mag
 	var accel := 30.0 if is_on_floor() else 8.0
 	velocity.x = move_toward(velocity.x, dir.x * speed, accel * delta)
 	velocity.z = move_toward(velocity.z, dir.z * speed, accel * delta)
-	if mag > 0.05:
+
+	var attacking := false
+	if _eat_t <= 0.0:
+		attacking = _do_attack(delta, ui.is_held("attack"), ui.consume("attack"))
+	if mag > 0.05 and not attacking:
 		facing = lerp_angle(facing, atan2(-dir.x, -dir.z), 1.0 - exp(-12.0 * delta))
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
@@ -207,6 +396,16 @@ func _do_normal(delta: float) -> void:
 	if ui.consume("action"):
 		if _try_enter_vehicle():
 			return
+		if nearest_kiosk() != null and _eat_t <= 0.0 and main:
+			if main.money >= 5:
+				main.money -= 5
+				_eat_t = 1.6
+				human.set_held("food")
+				human.play("eat", 1.6)
+			else:
+				main.ui.toast("Not enough money")
+	if ui.consume("weapon"):
+		next_weapon()
 	if ui.consume("sit") and is_on_floor():
 		_start_sit()
 		return
@@ -215,9 +414,9 @@ func _do_normal(delta: float) -> void:
 		if ledge != null:
 			_start_mantle(ledge)
 			return
-		velocity.y = JUMP_V
+		velocity.y = JUMP_V * (1.8 if cheat("super_jump") else 1.0)
 
-	if mag > 0.3:
+	if mag > 0.3 and not attacking:
 		var hit = _ray_forward(0.8, 0.75)
 		if hit != null and hit.collider.is_in_group("climbable") and facing_dir().dot(dir) > 0.6:
 			_start_climb(hit)
@@ -249,6 +448,7 @@ func _try_step(hv: Vector3, delta: float) -> void:
 
 func _start_climb(hit: Dictionary) -> void:
 	state = CLIMB
+	human.clear()
 	var n: Vector3 = hit.normal
 	n.y = 0.0
 	_climb_normal = n.normalized()
@@ -282,6 +482,7 @@ func _do_climb(_delta: float) -> void:
 
 func _start_mantle(top: Vector3) -> void:
 	state = MANTLE
+	human.clear()
 	_shape.disabled = true
 	velocity = Vector3.ZERO
 	_mantle_from = global_position
@@ -305,6 +506,8 @@ func _do_mantle(delta: float) -> void:
 
 func _start_sit() -> void:
 	velocity = Vector3.ZERO
+	human.clear()
+	_emote = ""
 	_sit_return = global_position
 	var best = null
 	var bd := 1.8
@@ -342,7 +545,9 @@ func _try_enter_vehicle() -> bool:
 	car.driver = self
 	state = DRIVE
 	_shape.disabled = true
-	model.visible = false
+	human.visible = false
+	human.clear()
+	_emote = ""
 	velocity = Vector3.ZERO
 	cam.set_target(car)
 	return true
@@ -384,77 +589,30 @@ func _exit_vehicle() -> void:
 	vehicle = null
 	state = NORMAL
 	_shape.disabled = false
-	model.visible = true
+	human.visible = true
 	cam.set_target(self)
 
 
 # ---------------------------------------------------------------- animation
 
-func _pose(pname: String, x: float, k: float) -> void:
-	var p: Node3D = parts[pname]
-	p.rotation.x = lerpf(p.rotation.x, x, k)
-
-
 func _animate(delta: float) -> void:
-	model.rotation.y = facing
-	var k := 1.0 - exp(-14.0 * delta)
+	if state != DEAD:
+		human.rotation.y = facing
 	var hs := Vector2(velocity.x, velocity.z).length()
-	var tl := 0.0
-	var tr := 0.0
-	var sl := 0.0
-	var sr := 0.0
-	var al := 0.0
-	var ar := 0.0
-	var model_y := 0.0
 	match state:
 		NORMAL:
-			if is_on_floor() and hs > 0.3:
-				_anim_t += delta * (4.0 + hs * 1.1)
-				var amp := clampf(hs / 6.0, 0.35, 0.9)
-				var s := sin(_anim_t) * amp
-				tl = s
-				tr = -s
-				sl = -maxf(0.0, -sin(_anim_t)) * amp * 1.2
-				sr = -maxf(0.0, sin(_anim_t)) * amp * 1.2
-				al = -s * 0.9
-				ar = s * 0.9
-			elif not is_on_floor():
-				tl = 0.6
-				tr = -0.2
-				sl = -0.8
-				sr = -0.3
-				al = 2.4
-				ar = 2.4
-		CLIMB:
-			_anim_t += delta * absf(velocity.y) * 2.2
-			var c := sin(_anim_t)
-			al = 2.9 + c * 0.3
-			ar = 2.9 - c * 0.3
-			tl = 0.7 + c * 0.4
-			tr = 0.7 - c * 0.4
-			sl = -1.0
-			sr = -1.0
-		MANTLE:
-			al = 2.6
-			ar = 2.6
-			tl = 1.2
-			tr = 0.4
-			sl = -1.4
-			sr = -0.6
-		SIT:
-			tl = PI / 2.0
-			tr = PI / 2.0
-			al = 0.3
-			ar = 0.3
-			if _sit_bench:
-				sl = -PI / 2.0
-				sr = -PI / 2.0
+			if is_on_floor():
+				human.mode = "idle" if hs < 0.3 else ("run" if hs > 6.0 else "walk")
 			else:
-				model_y = -(HIP_Y - 0.12)
-	_pose("thigh_l", tl, k)
-	_pose("thigh_r", tr, k)
-	_pose("shin_l", sl, k)
-	_pose("shin_r", sr, k)
-	_pose("arm_l", al, k)
-	_pose("arm_r", ar, k)
-	model.position.y = lerpf(model.position.y, model_y, k)
+				human.mode = "jump" if velocity.y > 0.0 else "fall"
+		CLIMB:
+			human.mode = "climb"
+			hs = absf(velocity.y)
+		MANTLE:
+			human.mode = "mantle"
+		SIT:
+			human.mode = "sit_bench" if _sit_bench else "sit_ground"
+		DEAD:
+			human.mode = "dead"
+	human.speed = hs
+	human.animate(delta)

@@ -124,8 +124,12 @@ built for Vikas's own use. Storyline plus full open freedom.
   new goals, enemy encounters — without repeating the same thing too often.
 
 ### Multiplayer
-- Local rooms over Wi-Fi / phone hotspot: one phone hosts, others join.
-  No internet or servers (stays offline). Not Bluetooth (Godot has no built-in support).
+- Local rooms, no internet or servers (stays offline). One phone hosts, others join.
+- Connection: **Wi-Fi / phone hotspot first, Bluetooth as backup** — like Nearby Share,
+  pick whichever works. Plan: Android Nearby Connections (Bluetooth + Wi-Fi Direct,
+  works offline) through a small Godot Android plugin.
+- Note: the plugin needs Godot's Gradle Android build, which needs the Android SDK
+  (Google's servers are blocked in the cloud workspace) — sort out when phase 8 starts.
 
 ---
 
@@ -149,27 +153,37 @@ Each phase ends with something playable.
 
 ## 4. Current status
 
-Phase 1 is built and passing all 18 automated gameplay checks.
+Phases 1 and 2 are built. All 47 automated gameplay checks pass.
 
-Done in phase 1:
-- Procedural city from seed `20261213`: 8×8 blocks, roads with lane markings, buildings
-  (windows drawn by a shader, no textures), parks with paths, trees, benches,
-  a low wall and a climbing rock; ladders on some buildings up to the roof.
-- Player: walk, run, jump, climb (ladders, rock faces), mantle onto ledges up to ~2.4 m,
-  step up curbs, sit on benches or on the ground. Body built from boxes, animated in code.
-- Cars: parked around the city, enter/exit, drive, steer, brake/reverse, handbrake,
-  auto-flip when stuck upside down.
-- Touch controls: floating joystick (left), drag to look (right), JUMP/BRAKE, RUN,
-  ENTER/EXIT, SIT/STAND, SAVE. Keyboard works too for PC testing.
-- Saves: main + backup only; autosave every 60 s and when the app is paused/closed;
-  falls back to backup if main is damaged.
+Phase 1 (city + movement):
+- Procedural city from seed `20261213`: 8×8 blocks, roads, buildings (shader windows),
+  parks, benches, low wall, climbing rock, ladders to roofs.
+- Walk, run, jump, climb, mantle, step up curbs, sit; drive cars; touch controls;
+  main + backup saves (autosave every 60 s and on pause/close).
+
+Phase 2 (body + combat + phone):
+- Skinned humanoid (one draw call per person): elbows, knees, spine; walk/run cycles,
+  breathing idle, head look; wave, raise hand, point, hands up, eat, phone call,
+  punch/kick combos, block, pistol/rifle aim, hit reaction, 3 dances.
+- Pedestrians walk the pavements and cross streets; flee from gunfire; ~20% fight back.
+- Health + armor, hospital respawn (fee 50 + 5%), food stalls (EAT $5 = +35 health).
+- Weapons: fists, bat, pistol, SMG, shotgun, rifle; auto-aim; ammo; pickups from drops.
+- Cash drops from knocked-out people; car hits hurt people.
+- Police: 0–5 wanted stars, cops chase and shoot, lose them by staying out of sight.
+- Gangs: Red Cobras (blocks 0-1,6-7) and Blue Wolves (6-7,0-1), turf painted on curbs;
+  hostile on their turf; ambushes every 2.5–5 min; fight or escape (out of sight / far).
+- Phone (PHONE button): swipe pages, Contacts, Messages, Map (tap to teleport), Moves
+  (emotes/dances), Cheat List; folders Weapons / Vehicles (spawner) / Player / World /
+  Police; toggles show green. Game runs at 10% speed while the phone is open.
+- Day/night (1 game hour = 1 real minute), lit windows at night, moonlight;
+  rain and fog weather.
+- Vehicles: sedan, sports, van, taxi, police car.
+- HUD: health/armor bars, money, wanted stars, weapon box (tap to switch).
 
 Size:
-- APK (arm64) ≈ 25.7 MB. Game content is well under 1 MB; the rest is the Godot engine
-  (`libgodot_android.so` ≈ 70 MB uncompressed). Shrinking the engine is the main
-  lever for the 10 MB goal.
+- APK (arm64) ≈ 26 MB; game content well under 1 MB, the rest is the Godot engine.
 
-Next: Phase 2 (body + combat + phone).
+Next: Phase 3 (full world: snow, desert, farm, forest, mountains, water, swimming).
 
 ### How to test
 - Gameplay checks: `godot --headless --path . -- --test`
@@ -187,3 +201,7 @@ Next: Phase 2 (body + combat + phone).
 - 2026-12-13 — Phase 1 built: city, movement, climbing, sitting, cars, touch controls, 2-slot saves.
 - 2026-12-13 — Added: realistic body movement, enemies (fight/escape), endless-life systems,
   relationships, life director, local multiplayer. Package renamed to com.vi6games.wildgame.
+- 2026-12-13 — Multiplayer: Bluetooth added as backup to Wi-Fi/hotspot (Nearby-Share style).
+- 2026-12-13 — Phase 2 built: skinned animated people, pedestrians, combat, police, gangs,
+  food, hospital, phone with cheat apps, day/night, weather, 5 vehicle types.
+  Fixed: touch controls had zero size on screen (invisible) since phase 1.

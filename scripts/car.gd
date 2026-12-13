@@ -4,10 +4,22 @@ extends VehicleBody3D
 
 const MB = preload("res://scripts/mesh_builder.gd")
 
-const ENGINE := 5200.0
 const BRAKE := 60.0
-const MAX_SPEED := 38.0      # m/s (~137 km/h)
 const MAX_REVERSE := 10.0
+
+# Vehicle types: size (w, body h, length), cabin (w, h, length, z offset),
+# engine force, top speed in m/s, wheel radius.
+const TYPES := {
+	"sedan": {"name": "Sedan", "size": Vector3(1.8, 0.6, 4.2), "cabin": Vector4(1.58, 0.56, 2.1, -0.3), "engine": 5200.0, "top": 38.0, "wheel": 0.38},
+	"sports": {"name": "Sports car", "size": Vector3(1.9, 0.45, 4.4), "cabin": Vector4(1.5, 0.42, 1.8, -0.4), "engine": 7800.0, "top": 55.0, "wheel": 0.36},
+	"van": {"name": "Van", "size": Vector3(2.0, 0.8, 4.9), "cabin": Vector4(1.94, 1.05, 3.6, -0.5), "engine": 5000.0, "top": 30.0, "wheel": 0.4},
+	"taxi": {"name": "Taxi", "size": Vector3(1.8, 0.6, 4.3), "cabin": Vector4(1.58, 0.56, 2.1, -0.3), "engine": 5200.0, "top": 38.0, "wheel": 0.38},
+	"police": {"name": "Police car", "size": Vector3(1.85, 0.6, 4.4), "cabin": Vector4(1.6, 0.56, 2.1, -0.3), "engine": 6500.0, "top": 46.0, "wheel": 0.38},
+}
+
+var vtype := "sedan"
+var ENGINE := 5200.0
+var MAX_SPEED := 38.0
 
 var driver = null
 var throttle := 0.0   # -1..1 (joystick up/down)
@@ -26,46 +38,76 @@ func _ready() -> void:
 	center_of_mass = Vector3(0, 0.3, 0)
 	angular_damp = 0.4
 
+	var T: Dictionary = TYPES.get(vtype, TYPES.sedan)
+	ENGINE = T.engine
+	MAX_SPEED = T.top
+	if vtype == "taxi":
+		body_color = Color("f4c20d")
+	elif vtype == "police":
+		body_color = Color("f2f2f2")
+	var sz: Vector3 = T.size
+	var cb: Vector4 = T.cabin
+	var body_y := 0.48 + sz.y / 2.0
+	var cab_y := 0.48 + sz.y + cb.y / 2.0
+	var hl := sz.z / 2.0
+
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()
-	b.size = Vector3(1.8, 0.7, 4.2)
+	b.size = Vector3(sz.x, sz.y + 0.1, sz.z)
 	cs.shape = b
-	cs.position = Vector3(0, 0.8, 0)
+	cs.position = Vector3(0, body_y, 0)
 	add_child(cs)
 	var cs2 := CollisionShape3D.new()
 	var b2 := BoxShape3D.new()
-	b2.size = Vector3(1.6, 0.55, 2.1)
+	b2.size = Vector3(cb.x, cb.y, cb.z)
 	cs2.shape = b2
-	cs2.position = Vector3(0, 1.42, -0.3)
+	cs2.position = Vector3(0, cab_y, cb.w)
 	add_child(cs2)
 
 	var mb := MB.new()
 	var dark := Color("1d2329")
-	mb.add_box(Vector3(0, 0.78, 0), Vector3(1.8, 0.6, 4.2), body_color)
-	mb.add_box(Vector3(0, 1.36, -0.3), Vector3(1.58, 0.56, 2.1), dark)
-	mb.add_box(Vector3(0, 1.67, -0.3), Vector3(1.64, 0.08, 1.95), body_color)
-	mb.add_box(Vector3(0, 0.6, 2.12), Vector3(1.84, 0.22, 0.1), Color("555555"))
-	mb.add_box(Vector3(0, 0.6, -2.12), Vector3(1.84, 0.22, 0.1), Color("555555"))
+	mb.add_box(Vector3(0, body_y, 0), sz, body_color)
+	if vtype == "van":
+		mb.add_box(Vector3(0, cab_y, cb.w), Vector3(cb.x, cb.y, cb.z), body_color)
+		mb.add_box(Vector3(0, cab_y + 0.15, cb.w + cb.z / 2.0 + 0.01), Vector3(cb.x - 0.2, cb.y * 0.5, 0.02), dark)
+		for sx in [-1.0, 1.0]:
+			mb.add_box(Vector3(sx * (cb.x / 2.0 + 0.01), cab_y + 0.15, cb.w + cb.z / 2.0 - 0.5), Vector3(0.02, cb.y * 0.45, 0.8), dark)
+	else:
+		mb.add_box(Vector3(0, cab_y, cb.w), Vector3(cb.x, cb.y, cb.z), dark)
+		mb.add_box(Vector3(0, cab_y + cb.y / 2.0 + 0.04, cb.w), Vector3(cb.x + 0.06, 0.08, cb.z - 0.15), body_color)
+	if vtype == "police":
+		mb.add_box(Vector3(0, body_y, 0), Vector3(sz.x + 0.02, sz.y * 0.4, sz.z * 0.5), Color("1f3b73"))
+		mb.add_box(Vector3(-0.3, cab_y + cb.y / 2.0 + 0.16, cb.w), Vector3(0.5, 0.14, 0.3), Color("e53935"))
+		mb.add_box(Vector3(0.3, cab_y + cb.y / 2.0 + 0.16, cb.w), Vector3(0.5, 0.14, 0.3), Color("1e88e5"))
+	if vtype == "taxi":
+		mb.add_box(Vector3(0, cab_y + cb.y / 2.0 + 0.18, cb.w), Vector3(0.7, 0.2, 0.3), Color("222222"))
+	if vtype == "sports":
+		mb.add_box(Vector3(0, body_y + sz.y / 2.0 + 0.12, -hl + 0.2), Vector3(sz.x - 0.1, 0.06, 0.35), dark)
+	mb.add_box(Vector3(0, body_y - sz.y / 2.0 + 0.1, hl + 0.02), Vector3(sz.x + 0.04, 0.22, 0.1), Color("555555"))
+	mb.add_box(Vector3(0, body_y - sz.y / 2.0 + 0.1, -hl - 0.02), Vector3(sz.x + 0.04, 0.22, 0.1), Color("555555"))
 	for sx in [-0.65, 0.65]:
-		mb.add_box(Vector3(sx, 0.86, 2.11), Vector3(0.36, 0.16, 0.06), Color("fff6c8"))
-		mb.add_box(Vector3(sx, 0.86, -2.11), Vector3(0.36, 0.16, 0.06), Color("d0201a"))
+		mb.add_box(Vector3(sx, body_y + 0.08, hl + 0.01), Vector3(0.36, 0.16, 0.06), Color("fff6c8"))
+		mb.add_box(Vector3(sx, body_y + 0.08, -hl - 0.01), Vector3(0.36, 0.16, 0.06), Color("d0201a"))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.build(MB.vc_material())
 	add_child(mi)
 
+	var wr: float = T.wheel
+	var wx := sz.x / 2.0 - 0.05
+	var wz := sz.z / 2.0 - 0.75
 	var wheel_mesh := CylinderMesh.new()
-	wheel_mesh.top_radius = 0.38
-	wheel_mesh.bottom_radius = 0.38
+	wheel_mesh.top_radius = wr
+	wheel_mesh.bottom_radius = wr
 	wheel_mesh.height = 0.28
 	wheel_mesh.radial_segments = 10
 	wheel_mesh.rings = 1
 	var wmat := StandardMaterial3D.new()
 	wmat.albedo_color = Color("222222")
 	wheel_mesh.material = wmat
-	for p in [Vector3(0.85, 0.5, 1.35), Vector3(-0.85, 0.5, 1.35), Vector3(0.85, 0.5, -1.35), Vector3(-0.85, 0.5, -1.35)]:
+	for p in [Vector3(wx, 0.5, wz), Vector3(-wx, 0.5, wz), Vector3(wx, 0.5, -wz), Vector3(-wx, 0.5, -wz)]:
 		var w := VehicleWheel3D.new()
 		w.position = p
-		w.wheel_radius = 0.38
+		w.wheel_radius = wr
 		w.wheel_rest_length = 0.22
 		w.suspension_travel = 0.25
 		w.suspension_stiffness = 45.0

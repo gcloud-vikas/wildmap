@@ -1,0 +1,392 @@
+# In-game touchscreen smartphone. Every cheat is an app.
+# Swipe left/right between home pages, tap apps, swipe down (or tap PHONE) to close.
+# The game slows right down while the phone is open.
+extends Control
+
+var main
+var open := false
+var view := "home"            # home | folder | spawner | map | emotes | text
+var page := 0
+var folder := ""
+var text_title := ""
+var text_body := ""
+
+var _press_pos := Vector2.ZERO
+var _press_index := -1
+var _font: Font
+var _hits: Array = []         # [Rect2, callable] rebuilt each draw
+var _last_tap := Vector2.ZERO
+
+const HOME := [
+	[
+		{"id": "contacts", "label": "Contacts", "color": Color("43a047"), "icon": "C"},
+		{"id": "messages", "label": "Messages", "color": Color("1e88e5"), "icon": "M"},
+		{"id": "map", "label": "Map", "color": Color("00897b"), "icon": "Mp"},
+		{"id": "emotes", "label": "Moves", "color": Color("8e24aa"), "icon": "Mv"},
+		{"id": "cheatlist", "label": "Cheat List", "color": Color("546e7a"), "icon": "?"},
+	],
+	[
+		{"id": "f_weapons", "label": "Weapons", "color": Color("c62828"), "icon": "W", "folder": "Weapons"},
+		{"id": "f_vehicles", "label": "Vehicles", "color": Color("ef6c00"), "icon": "V", "folder": "Vehicles"},
+		{"id": "f_player", "label": "Player", "color": Color("2e7d32"), "icon": "P", "folder": "Player"},
+		{"id": "f_world", "label": "World", "color": Color("1565c0"), "icon": "Wd", "folder": "World"},
+		{"id": "f_police", "label": "Police", "color": Color("283593"), "icon": "Po", "folder": "Police"},
+	],
+]
+
+# kind: once (runs once), toggle (on/off), open (opens a screen)
+const FOLDERS := {
+	"Weapons": [
+		{"id": "all_weapons", "label": "All Guns", "kind": "once", "icon": "AG"},
+		{"id": "full_ammo", "label": "Full Ammo", "kind": "once", "icon": "FA"},
+		{"id": "inf_ammo", "label": "Inf Ammo", "kind": "toggle", "icon": "IA"},
+	],
+	"Vehicles": [
+		{"id": "spawner", "label": "Spawner", "kind": "open", "icon": "Sp"},
+	],
+	"Player": [
+		{"id": "god", "label": "God Mode", "kind": "toggle", "icon": "G"},
+		{"id": "heal", "label": "Health+", "kind": "once", "icon": "H"},
+		{"id": "money", "label": "+$10K", "kind": "once", "icon": "$"},
+		{"id": "super_jump", "label": "Super Jump", "kind": "toggle", "icon": "SJ"},
+		{"id": "fast_run", "label": "Fast Run", "kind": "toggle", "icon": "FR"},
+	],
+	"World": [
+		{"id": "time_morning", "label": "Morning", "kind": "once", "icon": "6"},
+		{"id": "time_noon", "label": "Noon", "kind": "once", "icon": "12"},
+		{"id": "time_evening", "label": "Evening", "kind": "once", "icon": "18"},
+		{"id": "time_night", "label": "Night", "kind": "once", "icon": "0"},
+		{"id": "weather_clear", "label": "Clear", "kind": "once", "icon": "Cl"},
+		{"id": "weather_rain", "label": "Rain", "kind": "once", "icon": "Rn"},
+		{"id": "weather_fog", "label": "Fog", "kind": "once", "icon": "Fg"},
+		{"id": "slowmo", "label": "Slow-mo", "kind": "toggle", "icon": "Sm"},
+	],
+	"Police": [
+		{"id": "clear_wanted", "label": "Clear Stars", "kind": "once", "icon": "0*"},
+		{"id": "raise_wanted", "label": "Add Star", "kind": "once", "icon": "+*"},
+		{"id": "never_wanted", "label": "Never Wanted", "kind": "toggle", "icon": "NW"},
+		{"id": "calm_gangs", "label": "Calm Gangs", "kind": "toggle", "icon": "CG"},
+	],
+}
+
+const EMOTES := [
+	["wave", "Wave"], ["raise_hand", "Raise hand"], ["point", "Point"], ["hands_up", "Hands up"],
+	["dance1", "Dance 1"], ["dance2", "Dance 2"], ["dance3", "Dance 3"], ["sit", "Sit down"],
+	["phone", "Phone call"],
+]
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_font = ThemeDB.fallback_font
+	visible = false
+
+
+func _s() -> float:
+	var vs := get_viewport_rect().size
+	if size != vs:
+		size = vs
+	return size.y / 720.0
+
+
+func show_phone() -> void:
+	open = true
+	visible = true
+	view = "home"
+	page = 0
+	main.ui.blocked = true
+	main.ui.release_all()
+	_apply_time_scale()
+	queue_redraw()
+
+
+func hide_phone() -> void:
+	open = false
+	visible = false
+	main.ui.blocked = false
+	_apply_time_scale()
+
+
+func _apply_time_scale() -> void:
+	var base := 0.35 if main.cheats.get("slowmo", false) else 1.0
+	Engine.time_scale = 0.1 if open else base
+
+
+func phone_rect() -> Rect2:
+	var h := size.y * 0.9
+	var w := h * 0.5
+	return Rect2(Vector2(size.x * 0.5 - w / 2.0, size.y * 0.05), Vector2(w, h))
+
+
+func _screen_rect() -> Rect2:
+	var r := phone_rect()
+	var s := _s()
+	return Rect2(r.position + Vector2(14, 44) * s, r.size - Vector2(28, 110) * s)
+
+
+# ---------------------------------------------------------------- input
+
+func _input(event: InputEvent) -> void:
+	if not open:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed and _press_index == -1:
+			_press_index = event.index
+			_press_pos = event.position
+		elif not event.pressed and event.index == _press_index:
+			_press_index = -1
+			_gesture(_press_pos, event.position)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag:
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_P or event.physical_keycode == KEY_ESCAPE:
+			hide_phone()
+
+
+func _gesture(a: Vector2, b: Vector2) -> void:
+	var d := b - a
+	var r := phone_rect()
+	var s := _s()
+	if d.y > 110.0 * s and absf(d.x) < d.y:
+		hide_phone()
+		return
+	if view == "home" and absf(d.x) > 60.0 * s and absf(d.x) > absf(d.y):
+		page = clampi(page + (1 if d.x < 0.0 else -1), 0, HOME.size() - 1)
+		queue_redraw()
+		return
+	if d.length() > 25.0 * s:
+		return
+	if not r.has_point(b):
+		hide_phone()
+		return
+	tap(b)
+
+
+func tap(p: Vector2) -> void:
+	_last_tap = p
+	for h in _hits:
+		if (h[0] as Rect2).has_point(p):
+			h[1].call()
+			queue_redraw()
+			return
+
+
+# ---------------------------------------------------------------- actions
+
+func open_app(app: Dictionary) -> void:
+	if app.has("folder"):
+		view = "folder"
+		folder = app.folder
+		return
+	match app.id:
+		"contacts":
+			_text("Contacts", "No contacts yet.\n\nFriends, partners and story\ncontacts arrive in later phases.")
+		"messages":
+			_text("Messages", "No messages yet.")
+		"map":
+			view = "map"
+		"emotes":
+			view = "emotes"
+		"cheatlist":
+			var lines := []
+			for f in FOLDERS:
+				lines.append("[%s]" % f)
+				for c in FOLDERS[f]:
+					lines.append("  %s%s" % [c.label, "  (on/off)" if c.kind == "toggle" else ""])
+			_text("Cheat List", "\n".join(lines))
+
+
+func run_cheat(c: Dictionary) -> void:
+	match c.kind:
+		"open":
+			if c.id == "spawner":
+				view = "spawner"
+		"toggle":
+			var on: bool = not main.cheats.get(c.id, false)
+			main.set_cheat(c.id, on)
+			main.ui.toast("%s %s" % [c.label, "ON" if on else "OFF"])
+			_apply_time_scale()
+		_:
+			main.run_cheat(c.id)
+			main.ui.toast(c.label)
+
+
+func _text(title: String, body: String) -> void:
+	view = "text"
+	text_title = title
+	text_body = body
+
+
+func back() -> void:
+	match view:
+		"home":
+			hide_phone()
+		"spawner":
+			view = "folder"
+		_:
+			view = "home"
+
+
+# ---------------------------------------------------------------- drawing
+
+func _process(_delta: float) -> void:
+	if open:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if not open or size.y < 10.0:
+		return
+	_hits.clear()
+	var s := _s()
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.35))
+	var r := phone_rect()
+	_round_rect(r, 28 * s, Color("111317"))
+	var sc := _screen_rect()
+	_round_rect(sc, 12 * s, Color("1c2633"))
+	# Status bar
+	var hour: float = main.sky.hour if main.sky else 12.0
+	_text_at(Vector2(sc.position.x + 12 * s, r.position.y + 30 * s), "%02d:%02d" % [int(hour), int(fmod(hour, 1.0) * 60.0)], 16, Color.WHITE)
+	_text_at(Vector2(sc.end.x - 70 * s, r.position.y + 30 * s), "$%d" % main.money, 16, Color("7cff8a"))
+	# Nav buttons
+	var nav_y := r.end.y - 36 * s
+	var back_r := Rect2(Vector2(r.position.x + r.size.x * 0.2 - 30 * s, nav_y - 20 * s), Vector2(60, 40) * s)
+	var home_r := Rect2(Vector2(r.position.x + r.size.x * 0.5 - 30 * s, nav_y - 20 * s), Vector2(60, 40) * s)
+	var close_r := Rect2(Vector2(r.position.x + r.size.x * 0.8 - 30 * s, nav_y - 20 * s), Vector2(60, 40) * s)
+	_text_at(back_r.position + Vector2(20, 28) * s, "<", 22, Color(1, 1, 1, 0.8))
+	draw_circle(home_r.get_center(), 11 * s, Color(1, 1, 1, 0.8))
+	_text_at(close_r.position + Vector2(20, 28) * s, "x", 22, Color(1, 1, 1, 0.8))
+	_hits.append([back_r, back])
+	_hits.append([home_r, func(): view = "home"])
+	_hits.append([close_r, hide_phone])
+
+	match view:
+		"home":
+			_draw_grid(sc, HOME[page], func(a): open_app(a), false)
+			for i in HOME.size():
+				draw_circle(Vector2(sc.get_center().x + (i - (HOME.size() - 1) / 2.0) * 18 * s, sc.end.y - 14 * s), 4 * s, Color(1, 1, 1, 0.9 if i == page else 0.3))
+			_text_at(Vector2(sc.position.x + 12 * s, sc.end.y - 30 * s), "swipe for more  ·  swipe down to close", 12, Color(1, 1, 1, 0.4))
+		"folder":
+			_title(sc, folder)
+			_draw_grid(Rect2(sc.position + Vector2(0, 40 * s), sc.size - Vector2(0, 40 * s)), FOLDERS[folder], func(c): run_cheat(c), true)
+		"spawner":
+			_title(sc, "Vehicle Spawner")
+			var rows := []
+			for k in main.CAR_SCRIPT.TYPES:
+				rows.append([k, main.CAR_SCRIPT.TYPES[k].name])
+			_draw_list(sc, rows, func(id): main.spawn_vehicle(id); hide_phone())
+		"emotes":
+			_title(sc, "Moves")
+			_draw_list(sc, EMOTES, func(id): hide_phone(); main.player.emote(id))
+		"map":
+			_title(sc, "Map  ·  tap to teleport")
+			_draw_map(Rect2(sc.position + Vector2(8, 44) * s, sc.size - Vector2(16, 60) * s))
+		"text":
+			_title(sc, text_title)
+			var y := sc.position.y + 70 * s
+			for line in text_body.split("\n"):
+				_text_at(Vector2(sc.position.x + 14 * s, y), line, 15, Color(1, 1, 1, 0.85))
+				y += 22 * s
+
+
+func _title(sc: Rect2, t: String) -> void:
+	var s := _s()
+	_text_at(Vector2(sc.position.x + 14 * s, sc.position.y + 30 * s), t, 20, Color.WHITE)
+
+
+func _draw_grid(area: Rect2, apps: Array, on_tap: Callable, cheats: bool) -> void:
+	var s := _s()
+	var cols := 3
+	var cell := area.size.x / cols
+	for i in apps.size():
+		var a: Dictionary = apps[i]
+		var cx := area.position.x + (i % cols) * cell + cell / 2.0
+		var cy := area.position.y + 20 * s + int(i / cols) * (cell + 8 * s) + cell * 0.4
+		var ir := Rect2(Vector2(cx - cell * 0.3, cy - cell * 0.3), Vector2(cell * 0.6, cell * 0.6))
+		var col: Color = a.get("color", Color("37474f"))
+		var on := false
+		if cheats:
+			col = Color("455a64")
+			if a.kind == "toggle":
+				on = main.cheats.get(a.id, false)
+				col = Color("2e7d32") if on else Color("455a64")
+			elif a.kind == "open":
+				col = Color("ef6c00")
+		_round_rect(ir, 12 * s, col)
+		if on:
+			_round_rect_outline(ir, 12 * s, Color("b9f6ca"))
+		var icon: String = a.get("icon", "")
+		var fs := int(20 * s)
+		var tw := _font.get_string_size(icon, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		_text_at(Vector2(cx - tw / 2.0, cy + fs * 0.35), icon, 20, Color.WHITE)
+		var lw := _font.get_string_size(a.label, HORIZONTAL_ALIGNMENT_LEFT, -1, int(12 * s)).x
+		_text_at(Vector2(cx - lw / 2.0, ir.end.y + 16 * s), a.label, 12, Color(1, 1, 1, 0.85))
+		var app := a
+		_hits.append([ir.grow(6 * s), func(): on_tap.call(app)])
+
+
+func _draw_list(sc: Rect2, rows: Array, on_tap: Callable) -> void:
+	var s := _s()
+	var y := sc.position.y + 50 * s
+	for row in rows:
+		var rr := Rect2(Vector2(sc.position.x + 10 * s, y), Vector2(sc.size.x - 20 * s, 40 * s))
+		_round_rect(rr, 8 * s, Color("2b3a4c"))
+		_text_at(rr.position + Vector2(14, 27) * s, row[1], 17, Color.WHITE)
+		var id: String = row[0]
+		_hits.append([rr, func(): on_tap.call(id)])
+		y += 46 * s
+
+
+func _draw_map(area: Rect2) -> void:
+	var w = main.world
+	var half: float = w.city_half() + 60.0
+	draw_rect(area, Color("4f7d3c"))
+	var to_screen := func(p: Vector3) -> Vector2:
+		return area.position + Vector2((p.x + half) / (2.0 * half) * area.size.x, (p.z + half) / (2.0 * half) * area.size.y)
+	var city_tl: Vector2 = to_screen.call(Vector3(-w.city_half(), 0, -w.city_half()))
+	var city_br: Vector2 = to_screen.call(Vector3(w.city_half(), 0, w.city_half()))
+	draw_rect(Rect2(city_tl, city_br - city_tl), Color("55585c"))
+	for idx in w.blocks:
+		var b: Dictionary = w.blocks[idx]
+		var c: Vector2 = to_screen.call(b.center)
+		var bs: float = w.BLOCK / (2.0 * half) * area.size.x
+		var col := Color("6fae55") if b.park else Color("c9c3b6")
+		if b.gang >= 0:
+			col = (w.GANGS[b.gang].color as Color).lerp(Color.WHITE, 0.35)
+		if idx == w.HOSPITAL_BLOCK:
+			col = Color("f2f2f2")
+		draw_rect(Rect2(c - Vector2(bs, bs) / 2.0, Vector2(bs, bs)), col)
+		if idx == w.HOSPITAL_BLOCK:
+			draw_rect(Rect2(c - Vector2(bs * 0.1, bs * 0.3), Vector2(bs * 0.2, bs * 0.6)), Color("d0202a"))
+			draw_rect(Rect2(c - Vector2(bs * 0.3, bs * 0.1), Vector2(bs * 0.6, bs * 0.2)), Color("d0202a"))
+	var pp: Vector2 = to_screen.call(main.player.global_position)
+	draw_circle(pp, 6 * _s(), Color("ffeb3b"))
+	draw_arc(pp, 9 * _s(), 0, TAU, 20, Color.BLACK, 2.0)
+	_hits.append([area, func():
+		var m := _last_tap
+		var wx: float = (m.x - area.position.x) / area.size.x * 2.0 * half - half
+		var wz: float = (m.y - area.position.y) / area.size.y * 2.0 * half - half
+		hide_phone()
+		main.teleport(Vector3(wx, 0, wz))])
+
+
+func _round_rect(r: Rect2, rad: float, col: Color) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = col
+	sb.set_corner_radius_all(int(rad))
+	draw_style_box(sb, r)
+
+
+func _round_rect_outline(r: Rect2, rad: float, col: Color) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.draw_center = false
+	sb.border_color = col
+	sb.set_border_width_all(int(3 * _s()))
+	sb.set_corner_radius_all(int(rad))
+	draw_style_box(sb, r)
+
+
+func _text_at(p: Vector2, t: String, fs: int, col: Color) -> void:
+	draw_string(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * _s()), col)

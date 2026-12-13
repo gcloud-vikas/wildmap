@@ -23,13 +23,22 @@ var spawn_point := Vector3.ZERO
 var car_spawns: Array = []   # Array[Transform3D]
 var seats: Array = []        # {pos, yaw, stand}
 var ladders: Array = []      # {stand, yaw, top}  (for tests)
+var kiosks: Array = []       # Vector3 stand points at food stalls
+var blocks := {}             # Vector2i(i, j) -> {center, park, gang}
+var hospital_point := Vector3.ZERO
+const RING := 19.2           # pedestrians walk this far from a block centre
+const GANGS := [
+	{"name": "Red Cobras", "color": Color("b3202a"), "blocks": [Vector2i(0, 6), Vector2i(1, 6), Vector2i(0, 7), Vector2i(1, 7)]},
+	{"name": "Blue Wolves", "color": Color("2747b8"), "blocks": [Vector2i(6, 0), Vector2i(7, 0), Vector2i(6, 1), Vector2i(7, 1)]},
+]
+const HOSPITAL_BLOCK := Vector2i(5, 4)
 var low_walls: Array = []    # {stand, yaw, top}  (for tests)
 
 var _pitch := BLOCK + ROAD
 var _total := 0.0
 var _origin := 0.0
 var _vc_mat: Material
-var _bld_mat: Material
+var _bld_mat: ShaderMaterial
 
 
 func generate() -> void:
@@ -44,7 +53,7 @@ func generate() -> void:
 	for i in BLOCKS:
 		for j in BLOCKS:
 			var c := Vector3(_block_center(i), 0.0, _block_center(j))
-			_make_block(c, i == park_idx and j == park_idx)
+			_make_block(Vector2i(i, j), c, i == park_idx and j == park_idx)
 	_make_car_spawns(park_idx)
 
 
@@ -63,6 +72,7 @@ func _make_building_material() -> ShaderMaterial:
 	sh.code = """
 shader_type spatial;
 render_mode specular_disabled;
+uniform float night = 0.0;
 varying vec3 wpos;
 varying vec3 wnorm;
 void vertex() {
@@ -80,6 +90,9 @@ void fragment() {
 	vec3 col = mix(base, roof, step(0.5, wnorm.y));
 	ALBEDO = mix(col, vec3(0.05, 0.08, 0.12), win);
 	ROUGHNESS = mix(0.95, 0.25, win);
+	vec2 cell = vec2(floor(wpos.y / 3.2), floor(u / 2.6) + floor(wpos.x * 0.013) * 17.0 + floor(wpos.z * 0.011) * 7.0);
+	float lit = step(0.45, fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453));
+	EMISSION = win * lit * night * vec3(1.0, 0.75, 0.4) * 1.4;
 }
 """
 	var m := ShaderMaterial.new()
@@ -157,7 +170,28 @@ func _make_roads() -> void:
 
 # ---------------------------------------------------------------- blocks
 
-func _make_block(c: Vector3, forced_park: bool) -> void:
+func gang_at(pos: Vector3) -> int:
+	var b = blocks.get(block_index(pos), null)
+	return -1 if b == null else int(b.gang)
+
+
+func block_index(pos: Vector3) -> Vector2i:
+	return Vector2i(floori((pos.x - _origin - ROAD / 2.0) / _pitch), floori((pos.z - _origin - ROAD / 2.0) / _pitch))
+
+
+func block_center_of(idx: Vector2i) -> Vector3:
+	return Vector3(_block_center(idx.x), CURB_H, _block_center(idx.y))
+
+
+func has_block(idx: Vector2i) -> bool:
+	return blocks.has(idx)
+
+
+func city_half() -> float:
+	return _total / 2.0
+
+
+func _make_block(idx: Vector2i, c: Vector3, forced_park: bool) -> void:
 	var chunk := Node3D.new()
 	add_child(chunk)
 	var mb := MB.new()
@@ -169,10 +203,26 @@ func _make_block(c: Vector3, forced_park: bool) -> void:
 	mb.add_box(slab_c, Vector3(BLOCK, CURB_H, BLOCK), Color("a19f99"))
 	_add_col(body, slab_c, Vector3(BLOCK, CURB_H, BLOCK))
 
-	if forced_park or rng.randf() < 0.13:
+	var gang := -1
+	for g in GANGS.size():
+		if idx in GANGS[g].blocks:
+			gang = g
+	var is_park := forced_park or (idx != HOSPITAL_BLOCK and rng.randf() < 0.13)
+	blocks[idx] = {"center": c, "park": is_park, "gang": gang}
+	if is_park:
 		_make_park(chunk, mb, body, c, forced_park)
+	elif idx == HOSPITAL_BLOCK:
+		_make_hospital(mb, body, c)
 	else:
 		_make_buildings(chunk, mb, bb, body, c)
+		if rng.randf() < 0.3:
+			_add_kiosk(mb, body, c, rng.randi() % 4)
+	if gang >= 0:
+		# Gang colours painted along the curb mark the turf.
+		var gc: Color = GANGS[gang].color
+		for k in 4:
+			var bas := Basis(Vector3.UP, k * PI / 2.0)
+			mb.add_box(c + bas * Vector3(0, CURB_H + 0.01, BLOCK / 2.0 - 0.3), Vector3(BLOCK - 1.0, 0.02, 0.35), gc, bas)
 
 	_add_mesh(chunk, mb.build(_vc_mat))
 	_add_mesh(chunk, bb.build(_bld_mat))
@@ -225,6 +275,36 @@ func _make_park(chunk: Node3D, mb, body: StaticBody3D, c: Vector3, forced: bool)
 
 	if forced:
 		spawn_point = base + Vector3(1.5, 0.1, 10.0)
+
+
+func _make_hospital(mb, body: StaticBody3D, c: Vector3) -> void:
+	var w := 30.0
+	var h := 16.0
+	var bc := c + Vector3(0, CURB_H + h / 2.0, 0)
+	mb.add_box(bc, Vector3(w, h, w), Color("eef0f2"))
+	_add_col(body, bc, Vector3(w, h, w))
+	var red := Color("d0202a")
+	for k in 4:
+		var bas := Basis(Vector3.UP, k * PI / 2.0)
+		var f := c + bas * Vector3(0, CURB_H + h - 3.0, w / 2.0 + 0.06)
+		mb.add_box(f, Vector3(3.6, 1.1, 0.1), red, bas)
+		mb.add_box(f, Vector3(1.1, 3.6, 0.1), red, bas)
+		mb.add_box(c + bas * Vector3(0, CURB_H + 1.5, w / 2.0 + 0.06), Vector3(4.0, 3.0, 0.1), Color("6a8fb0"), bas)
+	mb.add_box(c + Vector3(0, CURB_H + h + 0.06, 0), Vector3(8, 0.1, 8), Color("2f8f3a"))
+	hospital_point = c + Vector3(0, CURB_H + 0.1, w / 2.0 + 2.5)
+
+
+func _add_kiosk(mb, body: StaticBody3D, c: Vector3, side: int) -> void:
+	var bas := Basis(Vector3.UP, side * PI / 2.0)
+	var base := c + bas * Vector3(4.0, CURB_H, 17.6)
+	var awn: Color = [Color("e74c3c"), Color("f39c12"), Color("16a085"), Color("8e44ad")][side]
+	mb.add_box(base + bas * Vector3(0, 0.5, 0), Vector3(2.2, 1.0, 0.8), Color("d9c7a0"), bas)
+	mb.add_box(base + bas * Vector3(0, 2.3, 0.1), Vector3(2.6, 0.12, 1.6), awn, bas)
+	for sx in [-1.2, 1.2]:
+		mb.add_box(base + bas * Vector3(sx, 1.2, -0.25), Vector3(0.08, 2.3, 0.08), Color("555555"), bas)
+	mb.add_box(base + bas * Vector3(0, 1.1, 0), Vector3(1.6, 0.2, 0.5), Color("c0392b"), bas)
+	_add_col(body, base + bas * Vector3(0, 0.5, 0), Vector3(2.2, 1.0, 0.8), bas)
+	kiosks.append(base + bas * Vector3(0, 0.1, 1.3))
 
 
 func _add_bench(mb, body: StaticBody3D, base: Vector3, yaw: float) -> void:

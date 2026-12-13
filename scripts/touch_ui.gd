@@ -1,12 +1,18 @@
 # On-screen touch controls, drawn in code (no image files).
 #   Left side:  floating joystick (move / steer + throttle in a car)
 #   Right side: drag to look around
-#   Buttons:    JUMP (BRAKE in car), RUN, ENTER/EXIT, SIT, SAVE
+#   Buttons:    ATTACK, JUMP (BRAKE in car), RUN, context (ENTER/EXIT/EAT),
+#               SIT, PHONE, SAVE; tap the weapon box to switch weapons
 # Keyboard also works for testing on a PC:
-#   WASD/arrows move, Shift run, Space jump/brake, E enter/exit, C sit, F5 save.
+#   WASD/arrows move, Shift run, Space jump/brake, Ctrl/left-click attack,
+#   E enter/exit/eat, C sit, Q weapon, P phone, F5 save.
 extends Control
 
+const WD = preload("res://scripts/weapons.gd")
+
 var player
+var main
+var blocked := false          # true while the phone is open
 var test_move = null          # Vector2 override used by automated tests
 var test_held := {}
 
@@ -24,13 +30,16 @@ var _font: Font
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_font = ThemeDB.fallback_font
 	_layout()
 
 
 func _s() -> float:
+	var vs := get_viewport_rect().size
+	if size != vs:
+		size = vs
 	return size.y / 720.0
 
 
@@ -45,12 +54,19 @@ func _layout() -> void:
 	var h := size.y
 	var driving: bool = player != null and player.is_driving()
 	var sitting: bool = player != null and player.is_sitting()
-	var near_car: bool = player != null and not driving and player.nearest_vehicle() != null
-	_set_btn("jump", Vector2(w - 115 * s, h - 115 * s), 64 * s, "BRAKE" if driving else "JUMP", true)
-	_set_btn("run", Vector2(w - 265 * s, h - 85 * s), 46 * s, "RUN", not driving)
-	_set_btn("action", Vector2(w - 115 * s, h - 270 * s), 48 * s, "EXIT" if driving else "ENTER", driving or near_car)
-	_set_btn("sit", Vector2(w - 255 * s, h - 225 * s), 42 * s, "STAND" if sitting else "SIT", not driving)
+	var ctx: String = player.context_label() if player != null else ""
+	var alive: bool = player != null and not player.is_dead()
+	if driving:
+		_set_btn("jump", Vector2(w - 120 * s, h - 120 * s), 64 * s, "BRAKE", true)
+		_set_btn("attack", Vector2(w - 270 * s, h - 90 * s), 50 * s, "FIRE", false)
+	else:
+		_set_btn("attack", Vector2(w - 120 * s, h - 120 * s), 64 * s, "PUNCH" if player != null and player.weapon in ["fist", "bat"] else "FIRE", alive)
+		_set_btn("jump", Vector2(w - 270 * s, h - 90 * s), 50 * s, "JUMP", alive)
+	_set_btn("run", Vector2(w - 110 * s, h - 275 * s), 44 * s, "RUN", alive and not driving)
+	_set_btn("action", Vector2(w - 250 * s, h - 235 * s), 46 * s, ctx, ctx != "")
+	_set_btn("sit", Vector2(w - 390 * s, h - 80 * s), 38 * s, "STAND" if sitting else "SIT", alive and not driving)
 	_set_btn("save", Vector2(w - 60 * s, 60 * s), 36 * s, "SAVE", true)
+	_set_btn("phone", Vector2(w - 60 * s, 150 * s), 36 * s, "PHONE", alive)
 
 
 func _hit_btn(p: Vector2) -> String:
@@ -65,10 +81,22 @@ func _joy_radius() -> float:
 	return 90.0 * _s()
 
 
+func _weapon_rect() -> Rect2:
+	var s := _s()
+	return Rect2(Vector2(20, 112) * s, Vector2(190, 46) * s)
+
+
 func _input(event: InputEvent) -> void:
+	if blocked:
+		if event is InputEventScreenTouch and not event.pressed:
+			_release(event.index)
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			var id := _hit_btn(event.position)
+			if id == "" and _weapon_rect().has_point(event.position):
+				id = "weapon"
+				_btns[id] = {"pos": event.position, "r": 0.0, "label": "", "held": false, "show": false}
 			if id != "":
 				_btn_touch[event.index] = id
 				_btns[id].held = true
@@ -80,15 +108,7 @@ func _input(event: InputEvent) -> void:
 			elif _cam_index == -1:
 				_cam_index = event.index
 		else:
-			if _btn_touch.has(event.index):
-				var bid: String = _btn_touch[event.index]
-				if _btns.has(bid):
-					_btns[bid].held = false
-				_btn_touch.erase(event.index)
-			if event.index == _joy_index:
-				_joy_index = -1
-			if event.index == _cam_index:
-				_cam_index = -1
+			_release(event.index)
 	elif event is InputEventScreenDrag:
 		if event.index == _joy_index:
 			_joy_pos = event.position
@@ -102,8 +122,33 @@ func _input(event: InputEvent) -> void:
 				_pressed["action"] = Time.get_ticks_msec()
 			KEY_C:
 				_pressed["sit"] = Time.get_ticks_msec()
+			KEY_Q:
+				_pressed["weapon"] = Time.get_ticks_msec()
+			KEY_P:
+				_pressed["phone"] = Time.get_ticks_msec()
+			KEY_CTRL:
+				_pressed["attack"] = Time.get_ticks_msec()
 			KEY_F5:
 				_pressed["save"] = Time.get_ticks_msec()
+
+
+func _release(index: int) -> void:
+	if _btn_touch.has(index):
+		var bid: String = _btn_touch[index]
+		if _btns.has(bid):
+			_btns[bid].held = false
+		_btn_touch.erase(index)
+	if index == _joy_index:
+		_joy_index = -1
+	if index == _cam_index:
+		_cam_index = -1
+
+
+func release_all() -> void:
+	for i in _btn_touch.keys():
+		_release(i)
+	_joy_index = -1
+	_cam_index = -1
 
 
 # ---------------------------------------------------------------- queries
@@ -135,6 +180,8 @@ func is_held(id: String) -> bool:
 			return Input.is_physical_key_pressed(KEY_SHIFT)
 		"jump":
 			return Input.is_physical_key_pressed(KEY_SPACE)
+		"attack":
+			return Input.is_physical_key_pressed(KEY_CTRL)
 	return false
 
 
@@ -162,6 +209,43 @@ func toast(text: String) -> void:
 
 
 # ---------------------------------------------------------------- drawing
+
+func _draw_hud(s: float) -> void:
+	if player == null or main == null:
+		return
+	var x := 20.0 * s
+	var y := 20.0 * s
+	var bw := 190.0 * s
+	draw_rect(Rect2(x, y, bw, 14 * s), Color(0, 0, 0, 0.45))
+	draw_rect(Rect2(x, y, bw * player.health / 100.0, 14 * s), Color("e53935"))
+	if player.armor > 0.0:
+		draw_rect(Rect2(x, y + 18 * s, bw, 8 * s), Color(0, 0, 0, 0.45))
+		draw_rect(Rect2(x, y + 18 * s, bw * player.armor / 100.0, 8 * s), Color("42a5f5"))
+	var fs := int(26 * s)
+	draw_string(_font, Vector2(x, y + 60 * s), "$%d" % main.money, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("7cff8a"))
+	var wanted: int = main.npcs.wanted if main.npcs else 0
+	for i in 5:
+		var c := Vector2(x + 140 * s + i * 22 * s, y + 52 * s)
+		_star(c, 9.0 * s, Color("ffd54f") if i < wanted else Color(1, 1, 1, 0.18))
+	var r := _weapon_rect()
+	draw_rect(r, Color(0, 0, 0, 0.4))
+	var wn: String = WD.DATA[player.weapon].name
+	var am: int = player.ammo.get(player.weapon, -1)
+	var txt := wn if am < 0 else "%s  %d" % [wn, am]
+	if main.cheats.get("inf_ammo", false) and am >= 0:
+		txt = wn + "  inf"
+	draw_string(_font, r.position + Vector2(12 * s, 31 * s), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * s), Color.WHITE)
+	draw_string(_font, r.position + Vector2(r.size.x - 22 * s, 31 * s), ">", HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * s), Color(1, 1, 1, 0.6))
+
+
+func _star(c: Vector2, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var a := -PI / 2.0 + i * PI / 5.0
+		var rr := r if i % 2 == 0 else r * 0.45
+		pts.append(c + Vector2(cos(a), sin(a)) * rr)
+	draw_colored_polygon(pts, col)
+
 
 func _process(delta: float) -> void:
 	_layout()
@@ -192,6 +276,8 @@ func _draw() -> void:
 		var fs := int(20 * s) if b.r > 40 * s else int(16 * s)
 		var tw := _font.get_string_size(b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(_font, b.pos + Vector2(-tw / 2.0, fs * 0.35), b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95))
+
+	_draw_hud(s)
 
 	if _toast_t > 0.0:
 		var fs2 := int(24 * s)
