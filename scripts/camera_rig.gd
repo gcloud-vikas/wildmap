@@ -1,5 +1,6 @@
 # Third-person camera. Drag on the right side of the screen to look around.
-# In a car it swings back behind the car after a moment without dragging.
+# In a vehicle it follows the vehicle's turns but keeps the angle you chose
+# (drag once to look over a bus roof, and it stays that way).
 extends Node3D
 
 var ui
@@ -9,6 +10,8 @@ var pitch := -0.3
 var arm: SpringArm3D
 var cam: Camera3D
 var _since_drag := 10.0
+var _off_yaw := 0.0          # your chosen angle relative to the vehicle
+var _user_pitch := -0.22
 
 
 func _ready() -> void:
@@ -29,6 +32,8 @@ func _ready() -> void:
 
 func set_target(t: Node3D) -> void:
 	target = t
+	_off_yaw = 0.0
+	_user_pitch = -0.22 if not (t != null and t.get("vtype") in ["bus", "truck"]) else -0.38
 	arm.clear_excluded_objects()
 	if t is CollisionObject3D:
 		arm.add_excluded_object(t.get_rid())
@@ -50,8 +55,20 @@ func _is_car() -> bool:
 	return target != null and target.is_in_group("vehicles")
 
 
+func _veh_size() -> Vector2:
+	# [arm length, focus height] for the vehicle being followed.
+	var vt = target.get("vtype")
+	if vt in ["bus", "truck"]:
+		return Vector2(13.0, 3.6)
+	if vt == "heli":
+		return Vector2(11.0, 2.2)
+	if target.get("is_bike"):
+		return Vector2(6.0, 1.5)
+	return Vector2(8.0, 1.7)
+
+
 func _focus() -> Vector3:
-	return target.global_position + Vector3.UP * (1.7 if _is_car() else 1.6)
+	return target.global_position + Vector3.UP * (_veh_size().y if _is_car() else 1.6)
 
 
 func _process(delta: float) -> void:
@@ -71,15 +88,17 @@ func _process(delta: float) -> void:
 		_since_drag += delta
 
 	if _is_car():
-		arm.spring_length = lerpf(arm.spring_length, 8.0, 1.0 - exp(-3.0 * delta))
+		arm.spring_length = lerpf(arm.spring_length, _veh_size().x, 1.0 - exp(-3.0 * delta))
 		var v: Vector3 = target.linear_velocity
-		if _since_drag > 1.2 and Vector2(v.x, v.z).length() > 3.0:
-			var f: Vector3 = target.global_basis.z
-			if target.forward_speed() < 0.0:
-				f = -f
-			var want := atan2(-f.x, -f.z)
-			yaw = lerp_angle(yaw, want, 1.0 - exp(-2.5 * delta))
-			pitch = lerpf(pitch, -0.22, 1.0 - exp(-1.5 * delta))
+		var f: Vector3 = target.global_basis.z
+		var heading := atan2(-f.x, -f.z)
+		if d != Vector2.ZERO:
+			_off_yaw = wrapf(yaw - heading, -PI, PI)
+			_user_pitch = pitch
+		elif _since_drag > 0.4 and Vector2(v.x, v.z).length() > 3.0:
+			var rev: float = PI if target.forward_speed() < -1.0 and absf(_off_yaw) < 0.5 else 0.0
+			yaw = lerp_angle(yaw, heading + _off_yaw + rev, 1.0 - exp(-2.5 * delta))
+			pitch = lerpf(pitch, _user_pitch, 1.0 - exp(-1.5 * delta))
 	else:
 		arm.spring_length = lerpf(arm.spring_length, 5.5, 1.0 - exp(-3.0 * delta))
 

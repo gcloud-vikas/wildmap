@@ -61,7 +61,7 @@ func _ready() -> void:
 	_shape.position.y = 0.9
 	add_child(_shape)
 	floor_snap_length = 0.5
-	floor_max_angle = deg_to_rad(50.0)
+	floor_max_angle = deg_to_rad(62.0)     # trek up steep hills (slowly)
 	human = Humanoid.new()
 	add_child(human)
 	human.build({})
@@ -425,6 +425,12 @@ func _do_normal(delta: float) -> void:
 	if main and main.settings.needs and main.life.energy <= 0.0:
 		run_speed = WALK      # too tired to run
 	var speed := (run_speed if ui.is_held("run") else WALK) * mag
+	# Trekking: uphill on steep ground is slower, like a real climb on foot.
+	if is_on_floor() and mag > 0.05:
+		var fn := get_floor_normal()
+		var slope := rad_to_deg(acos(clampf(fn.y, -1.0, 1.0)))
+		if slope > 28.0 and dir.dot(Vector3(fn.x, 0, fn.z)) < 0.0:
+			speed *= lerpf(1.0, 0.4, clampf((slope - 28.0) / 34.0, 0.0, 1.0))
 	var accel := 30.0 if is_on_floor() else 8.0
 	velocity.x = move_toward(velocity.x, dir.x * speed, accel * delta)
 	velocity.z = move_toward(velocity.z, dir.z * speed, accel * delta)
@@ -469,6 +475,14 @@ func _do_normal(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor() and is_on_wall() and hv.length() > 0.5:
 		_try_step(hv, delta)
+	# Too steep to stand on: slide down it smoothly instead of hanging in mid-air.
+	if not is_on_floor() and is_on_wall():
+		var wn := get_wall_normal()
+		if wn.y > 0.15:
+			var down := Vector3(wn.x, 0, wn.z).normalized()
+			velocity.x = move_toward(velocity.x, down.x * 5.0, 20.0 * delta)
+			velocity.z = move_toward(velocity.z, down.z * 5.0, 20.0 * delta)
+			velocity.y = minf(velocity.y, -2.0)
 	if global_position.y < SEA - 1.15:
 		_start_swim()
 
@@ -526,11 +540,15 @@ func _try_step(hv: Vector3, delta: float) -> void:
 # ---------------------------------------------------------------- climb / mantle
 
 # Ladders and rock faces are always climbable; terrain only where it is steep.
+func _ground_below(d: float) -> bool:
+	return _ray(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * d) != null
+
+
 func _climbable(hit: Dictionary) -> bool:
 	if not hit.collider.is_in_group("climbable"):
 		return false
 	if hit.collider.is_in_group("terrain"):
-		return hit.normal.y < 0.62
+		return hit.normal.y < 0.42      # only real cliffs; slopes are walked (trekked)
 	return true
 
 
@@ -635,7 +653,7 @@ func _try_enter_vehicle() -> bool:
 	car.driver = self
 	state = DRIVE
 	_shape.disabled = true
-	human.visible = car.is_bike
+	human.visible = car.is_bike or car.get("is_open") == true
 	human.set_held("")
 	human.clear()
 	_emote = ""
@@ -653,7 +671,7 @@ func _do_drive(_delta: float) -> void:
 		vehicle.lift = float(ui.is_held("jump")) - float(ui.is_held("attack"))
 	else:
 		vehicle.handbrake = ui.is_held("jump")
-	if vehicle.is_bike:
+	if vehicle.is_bike or vehicle.get("is_open") == true:
 		human.global_transform = vehicle.seat_transform()
 	if ui.consume("action"):
 		_exit_vehicle()
@@ -700,7 +718,7 @@ func _exit_vehicle() -> void:
 
 func _animate(delta: float) -> void:
 	if state == DRIVE:
-		if vehicle != null and vehicle.is_bike:
+		if vehicle != null and (vehicle.is_bike or vehicle.get("is_open") == true):
 			human.mode = "ride"
 			human.animate(delta)
 		return
@@ -712,7 +730,7 @@ func _animate(delta: float) -> void:
 	var hs := Vector2(velocity.x, velocity.z).length()
 	match state:
 		NORMAL:
-			if is_on_floor():
+			if is_on_floor() or (velocity.y <= 0.0 and _ground_below(0.6)):
 				human.mode = "idle" if hs < 0.3 else ("run" if hs > 6.0 else "walk")
 			else:
 				human.mode = "jump" if velocity.y > 0.0 else "fall"

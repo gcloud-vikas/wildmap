@@ -48,7 +48,7 @@ func setup(look: Dictionary) -> void:
 	_shape.position.y = 0.9
 	add_child(_shape)
 	floor_snap_length = 0.5
-	floor_max_angle = deg_to_rad(50.0)
+	floor_max_angle = deg_to_rad(62.0)
 	human = Humanoid.new()
 	add_child(human)
 	human.build(look)

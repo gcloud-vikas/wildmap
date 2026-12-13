@@ -83,7 +83,7 @@ func _ready() -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = WORLD_SEED + 7
-	var types := ["sedan", "sedan", "sedan", "taxi", "van", "sports", "bike", "dirtbike"]
+	var types := ["sedan", "sedan", "sedan", "taxi", "van", "sports", "convertible", "bike", "dirtbike"]
 	for ci in world.car_spawns.size():
 		var t: Transform3D = world.car_spawns[ci]
 		var car = CAR_SCRIPT.new()

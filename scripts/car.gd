@@ -28,7 +28,8 @@ const TYPES := {
 	"bike": {"name": "Street bike", "bike": true, "engine": 2300.0, "top": 46.0, "wheel": 0.33, "grip": 3.6},
 	"dirtbike": {"name": "Dirt bike", "bike": true, "engine": 2000.0, "top": 36.0, "wheel": 0.36, "grip": 4.6, "dirt": true},
 	"superbike": {"name": "Super bike", "bike": true, "engine": 3400.0, "top": 74.0, "wheel": 0.33, "grip": 4.0, "fairing": true, "rare": true},
-	"classic": {"name": "Classic roadster", "size": Vector3(1.8, 0.55, 4.4), "cabin": Vector4(1.5, 0.3, 1.2, -0.4), "engine": 6500.0, "top": 48.0, "wheel": 0.4, "rare": true},
+	"classic": {"name": "Classic roadster", "size": Vector3(1.8, 0.55, 4.4), "cabin": Vector4(1.5, 0.3, 1.2, -0.4), "engine": 6500.0, "top": 48.0, "wheel": 0.4, "rare": true, "open": true},
+	"convertible": {"name": "Convertible", "size": Vector3(1.9, 0.5, 4.5), "cabin": Vector4(1.5, 0.35, 1.4, -0.2), "engine": 7500.0, "top": 54.0, "wheel": 0.37, "open": true},
 }
 
 const SEA := -3.0
@@ -48,6 +49,7 @@ var body_color := Color("c0392b")
 var _steer := 0.0
 var _flip_t := 0.0
 var is_bike := false
+var is_open := false    # open roof: the driver is visible
 var _lean_node: Node3D
 var _lean := 0.0
 
@@ -63,6 +65,7 @@ func _ready() -> void:
 	angular_damp = 0.4
 
 	var T: Dictionary = TYPES.get(vtype, TYPES.sedan)
+	is_open = T.get("open", false)
 	ENGINE = T.engine
 	MAX_SPEED = T.top
 	if vtype == "taxi":
@@ -83,9 +86,9 @@ func _ready() -> void:
 	add_child(cs)
 	var cs2 := CollisionShape3D.new()
 	var b2 := BoxShape3D.new()
-	b2.size = Vector3(cb.x, cb.y, cb.z)
+	b2.size = Vector3(cb.x, cb.y, cb.z) if not is_open else Vector3(cb.x, 0.4, 0.15)
 	cs2.shape = b2
-	cs2.position = Vector3(0, cab_y, cb.w)
+	cs2.position = Vector3(0, cab_y, cb.w) if not is_open else Vector3(0, 0.48 + sz.y + 0.2, cb.w + cb.z * 0.5)
 	add_child(cs2)
 	if vtype == "truck":
 		var cs3 := CollisionShape3D.new()
@@ -113,6 +116,15 @@ func _ready() -> void:
 		mb.add_box(Vector3(0, cab_y + 0.2, cb.w + cb.z / 2.0 + 0.01), Vector3(cb.x - 0.2, cb.y * 0.45, 0.02), dark)
 		mb.add_box(Vector3(0, 0.48 + sz.y + 1.25, -1.3), Vector3(2.4, 2.5, 5.4), Color("eceff1"))
 		mb.add_box(Vector3(0, 0.48 + sz.y + 1.25, -1.3), Vector3(2.42, 0.4, 5.42), body_color)
+	elif is_open:
+		# Open top: windshield, seats and the cabin tub; the driver shows.
+		var top_y := 0.48 + sz.y
+		mb.add_box(Vector3(0, top_y + 0.22, cb.w + cb.z * 0.5), Vector3(cb.x, 0.42, 0.06), dark, Basis(Vector3.RIGHT, -0.45))
+		mb.add_box(Vector3(0, top_y - 0.14, cb.w - 0.1), Vector3(cb.x - 0.1, 0.3, cb.z), Color("2b2b2b"))
+		for sx in [-0.42, 0.42]:
+			mb.add_box(Vector3(sx, top_y - 0.05, cb.w - 0.45), Vector3(0.55, 0.12, 0.55), Color("6d4c41"))
+			mb.add_box(Vector3(sx, top_y + 0.22, cb.w - 0.78), Vector3(0.55, 0.55, 0.12), Color("6d4c41"))
+		mb.add_box(Vector3(0.42, top_y + 0.12, cb.w + 0.25), Vector3(0.36, 0.36, 0.05), Color("1a1a1a"), Basis(Vector3.RIGHT, -0.6))
 	elif vtype == "van":
 		mb.add_box(Vector3(0, cab_y, cb.w), Vector3(cb.x, cb.y, cb.z), body_color)
 		mb.add_box(Vector3(0, cab_y + 0.15, cb.w + cb.z / 2.0 + 0.01), Vector3(cb.x - 0.2, cb.y * 0.5, 0.02), dark)
@@ -274,6 +286,12 @@ func _lights(heads: Array, tails: Array, size: Vector3, parent: Node3D) -> void:
 # Where a rider sits (local space) for showing the player on a bike.
 func seat_transform() -> Transform3D:
 	# The rider faces -Z, the bike drives along +Z, so turn the rider around.
+	if is_open:
+		var T: Dictionary = TYPES.get(vtype, TYPES.sedan)
+		var sz: Vector3 = T.size
+		var cb: Vector4 = T.cabin
+		var seat_y: float = 0.48 + sz.y - 0.08 - 0.9
+		return global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.42, seat_y, cb.w - 0.4))
 	var lean := Basis(Vector3.BACK, _lean) if is_bike else Basis.IDENTITY
 	return global_transform * Transform3D(lean, Vector3.ZERO) * Transform3D(Basis(Vector3.UP, PI), Vector3(0, -0.06, -0.3))
 

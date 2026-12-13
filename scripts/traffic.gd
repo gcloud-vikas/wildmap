@@ -22,8 +22,8 @@ var cars: Array = []                 # dictionaries, see _spawn()
 var _rng := RandomNumberGenerator.new()
 var _spawn_t := 0.0
 
-const CITY_MIX := ["sedan", "sedan", "sedan", "taxi", "taxi", "van", "van", "sports", "bike", "bike", "bus", "truck", "police"]
-const ISLAND_MIX := ["sedan", "sedan", "van", "van", "truck", "truck", "bike", "sports", "bus"]
+const CITY_MIX := ["sedan", "sedan", "sedan", "taxi", "taxi", "van", "van", "sports", "convertible", "bike", "bike", "bus", "truck", "police"]
+const ISLAND_MIX := ["sedan", "sedan", "van", "van", "truck", "truck", "bike", "sports", "convertible", "bus"]
 const COLORS := [Color("c0392b"), Color("2471a3"), Color("1e8449"), Color("f2f2f2"), Color("212121"), Color("7f8c8d"), Color("d68910"), Color("6c3483"), Color("1abc9c")]
 
 
@@ -131,9 +131,9 @@ func _spawn(near: Vector3) -> void:
 		main.add_child(car)
 		var c := {"node": car, "from": a, "to": b, "s": 0.0, "turn": false, "u": 0.0, "tlen": 1.0,
 			"p0": Vector3.ZERO, "p1": Vector3.ZERO, "p2": Vector3.ZERO, "nxt": -1,
-			"speed": 0.0, "stuck": 0.0, "rider": null, "pos": Vector3.ZERO,
+			"speed": 0.0, "stuck": 0.0, "rider": null, "pos": Vector3.ZERO, "lane": LANE, "lane_to": LANE, "ovt": 0.0,
 			"len": 6.0 if not (vt in ["bus", "truck"]) else 11.0, "bike": car.is_bike}
-		if car.is_bike:
+		if car.is_bike or car.is_open:
 			var h = Humanoid.new()
 			main.add_child(h)
 			h.build({"shirt": COLORS[_rng.randi() % COLORS.size()], "skin": [Color("f1c7a5"), Color("b07a52"), Color("8a5a3b")][_rng.randi() % 3], "hair_style": _rng.randi() % 3})
@@ -162,12 +162,12 @@ func _seg_len(a: int, b: int) -> float:
 	return Vector2(pb.x - pa.x, pb.z - pa.z).length()
 
 
-func _lane_point(a: int, b: int, s: float) -> Vector3:
+func _lane_point(a: int, b: int, s: float, lane := LANE) -> Vector3:
 	var pa: Vector3 = nodes[a]
 	var pb: Vector3 = nodes[b]
 	var L := _seg_len(a, b)
 	var t := clampf(s / maxf(L, 0.01), 0.0, 1.0)
-	return pa.lerp(pb, t) + _right(_dir(a, b)) * LANE
+	return pa.lerp(pb, t) + _right(_dir(a, b)) * lane
 
 
 func _corner_r(a: int, b: int, c: int) -> float:
@@ -268,7 +268,7 @@ func _place(c: Dictionary, delta: float) -> void:
 		if ahead.length() < 0.01:
 			ahead = c.p2 - c.p1
 	else:
-		p = _lane_point(c.from, c.to, c.s)
+		p = _lane_point(c.from, c.to, c.s, c.lane)
 		ahead = nodes[c.to] - nodes[c.from]
 	var car = c.node
 	var flat := Vector3(ahead.x, 0, ahead.z).normalized()
@@ -284,46 +284,62 @@ func _place(c: Dictionary, delta: float) -> void:
 		c.rider.animate(delta)
 
 
-# Anything in our way ahead? Returns the distance to it (INF if clear).
-func _blocked(c: Dictionary) -> float:
+# Anything in our way ahead? Returns [distance from our front bumper (INF if
+# clear), whether the thing ahead is standing still (a parked car, a stopped
+# player) so we may pass it].
+func _blocked(c: Dictionary) -> Array:
 	var car = c.node
 	var pos: Vector3 = car.global_position
 	var fwd: Vector3 = car.global_basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized()
-	var box := [INF]       # lambdas capture locals by value, so keep the result in an array
-	var look: float = 9.0 + c.speed * 1.1
-	var check := func(q: Vector3, half_w: float) -> void:
-		var rel := q - pos
-		rel.y = 0.0
-		var along := rel.dot(fwd)
-		if along < 0.5 or along > look:
-			return
-		if absf(rel.dot(Vector3(-fwd.z, 0, fwd.x))) < half_w:
-			box[0] = minf(box[0], along)
+	var side := Vector3(-fwd.z, 0, fwd.x)
+	var half: float = c.len * 0.5
+	var look: float = half + 8.0 + c.speed * 1.2
+	var best := INF
+	var still := false
+	# People.
 	var pl = main.player
-	if pl.is_driving():
-		check.call(pl.vehicle.global_position, 2.6)
-	elif not pl.is_dead():
-		check.call(pl.global_position, 2.0)
-	var best: float = INF
+	var targets: Array = []
+	if not pl.is_driving() and not pl.is_dead():
+		targets.append([pl.global_position, 0.4, 0.0])
 	for n in main.npcs.npcs():
 		if n.state != "dead" and (n.global_position - pos).length_squared() < look * look:
-			check.call(n.global_position, 1.8)
-	if c.stuck < 7.0:
-		for o in cars:
-			if o != c and is_instance_valid(o.node):
-				var op: Vector3 = o.node.global_position
-				if (op - pos).length_squared() < (look + 6.0) * (look + 6.0):
-					# Only cars going our way (or stopped across our lane).
-					var ofwd: Vector3 = o.node.global_basis.z
-					if ofwd.dot(fwd) > -0.3:
-						var dist_to := (op - pos)
-						dist_to.y = 0.0
-						var along := dist_to.dot(fwd)
-						if along > 0.5 and along < look + o.len * 0.5 and absf(dist_to.dot(Vector3(-fwd.z, 0, fwd.x))) < 2.2:
-							best = minf(best, along - o.len * 0.5)
-	return minf(best, box[0])
+			targets.append([n.global_position, 0.4, 0.0])
+	# Every other vehicle: traffic, parked, crashed, yours.
+	for v in get_tree().get_nodes_in_group("vehicles"):
+		if v == car:
+			continue
+		var vp: Vector3 = v.global_position
+		if (vp - pos).length_squared() > (look + 8.0) * (look + 8.0):
+			continue
+		var vlen := 2.4
+		var vt = v.get("vtype")
+		if vt in ["bus", "truck"]:
+			vlen = 5.5
+		elif v.get("is_bike"):
+			vlen = 1.1
+		var vspd: float = 0.0
+		if v.get("ai"):
+			var oc = info_for(v)
+			vspd = oc.speed if oc != null else 0.0
+			# Ignore traffic coming the other way in its own lane.
+			if v.global_basis.z.dot(fwd) < -0.3:
+				continue
+		else:
+			vspd = (v.linear_velocity as Vector3).length()
+		targets.append([vp, vlen, vspd])
+	for tg in targets:
+		var rel: Vector3 = tg[0] - pos
+		rel.y = 0.0
+		var along := rel.dot(fwd) - half - float(tg[1])
+		if along < -half or along > look:
+			continue
+		if absf(rel.dot(side)) < 2.1 + (0.6 if tg[1] > 1.0 else 0.0):
+			if along < best:
+				best = along
+				still = float(tg[2]) < 0.6
+	return [best, still]
 
 
 func _physics_process(delta: float) -> void:
@@ -336,6 +352,7 @@ func _physics_process(delta: float) -> void:
 		for k in 3:
 			if cars.size() < count:
 				_spawn(pp)
+	_cleanup_abandoned(pp)
 	for i in range(cars.size() - 1, -1, -1):
 		var c: Dictionary = cars[i]
 		var car = c.node
@@ -346,9 +363,11 @@ func _physics_process(delta: float) -> void:
 		if not car.ai:
 			# Taken over by physics (crash or carjack): no longer traffic.
 			_drop_rider(c)
+			abandoned.append(car)
 			cars.remove_at(i)
 			continue
-		if car.global_position.distance_to(pp) > DESPAWN:
+		var dpl: float = car.global_position.distance_to(pp)
+		if dpl > DESPAWN or (c.stuck > 14.0 and dpl > 60.0):
 			car.queue_free()
 			_drop_rider(c)
 			cars.remove_at(i)
@@ -359,20 +378,59 @@ func _physics_process(delta: float) -> void:
 			target *= 0.8
 		if c.turn:
 			target = minf(target, 6.5)
-		var obst := _blocked(c)
+		var bl: Array = _blocked(c)
+		var obst: float = bl[0]
 		if obst < INF:
-			target = minf(target, maxf(0.0, (obst - 4.0) * 0.8))
+			# Stop a couple of metres behind whatever is ahead - never push it.
+			target = minf(target, maxf(0.0, (obst - 2.0) * 0.9))
+			if obst < 1.0:
+				c.speed = 0.0
 		if c.speed < 0.3 and obst < INF:
 			c.stuck += delta
 		else:
 			c.stuck = maxf(0.0, c.stuck - delta * 2.0)
-		if c.stuck > 10.0:
-			c.stuck = 0.0
+		# Go round something parked in our lane (after waiting a moment).
+		var left: float = _seg_len(c.from, c.to) - c.s
+		if not c.turn and bl[1] and c.stuck > 2.5 and left > 35.0 and c.lane > 0.0 and _opposite_clear(c):
+			c.lane_to = -LANE * 0.85
+			c.ovt = 4.0
+		if c.ovt > 0.0 and obst == INF:
+			c.ovt -= delta
+		if (c.ovt <= 0.0 or left < 25.0 or c.turn) and c.lane_to < 0.0:
+			c.lane_to = LANE
+		c.lane = move_toward(c.lane, c.lane_to, 2.2 * delta)
 		var acc := 3.0 if target > c.speed else 9.0
 		c.speed = move_toward(c.speed, target, acc * delta)
 		_advance(c, c.speed * delta)
 		_place(c, delta)
 		_check_crash(c)
+
+
+func _opposite_clear(c: Dictionary) -> bool:
+	var car = c.node
+	var fwd: Vector3 = car.global_basis.z
+	for o in cars:
+		if o == c or not is_instance_valid(o.node):
+			continue
+		var rel: Vector3 = o.node.global_position - car.global_position
+		if rel.dot(fwd) > -5.0 and rel.dot(fwd) < 60.0 and o.node.global_basis.z.dot(fwd) < -0.3:
+			return false
+	return true
+
+
+# Vehicles taken out of traffic (crashed, stolen and left) are removed once
+# you're far away, so they don't pile up and slow the game down.
+var abandoned: Array = []
+
+
+func _cleanup_abandoned(pp: Vector3) -> void:
+	for i in range(abandoned.size() - 1, -1, -1):
+		var v = abandoned[i]
+		if not is_instance_valid(v):
+			abandoned.remove_at(i)
+		elif v.driver == null and v.global_position.distance_to(pp) > 260.0:
+			v.queue_free()
+			abandoned.remove_at(i)
 
 
 func _drop_rider(c: Dictionary) -> void:
