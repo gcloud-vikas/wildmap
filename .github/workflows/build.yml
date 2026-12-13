@@ -1,0 +1,247 @@
+# Builds Wildmap on demand: Android APK + AAB (signed) and iOS IPA.
+# Run it from the repo's Actions tab -> "Build Wildmap" -> "Run workflow".
+#
+# Repository secrets (Settings -> Secrets and variables -> Actions):
+#   WILDMAP_KEYSTORE_BASE64    base64 of wildmap-signing-key.keystore   (required for Android)
+#   WILDMAP_KEYSTORE_PASSWORD  the keystore password                    (required for Android)
+#   APPLE_TEAM_ID              Apple developer Team ID                  (optional, iOS)
+#   IOS_CERT_P12_BASE64        base64 of an Apple distribution .p12      (optional, iOS signing)
+#   IOS_CERT_PASSWORD          password of that .p12                     (optional, iOS signing)
+#   IOS_PROFILE_BASE64         base64 of the .mobileprovision           (optional, iOS signing)
+#   RELEASE_TOKEN              your personal access token, so GitHub releases are
+#                              created by your account (optional; otherwise github-actions)
+# Without the iOS signing secrets the IPA is built unsigned (it must be re-signed
+# before it can be installed on an iPhone).
+
+name: Build Wildmap
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version name (e.g. 0.7.0)"
+        required: true
+        default: "0.6.0"
+      platforms:
+        description: "What to build"
+        type: choice
+        options: [all, android, ios]
+        default: all
+      publish_release:
+        description: "Also publish a GitHub release with the files"
+        type: boolean
+        default: false
+
+env:
+  GODOT_VERSION: "4.5.1"
+  GODOT_TAG: "4.5.1-stable"
+
+jobs:
+  android:
+    if: inputs.platforms == 'all' || inputs.platforms == 'android'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Check signing secrets
+        env:
+          KS: ${{ secrets.WILDMAP_KEYSTORE_BASE64 }}
+          KP: ${{ secrets.WILDMAP_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$KP" ]; then
+            echo "::error::Add the WILDMAP_KEYSTORE_BASE64 and WILDMAP_KEYSTORE_PASSWORD secrets first."
+            exit 1
+          fi
+
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-linux-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot + export templates
+        run: |
+          mkdir -p ~/godot
+          if [ ! -f ~/godot/godot ]; then
+            curl -sSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip"
+            unzip -q /tmp/godot.zip -d ~/godot
+            mv ~/godot/Godot_v${GODOT_TAG}_linux.x86_64 ~/godot/godot
+          fi
+          T=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          if [ ! -f "$T/android_release.apk" ]; then
+            curl -sSL -o /tmp/tpl.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+            mkdir -p "$T"
+            unzip -q -j /tmp/tpl.tpz "templates/android_*" "templates/version.txt" -d "$T"
+          fi
+          ~/godot/godot --version
+
+      - name: Android SDK packages
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;35.0.0" "platforms;android-35" > /dev/null
+
+      - name: Godot editor settings + keystores
+        env:
+          KS: ${{ secrets.WILDMAP_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/wildmap.keystore"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -alias androiddebugkey -storepass android -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US" > /dev/null 2>&1
+          mkdir -p ~/.config/godot
+          {
+            echo '[gd_resource type="EditorSettings" format=3]'
+            echo ''
+            echo '[resource]'
+            echo "export/android/android_sdk_path = \"$ANDROID_SDK_ROOT\""
+            echo "export/android/java_sdk_path = \"$JAVA_HOME\""
+            echo "export/android/debug_keystore = \"$RUNNER_TEMP/debug.keystore\""
+            echo 'export/android/debug_keystore_user = "androiddebugkey"'
+            echo 'export/android/debug_keystore_pass = "android"'
+          } > ~/.config/godot/editor_settings-4.5.tres
+          cat ~/.config/godot/editor_settings-4.5.tres
+
+      - name: Set version
+        run: python3 tools/ci/set_version.py "${{ inputs.version_name }}" "$((100 + ${{ github.run_number }}))"
+
+      - name: Import project
+        run: ~/godot/godot --headless --path . --import || true
+
+      - name: Export APK
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/wildmap.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: wildmap
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.WILDMAP_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p build
+          ~/godot/godot --headless --path . --export-release "Android" "build/Wildmap-${{ inputs.version_name }}.apk"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs "build/Wildmap-${{ inputs.version_name }}.apk"
+
+      - name: Export AAB (Play Store)
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/wildmap.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: wildmap
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.WILDMAP_KEYSTORE_PASSWORD }}
+        run: |
+          ~/godot/godot --headless --path . --install-android-build-template --export-release "Android AAB" "build/Wildmap-${{ inputs.version_name }}.aab"
+          ls -la build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wildmap-android-${{ inputs.version_name }}
+          path: |
+            build/*.apk
+            build/*.aab
+          if-no-files-found: error
+
+  ios:
+    if: inputs.platforms == 'all' || inputs.platforms == 'ios'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      IOS_CERT_P12_BASE64: ${{ secrets.IOS_CERT_P12_BASE64 }}
+      IOS_CERT_PASSWORD: ${{ secrets.IOS_CERT_PASSWORD }}
+      IOS_PROFILE_BASE64: ${{ secrets.IOS_PROFILE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/Library/Application Support/Godot/export_templates
+          key: godot-macos-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot + export templates
+        run: |
+          mkdir -p ~/godot
+          if [ ! -d ~/godot/Godot.app ]; then
+            curl -sSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_macos.universal.zip"
+            unzip -q /tmp/godot.zip -d ~/godot
+          fi
+          T="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          if [ ! -f "$T/ios.zip" ]; then
+            curl -sSL -o /tmp/tpl.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+            mkdir -p "$T"
+            unzip -q -j /tmp/tpl.tpz "templates/ios.zip" "templates/version.txt" -d "$T"
+          fi
+          ~/godot/Godot.app/Contents/MacOS/Godot --version
+
+      - name: Set version
+        run: python3 tools/ci/set_version.py "${{ inputs.version_name }}" "$((100 + ${{ github.run_number }}))" "${APPLE_TEAM_ID:-ABCDE12345}"
+
+      - name: Generate Xcode project
+        run: |
+          G=~/godot/Godot.app/Contents/MacOS/Godot
+          $G --headless --path . --import || true
+          mkdir -p build/ios
+          $G --headless --path . --export-release "iOS" build/ios/Wildmap.ipa
+          ls build/ios
+
+      - name: Build IPA (unsigned)
+        if: env.IOS_CERT_P12_BASE64 == ''
+        run: |
+          xcodebuild -project build/ios/Wildmap.xcodeproj -scheme Wildmap -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/ios/Wildmap.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -20
+          mkdir -p build/ios/Payload
+          cp -R build/ios/Wildmap.xcarchive/Products/Applications/Wildmap.app build/ios/Payload/
+          (cd build/ios && zip -qr "../Wildmap-${{ inputs.version_name }}-unsigned.ipa" Payload)
+
+      - name: Build IPA (signed)
+        if: env.IOS_CERT_P12_BASE64 != ''
+        run: |
+          KC="$RUNNER_TEMP/build.keychain-db"
+          security create-keychain -p ci "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p ci "$KC"
+          echo "$IOS_CERT_P12_BASE64" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$IOS_CERT_PASSWORD" -T /usr/bin/codesign
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security set-key-partition-list -S apple-tool:,apple: -s -k ci "$KC"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$IOS_PROFILE_BASE64" | base64 -d > "$RUNNER_TEMP/app.mobileprovision"
+          UUID=$(security cms -D -i "$RUNNER_TEMP/app.mobileprovision" | plutil -extract UUID raw -)
+          cp "$RUNNER_TEMP/app.mobileprovision" ~/Library/MobileDevice/Provisioning\ Profiles/$UUID.mobileprovision
+          xcodebuild -project build/ios/Wildmap.xcodeproj -scheme Wildmap -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/ios/Wildmap.xcarchive archive \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual PROVISIONING_PROFILE_SPECIFIER="$UUID" | tail -20
+          /usr/libexec/PlistBuddy -c "Add :method string ad-hoc" -c "Add :teamID string $APPLE_TEAM_ID" \
+            -c "Add :provisioningProfiles dict" -c "Add :provisioningProfiles:com.vi6games.wildgame string $UUID" \
+            build/ios/ExportOptions.plist
+          xcodebuild -exportArchive -archivePath build/ios/Wildmap.xcarchive -exportOptionsPlist build/ios/ExportOptions.plist -exportPath build/ios/export
+          cp build/ios/export/*.ipa "build/Wildmap-${{ inputs.version_name }}.ipa"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wildmap-ios-${{ inputs.version_name }}
+          path: build/*.ipa
+          if-no-files-found: error
+
+  release:
+    if: inputs.publish_release && !cancelled() && !failure()
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+        run: |
+          ls -la dist
+          gh release create "v${{ inputs.version_name }}" dist/* --repo "${{ github.repository }}" \
+            --title "Wildmap ${{ inputs.version_name }}" --notes "Built by GitHub Actions run ${{ github.run_number }}." --target "${{ github.sha }}"

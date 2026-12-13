@@ -281,6 +281,15 @@ Next: Phase 6 (relationships + life director).
 - Android export: `godot --headless --path . --export-release Android build/wildmap.apk`
   (keystore path/user/password via `GODOT_ANDROID_KEYSTORE_RELEASE_*` env vars; keystore is
   not stored in the repo).
+- **CI builds (GitHub Actions, on demand):** Actions tab → "Build Wildmap" → Run workflow
+  (version name, platforms all/android/ios, optional GitHub release). Produces a signed
+  APK + AAB (Ubuntu runner, Godot 4.5.1) and an IPA (macOS runner; unsigned unless the
+  Apple signing secrets are set). Version code = 100 + run number. Secrets needed:
+  WILDMAP_KEYSTORE_BASE64, WILDMAP_KEYSTORE_PASSWORD; optional APPLE_TEAM_ID,
+  IOS_CERT_P12_BASE64, IOS_CERT_PASSWORD, IOS_PROFILE_BASE64, RELEASE_TOKEN.
+  Workflow: `.github/workflows/build.yml`; version helper `tools/ci/set_version.py`.
+- Commits are authored as Vikas's GitHub account (gcloud-vikas), not "Claude"
+  (from 2026-12-13; older commits keep their original author).
 - Signing: release APKs are signed with Vikas's Wildmap key (alias `wildmap`), which he
   keeps outside the repo. Every update must use the same key or Android refuses to
   update (uninstalling would delete saves). First signed build: 0.6.0 (2026-12-13).
