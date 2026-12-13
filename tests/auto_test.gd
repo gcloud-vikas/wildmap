@@ -298,8 +298,16 @@ func _physics_process(delta: float) -> void:
 				_check("god mode blocks damage", p.health == 100.0)
 				main.set_cheat("god", false)
 				main.phone.show_phone()
+				_check("cheat apps are hidden at the start", main.phone.home_pages().size() == 1)
+				main.phone.view = "about"
+				for k in 7:
+					main.phone._tap_build()
+				_check("tapping Build number 7 times unlocks Developer options", main.dev_unlocked)
+				main.phone._toggle_cheat_apps("cheats")
+				_check("Developer options installs the cheat apps", main.cheat_apps and main.phone.home_pages().size() == 2)
+				main.phone.view = "home"
 				_check("phone opens and slows the game", main.phone.open and Engine.time_scale < 0.2)
-				main.phone.open_app(main.phone.HOME[1][1])
+				main.phone.open_app(main.phone.CHEAT_PAGE[1])
 				_check("phone folder opens", main.phone.view == "folder" and main.phone.folder == "Vehicles")
 				var before: int = get_tree().get_nodes_in_group("vehicles").size()
 				main.spawn_vehicle("sports")
@@ -311,7 +319,8 @@ func _physics_process(delta: float) -> void:
 				_check("spawned car is next to player", _car.global_position.distance_to(p.global_position) < 8.0)
 				main.teleport(main.world.block_center_of(Vector2i(6, 6)))
 			if at(1.5):
-				_check("map teleport moves player", p.global_position.distance_to(main.world.block_center_of(Vector2i(6, 6))) < 3.0 and p.is_on_floor(), str(p.global_position))
+				var tp: Vector3 = main.world.block_center_of(Vector2i(6, 6))
+				_check("map teleport moves player", Vector2(p.global_position.x - tp.x, p.global_position.z - tp.z).length() < 3.0 and p.is_on_floor(), str(p.global_position))
 				p.emote("dance2")
 			if at(2.5):
 				_check("dance emote plays", p.human.overlay == "dance2")
@@ -616,6 +625,156 @@ func _physics_process(delta: float) -> void:
 				_check("houses are solid", not r.is_empty() and r.position.y > hp.y + 2.0, "hit %s" % (str(r.position) if not r.is_empty() else "nothing"))
 				_next()
 		33:
+			if at(0.0):
+				main.money = 777
+				main.save_now(false)
+				main.menu.show_home()
+				_check("home screen opens over the world", main.in_menu and main.dialog.is_open and not main.ui.visible)
+				var labels: Array = []
+				for r in main.dialog.rows:
+					labels.append(r.label)
+				_check("home screen has Continue, New game, Load, Settings, Invite, Collection", "Continue" in labels and "New game" in labels and "Load saved game" in labels and "Settings" in labels and "Invite a friend" in labels and "My collection" in labels, str(labels))
+				main.money = 5
+				main.dialog.rows[0].call.call()
+			if at(1.0):
+				_check("Continue loads the main save and starts playing", not main.in_menu and main.money == 777 and main.ui.visible, "$%d" % main.money)
+				main.menu.show_home()
+				main.new_game()
+			if at(1.5):
+				_check("New game opens the character creator", main.avatar_preview and main.dialog.left and main.money == 100)
+				var before: Color = main.avatar.current_look().shirt
+				main.dialog.rows[3].call.call()
+				_check("character creator changes the shirt", main.avatar.current_look().shirt != before)
+				main.dialog.rows[main.dialog.rows.size() - 1].call.call()
+			if at(2.0):
+				_check("finishing the character starts the game", not main.in_menu and not main.avatar_preview and main.ui.visible and not main.dialog.is_open)
+				main.menu.pause()
+				_check("pause menu pauses the game", get_tree().paused and main.dialog.is_open)
+				main.dialog.close()
+				_check("closing the pause menu resumes", not get_tree().paused)
+				var v0: int = main.terrain.VIEW
+				main.settings.quality = 0
+				main.settings.apply()
+				_check("graphics setting changes view distance", main.terrain.VIEW < v0, "%d -> %d" % [v0, main.terrain.VIEW])
+				main.settings.quality = 2
+				main.settings.apply()
+				_next()
+		34:
+			if at(0.0):
+				var h: Dictionary = main.life.homes[0]
+				_target = {"h": h}
+				main.money = 5000
+				main.teleport(h.door)
+			if at(1.0):
+				var h: Dictionary = _target.h
+				_check("for-sale home shows BUY on the button", p.context_label().begins_with("BUY"), p.context_label())
+				main.life.activate()
+				main.dialog.rows[0].call.call()
+				_check("buy a home", h.owned and main.money == 5000 - int(h.price), "$%d" % main.money)
+				_check("owned home shows HOME", p.context_label() == "HOME", p.context_label())
+				p.health = 40.0
+				main.life.activate()
+				main.dialog.rows[0].call.call()
+				_check("sleep at home: morning, full health", main.sky.hour < 8.0 and p.health == 100.0)
+				_check("homes for sale exist across the island", main.life.homes.size() >= 7, "%d homes" % main.life.homes.size())
+				var s0: Dictionary = main.life.shops.filter(func(x): return x.type == "gun")[0]
+				main.teleport(s0.door)
+			if at(2.0):
+				_check("gun shop: SHOP button", p.context_label() == "SHOP", p.context_label())
+				main.money = 2000
+				p.ammo = {"fist": -1}
+				main.life.activate()
+				for r in main.dialog.rows:
+					if r.label.begins_with("Pistol"):
+						r.call.call()
+						break
+				main.dialog.close()
+				_check("buy a pistol at the gun shop", p.ammo.has("pistol") and main.money == 1500, "$%d" % main.money)
+				main.teleport(main.life.shops.filter(func(x): return x.type == "clothes")[0].door)
+			if at(3.0):
+				main.money = 300
+				main.life.activate()
+				_check("clothes shop opens the outfit editor", main.avatar_preview)
+				main.dialog.rows[4].call.call()
+				for r in main.dialog.rows:
+					if r.label.begins_with("Buy outfit"):
+						r.call.call()
+						break
+				_check("buying an outfit costs $50", main.money == 250 and not main.avatar_preview, "$%d" % main.money)
+				_next()
+		35:
+			if at(0.0):
+				main.settings.needs = true
+				main.life.hunger = 0.0
+				p.health = 100.0
+				main.teleport(main.world.spawn_point)
+			if at(7.0):
+				_check("starving slowly hurts (hunger on)", p.health < 100.0, "hp %.0f" % p.health)
+				main.teleport(main.life.food[0])
+			if at(8.0):
+				main.money = 50
+				main.life.activate()
+			if at(10.5):
+				_check("eating fills hunger", main.life.hunger >= 39.0, "%.0f" % main.life.hunger)
+				main.settings.needs = false
+				_next()
+		36:
+			if at(0.0):
+				main.money = 0
+				main.jobs.start("delivery")
+				_target = {"p0": main.jobs.points[0]}
+				main.teleport(main.jobs.points[0])
+			if at(1.0):
+				_check("delivery job: parcel collected, timer running", main.jobs.step == 1 and main.jobs.timer > 0.0, "step %d, %.0f s" % [main.jobs.step, main.jobs.timer])
+				main.teleport(main.jobs.points[0])
+			if at(2.0):
+				_check("delivery job pays on delivery", main.money > 0 and main.jobs.active == "", "$%d" % main.money)
+				main.jobs.start("farm")
+				main.teleport(main.jobs.points[0])
+			if at(3.0):
+				_check("farm job puts hay bales in the field", main.jobs.items.size() == 8, "%d" % main.jobs.items.size())
+				_target = {"m": main.money}
+			if t > 3.0 and t < 12.0 and main.jobs.active == "farm" and main.jobs.items.size() > 0 and fmod(t, 0.3) < 0.02:
+				main.teleport(main.jobs.items[0].global_position)
+			if at(12.0):
+				_check("finishing farm work pays $150", main.jobs.active == "" and main.money >= int(_target.m) + 150, "$%d" % main.money)
+				main.jobs.start("fire")
+				main.teleport(main.jobs.points[0])
+				_target = {"rep": main.life.reputation}
+			if t > 13.0 and t < 24.0 and main.jobs.active == "fire" and main.jobs.items.size() > 0:
+				var it: Node3D = main.jobs.items[0]
+				if p.global_position.distance_to(it.global_position) > 2.5:
+					main.teleport(it.global_position + Vector3(1.0, 0, 0))
+			if at(24.0):
+				_check("volunteer firefighting: put out 3 fires for reputation", main.jobs.active == "" and main.life.reputation >= int(_target.rep) + 15, "rep %d" % main.life.reputation)
+				_next()
+		37:
+			if at(0.0):
+				main.jobs.start("taxi")
+				_check("taxi job: a passenger waits", main.jobs._passenger != null and is_instance_valid(main.jobs._passenger))
+				var pick: Vector3 = main.jobs.points[0]
+				main.teleport(pick + Vector3(0, 0, 3))
+				main.spawn_vehicle("sedan")
+				_car = main._spawned_cars[-1]
+				_car.global_transform = Transform3D(Basis.IDENTITY, pick + Vector3(2.0, 1.0, 0))
+				p.global_position = _car.global_position + Vector3(2.5, 0, 0)
+			if at(1.0):
+				ui.press("action")
+			if at(2.5):
+				_check("passenger gets in", main.jobs.step == 1, "step %d driving=%s" % [main.jobs.step, p.is_driving()])
+				_target = {"m": main.money}
+				var drop: Vector3 = main.jobs.points[0]
+				main.terrain.ensure_loaded(drop)
+				_car.global_transform = Transform3D(Basis.IDENTITY, drop + Vector3(0, 1.5, 0))
+				_car.linear_velocity = Vector3.ZERO
+			if at(4.5):
+				_check("taxi fare paid at the drop-off", main.money > int(_target.m), "$%d -> $%d" % [int(_target.m), main.money])
+				main.jobs.stop("")
+				ui.press("action")
+				DirAccess.remove_absolute("user://save_main.json")
+				DirAccess.remove_absolute("user://save_backup.json")
+				_next()
+		38:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

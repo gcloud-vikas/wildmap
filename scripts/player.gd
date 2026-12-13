@@ -68,6 +68,19 @@ func _ready() -> void:
 	model = human
 
 
+func rebuild_body(look: Dictionary) -> void:
+	var t: Transform3D = human.transform
+	var vis: bool = human.visible
+	human.queue_free()
+	human = Humanoid.new()
+	add_child(human)
+	human.build(look)
+	human.transform = t
+	human.visible = vis
+	human.set_held(weapon)
+	model = human
+
+
 # ---------------------------------------------------------------- queries
 
 func facing_dir() -> Vector3:
@@ -132,8 +145,8 @@ func context_label() -> String:
 		return ""
 	if nearest_vehicle() != null:
 		return "ENTER"
-	if nearest_kiosk() != null:
-		return "EAT $5"
+	if main != null and main.life != null:
+		return main.life.context_label()
 	return ""
 
 
@@ -231,6 +244,18 @@ func next_weapon() -> void:
 	weapon = owned[(i + 1) % owned.size()]
 	human.set_held(weapon)
 	human.clear()
+
+
+func eat_meal() -> void:
+	if _eat_t > 0.0 or main == null:
+		return
+	if main.money < 5:
+		main.ui.toast("Not enough money")
+		return
+	main.money -= 5
+	_eat_t = 1.6
+	human.set_held("food")
+	human.play("eat", 1.6)
 
 
 func emote(name: String) -> void:
@@ -383,6 +408,8 @@ func _do_normal(delta: float) -> void:
 		mag = 0.0
 		if _eat_t <= 0.0:
 			heal(35.0)
+			if main:
+				main.life.on_ate()
 			human.set_held(weapon)
 			if main:
 				main.ui.toast("Ate a meal  +35 health")
@@ -395,6 +422,8 @@ func _do_normal(delta: float) -> void:
 			human.set_held(weapon)
 
 	var run_speed := RUN * (1.6 if cheat("fast_run") else 1.0)
+	if main and main.settings.needs and main.life.energy <= 0.0:
+		run_speed = WALK      # too tired to run
 	var speed := (run_speed if ui.is_held("run") else WALK) * mag
 	var accel := 30.0 if is_on_floor() else 8.0
 	velocity.x = move_toward(velocity.x, dir.x * speed, accel * delta)
@@ -411,14 +440,8 @@ func _do_normal(delta: float) -> void:
 	if ui.consume("action"):
 		if _try_enter_vehicle():
 			return
-		if nearest_kiosk() != null and _eat_t <= 0.0 and main:
-			if main.money >= 5:
-				main.money -= 5
-				_eat_t = 1.6
-				human.set_held("food")
-				human.play("eat", 1.6)
-			else:
-				main.ui.toast("Not enough money")
+		elif main and main.life.activate():
+			return
 	if ui.consume("weapon"):
 		next_weapon()
 	if ui.consume("sit") and is_on_floor():

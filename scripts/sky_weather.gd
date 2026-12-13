@@ -4,6 +4,7 @@ extends Node
 var main
 var hour := 13.0
 var weather := "clear"        # clear | rain | fog
+var shadows_allowed := true
 var env: Environment
 var sun: DirectionalLight3D
 var sky_mat: ProceduralSkyMaterial
@@ -26,7 +27,7 @@ func setup(parent: Node3D) -> void:
 	parent.add_child(we)
 
 	sun = DirectionalLight3D.new()
-	sun.shadow_enabled = true
+	sun.shadow_enabled = shadows_allowed
 	sun.directional_shadow_max_distance = 70.0
 	parent.add_child(sun)
 
@@ -87,7 +88,7 @@ func _apply() -> void:
 	sun.light_color = Color(1.0, 0.92, 0.85).lerp(Color(1.0, 0.6, 0.35), dusk).lerp(Color(0.55, 0.65, 1.0), 1.0 - light)
 	if light < 0.05:
 		sun.rotation = Vector3(-deg_to_rad(45.0), deg_to_rad(30.0), 0)
-	sun.shadow_enabled = true
+	sun.shadow_enabled = shadows_allowed
 	var day_top := Color("4a86c8")
 	var day_hor := Color("bcd4e6")
 	var night_top := Color("0b1226")

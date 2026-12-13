@@ -12,7 +12,8 @@ const WD = preload("res://scripts/weapons.gd")
 
 var player
 var main
-var blocked := false          # true while the phone is open
+var blocked := false          # true while the phone or a dialog is open
+var size_mul := 1.0           # button size setting
 var test_move = null          # Vector2 override used by automated tests
 var test_held := {}
 
@@ -45,6 +46,9 @@ func _s() -> float:
 
 func _set_btn(id: String, pos: Vector2, r: float, label: String, show: bool) -> void:
 	var held: bool = _btns[id].held if _btns.has(id) else false
+	if id != "save" and id != "phone":
+		r *= size_mul
+		pos = Vector2(size.x, size.y) - (Vector2(size.x, size.y) - pos) * size_mul
 	_btns[id] = {"pos": pos, "r": r, "label": label, "held": held and show, "show": show}
 
 
@@ -69,7 +73,7 @@ func _layout() -> void:
 	_set_btn("run", Vector2(w - 110 * s, h - 275 * s), 44 * s, "RUN", alive and not driving)
 	_set_btn("action", Vector2(w - 250 * s, h - 235 * s) if not heli else Vector2(w - 260 * s, h - 185 * s), 46 * s, ctx, ctx != "")
 	_set_btn("sit", Vector2(w - 390 * s, h - 80 * s), 38 * s, "STAND" if sitting else "SIT", alive and not driving)
-	_set_btn("save", Vector2(w - 60 * s, 60 * s), 36 * s, "SAVE", true)
+	_set_btn("save", Vector2(w - 60 * s, 60 * s), 36 * s, "MENU", true)
 	_set_btn("phone", Vector2(w - 60 * s, 150 * s), 36 * s, "PHONE", alive)
 
 
@@ -241,6 +245,21 @@ func _draw_hud(s: float) -> void:
 	draw_string(_font, r.position + Vector2(12 * s, 31 * s), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * s), Color.WHITE)
 	draw_string(_font, r.position + Vector2(r.size.x - 22 * s, 31 * s), ">", HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * s), Color(1, 1, 1, 0.6))
 	_draw_minimap(s)
+	var y2 := 400.0 * s
+	if main.settings != null and main.settings.needs:
+		for nd in [["Food", main.life.hunger, Color("f39c12")], ["Energy", main.life.energy, Color("9b59b6")]]:
+			draw_rect(Rect2(Vector2(20 * s, y2), Vector2(120 * s, 8 * s)), Color(0, 0, 0, 0.45))
+			draw_rect(Rect2(Vector2(20 * s, y2), Vector2(120 * s * nd[1] / 100.0, 8 * s)), nd[2])
+			draw_string(_font, Vector2(146 * s, y2 + 9 * s), nd[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s), Color(1, 1, 1, 0.8))
+			y2 += 16 * s
+	if main.jobs != null and main.jobs.active != "":
+		var st: String = main.jobs.status_text()
+		var jfs := int(18 * s)
+		var jw := _font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, jfs).x
+		draw_rect(Rect2(Vector2(size.x / 2.0 - jw / 2.0 - 12 * s, size.y - 52 * s), Vector2(jw + 24 * s, 34 * s)), Color(0, 0, 0, 0.5))
+		draw_string(_font, Vector2(size.x / 2.0 - jw / 2.0, size.y - 29 * s), st, HORIZONTAL_ALIGNMENT_LEFT, -1, jfs, Color("ffd23f"))
+	if main.settings != null and main.settings.show_fps:
+		draw_string(_font, Vector2(size.x - 220 * s, 24 * s), "%d FPS" % Engine.get_frames_per_second(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(16 * s), Color.WHITE)
 
 
 const MINI_RANGE := 220.0   # metres from the centre to the minimap edge

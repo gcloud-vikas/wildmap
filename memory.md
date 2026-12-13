@@ -39,6 +39,29 @@ built for Vikas's own use. Storyline plus full open freedom.
 - **Sounds generated in code or kept as tiny files**; little or no music.
 - Phone UI uses simple flat icons drawn in code.
 
+### Branding (approved by Vikas 2026-12-13)
+- Name **WILDMAP**, tagline "OPEN WORLD · CITY LIFE".
+- Logo: chunky multicolour ("rainbow") block letters with a dark navy outline, 3D depth,
+  pixel edges and sparkles, on a cream ribbon (style from Vikas's reference splash).
+- App icon: "WILD / MAP" stacked letters over sky, hills and a road; Android adaptive
+  icon layers provided.
+- Splash: a real in-game street scene + logo + "LOADING..." block bar +
+  copyright mark **"© VI [six-pip die] Games"** — "VI" in a typewriter mono (FreeMono Bold),
+  die for the 6, "Games" in a serif (Crimson Text) — as on Vikas's other game.
+- Files: `branding/` (used by the game); generators in `tools/branding/`.
+
+### Home screen and phone
+- Home screen over a slow camera flight around the city: Continue (main save),
+  New game, Load saved game (main / backup), Settings, Invite a friend
+  (placeholder until multiplayer), My collection, About. In-game MENU button = pause menu
+  (Resume, Save, Load, Settings, Quit to home screen).
+- Settings: graphics Low/Medium/High, camera sensitivity, invert camera, button size,
+  hunger & energy (off by default), show FPS. Stored in user://settings.cfg (not a save).
+- **Cheats are hidden at the start.** Unlock like Android developer options: phone
+  Settings → About phone → tap Build number 7 times → Developer options → "Cheat apps"
+  ON installs the cheat page + Cheat List on the phone home screen. OFF removes them and
+  switches cheats off. Unlock state is saved per game.
+
 ### Saves
 - Exactly **2 save slots**:
   1. **Main save** — overwritten every time the game saves.
@@ -175,7 +198,7 @@ Each phase ends with something playable.
 2. **Body + combat + phone** — DONE.
 3. **Full world** — DONE.
 4. **More vehicles** — DONE.
-5. **Life** — avatar creator, money/food/energy, homes, shopping, jobs, volunteering.
+5. **Life** — DONE.
 6. **Relationships + life director** — friends, partners, dates, parties, calls.
 7. **Activities** — fishing, beach, parties, dancing.
 8. **Multiplayer** — local rooms over hotspot.
@@ -185,7 +208,7 @@ Each phase ends with something playable.
 
 ## 4. Current status
 
-Phases 1–4 are built. All 78 automated gameplay checks pass.
+Phases 1–5 are built. All 115 automated gameplay checks pass.
 
 Phase 1 (city + movement):
 - Procedural city from seed `20261213`: 8×8 blocks, roads, buildings (shader windows),
@@ -235,7 +258,20 @@ GPS & map (added on request between phases):
   distance left. Tall pink beacon at the destination; "You have arrived" on arrival.
   Re-routes automatically if you leave the route.
 
-Next: Phase 5 (avatar creator, money/food/energy, homes, shopping, jobs, volunteering).
+Phase 5 (life):
+- Character creator (skin, hair style/colour, shirt, trousers, shoes, build) on New game;
+  wardrobe at home (free) and clothes shops ($50).
+- 8 homes for sale ($2.5K City Loft … $45K Sunny Bay Beach Villa) with FOR SALE / HOME
+  signs; at home: sleep till morning (heals, restores energy, saves), wardrobe, save.
+- Shops: gun shops (weapons, ammo, body armour) and clothes shops in the city and towns;
+  food stalls everywhere.
+- Jobs (phone → Jobs): taxi driver, delivery rider (timed), farm hand (hay bales,
+  cash + meal). Volunteering: beach clean-up, firefighter, help a neighbour →
+  reputation. Checkpoints use a glowing ring + GPS; job status shows on screen.
+- Optional hunger & energy (setting): eat to fill hunger, sit/sleep to rest; starving
+  slowly hurts, no energy = no running.
+
+Next: Phase 6 (relationships + life director).
 
 ### How to test
 - Gameplay checks: `godot --headless --path . -- --test`
@@ -267,5 +303,7 @@ Next: Phase 5 (avatar creator, money/food/energy, homes, shopping, jobs, volunte
 - 2026-12-13 — Vikas: city and homes too small for the island → city 12×12, suburbs,
   18 region-appropriate settlements incl. ports, ski lodge, igloo camp, oasis.
   GPS (location arrow, destination marker, routes, minimap) added.
+- 2026-12-13 — Phase 5 built + home screen + pause menu + settings. Branding approved
+  (rainbow block logo, VI Games mark). Cheats hidden behind phone developer options.
 - 2026-12-13 — Map re-laid along a climate gradient (snow was next to desert — Vikas:
   illogical). Added dry grassland region and Prairie Rest village. Engine braking added.

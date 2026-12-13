@@ -37,7 +37,8 @@ func _process(_delta: float) -> void:
 			main.ui.test_held["attack"] = false
 			p.human.clear()
 			main.phone.show_phone()
-			main.phone.open_app(main.phone.HOME[1][2])
+			main.set_cheat_apps(true)
+			main.phone.open_app(main.phone.CHEAT_PAGE[2])
 		250:
 			_save("5_phone_player_cheats")
 			main.phone.view = "map"

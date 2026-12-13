@@ -1,0 +1,142 @@
+# Home screen (over a slow camera flight around the city) and the pause menu.
+extends Node
+
+const VERSION := "0.6.0"
+
+var main
+var _orbit := 0.0
+
+
+func show_home() -> void:
+	main.enter_menu()
+	var d = main.dialog
+	d.big_title = true
+	d.transparent = true
+	d.logo = main.logo_texture
+	var saves = main.saves
+	var info = saves.slot_info(saves.MAIN_PATH)
+	var rows: Array = []
+	if info != null:
+		rows.append({"label": "Continue", "sub": _describe(info), "color": Color("2e7d32"), "call": func(): _load(saves.MAIN_PATH)})
+	rows.append({"label": "New game", "sub": "Create your character and start fresh", "call": _confirm_new})
+	rows.append({"label": "Load saved game", "sub": "Main save or backup", "call": _load_menu})
+	rows.append({"label": "Settings", "call": func(): _settings(show_home)})
+	rows.append({"label": "Invite a friend", "sub": "Play together over Wi-Fi, hotspot or Bluetooth", "call": _invite})
+	rows.append({"label": "My collection", "sub": "%d / %d rare vehicles found" % [main.collection.found.size(), main.collection.RARE.size()], "call": _collection})
+	rows.append({"label": "About", "call": _about})
+	d.open("WILDMAP", rows, "", Callable())
+
+
+func _describe(info: Dictionary) -> String:
+	var t := Time.get_datetime_string_from_unix_time(int(info.get("saved_at", 0)), true)
+	return "%s  ·  $%d  ·  played %d min" % [t.substr(0, 16), int(info.get("money", 0)), int(float(info.get("play_time", 0)) / 60.0)]
+
+
+func _load(path: String) -> void:
+	var d = main.saves.read_slot(path)
+	if d == null:
+		main.ui.toast("That save can't be loaded")
+		return
+	main.dialog.close()
+	main.start_from_save(d)
+
+
+func _load_menu() -> void:
+	var saves = main.saves
+	var rows: Array = []
+	for slot in [[saves.MAIN_PATH, "Main save"], [saves.BACKUP_PATH, "Backup save"]]:
+		var info = saves.slot_info(slot[0])
+		var path: String = slot[0]
+		rows.append({"label": slot[1], "sub": _describe(info) if info != null else "Empty", "enabled": info != null, "call": func(): _load(path)})
+	rows.append({"label": "Back", "call": show_home if main.in_menu else pause})
+	var d = main.dialog
+	d.big_title = false
+	d.transparent = false
+	d.open("Load saved game", rows, "The main save is written every time you save.\nThe backup keeps the save before that.")
+
+
+func _confirm_new() -> void:
+	var d = main.dialog
+	d.big_title = false
+	d.transparent = false
+	var has_save: bool = main.saves.slot_info(main.saves.MAIN_PATH) != null
+	d.open("New game", [
+		{"label": "Start a new life", "color": Color("2e7d32"), "call": func():
+			main.dialog.close()
+			main.new_game()},
+		{"label": "Back", "call": show_home},
+	], "Your saves stay until you save the new game.\nThe old main save then becomes the backup." if has_save else "Make your character, then step into the city.")
+
+
+func _settings(back: Callable) -> void:
+	var d = main.dialog
+	d.big_title = false
+	d.transparent = false
+	var reopen := func(): _settings(back)
+	var rows: Array = main.settings.rows(reopen)
+	rows.append({"label": "Back", "call": back})
+	d.open("Settings", rows)
+
+
+func _invite() -> void:
+	var d = main.dialog
+	d.big_title = false
+	d.transparent = false
+	d.open("Invite a friend", [
+		{"label": "Host a room", "sub": "Coming with multiplayer (phase 8)", "enabled": false},
+		{"label": "Join a room", "sub": "Coming with multiplayer (phase 8)", "enabled": false},
+		{"label": "Back", "call": show_home},
+	], "Friends will join your room over Wi-Fi or a phone hotspot,\nwith Bluetooth as a backup. No internet needed.")
+
+
+func _collection() -> void:
+	var col = main.collection
+	var rows: Array = []
+	for r in col.RARE:
+		var owned: bool = col.is_found(r.id)
+		rows.append({"label": r.name if owned else "???", "sub": main.CAR_SCRIPT.TYPES[r.type].name if owned else "Hidden somewhere in the %s" % r.biome, "enabled": owned})
+	rows.append({"label": "Back", "call": show_home})
+	var d = main.dialog
+	d.big_title = false
+	d.transparent = false
+	d.open("My collection  %d/%d" % [col.found.size(), col.RARE.size()], rows)
+
+
+func _about() -> void:
+	var d = main.dialog
+	d.big_title = false
+	d.transparent = false
+	d.open("About", [{"label": "Back", "call": show_home}], "Wildmap  ·  version %s\nby VI6 Games\n\nAn offline open world: no ads, no purchases.\nBuilt with the Godot engine." % VERSION)
+
+
+# ---------------------------------------------------------------- pause menu
+
+func pause() -> void:
+	var d = main.dialog
+	d.big_title = false
+	d.transparent = false
+	get_tree().paused = true
+	d.open("Paused", [
+		{"label": "Resume", "color": Color("2e7d32"), "call": func(): d.close()},
+		{"label": "Save game", "call": func():
+			d.close()
+			main.save_now(true)},
+		{"label": "Load saved game", "call": _load_menu},
+		{"label": "Settings", "call": func(): _settings(pause)},
+		{"label": "Quit to home screen", "call": func():
+			d.close()
+			main.save_now(false)
+			show_home()},
+	], "", func(): get_tree().paused = false)
+
+
+# ---------------------------------------------------------------- camera flight
+
+func _process(delta: float) -> void:
+	if not main.in_menu or main.avatar_preview:
+		return
+	_orbit += delta * 0.04
+	var r := 520.0
+	var cam = main.cam_rig
+	cam.global_position = Vector3(cos(_orbit) * r, 150.0, sin(_orbit) * r)
+	cam.look_at(Vector3(0, 30, 0))

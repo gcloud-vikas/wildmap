@@ -146,7 +146,8 @@ func set_destination(p: Vector3) -> void:
 	_beacon.visible = true
 	_beacon.global_position = p + Vector3.UP * 150.0
 	route = find_route(main.player.global_position, p)
-	main.ui.toast("Destination set  %s" % distance_text())
+	if main.jobs == null or main.jobs.active == "":
+		main.ui.toast("Destination set  %s" % distance_text())
 
 
 func clear_destination() -> void:
@@ -183,8 +184,9 @@ func _process(delta: float) -> void:
 		return
 	var pp: Vector3 = main.player.global_position
 	if Vector2(pp.x - destination.x, pp.z - destination.z).length() < 15.0:
-		main.ui.toast("You have arrived")
-		clear_destination()
+		if main.jobs.active == "":
+			main.ui.toast("You have arrived")
+			clear_destination()
 		return
 	_recheck += delta
 	if _recheck > 2.0:

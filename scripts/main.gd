@@ -24,6 +24,17 @@ var terrain
 var water
 var collection
 var nav
+var dialog
+var menu
+var settings
+var avatar
+var life
+var jobs
+var logo_texture: Texture2D
+var in_menu := false
+var dev_unlocked := false      # phone developer options found
+var cheat_apps := false        # cheat apps installed on the phone
+var avatar_preview := false
 var money := 100
 var play_time := 0.0
 var cheats := {}
@@ -85,6 +96,13 @@ func _ready() -> void:
 	phone = preload("res://scripts/phone_ui.gd").new()
 	phone.main = self
 	layer.add_child(phone)
+	dialog = preload("res://scripts/dialog_ui.gd").new()
+	dialog.main = self
+	dialog.process_mode = Node.PROCESS_MODE_ALWAYS
+	layer.add_child(dialog)
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	if ResourceLoader.exists("res://branding/logo_wide.png"):
+		logo_texture = load("res://branding/logo_wide.png")
 
 	player = preload("res://scripts/player.gd").new()
 	player.name = "Player"
@@ -105,15 +123,54 @@ func _ready() -> void:
 	npcs.player = player
 	add_child(npcs)
 
-	_load_or_spawn()
+	settings = preload("res://scripts/settings.gd").new()
+	settings.main = self
+	add_child(settings)
+	avatar = preload("res://scripts/avatar.gd").new()
+	avatar.main = self
+	add_child(avatar)
+	life = preload("res://scripts/life.gd").new()
+	life.main = self
+	add_child(life)
+	jobs = preload("res://scripts/jobs.gd").new()
+	jobs.main = self
+	add_child(jobs)
+	menu = preload("res://scripts/menu.gd").new()
+	menu.main = self
+	menu.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(menu)
+
+	player.global_position = world.spawn_point
 	cam_rig.set_target(player)
 	terrain.focus = player
 	water.follow = cam_rig
-	terrain.ensure_loaded(player.global_position)
 	_setup_fixed_vehicles()
 	nav.setup()
+	life.setup()
+	jobs.setup()
+	settings.load_settings()
+	settings.apply()
 
 	var args := OS.get_cmdline_user_args()
+	var testing := false
+	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene"]:
+		if a in args:
+			testing = true
+	if testing:
+		_load_or_spawn()
+		terrain.ensure_loaded(player.global_position)
+	else:
+		terrain.ensure_loaded(Vector3.ZERO)
+		menu.show_home()
+	if "--menu-shots" in args:
+		var mshot = load("res://tests/menu_shots.gd").new()
+		mshot.main = self
+		mshot.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(mshot)
+	if "--splash-scene" in args:
+		var ss = load("res://tests/splash_scene.gd").new()
+		ss.main = self
+		add_child(ss)
 	if "--navdbg" in args:
 		var nd = load("res://tests/navdbg.gd").new()
 		nd.main = self
@@ -156,6 +213,11 @@ func _load_or_spawn() -> void:
 	player.global_position = world.spawn_point
 	if d == null:
 		return
+	apply_save(d)
+
+
+func apply_save(d: Dictionary) -> void:
+	reset_state()
 	var p = d.get("pos", null)
 	if p is Array and p.size() == 3:
 		var v := Vector3(p[0], p[1], p[2])
@@ -188,6 +250,110 @@ func _load_or_spawn() -> void:
 				collection.found.append(String(id))
 	sky.hour = float(d.get("hour", 13.0))
 	sky.set_weather(String(d.get("weather", "clear")))
+	avatar.from_save(d.get("look", null))
+	dev_unlocked = bool(d.get("dev", false))
+	cheat_apps = bool(d.get("cheat_apps", false))
+	life.from_save(d.get("life", null))
+
+
+# Fresh state for a new game (or before loading a save).
+func reset_state() -> void:
+	money = 100
+	play_time = 0.0
+	cheats = {}
+	dev_unlocked = false
+	cheat_apps = false
+	collection.found.clear()
+	player.health = 100.0
+	player.armor = 0.0
+	player.ammo = {"fist": -1}
+	player.weapon = "fist"
+	player.human.set_held("fist")
+	npcs.set_wanted(0)
+	jobs.stop("")
+	nav.clear_destination()
+	life.reset()
+	sky.set_hour(9.0)
+	sky.set_weather("clear")
+
+
+# ---------------------------------------------------------------- menus
+
+func enter_menu() -> void:
+	in_menu = true
+	get_tree().paused = false
+	if player.is_driving():
+		player._exit_vehicle()
+	if phone.open:
+		phone.hide_phone()
+	ui.visible = false
+	player.set_physics_process(false)
+	cam_rig.set_target(null)
+	cam_rig.arm.spring_length = 0.0
+	terrain.focus = cam_rig
+
+
+func exit_menu() -> void:
+	in_menu = false
+	ui.visible = true
+	ui.blocked = false
+	player.set_physics_process(true)
+	cam_rig.set_target(player)
+	cam_rig.yaw = player.facing
+	terrain.focus = player
+	terrain.ensure_loaded(player.global_position)
+	_autosave_t = 0.0
+
+
+func start_from_save(d: Dictionary) -> void:
+	apply_save(d)
+	terrain.ensure_loaded(player.global_position)
+	player.revive_at(player.global_position)
+	player.health = clampf(float(d.get("health", 100.0)), 1.0, 100.0)
+	exit_menu()
+	ui.toast("Welcome back")
+
+
+func new_game() -> void:
+	reset_state()
+	avatar.reset()
+	player.revive_at(world.spawn_point)
+	player.facing = PI
+	avatar.open("Create your character", 0, func():
+		exit_menu()
+		ui.toast("Welcome to Wildmap! Open your PHONE for the map and jobs"))
+
+
+# Close-up camera on the player while editing the avatar.
+func preview_avatar(on: bool) -> void:
+	avatar_preview = on
+	if on:
+		ui.visible = false
+		player.set_physics_process(false)
+		player.velocity = Vector3.ZERO
+		player.human.mode = "idle"
+		cam_rig.set_target(null)
+		cam_rig.arm.spring_length = 0.0
+		# Turn the player so the preview camera has open space (not inside a wall).
+		var space := get_world_3d().direct_space_state
+		var chest: Vector3 = player.global_position + Vector3.UP * 1.3
+		for k in 8:
+			var a: float = player.facing + k * PI / 4.0
+			var d := Vector3(-sin(a), 0, -cos(a))
+			var q := PhysicsRayQueryParameters3D.create(chest, chest + d * 4.5)
+			q.exclude = [player.get_rid()]
+			if space.intersect_ray(q).is_empty():
+				player.facing = a
+				break
+		player.human.rotation.y = player.facing
+		var f: Vector3 = player.facing_dir()
+		var right := Vector3(-f.z, 0, f.x)
+		cam_rig.global_position = player.global_position + f * 3.6 + Vector3.UP * 1.3 + right * 1.0
+		cam_rig.look_at(player.global_position + Vector3.UP * 1.0 + right * 1.1)
+	elif not in_menu:
+		ui.visible = true
+		player.set_physics_process(true)
+		cam_rig.set_target(player)
 
 
 func save_now(show := true) -> bool:
@@ -209,6 +375,10 @@ func save_now(show := true) -> bool:
 		"hour": sky.hour,
 		"weather": sky.weather,
 		"collection": collection.found,
+		"look": avatar.to_save(),
+		"dev": dev_unlocked,
+		"cheat_apps": cheat_apps,
+		"life": life.to_save(),
 	})
 	if show:
 		ui.toast("Game saved" if ok else "Save failed")
@@ -317,6 +487,15 @@ func teleport(pos: Vector3) -> void:
 	ui.toast("Teleported")
 
 
+func set_cheat_apps(on: bool) -> void:
+	cheat_apps = on
+	if not on:
+		# Removing the apps switches every cheat off.
+		for k in cheats.keys():
+			cheats[k] = false
+		Engine.time_scale = 1.0
+
+
 func set_cheat(id: String, on: bool) -> void:
 	cheats[id] = on
 	if id == "never_wanted" and on:
@@ -360,6 +539,10 @@ func run_cheat(id: String) -> void:
 # ---------------------------------------------------------------- loop
 
 func _process(delta: float) -> void:
+	if avatar_preview:
+		player.human.animate(delta)
+	if in_menu:
+		return
 	play_time += delta
 	_update_fixed_vehicles(delta)
 	_autosave_t += delta
@@ -367,12 +550,12 @@ func _process(delta: float) -> void:
 		_autosave_t = 0.0
 		save_now(false)
 	if ui.consume("save"):
-		save_now(true)
+		menu.pause()
 	if ui.consume("phone") and not phone.open and not player.is_dead():
 		phone.show_phone()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if player != null:
+		if player != null and not in_menu:
 			save_now(false)

@@ -60,8 +60,13 @@ func _process(delta: float) -> void:
 	var d: Vector2 = ui.take_cam_delta() if ui else Vector2.ZERO
 	if d != Vector2.ZERO:
 		_since_drag = 0.0
-		yaw -= d.x * 0.006
-		pitch = clampf(pitch - d.y * 0.005, -1.25, 0.35)
+		var sens: float = 1.0
+		var inv := 1.0
+		if ui and ui.main and ui.main.settings:
+			sens = ui.main.settings.cam_sens
+			inv = -1.0 if ui.main.settings.invert_y else 1.0
+		yaw -= d.x * 0.006 * sens
+		pitch = clampf(pitch - d.y * 0.005 * sens * inv, -1.25, 0.35)
 	else:
 		_since_drag += delta
 

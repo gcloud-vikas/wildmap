@@ -28,6 +28,14 @@ func load_game():
 	return d
 
 
+func read_slot(path: String):
+	return _read(path)
+
+
+func slot_info(path: String):
+	return _read(path)
+
+
 func has_save() -> bool:
 	return load_game() != null
 

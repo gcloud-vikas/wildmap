@@ -36,6 +36,7 @@ const GARAGE_BLOCK := Vector2i(BLOCKS / 2 - 2, BLOCKS / 2 - 1)
 var garage_slots: Array = []       # Transform3D for each car parking slot
 var bike_slots: Array = []         # Transform3D for each bike slot
 var helipads: Array = []           # Vector3 helipad centres in the city
+var shop_fronts: Array = []        # {type, door, normal} shops built into city buildings
 var garage_zone := AABB()          # park a rare car in here to collect it
 var low_walls: Array = []    # {stand, yaw, top}  (for tests)
 
@@ -223,6 +224,8 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool, chunk: Node3D, mb
 		_add_ladder(chunk, mb, c + Vector3(0, 0, -15.0), Vector3.BACK * -1.0, 16.0)
 	elif idx == GARAGE_BLOCK:
 		_make_garage(mb, body, c)
+	elif _shop_type(idx) != "":
+		_make_shop_block(mb, bb, body, c, idx)
 	else:
 		_make_buildings(chunk, mb, bb, body, c)
 		if rng.randf() < 0.3:
@@ -383,6 +386,35 @@ func _add_rock(chunk: Node3D, mb, base: Vector3) -> void:
 	mb.add_box(base + Vector3(0.6, 5.3, 0.3), Vector3(2.6, 0.6, 2.0), grey.darkened(0.1))
 	_add_col(rock, base + Vector3(0, 2.5, 0), Vector3(4.0, 5.0, 3.0))
 	_add_col(rock, base + Vector3(0.6, 5.3, 0.3), Vector3(2.6, 0.6, 2.0))
+
+
+# Two shops next to the starting park: gun shop (east) and clothes (south).
+func _shop_type(idx: Vector2i) -> String:
+	var park := Vector2i(int(BLOCKS / 2.0) - 1, int(BLOCKS / 2.0) - 1)
+	if idx == park + Vector2i(1, 0):
+		return "gun"
+	if idx == park + Vector2i(0, 1):
+		return "clothes"
+	return ""
+
+
+func _make_shop_block(mb, bb, body: StaticBody3D, c: Vector3, idx: Vector2i) -> void:
+	var typ := _shop_type(idx)
+	var n := Vector3.LEFT if typ == "gun" else Vector3.FORWARD    # shop faces the park
+	var size := Vector3(30, 12.8, 30)
+	var bc := c + Vector3(0, CURB_H + size.y / 2.0, 0)
+	bb.add_box(bc, size, Color("d8d2c4") if typ == "gun" else Color("e0c9a6"))
+	_add_col(body, bc, size)
+	var face := c + n * 15.0 + Vector3(0, CURB_H, 0)
+	var lat := Vector3(n.z, 0, -n.x)
+	var bas := Basis(lat, Vector3.UP, n)
+	var col := Color("c0392b") if typ == "gun" else Color("8e44ad")
+	mb.add_box(face + n * 1.0 + Vector3(0, 3.2, 0), Vector3(10.0, 0.18, 2.0), col, bas)
+	mb.add_box(face + n * 0.06 + Vector3(0, 1.4, 0), Vector3(8.0, 2.8, 0.1), Color("2b3f55"), bas)
+	mb.add_box(face + n * 0.08 + Vector3(0, 1.3, 0), Vector3(1.6, 2.6, 0.1), Color("3a2a1a"), bas)
+	mb.add_box(face + n * 0.1 + Vector3(0, 4.4, 0), Vector3(8.5, 1.4, 0.12), Color("f5f5f5"), bas)
+	mb.add_box(face + n * 0.15 + Vector3(0, 4.4, 0), Vector3(7.5, 0.7, 0.1), col.darkened(0.25), bas)
+	shop_fronts.append({"type": typ, "door": face + n * 1.6 + Vector3(0, 0.1, 0), "normal": n})
 
 
 func _make_buildings(chunk: Node3D, mb, bb, body: StaticBody3D, c: Vector3) -> void:

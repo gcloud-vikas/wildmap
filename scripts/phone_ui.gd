@@ -27,16 +27,28 @@ const HOME := [
 		{"id": "map", "label": "Map", "color": Color("00897b"), "icon": "Mp"},
 		{"id": "emotes", "label": "Moves", "color": Color("8e24aa"), "icon": "Mv"},
 		{"id": "garage", "label": "Garage", "color": Color("f9a825"), "icon": "Ga"},
-		{"id": "cheatlist", "label": "Cheat List", "color": Color("546e7a"), "icon": "?"},
-	],
-	[
-		{"id": "f_weapons", "label": "Weapons", "color": Color("c62828"), "icon": "W", "folder": "Weapons"},
-		{"id": "f_vehicles", "label": "Vehicles", "color": Color("ef6c00"), "icon": "V", "folder": "Vehicles"},
-		{"id": "f_player", "label": "Player", "color": Color("2e7d32"), "icon": "P", "folder": "Player"},
-		{"id": "f_world", "label": "World", "color": Color("1565c0"), "icon": "Wd", "folder": "World"},
-		{"id": "f_police", "label": "Police", "color": Color("283593"), "icon": "Po", "folder": "Police"},
+		{"id": "jobs", "label": "Jobs", "color": Color("6d4c41"), "icon": "$"},
+		{"id": "settings", "label": "Settings", "color": Color("607d8b"), "icon": "St"},
 	],
 ]
+# Only on the phone once "Cheat apps" is switched on in Developer options.
+const CHEAT_LIST_APP := {"id": "cheatlist", "label": "Cheat List", "color": Color("546e7a"), "icon": "?"}
+const CHEAT_PAGE := [
+	{"id": "f_weapons", "label": "Weapons", "color": Color("c62828"), "icon": "W", "folder": "Weapons"},
+	{"id": "f_vehicles", "label": "Vehicles", "color": Color("ef6c00"), "icon": "V", "folder": "Vehicles"},
+	{"id": "f_player", "label": "Player", "color": Color("2e7d32"), "icon": "P", "folder": "Player"},
+	{"id": "f_world", "label": "World", "color": Color("1565c0"), "icon": "Wd", "folder": "World"},
+	{"id": "f_police", "label": "Police", "color": Color("283593"), "icon": "Po", "folder": "Police"},
+	{"id": "cheatlist", "label": "Cheat List", "color": Color("546e7a"), "icon": "?"},
+]
+
+
+func home_pages() -> Array:
+	var pages: Array = [HOME[0]]
+	if main.cheat_apps:
+		pages.append(CHEAT_PAGE)
+	return pages
+
 
 # kind: once (runs once), toggle (on/off), open (opens a screen)
 const FOLDERS := {
@@ -157,7 +169,7 @@ func _gesture(a: Vector2, b: Vector2) -> void:
 		hide_phone()
 		return
 	if view == "home" and absf(d.x) > 60.0 * s and absf(d.x) > absf(d.y):
-		page = clampi(page + (1 if d.x < 0.0 else -1), 0, HOME.size() - 1)
+		page = clampi(page + (1 if d.x < 0.0 else -1), 0, home_pages().size() - 1)
 		queue_redraw()
 		return
 	if d.length() > 25.0 * s:
@@ -196,6 +208,11 @@ func open_app(app: Dictionary) -> void:
 		"garage":
 			view = "garage"
 			garage_page = 0
+		"settings":
+			view = "psettings"
+		"jobs":
+			hide_phone()
+			main.dialog.open("Jobs & volunteering", main.jobs.rows(), "Reputation: %d   ·   Jobs done: %d" % [main.life.reputation, main.jobs.done_count])
 		"emotes":
 			view = "emotes"
 		"cheatlist":
@@ -228,10 +245,45 @@ func _text(title: String, body: String) -> void:
 	text_body = body
 
 
+var _build_taps := 0
+
+
+func _settings_row(id: String) -> void:
+	if id == "about":
+		view = "about"
+	elif id == "dev":
+		view = "dev"
+	elif id == "game":
+		hide_phone()
+		main.menu._settings(func(): main.dialog.close())
+
+
+func _toggle_cheat_apps(_id: String) -> void:
+	main.set_cheat_apps(not main.cheat_apps)
+	main.ui.toast("Cheat apps installed on your home screen" if main.cheat_apps else "Cheat apps removed")
+
+
+# Tap "Build number" 7 times to become a developer (like a real Android phone).
+func _tap_build() -> void:
+	if main.dev_unlocked:
+		main.ui.toast("You are already a developer")
+		return
+	_build_taps += 1
+	var left := 7 - _build_taps
+	if left <= 0:
+		main.dev_unlocked = true
+		_build_taps = 0
+		main.ui.toast("You are now a developer!")
+	elif left <= 4:
+		main.ui.toast("You are now %d steps away from being a developer" % left)
+
+
 func back() -> void:
 	match view:
 		"home":
 			hide_phone()
+		"about", "dev":
+			view = "psettings"
 		"spawner":
 			view = "folder"
 		_:
@@ -273,9 +325,11 @@ func _draw() -> void:
 
 	match view:
 		"home":
-			_draw_grid(sc, HOME[page], func(a): open_app(a), false)
-			for i in HOME.size():
-				draw_circle(Vector2(sc.get_center().x + (i - (HOME.size() - 1) / 2.0) * 18 * s, sc.end.y - 14 * s), 4 * s, Color(1, 1, 1, 0.9 if i == page else 0.3))
+			var pages := home_pages()
+			page = clampi(page, 0, pages.size() - 1)
+			_draw_grid(sc, pages[page], func(a): open_app(a), false)
+			for i in pages.size():
+				draw_circle(Vector2(sc.get_center().x + (i - (pages.size() - 1) / 2.0) * 18 * s, sc.end.y - 14 * s), 4 * s, Color(1, 1, 1, 0.9 if i == page else 0.3))
 			_text_at(Vector2(sc.position.x + 12 * s, sc.end.y - 30 * s), "swipe for more  ·  swipe down to close", 12, Color(1, 1, 1, 0.4))
 		"folder":
 			_title(sc, folder)
@@ -316,12 +370,40 @@ func _draw() -> void:
 				_text_at(Vector2(sc.position.x + 12 * s, y0 + 100 * s), "Route  " + nav.distance_text(), 14, Color("ff9fe0"))
 		"garage":
 			_draw_garage(sc)
+		"psettings":
+			_title(sc, "Settings")
+			var rows := [["about", "About phone"], ["game", "Game settings"]]
+			if main.dev_unlocked:
+				rows.insert(1, ["dev", "Developer options"])
+			_draw_list(sc, rows, _settings_row)
+		"about":
+			_title(sc, "About phone")
+			var y := sc.position.y + 70 * s
+			for line in ["Model: WildPhone X", "WildOS version 6.0", "Storage: 64 GB"]:
+				_text_at(Vector2(sc.position.x + 14 * s, y), line, 15, Color(1, 1, 1, 0.8))
+				y += 26 * s
+			var br := Rect2(Vector2(sc.position.x + 10 * s, y), Vector2(sc.size.x - 20 * s, 44 * s))
+			_round_rect(br, 8 * s, Color("2b3a4c"))
+			_text_at(br.position + Vector2(12, 19) * s, "Build number", 15, Color.WHITE)
+			_text_at(br.position + Vector2(12, 36) * s, "WMX.2026.12.13", 11, Color(1, 1, 1, 0.6))
+			_hits.append([br, _tap_build])
+		"dev":
+			_title(sc, "Developer options")
+			var on: bool = main.cheat_apps
+			_draw_list(sc, [["cheats", "Cheat apps:  " + ("ON" if on else "OFF")]], _toggle_cheat_apps)
 		"text":
 			_title(sc, text_title)
-			var y := sc.position.y + 70 * s
-			for line in text_body.split("\n"):
-				_text_at(Vector2(sc.position.x + 14 * s, y), line, 15, Color(1, 1, 1, 0.85))
-				y += 22 * s
+			var lines := text_body.split("\n")
+			# Long lists (like the cheat list) flow into two smaller columns.
+			var two := lines.size() > 14
+			var fs := 12 if two else 15
+			var lh := (16.0 if two else 22.0) * s
+			var y0 := sc.position.y + 70 * s
+			var per := int((sc.end.y - y0 - 30 * s) / lh)
+			for i in lines.size():
+				var col := int(i / per) if two else 0
+				var x := sc.position.x + 10 * s + col * sc.size.x * 0.5
+				_text_at(Vector2(x, y0 + (i % per if two else i) * lh), lines[i], fs, Color(1, 1, 1, 0.85))
 
 
 func _title(sc: Rect2, t: String) -> void:

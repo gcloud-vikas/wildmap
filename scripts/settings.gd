@@ -1,0 +1,78 @@
+# Player settings, stored in user://settings.cfg (separate from the two save files).
+extends Node
+
+const PATH := "user://settings.cfg"
+const QUALITY := ["Low", "Medium", "High"]
+const SIZES := ["Small", "Medium", "Large"]
+
+var main
+var quality := 1
+var cam_sens := 1.0
+var invert_y := false
+var controls_size := 1
+var needs := false              # hunger & energy (off by default)
+var show_fps := false
+
+
+func load_settings() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(PATH) != OK:
+		return
+	quality = int(cf.get_value("game", "quality", quality))
+	cam_sens = float(cf.get_value("game", "cam_sens", cam_sens))
+	invert_y = bool(cf.get_value("game", "invert_y", invert_y))
+	controls_size = int(cf.get_value("game", "controls_size", controls_size))
+	needs = bool(cf.get_value("game", "needs", needs))
+	show_fps = bool(cf.get_value("game", "show_fps", show_fps))
+
+
+func save_settings() -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("game", "quality", quality)
+	cf.set_value("game", "cam_sens", cam_sens)
+	cf.set_value("game", "invert_y", invert_y)
+	cf.set_value("game", "controls_size", controls_size)
+	cf.set_value("game", "needs", needs)
+	cf.set_value("game", "show_fps", show_fps)
+	cf.save(PATH)
+
+
+func apply() -> void:
+	if main == null:
+		return
+	main.sky.sun.directional_shadow_max_distance = [0.0, 50.0, 80.0][quality]
+	main.sky.shadows_allowed = quality > 0
+	main.terrain.VIEW = [4, 5, 6][quality]
+	main.terrain._last_center = Vector2i(99999, 99999)
+	main.npcs.civ_count = [7, 11, 14][quality]
+	main.get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][quality]
+	main.ui.size_mul = [0.85, 1.0, 1.2][controls_size]
+
+
+func rows(reopen: Callable) -> Array:
+	var r: Array = []
+	r.append({"label": "Graphics", "sub": "Low is smoother on older phones", "value": QUALITY[quality], "call": func():
+		quality = (quality + 1) % 3
+		_changed(reopen)})
+	r.append({"label": "Camera sensitivity", "value": "%.1fx" % cam_sens, "call": func():
+		cam_sens = 0.5 if cam_sens >= 2.0 else snappedf(cam_sens + 0.25, 0.25)
+		_changed(reopen)})
+	r.append({"label": "Invert camera up/down", "value": "On" if invert_y else "Off", "call": func():
+		invert_y = not invert_y
+		_changed(reopen)})
+	r.append({"label": "Button size", "value": SIZES[controls_size], "call": func():
+		controls_size = (controls_size + 1) % 3
+		_changed(reopen)})
+	r.append({"label": "Hunger & energy", "sub": "When on, you need to eat and sleep", "value": "On" if needs else "Off", "call": func():
+		needs = not needs
+		_changed(reopen)})
+	r.append({"label": "Show FPS", "value": "On" if show_fps else "Off", "call": func():
+		show_fps = not show_fps
+		_changed(reopen)})
+	return r
+
+
+func _changed(reopen: Callable) -> void:
+	save_settings()
+	apply()
+	reopen.call()

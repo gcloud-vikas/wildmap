@@ -20,7 +20,7 @@ var city_half := 318.0          # set from the city before setup()
 var CITY_FLAT := 400.0          # fully flat out to this distance (square)
 var CITY_BLEND := 570.0
 const ROAD_W := 11.0
-const VIEW := 6                  # chunk rings kept around the player
+var VIEW := 6                    # chunk rings kept around the player (quality setting)
 const COLLIDE := 1               # chunk rings with collision
 
 const BIOMES := ["snow", "forest", "meadow", "farm", "dry", "desert", "coast"]
@@ -741,19 +741,30 @@ func _process(_delta: float) -> void:
 		if _inflight.has(key):
 			continue
 		_inflight[key] = job
-		WorkerThreadPool.add_task(_job.bind(job[0], job[1], job[2]))
+		_tasks[key] = WorkerThreadPool.add_task(_job.bind(job[0], job[1], job[2]))
 	_mutex.lock()
 	var done := _done.duplicate()
 	_done.clear()
 	_mutex.unlock()
 	for d in done:
 		_inflight.erase(d.key)
+		if _tasks.has(d.key):
+			WorkerThreadPool.wait_for_task_completion(_tasks[d.key])
+			_tasks.erase(d.key)
 		if _wanted.has(d.key) and _wanted[d.key] == [d.res, d.col]:
 			_instantiate(d)
 	_build_map_rows(2)
 
 
 var _inflight := {}
+var _tasks := {}              # chunk -> WorkerThreadPool task id
+
+
+# Never free the terrain while a background job is still using it.
+func _exit_tree() -> void:
+	for k in _tasks:
+		WorkerThreadPool.wait_for_task_completion(_tasks[k])
+	_tasks.clear()
 var _done: Array = []
 var _mutex := Mutex.new()
 var _wanted := {}

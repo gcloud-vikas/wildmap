@@ -6,7 +6,7 @@ const NPC = preload("res://scripts/npc.gd")
 const MB = preload("res://scripts/mesh_builder.gd")
 const W = preload("res://scripts/weapons.gd")
 
-const CIV_COUNT := 14
+var civ_count := 14
 const SPAWN_R := 75.0
 const DESPAWN_R := 115.0
 
@@ -229,7 +229,7 @@ func _physics_process(delta: float) -> void:
 	# Despawn far or long-dead people.
 	for n in all:
 		var d: float = n.global_position.distance_to(ppos)
-		if (n.state == "dead" and n._state_t > 25.0) or (d > DESPAWN_R and n.state != "attack"):
+		if (n.state == "dead" and n._state_t > 25.0) or (d > DESPAWN_R and n.state != "attack" and n.state != "waiting"):
 			n.queue_free()
 
 	# Pedestrians.
@@ -237,7 +237,7 @@ func _physics_process(delta: float) -> void:
 	for n in all:
 		if n.kind == "civ" and n.state != "dead":
 			civs += 1
-	if civs < CIV_COUNT:
+	if civs < civ_count:
 		var p = _random_corner_near(ppos, 22.0, SPAWN_R)
 		if p != null:
 			spawn("civ", p)
