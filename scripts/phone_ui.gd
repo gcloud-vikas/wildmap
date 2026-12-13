@@ -284,7 +284,9 @@ func _draw() -> void:
 			_title(sc, "Vehicle Spawner")
 			var rows := []
 			for k in main.CAR_SCRIPT.TYPES:
-				rows.append([k, main.CAR_SCRIPT.TYPES[k].name])
+				if not main.CAR_SCRIPT.TYPES[k].get("rare", false):
+					rows.append([k, main.CAR_SCRIPT.TYPES[k].name])
+			rows.append(["heli", "Helicopter"])
 			_draw_list(sc, rows, func(id): main.spawn_vehicle(id); hide_phone())
 		"emotes":
 			_title(sc, "Moves")
@@ -350,12 +352,12 @@ func _draw_list(sc: Rect2, rows: Array, on_tap: Callable) -> void:
 	var s := _s()
 	var y := sc.position.y + 50 * s
 	for row in rows:
-		var rr := Rect2(Vector2(sc.position.x + 10 * s, y), Vector2(sc.size.x - 20 * s, 40 * s))
+		var rr := Rect2(Vector2(sc.position.x + 10 * s, y), Vector2(sc.size.x - 20 * s, 34 * s))
 		_round_rect(rr, 8 * s, Color("2b3a4c"))
-		_text_at(rr.position + Vector2(14, 27) * s, row[1], 17, Color.WHITE)
+		_text_at(rr.position + Vector2(14, 23) * s, row[1], 16, Color.WHITE)
 		var id: String = row[0]
 		_hits.append([rr, func(): on_tap.call(id)])
-		y += 46 * s
+		y += 38 * s
 
 
 func _draw_map(area: Rect2) -> void:
@@ -423,7 +425,7 @@ func _draw_garage(sc: Rect2) -> void:
 	var col = main.collection
 	_title(sc, "Garage  %d/%d" % [col.found.size(), col.RARE.size()])
 	_text_at(Vector2(sc.position.x + 14 * s, sc.position.y + 52 * s), "Find rare cars, park them in your garage", 11, Color(1, 1, 1, 0.6))
-	var per := 8
+	var per := 7
 	var y := sc.position.y + 66 * s
 	for i in range(garage_page * per, mini((garage_page + 1) * per, col.RARE.size())):
 		var r: Dictionary = col.RARE[i]

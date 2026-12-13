@@ -75,12 +75,18 @@ built for Vikas's own use. Storyline plus full open freedom.
 
 ### Vehicles
 - Cars, bikes (motorbikes), helicopter.
+- Bikes: street bike, dirt bike. Rider is visible and leans into turns; physics keeps
+  the bike upright. Helicopter: stick = fly/turn, UP/DOWN buttons = climb/descend.
+  Helicopters wait on the hospital roof (ladder at the back) and next to every village;
+  parked bikes in the city and villages; all in the phone spawner.
 - **Rare collectibles**: 20 rare cars hidden around the island (hypercars, supercars,
-  muscle, rally, monster trucks, classics), each with its own name and colour.
+  muscle, rally, monster trucks, classics) **+ 5 rare super bikes** (Raptor RR, Blackbird,
+  Ghost 1000, Inferno V4, Comet ZX), each with its own name and colour.
+  Garage shows 10 cars + 8 bikes; extras are stored inside and the Garage app delivers them.
   Drive one into the **home garage** (next to the starting park) to add it to the
   collection; collected cars stay parked there and the phone's Garage app can deliver
-  them. Collection is saved. **Rare super bikes come with bikes in phase 4**; the garage
-  moves into the player's home when homes arrive in phase 5.
+  them. Collection is saved. The garage moves into the player's home when homes arrive
+  in phase 5.
 
 ### Combat and police
 - GTA-style weapons.
@@ -156,7 +162,7 @@ Each phase ends with something playable.
 1. **City + movement** — DONE.
 2. **Body + combat + phone** — DONE.
 3. **Full world** — DONE.
-4. **More vehicles** — bikes, rare super bikes (collectible), helicopter (spawner app).
+4. **More vehicles** — DONE.
 5. **Life** — avatar creator, money/food/energy, homes, shopping, jobs, volunteering.
 6. **Relationships + life director** — friends, partners, dates, parties, calls.
 7. **Activities** — fishing, beach, parties, dancing.
@@ -167,7 +173,7 @@ Each phase ends with something playable.
 
 ## 4. Current status
 
-Phases 1, 2 and 3 are built. All 63 automated gameplay checks pass.
+Phases 1–4 are built. All 78 automated gameplay checks pass.
 
 Phase 1 (city + movement):
 - Procedural city from seed `20261213`: 8×8 blocks, roads, buildings (shader windows),
@@ -206,12 +212,16 @@ Size:
 - APK (arm64) ≈ 26 MB; game content well under 1 MB, the rest is the Godot engine.
   The 81 km² world adds almost nothing because it is generated, not stored.
 
-Next: Phase 4 (bikes, rare super bikes, helicopter).
+Phase 4 (vehicles): street bike, dirt bike, helicopter, 5 rare super bikes, garage bike
+rack, helipads (hospital roof + every village).
+
+Next: Phase 5 (avatar creator, money/food/energy, homes, shopping, jobs, volunteering).
 
 ### How to test
 - Gameplay checks: `godot --headless --path . -- --test`
 - Screenshots: `xvfb-run godot --path . --rendering-driver opengl3 -- --shots <dir>`
-- Region screenshots: `... -- --world-shots <dir>`; top-down + island map: `... -- --mapshot`
+- Region screenshots: `... -- --world-shots <dir>`; top-down + island map: `... -- --mapshot`;
+  bikes/helicopter: `... -- --vehicle-shots <dir>`
 - Android export: `godot --headless --path . --export-release Android build/wildmap.apk`
   (keystore path/user/password via `GODOT_ANDROID_KEYSTORE_RELEASE_*` env vars; keystore is
   not stored in the repo).
@@ -233,3 +243,4 @@ Next: Phase 4 (bikes, rare super bikes, helicopter).
   Rare super cars/bikes to find and park at home as a collection.
 - 2026-12-13 — Phase 3 built: 9 km island, biomes, roads, villages, water, swimming,
   climbable slopes, 20 rare cars + garage collection.
+- 2026-12-13 — Phase 4 built: bikes, dirt bikes, helicopter, 5 rare super bikes.

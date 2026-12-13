@@ -62,7 +62,7 @@ func _ready() -> void:
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = WORLD_SEED + 7
-	var types := ["sedan", "sedan", "sedan", "taxi", "van", "sports"]
+	var types := ["sedan", "sedan", "sedan", "taxi", "van", "sports", "bike", "dirtbike"]
 	for t in world.car_spawns:
 		var car = CAR_SCRIPT.new()
 		car.vtype = types[rng.randi() % types.size()]
@@ -105,8 +105,16 @@ func _ready() -> void:
 	terrain.focus = player
 	water.follow = cam_rig
 	terrain.ensure_loaded(player.global_position)
+	_setup_fixed_vehicles()
 
 	var args := OS.get_cmdline_user_args()
+	var vi := args.find("--vehicle-shots")
+	if vi != -1:
+		var vs = load("res://tests/vehicle_shots.gd").new()
+		vs.main = self
+		if vi + 1 < args.size():
+			vs.out_dir = args[vi + 1]
+		add_child(vs)
 	var wi := args.find("--world-shots")
 	if wi != -1:
 		var ws = load("res://tests/world_shots.gd").new()
@@ -212,15 +220,62 @@ func on_chunk_built(_k: Vector2i, _node: Node3D, _col: bool) -> void:
 	pass
 
 
+const HELI_SCRIPT = preload("res://scripts/heli.gd")
+var _fixed: Array = []        # vehicles that live at fixed spots (helipads, village bikes)
+var _fixed_t := 0.0
+
+
+func _setup_fixed_vehicles() -> void:
+	for hp in world.helipads:
+		_fixed.append({"type": "heli", "pos": hp, "yaw": 0.0, "node": null})
+	for v in terrain.villages:
+		var vp: Vector2 = v.pos
+		var hx := vp.x + 70.0
+		var hz := vp.y + 40.0
+		_fixed.append({"type": "heli", "pos": Vector3(hx, terrain.height(hx, hz) + 0.2, hz), "yaw": 0.0, "node": null})
+		var bx := vp.x + 12.0
+		var bz := vp.y + 12.0
+		_fixed.append({"type": "dirtbike" if v.biome in ["desert", "forest", "snow"] else "bike", "pos": Vector3(bx, terrain.height(bx, bz) + 0.5, bz), "yaw": 1.0, "node": null})
+
+
+func _update_fixed_vehicles(delta: float) -> void:
+	_fixed_t += delta
+	if _fixed_t < 0.5:
+		return
+	_fixed_t = 0.0
+	var pp: Vector3 = player.global_position
+	for f in _fixed:
+		var n = f.node
+		if n != null and not is_instance_valid(n):
+			f.node = null
+			n = null
+		if n != null:
+			if n.driver == null and n.global_position.distance_to(pp) > 450.0:
+				n.queue_free()
+				f.node = null
+			continue
+		var pos: Vector3 = f.pos
+		var in_city: bool = absf(pos.x) < 214.0 and absf(pos.z) < 214.0
+		if pos.distance_to(pp) < 160.0 and (in_city or terrain.has_collision_at(pos)):
+			var v = HELI_SCRIPT.new() if f.type == "heli" else CAR_SCRIPT.new()
+			v.vtype = f.type
+			if f.type != "heli":
+				v.body_color = CAR_COLORS[randi() % CAR_COLORS.size()]
+			add_child(v)
+			v.global_transform = Transform3D(Basis(Vector3.UP, f.yaw), pos + Vector3.UP * 0.3)
+			f.node = v
+
+
 func spawn_vehicle(vtype: String) -> void:
 	if player.is_driving() or player.is_dead():
 		return
-	var car = CAR_SCRIPT.new()
+	var car = HELI_SCRIPT.new() if vtype == "heli" else CAR_SCRIPT.new()
 	car.vtype = vtype
-	car.body_color = CAR_COLORS[randi() % CAR_COLORS.size()]
+	if vtype != "heli":
+		car.body_color = CAR_COLORS[randi() % CAR_COLORS.size()]
 	add_child(car)
 	var f: Vector3 = cam_rig.forward_flat()
-	var pos: Vector3 = player.global_position + f * 5.0 + Vector3.UP * 0.6
+	var pos: Vector3 = player.global_position + f * (9.0 if vtype == "heli" else 5.0) + Vector3.UP * 0.6
 	# Park it sideways in front of the player.
 	var heading := Vector3(f.z, 0, -f.x)
 	car.global_transform = Transform3D(Basis.looking_at(-heading, Vector3.UP), pos)
@@ -229,7 +284,7 @@ func spawn_vehicle(vtype: String) -> void:
 		var old = _spawned_cars.pop_front()
 		if is_instance_valid(old) and old.driver == null:
 			old.queue_free()
-	ui.toast("%s delivered" % CAR_SCRIPT.TYPES[vtype].name)
+	ui.toast("%s delivered" % ("Helicopter" if vtype == "heli" else CAR_SCRIPT.TYPES[vtype].name))
 
 
 func teleport(pos: Vector3) -> void:
@@ -292,6 +347,7 @@ func run_cheat(id: String) -> void:
 
 func _process(delta: float) -> void:
 	play_time += delta
+	_update_fixed_vehicles(delta)
 	_autosave_t += delta
 	if _autosave_t >= AUTOSAVE_SEC:
 		_autosave_t = 0.0

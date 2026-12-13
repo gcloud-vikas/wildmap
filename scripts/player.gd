@@ -610,7 +610,8 @@ func _try_enter_vehicle() -> bool:
 	car.driver = self
 	state = DRIVE
 	_shape.disabled = true
-	human.visible = false
+	human.visible = car.is_bike
+	human.set_held("")
 	human.clear()
 	_emote = ""
 	velocity = Vector3.ZERO
@@ -623,7 +624,12 @@ func _do_drive(_delta: float) -> void:
 	var mv: Vector2 = ui.get_move()
 	vehicle.throttle = mv.y
 	vehicle.steer_in = mv.x
-	vehicle.handbrake = ui.is_held("jump")
+	if vehicle.vtype == "heli":
+		vehicle.lift = float(ui.is_held("jump")) - float(ui.is_held("attack"))
+	else:
+		vehicle.handbrake = ui.is_held("jump")
+	if vehicle.is_bike:
+		human.global_transform = vehicle.seat_transform()
 	if ui.consume("action"):
 		_exit_vehicle()
 
@@ -660,12 +666,19 @@ func _exit_vehicle() -> void:
 	_exit_t = 1.0
 	_shape.disabled = false
 	human.visible = true
+	human.transform = Transform3D(Basis(Vector3.UP, facing), Vector3.ZERO)
+	human.set_held(weapon)
 	cam.set_target(self)
 
 
 # ---------------------------------------------------------------- animation
 
 func _animate(delta: float) -> void:
+	if state == DRIVE:
+		if vehicle != null and vehicle.is_bike:
+			human.mode = "ride"
+			human.animate(delta)
+		return
 	if state != DEAD:
 		human.rotation.y = facing
 		var swim_tilt := -1.25 if (state == SWIM and Vector2(velocity.x, velocity.z).length() > 0.4) else 0.0

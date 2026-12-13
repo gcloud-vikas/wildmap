@@ -21,6 +21,10 @@ const TYPES := {
 	"muscle": {"name": "Muscle car", "size": Vector3(1.9, 0.6, 4.7), "cabin": Vector4(1.6, 0.48, 1.9, -0.5), "engine": 8500.0, "top": 56.0, "wheel": 0.4, "rare": true},
 	"rally": {"name": "Rally car", "size": Vector3(1.85, 0.6, 4.2), "cabin": Vector4(1.6, 0.55, 2.0, -0.3), "engine": 8000.0, "top": 52.0, "wheel": 0.42, "grip": 4.5, "rare": true},
 	"monster": {"name": "Monster truck", "size": Vector3(2.3, 0.9, 4.6), "cabin": Vector4(2.0, 0.8, 2.2, -0.2), "engine": 9000.0, "top": 40.0, "wheel": 0.85, "grip": 4.0, "rare": true},
+	# Motorbikes (two visible wheels; physics keeps them upright, the body leans).
+	"bike": {"name": "Street bike", "bike": true, "engine": 2300.0, "top": 46.0, "wheel": 0.33, "grip": 3.6},
+	"dirtbike": {"name": "Dirt bike", "bike": true, "engine": 2000.0, "top": 36.0, "wheel": 0.36, "grip": 4.6, "dirt": true},
+	"superbike": {"name": "Super bike", "bike": true, "engine": 3400.0, "top": 74.0, "wheel": 0.33, "grip": 4.0, "fairing": true, "rare": true},
 	"classic": {"name": "Classic roadster", "size": Vector3(1.8, 0.55, 4.4), "cabin": Vector4(1.5, 0.3, 1.2, -0.4), "engine": 6500.0, "top": 48.0, "wheel": 0.4, "rare": true},
 }
 
@@ -39,10 +43,16 @@ var body_color := Color("c0392b")
 
 var _steer := 0.0
 var _flip_t := 0.0
+var is_bike := false
+var _lean_node: Node3D
+var _lean := 0.0
 
 
 func _ready() -> void:
 	add_to_group("vehicles")
+	if TYPES.get(vtype, {}).get("bike", false):
+		_build_bike(TYPES[vtype])
+		return
 	mass = 1000.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0, 0.3, 0)
@@ -146,6 +156,86 @@ func _ready() -> void:
 		add_child(w)
 
 
+func _build_bike(T: Dictionary) -> void:
+	is_bike = true
+	can_sleep = false
+	ENGINE = T.engine
+	MAX_SPEED = T.top
+	mass = 240.0
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0, 0.25, 0)
+	angular_damp = 1.0
+	var cs := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = Vector3(0.6, 0.6, 1.9)
+	cs.shape = b
+	cs.position = Vector3(0, 0.75, 0)
+	add_child(cs)
+	_lean_node = Node3D.new()
+	add_child(_lean_node)
+	var mb := MB.new()
+	var dark := Color("1e1e1e")
+	var metal := Color("8a8f96")
+	var wr: float = T.wheel
+	mb.add_box(Vector3(0, 0.62, 0), Vector3(0.22, 0.22, 1.2), metal)
+	mb.add_box(Vector3(0, 0.82, 0.25), Vector3(0.36, 0.26, 0.55), body_color)
+	mb.add_box(Vector3(0, 0.86, -0.3), Vector3(0.3, 0.1, 0.6), dark)
+	mb.add_box(Vector3(0, 0.62, -0.75), Vector3(0.24, 0.12, 0.5), body_color)
+	mb.add_box(Vector3(0, 0.95, 0.62), Vector3(0.7, 0.05, 0.05), dark)
+	mb.add_box(Vector3(0, 0.78, 0.68), Vector3(0.06, 0.4, 0.06), metal, Basis(Vector3.RIGHT, -0.35))
+	mb.add_box(Vector3(0, 0.88, 0.78), Vector3(0.14, 0.1, 0.06), Color("fff6c8"))
+	mb.add_box(Vector3(0, 0.7, -1.02), Vector3(0.12, 0.08, 0.04), Color("d0201a"))
+	mb.add_box(Vector3(0.12, 0.42, -0.4), Vector3(0.08, 0.08, 0.6), metal)
+	if T.get("fairing", false):
+		mb.add_box(Vector3(0, 0.82, 0.62), Vector3(0.44, 0.36, 0.4), body_color, Basis(Vector3.RIGHT, -0.5))
+		mb.add_box(Vector3(0, 1.02, 0.6), Vector3(0.3, 0.16, 0.04), Color("1d2329"), Basis(Vector3.RIGHT, -0.6))
+		mb.add_box(Vector3(0, 0.6, 0.15), Vector3(0.42, 0.3, 0.7), body_color)
+	if T.get("dirt", false):
+		mb.add_box(Vector3(0, 0.88, 0.78), Vector3(0.18, 0.04, 0.5), body_color)
+		mb.add_box(Vector3(0, 0.82, -0.85), Vector3(0.18, 0.04, 0.5), body_color)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mb.build(MB.vc_material())
+	_lean_node.add_child(mi)
+	var wheel_mesh := CylinderMesh.new()
+	wheel_mesh.top_radius = wr
+	wheel_mesh.bottom_radius = wr
+	wheel_mesh.height = 0.16
+	wheel_mesh.radial_segments = 12
+	wheel_mesh.rings = 1
+	var wmat := StandardMaterial3D.new()
+	wmat.albedo_color = Color("1a1a1a")
+	wheel_mesh.material = wmat
+	# Four physics wheels close together; only one wheel of each pair is drawn.
+	for p in [Vector3(0.14, 0.5, 0.72), Vector3(-0.14, 0.5, 0.72), Vector3(0.14, 0.5, -0.72), Vector3(-0.14, 0.5, -0.72)]:
+		var w := VehicleWheel3D.new()
+		w.position = p
+		w.wheel_radius = wr
+		w.wheel_rest_length = 0.2
+		w.suspension_travel = 0.2
+		w.suspension_stiffness = 50.0
+		w.suspension_max_force = 8000.0
+		w.damping_compression = 1.2
+		w.damping_relaxation = 1.6
+		w.wheel_friction_slip = float(T.grip)
+		w.wheel_roll_influence = 0.02
+		w.use_as_steering = p.z > 0.0
+		w.use_as_traction = p.z < 0.0
+		add_child(w)
+		if p.x > 0.0:
+			var wm := MeshInstance3D.new()
+			wm.mesh = wheel_mesh
+			wm.rotation.z = PI / 2.0
+			wm.position = Vector3(-0.14, 0, 0)
+			w.add_child(wm)
+
+
+# Where a rider sits (local space) for showing the player on a bike.
+func seat_transform() -> Transform3D:
+	# The rider faces -Z, the bike drives along +Z, so turn the rider around.
+	var lean := Basis(Vector3.BACK, _lean) if is_bike else Basis.IDENTITY
+	return global_transform * Transform3D(lean, Vector3.ZERO) * Transform3D(Basis(Vector3.UP, PI), Vector3(0, -0.02, 0.28))
+
+
 func forward_speed() -> float:
 	return linear_velocity.dot(global_basis.z)
 
@@ -182,6 +272,16 @@ func _physics_process(delta: float) -> void:
 		linear_damp = 0.0
 	engine_force = ef
 	brake = br
+
+	if is_bike:
+		# Keep the bike upright (roll only); show a lean into turns instead.
+		var fwd_axis := global_basis.z
+		var roll_err := global_basis.y.cross(Vector3.UP).dot(fwd_axis)
+		var roll_rate := angular_velocity.dot(fwd_axis)
+		apply_torque(fwd_axis * (roll_err * 2600.0 - roll_rate * 380.0))
+		var target_lean := clampf(-_steer * clampf(spd / 12.0, 0.0, 1.0) * 1.3, -0.6, 0.6)
+		_lean = lerpf(_lean, target_lean, 1.0 - exp(-6.0 * delta))
+		_lean_node.rotation.z = _lean
 
 	# Put the car back on its wheels if it ends up on its side or roof.
 	if global_basis.y.y < 0.3 and spd < 2.0:

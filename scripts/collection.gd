@@ -26,6 +26,12 @@ const RARE := [
 	{"id": "silver", "name": "Silver Arrow", "type": "classic", "color": Color("c0c0c0"), "biome": "meadow"},
 	{"id": "emerald", "name": "Emerald Coupe", "type": "classic", "color": Color("0b6e4f"), "biome": "forest"},
 	{"id": "sunrise", "name": "Sunrise Cabrio", "type": "classic", "color": Color("ffcc33"), "biome": "meadow"},
+	# Rare super bikes.
+	{"id": "raptor", "name": "Raptor RR", "type": "superbike", "color": Color("ff6a00"), "biome": "desert"},
+	{"id": "blackbird", "name": "Blackbird", "type": "superbike", "color": Color("111111"), "biome": "forest"},
+	{"id": "ghost", "name": "Ghost 1000", "type": "superbike", "color": Color("e8eef5"), "biome": "snow"},
+	{"id": "inferno", "name": "Inferno V4", "type": "superbike", "color": Color("c1121f"), "biome": "farm"},
+	{"id": "comet", "name": "Comet ZX", "type": "superbike", "color": Color("00b4d8"), "biome": "coast"},
 ]
 
 var main
@@ -72,6 +78,18 @@ func info(id: String) -> Dictionary:
 
 func is_found(id: String) -> bool:
 	return id in found
+
+
+# Position among collected vehicles of the same kind (cars or bikes).
+func _display_index(id: String) -> int:
+	var bike: bool = info(id).type == "superbike"
+	var n := 0
+	for f in found:
+		if f == id:
+			return n
+		if (info(f).type == "superbike") == bike:
+			n += 1
+	return n
 
 
 func _make(r: Dictionary, xf: Transform3D):
@@ -125,7 +143,11 @@ func _process(delta: float) -> void:
 		var home: Vector3
 		var xf: Transform3D
 		if is_found(r.id):
-			var slot: Transform3D = world.garage_slots[found.find(r.id) % world.garage_slots.size()]
+			var idx := _display_index(r.id)
+			var slots: Array = world.bike_slots if r.type == "superbike" else world.garage_slots
+			if idx >= slots.size():
+				continue      # stored inside; the Garage app can still deliver it
+			var slot: Transform3D = slots[idx]
 			home = slot.origin
 			xf = slot
 		else:
@@ -134,6 +156,4 @@ func _process(delta: float) -> void:
 				continue
 			xf = Transform3D(Basis(Vector3.UP, float(i) * 1.7), home + Vector3.UP * 1.2)
 		if home.distance_to(pp) < 140.0 and (is_found(r.id) or terrain.has_collision_at(home)):
-			if is_found(r.id) and found.find(r.id) >= world.garage_slots.size():
-				continue
 			_out[r.id] = _make(r, xf)

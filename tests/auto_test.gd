@@ -123,7 +123,10 @@ func _physics_process(delta: float) -> void:
 				_next()
 		7:
 			if at(0.0):
-				_car = main.get_tree().get_nodes_in_group("vehicles")[0]
+				for v in main.get_tree().get_nodes_in_group("vehicles"):
+					if v.vtype == "sedan" and v.driver == null:
+						_car = v
+						break
 				p.global_position = _car.global_position + _car.global_basis.x * 2.0
 				p.velocity = Vector3.ZERO
 			elif at(0.5):
@@ -461,6 +464,107 @@ func _physics_process(delta: float) -> void:
 				DirAccess.remove_absolute("user://save_backup.json")
 				_next()
 		28:
+			if at(0.0):
+				var seg: Array = main.terrain.roads[14]
+				var a: Vector3 = seg[0]
+				var b2: Vector3 = seg[1]
+				var dir := (b2 - a)
+				dir.y = 0.0
+				dir = dir.normalized()
+				main.teleport(a + dir.rotated(Vector3.UP, PI / 2.0) * 2.5)
+				main.spawn_vehicle("bike")
+				_car = main._spawned_cars[-1]
+				_car.global_transform = Transform3D(Basis.looking_at(-dir, Vector3.UP), a + Vector3.UP * 0.8)
+			if at(0.8):
+				ui.press("action")
+			if at(1.2):
+				_check("ride a motorbike", p.is_driving() and _car.is_bike and p.human.visible, "rider visible=%s" % p.human.visible)
+				_face(atan2(-_car.global_basis.z.x, -_car.global_basis.z.z))
+				ui.test_move = Vector2(0, 1)
+			if at(5.0):
+				var fs: float = _car.forward_speed()
+				_check("motorbike accelerates", fs > 15.0, "%.0f m/s" % fs)
+				_check("motorbike stays upright at speed", _car.global_basis.y.y > 0.85)
+				ui.test_move = Vector2(0.8, 0.8)
+			if at(6.2):
+				_check("motorbike leans into a right turn and stays up", _car._lean > 0.1 and _car.global_basis.y.y > 0.8, "lean %.2f" % _car._lean)
+				ui.test_move = Vector2(0, -1)
+			if at(9.0):
+				var sp: float = _car.linear_velocity.length()
+				_check("motorbike brakes", sp < 4.0, "%.1f m/s" % sp)
+				ui.test_move = Vector2.ZERO
+				ui.press("action")
+			if at(9.6):
+				_check("get off the motorbike", not p.is_driving() and p.state == p.NORMAL)
+				_next()
+		29:
+			if at(0.0):
+				var rows: Array = []
+				for k in main.CAR_SCRIPT.TYPES:
+					if not main.CAR_SCRIPT.TYPES[k].get("rare", false):
+						rows.append(k)
+				_check("spawner offers bikes and the helicopter, not rare vehicles", "bike" in rows and "dirtbike" in rows and not ("hypercar" in rows) and not ("superbike" in rows))
+				main.teleport(main.world.spawn_point)
+				main.spawn_vehicle("heli")
+				_car = main._spawned_cars[-1]
+				p.global_position = _car.global_position + Vector3(2.4, 0.5, 0)
+			if at(1.0):
+				ui.press("action")
+			if at(1.4):
+				_check("board the helicopter", p.is_driving() and p.vehicle.vtype == "heli")
+				_p0 = _car.global_position
+				ui.test_held["jump"] = true
+			if at(4.4):
+				ui.test_held["jump"] = false
+				var up: float = _car.global_position.y - _p0.y
+				_check("helicopter climbs with UP", up > 12.0, "+%.0f m" % up)
+				_face(atan2(-_car.global_basis.z.x, -_car.global_basis.z.z))
+				ui.test_move = Vector2(0, 1)
+			if at(7.4):
+				var fs: float = _car.forward_speed()
+				_check("helicopter flies forward", fs > 20.0, "%.0f m/s" % fs)
+				ui.test_move = Vector2.ZERO
+				ui.test_held["attack"] = true
+			if t > 8.0 and t < 30.0 and _car.is_on_floor() and not _target.get("landed", false):
+				_target = {"landed": true}
+				ui.test_held["attack"] = false
+				_check("helicopter lands with DOWN", true, "%.1f s" % (t - 7.4))
+				ui.press("action")
+			if at(30.0) and not _target.get("landed", false):
+				ui.test_held["attack"] = false
+				_check("helicopter lands with DOWN", false, "y=%.1f" % _car.global_position.y)
+			if at(31.0):
+				_check("step out of the helicopter", not p.is_driving())
+				_target = {}
+				_next()
+		30:
+			if at(0.0):
+				var col = main.collection
+				_target = {"id": "raptor"}
+				main.teleport(col.spots["raptor"] + Vector3(20, 0, 0))
+			if at(2.5):
+				var col = main.collection
+				var bk = col._out.get("raptor", null)
+				_check("a rare super bike waits at its hidden spot", bk != null and is_instance_valid(bk) and bk.is_bike)
+				if bk != null:
+					main.teleport(main.world.bike_slots[0].origin + Vector3(0, 0, 8))
+					bk.global_transform = main.world.bike_slots[0]
+					bk.linear_velocity = Vector3.ZERO
+			if at(4.0):
+				_check("super bike joins the collection in the garage", main.collection.is_found("raptor"))
+				var heli_ok := false
+				main.teleport(main.world.hospital_point + Vector3(0, 0, 5))
+				_target = {}
+			if at(5.5):
+				var found_heli := false
+				for v in main.get_tree().get_nodes_in_group("vehicles"):
+					if v.vtype == "heli" and v.global_position.distance_to(main.world.helipads[0]) < 4.0:
+						found_heli = true
+				_check("helicopter waits on the hospital roof", found_heli)
+				DirAccess.remove_absolute("user://save_main.json")
+				DirAccess.remove_absolute("user://save_backup.json")
+				_next()
+		31:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

@@ -33,7 +33,9 @@ const GANGS := [
 ]
 const HOSPITAL_BLOCK := Vector2i(5, 4)
 const GARAGE_BLOCK := Vector2i(2, 3)
-var garage_slots: Array = []       # Transform3D for each parking slot
+var garage_slots: Array = []       # Transform3D for each car parking slot
+var bike_slots: Array = []         # Transform3D for each bike slot
+var helipads: Array = []           # Vector3 helipad centres in the city
 var garage_zone := AABB()          # park a rare car in here to collect it
 var low_walls: Array = []    # {stand, yaw, top}  (for tests)
 
@@ -214,6 +216,7 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool) -> void:
 		_make_park(chunk, mb, body, c, forced_park)
 	elif idx == HOSPITAL_BLOCK:
 		_make_hospital(mb, body, c)
+		_add_ladder(chunk, mb, c + Vector3(0, 0, -15.0), Vector3.BACK * -1.0, 16.0)
 	elif idx == GARAGE_BLOCK:
 		_make_garage(mb, body, c)
 	else:
@@ -295,6 +298,7 @@ func _make_hospital(mb, body: StaticBody3D, c: Vector3) -> void:
 		mb.add_box(c + bas * Vector3(0, CURB_H + 1.5, w / 2.0 + 0.06), Vector3(4.0, 3.0, 0.1), Color("6a8fb0"), bas)
 	mb.add_box(c + Vector3(0, CURB_H + h + 0.06, 0), Vector3(8, 0.1, 8), Color("2f8f3a"))
 	hospital_point = c + Vector3(0, CURB_H + 0.1, w / 2.0 + 2.5)
+	helipads.append(c + Vector3(0, CURB_H + h + 0.15, 0))
 
 
 func _make_garage(mb, body: StaticBody3D, c: Vector3) -> void:
@@ -313,7 +317,11 @@ func _make_garage(mb, body: StaticBody3D, c: Vector3) -> void:
 		for i in 5:
 			var p := c + Vector3(-12 + i * 6, top + 0.4, z + 3.0)
 			garage_slots.append(_car_xform(p, Vector3.FORWARD if row == 0 else Vector3.BACK))
-	garage_zone = AABB(c + Vector3(-17, -1, -5), Vector3(34, 8, 22))
+	for i in 8:
+		var p := c + Vector3(-14 + i * 4, top + 0.4, -3.4)
+		bike_slots.append(_car_xform(p, Vector3.FORWARD))
+		mb.add_box(c + Vector3(-12 + i * 4, top + 0.05, -3.4), Vector3(0.12, 0.02, 2.2), Color("f39c12"))
+	garage_zone = AABB(c + Vector3(-17, -1, -6), Vector3(34, 8, 23))
 
 
 func _add_kiosk(mb, body: StaticBody3D, c: Vector3, side: int) -> void:

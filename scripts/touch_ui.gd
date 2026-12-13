@@ -56,14 +56,18 @@ func _layout() -> void:
 	var sitting: bool = player != null and player.is_sitting()
 	var ctx: String = player.context_label() if player != null else ""
 	var alive: bool = player != null and not player.is_dead()
-	if driving:
+	var heli: bool = driving and player.vehicle != null and player.vehicle.vtype == "heli"
+	if heli:
+		_set_btn("jump", Vector2(w - 120 * s, h - 260 * s), 58 * s, "UP", true)
+		_set_btn("attack", Vector2(w - 120 * s, h - 110 * s), 58 * s, "DOWN", true)
+	elif driving:
 		_set_btn("jump", Vector2(w - 120 * s, h - 120 * s), 64 * s, "BRAKE", true)
 		_set_btn("attack", Vector2(w - 270 * s, h - 90 * s), 50 * s, "FIRE", false)
 	else:
 		_set_btn("attack", Vector2(w - 120 * s, h - 120 * s), 64 * s, "PUNCH" if player != null and player.weapon in ["fist", "bat"] else "FIRE", alive)
 		_set_btn("jump", Vector2(w - 270 * s, h - 90 * s), 50 * s, "JUMP", alive)
 	_set_btn("run", Vector2(w - 110 * s, h - 275 * s), 44 * s, "RUN", alive and not driving)
-	_set_btn("action", Vector2(w - 250 * s, h - 235 * s), 46 * s, ctx, ctx != "")
+	_set_btn("action", Vector2(w - 250 * s, h - 235 * s) if not heli else Vector2(w - 260 * s, h - 185 * s), 46 * s, ctx, ctx != "")
 	_set_btn("sit", Vector2(w - 390 * s, h - 80 * s), 38 * s, "STAND" if sitting else "SIT", alive and not driving)
 	_set_btn("save", Vector2(w - 60 * s, 60 * s), 36 * s, "SAVE", true)
 	_set_btn("phone", Vector2(w - 60 * s, 150 * s), 36 * s, "PHONE", alive)
