@@ -1,9 +1,13 @@
 # The island outside the city: 9 km x 9 km, generated from noise and streamed
 # in 128 m chunks around the camera, so it costs almost no storage.
 #
-# Layout (north = -Z):
-#   centre: the city (flat)      north: forest      north-west: snow mountains
-#   west: desert with mesas      east: farmland     south: beaches and coast
+# Layout follows a climate gradient, cold north to hot south (north = -Z):
+#   far north: snow mountains -> forest belt -> city with meadows in the middle
+#   east: farmland           west: dry grassland (savanna)
+#   south-west: desert with mesas, running down to a desert coast
+#   south / south-east: beaches; sea all around
+# Neighbouring regions always make sense: snow only touches forest, desert only
+# touches dry grassland and the coast.
 # Highways leave the city in four directions and a ring road links the regions.
 extends Node3D
 
@@ -18,14 +22,18 @@ const ROAD_W := 11.0
 const VIEW := 6                  # chunk rings kept around the player
 const COLLIDE := 1               # chunk rings with collision
 
-const BIOMES := ["forest", "snow", "desert", "farm", "coast", "meadow"]
-const BIOME_CENTERS := {
-	"forest": Vector2(700, -2500),
-	"snow": Vector2(-2300, -2700),
-	"desert": Vector2(-2900, 700),
-	"farm": Vector2(2800, 300),
-	"coast": Vector2(300, 3100),
-}
+const BIOMES := ["snow", "forest", "meadow", "farm", "dry", "desert", "coast"]
+# Several centres per region; weights fall off with distance.
+const BIOME_CENTERS := [
+	["snow", Vector2(-1700, -3400)], ["snow", Vector2(1300, -3500)],
+	["forest", Vector2(-2300, -1900)], ["forest", Vector2(300, -2100)], ["forest", Vector2(2500, -2300)],
+	["farm", Vector2(2900, 500)], ["farm", Vector2(2000, 1600)],
+	["meadow", Vector2(200, 200)], ["meadow", Vector2(900, -900)], ["meadow", Vector2(-700, -600)],
+	["dry", Vector2(-3000, 300)], ["dry", Vector2(-1200, 1500)],
+	["desert", Vector2(-2200, 3000)], ["desert", Vector2(-3300, 2100)],
+	["coast", Vector2(2400, 3400)], ["coast", Vector2(600, 3750)],
+]
+const BIOME_SIGMA := 1400.0
 
 var seed_value := 7
 var main
@@ -76,7 +84,6 @@ func setup() -> void:
 	rm.roughness = 0.9
 	_road_mat = rm
 	_build_roads()
-	_build_villages()
 	map_image = Image.create(MAP_RES, MAP_RES, false, Image.FORMAT_RGB8)
 
 
@@ -97,12 +104,12 @@ func biome_weights(x: float, z: float) -> Dictionary:
 	var wx := x + n_warp.get_noise_2d(z, x) * 900.0
 	var wz := z + n_warp.get_noise_2d(x + 500.0, z) * 900.0
 	var p := Vector2(wx, wz)
-	var w := {"meadow": 0.12}
-	var total := 0.12
-	for b in BIOME_CENTERS:
-		var d: float = p.distance_to(BIOME_CENTERS[b]) / 1700.0
+	var w := {"snow": 0.0, "forest": 0.0, "meadow": 0.15, "farm": 0.0, "dry": 0.0, "desert": 0.0, "coast": 0.0}
+	var total := 0.15
+	for bc in BIOME_CENTERS:
+		var d: float = p.distance_to(bc[1]) / BIOME_SIGMA
 		var v := exp(-d * d)
-		w[b] = v
+		w[bc[0]] += v
 		total += v
 	for b in w:
 		w[b] /= total
@@ -138,6 +145,7 @@ func base_height(x: float, z: float) -> float:
 	var mesa := smoothstep(0.35, 0.42, n_mesa.get_noise_2d(x, z)) * 42.0
 	h += w.desert * (8.0 + dune + mesa + hills * 10.0)
 	h += w.farm * (4.0 + hills * 5.0)
+	h += w.dry * (6.0 + hills * 12.0 + det * 1.5)
 	h += w.coast * (3.0 + hills * 14.0 + det * 2.0)
 	# Rivers in the lowlands.
 	var r := absf(n_river.get_noise_2d(x, z))
@@ -189,9 +197,17 @@ func _build_roads() -> void:
 		ring.append(Vector2(cos(a), sin(a)) * r)
 	for i in 12:
 		lines.append([ring[i], ring[(i + 1) % 12]])
-	# Branches up into the snow lodge and down to the beach town.
-	lines.append([Vector2(-1650, -1650), Vector2(-2200, -2450)])
-	lines.append([Vector2(1500, 1900), Vector2(1900, 3300)])
+	# Branch roads from the ring out to villages that are off the highways.
+	_build_villages()
+	for v in villages:
+		var vp: Vector2 = v.pos
+		if absf(vp.x) < 30.0 or absf(vp.y) < 30.0:
+			continue
+		var best: Vector2 = ring[0]
+		for rp in ring:
+			if rp.distance_to(vp) < best.distance_to(vp):
+				best = rp
+		lines.append([best, vp + (vp - best).normalized() * 120.0])
 	for ln in lines:
 		var a: Vector2 = ln[0]
 		var b: Vector2 = ln[1]
@@ -260,10 +276,11 @@ func on_road(x: float, z: float) -> bool:
 func _build_villages() -> void:
 	var spots := [
 		["Pinewood", Vector2(0, -2380), "forest"],
-		["Frostpeak Lodge", Vector2(-2180, -2470), "snow"],
-		["Dune Rock", Vector2(-2380, 0), "desert"],
+		["Frostpeak Lodge", Vector2(-1550, -3200), "snow"],
+		["Prairie Rest", Vector2(-2380, 0), "dry"],
+		["Dune Rock", Vector2(-2350, 2750), "desert"],
 		["Greenfield", Vector2(2380, 0), "farm"],
-		["Sunny Bay", Vector2(1880, 3260), "coast"],
+		["Sunny Bay", Vector2(2050, 3250), "coast"],
 		["Harbor Point", Vector2(0, 3650), "coast"],
 	]
 	for s in spots:
@@ -284,11 +301,13 @@ func _color(x: float, z: float, h: float, slope: float, biome: String) -> Color:
 		"meadow":
 			c = Color("5d8a45")
 		"snow":
-			c = Color("5e7a4e")
+			c = Color("5e7a4e") if h < 60.0 else Color("dfe5ea")
 		"desert":
 			c = Color("c4a46c")
 			if h > 30.0:
 				c = Color("a5663b")
+		"dry":
+			c = Color("a39556") if (n_detail.get_noise_2d(x * 2.0, z * 2.0) > -0.2) else Color("8c8a4c")
 		"farm":
 			var f := n_field.get_noise_2d(x, z)
 			c = [Color("6f8f40"), Color("a8933f"), Color("587f36"), Color("86663f"), Color("8fa152")][int((f * 0.5 + 0.5) * 4.99)]
@@ -603,6 +622,13 @@ func _add_props(mb, body: Array, k: Vector2i) -> void:
 			"farm":
 				if r < 0.06:
 					_round_tree(mb, body, p, rng)
+			"dry":
+				if r < 0.05:
+					_acacia(mb, body, p, rng)
+				elif r < 0.12:
+					_bush(mb, p, rng)
+				elif r < 0.15:
+					_rock(mb, body, p, rng)
 			"coast":
 				if h < 6.0 and r < 0.12:
 					_palm(mb, body, p, rng)
@@ -637,6 +663,18 @@ func _round_tree(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	_box_col(body, p + Vector3(0, 1.3 * s, 0), Vector3(0.5, 2.6, 0.5) * s)
 
 
+func _acacia(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
+	var s := rng.randf_range(0.9, 1.3)
+	mb.add_box(p + Vector3(0, 1.6 * s, 0), Vector3(0.35, 3.2, 0.35) * s, Color("6b4a2b"))
+	mb.add_box(p + Vector3(0, 3.4 * s, 0), Vector3(4.2, 0.6, 3.6) * s, Color("6f7f3a"))
+	_box_col(body, p + Vector3(0, 1.6 * s, 0), Vector3(0.4, 3.2, 0.4) * s)
+
+
+func _bush(mb, p: Vector3, rng: RandomNumberGenerator) -> void:
+	var s := rng.randf_range(0.6, 1.2)
+	mb.add_box(p + Vector3(0, 0.35 * s, 0), Vector3(1.2, 0.7, 1.1) * s, Color("7a7d3e"))
+
+
 func _palm(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var lean := Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
 	mb.add_box(p + Vector3(0, 2.5, 0), Vector3(0.35, 5.0, 0.35), Color("8a6a45"), lean)
@@ -669,6 +707,7 @@ func _village(mb, body, v: Dictionary, rng: RandomNumberGenerator) -> void:
 		"forest": [Color("8b5a2b"), Color("a0522d")],
 		"snow": [Color("7a4a2a"), Color("5d4037")],
 		"desert": [Color("d9b98c"), Color("c8a272")],
+		"dry": [Color("b98b5e"), Color("d8c9a3")],
 		"farm": [Color("b03a2e"), Color("e8dcc0")],
 		"coast": [Color("f2f2f2"), Color("8fd3e8")],
 	}

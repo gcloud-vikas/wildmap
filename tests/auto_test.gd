@@ -489,9 +489,12 @@ func _physics_process(delta: float) -> void:
 			if at(6.2):
 				_check("motorbike leans into a right turn and stays up", _car._lean > 0.1 and _car.global_basis.y.y > 0.8, "lean %.2f" % _car._lean)
 				ui.test_move = Vector2(0, -1)
+				_target = {"min": INF}
+			if t > 6.2 and t < 9.0:
+				_target.min = minf(_target.min, _car.linear_velocity.length())
 			if at(9.0):
-				var sp: float = _car.linear_velocity.length()
-				_check("motorbike brakes", sp < 4.0, "%.1f m/s" % sp)
+				# Holding back brakes to a stop, then reverses (like a car).
+				_check("motorbike brakes to a stop", _target.min < 3.0, "slowest %.1f m/s" % _target.min)
 				ui.test_move = Vector2.ZERO
 				ui.press("action")
 			if at(9.6):

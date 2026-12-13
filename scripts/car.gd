@@ -254,11 +254,13 @@ func _physics_process(delta: float) -> void:
 	elif throttle > 0.05:
 		if fwd < -1.0:
 			br = BRAKE * throttle
+			ef = ENGINE * 0.6 * throttle
 		elif fwd < MAX_SPEED:
 			ef = ENGINE * throttle
 	elif throttle < -0.05:
 		if fwd > 1.0:
 			br = BRAKE * -throttle
+			ef = -ENGINE * 0.6 * -throttle      # engine braking too
 		elif fwd > -MAX_REVERSE:
 			ef = ENGINE * 0.6 * throttle
 	else:

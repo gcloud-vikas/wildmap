@@ -51,13 +51,16 @@ built for Vikas's own use. Storyline plus full open freedom.
 - **Island 9 km × 9 km (81 km², about GTA V's size)**, generated from noise and streamed in
   128 m chunks around the player (detail drops with distance; collision only nearby;
   chunks are built on background threads so there is no stutter).
-- Layout (north up): city centre; forest north; snow mountains north-west (peaks ~400 m);
-  desert with mesas west; farmland east; beaches and coast south; sea all around;
-  rivers and lakes across the lowlands.
-- Roads: 4 highways out of the city + a ring road linking every region, branches to the
-  snow lodge and beach town.
-- Villages: Pinewood (forest), Frostpeak Lodge (snow), Dune Rock (desert),
-  Greenfield (farm), Sunny Bay and Harbor Point (coast).
+- Layout follows a **climate gradient, cold north → hot south** (north up), so neighbours
+  always make sense: snow mountains along the far north → forest belt → green meadows
+  around the city → dry grassland (savanna) in the west → desert with mesas in the
+  south-west running down to a desert coast; farmland in the east; beaches south and
+  south-east; sea all around; rivers and lakes across the lowlands. Snow only touches
+  forest; desert only touches dry grassland and the coast.
+- Roads: 4 highways out of the city + a ring road linking every region.
+- Villages: Pinewood (forest), Frostpeak Lodge (snow), Prairie Rest (dry grassland),
+  Dune Rock (desert), Greenfield (farm), Sunny Bay and Harbor Point (coast).
+  Villages off the highways get their own branch road from the ring road.
 - Biomes, all in one world:
   - City
   - Snow
@@ -244,3 +247,5 @@ Next: Phase 5 (avatar creator, money/food/energy, homes, shopping, jobs, volunte
 - 2026-12-13 — Phase 3 built: 9 km island, biomes, roads, villages, water, swimming,
   climbable slopes, 20 rare cars + garage collection.
 - 2026-12-13 — Phase 4 built: bikes, dirt bikes, helicopter, 5 rare super bikes.
+- 2026-12-13 — Map re-laid along a climate gradient (snow was next to desert — Vikas:
+  illogical). Added dry grassland region and Prairie Rest village. Engine braking added.
