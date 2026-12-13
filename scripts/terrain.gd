@@ -57,6 +57,7 @@ var road_dirt: Array = []        # per road segment: true for dirt/mud tracks
 var places: Array = []           # special places: {id, name, kind, pos: Vector3, yaw, r, front: Vector3}
 var _pads: Array = []            # flattened ground: [center: Vector2, radius, height, blend]
 var lamps: Array = []            # street lamp head positions outside the city
+var fuel_stations: Array = []    # Vector3 under each fuel station canopy
 var _pad_grid := {}              # chunk -> [pad indices]
 var _chunks := {}                # Vector2i -> {node, res, collide}
 var _queue: Array = []
@@ -95,6 +96,7 @@ func setup() -> void:
 	_road_mat = rm
 	_build_roads()
 	_build_houses()
+	_build_fuel()
 	_build_lamps()
 	map_image = Image.create(MAP_RES, MAP_RES, false, Image.FORMAT_RGB8)
 
@@ -516,6 +518,20 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 			B.call(Vector3(0, 27.0, 0), Vector3(3.2, 0.8, 3.2), Color("333333"), false)
 		"deco":
 			B.call(Vector3(0, sz.y / 2.0, 0), sz, col, false)
+		"fuel":
+			# Canopy on four posts, two pumps, and the little shop behind.
+			for sx in [-sz.x * 0.4, sz.x * 0.4]:
+				for sz2 in [-sz.z * 0.3, sz.z * 0.3]:
+					B.call(Vector3(sx, 2.4, sz2), Vector3(0.3, 4.8, 0.3), Color("eceff1"))
+			B.call(Vector3(0, 4.9, 0), Vector3(sz.x, 0.5, sz.z * 0.8), col, false)
+			B.call(Vector3(0, 4.55, 0), Vector3(sz.x - 0.2, 0.2, sz.z * 0.8 - 0.2), Color("fff8e1"), false)
+			for px in [-2.5, 2.5]:
+				B.call(Vector3(px, 0.15, 0), Vector3(1.6, 0.3, 0.9), Color("9e9e9e"))
+				B.call(Vector3(px, 0.95, 0), Vector3(0.7, 1.3, 0.5), Color("e53935"))
+				B.call(Vector3(px, 1.35, -0.26), Vector3(0.45, 0.3, 0.02), Color("263238"), false)
+			B.call(Vector3(0, 0.02, 0), Vector3(sz.x + 2.0, 0.04, sz.z), Color("616161"), false)
+			B.call(Vector3(0, 1.6, sz.z * 0.5 + 3.0), Vector3(8.0, 3.2, 5.0), Color("f5f5f5"))
+			B.call(Vector3(0, 2.8, sz.z * 0.5 + 0.48), Vector3(7.0, 0.6, 0.05), col, false)
 		"lamp":
 			B.call(Vector3(0, 3.0, 0), Vector3(0.16, 6.0, 0.16), Color("3d4249"))
 			B.call(Vector3(0, 5.95, -0.8), Vector3(0.1, 0.1, 1.6), Color("3d4249"), false)
@@ -1729,3 +1745,35 @@ func _build_lamps() -> void:
 			var q := c + Vector2(cos(ang), sin(ang)) * 17.0
 			if not on_road(q.x, q.y):
 				_add_lamp(q, (c - q).normalized())
+
+
+
+# Fuel stations: beside each highway just outside the city, round the ring
+# road, and in the towns. The canopy faces the road.
+func _build_fuel() -> void:
+	var spots: Array = []
+	for d in [Vector2(0, -1), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0)]:
+		spots.append([d * (city_half + 320.0), Vector2(-d.y, d.x)])
+	for i in range(0, _ring_pts.size(), 2):
+		var a: Vector2 = _ring_pts[i]
+		var b: Vector2 = _ring_pts[(i + 1) % _ring_pts.size()]
+		var m := a.lerp(b, 0.5)
+		var t := (b - a).normalized()
+		spots.append([m, Vector2(-t.y, t.x)])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 13 + 1
+	for sp in spots:
+		var c: Vector2 = sp[0]
+		var side: Vector2 = sp[1]
+		for s in [1.0, -1.0]:
+			var p: Vector2 = c + side * s * (ROAD_W * 0.5 + 8.5)
+			if base_height(p.x, p.y) < SEA + 2.0 or on_road(p.x, p.y):
+				continue
+			var face: Vector2 = -side * s          # canopy front towards the road
+			var yaw := atan2(-face.x, -face.y)
+			var n := houses.size()
+			_place(p, "fuel", yaw, Color("e53935"), Vector3(10, 5, 8), rng)
+			if houses.size() > n:
+				var hd: Array = houses[houses.size() - 1]
+				fuel_stations.append(hd[0])
+			break

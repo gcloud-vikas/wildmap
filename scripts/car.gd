@@ -41,6 +41,8 @@ var MAX_SPEED := 38.0
 
 var driver = null
 var ai := false        # traffic: moved along the roads by traffic.gd until hit or taken
+var fuel := 100.0
+static var fuel_on := false     # Settings > Fuel
 var throttle := 0.0   # -1..1 (joystick up/down)
 var steer_in := 0.0   # -1..1 (joystick left/right, +1 = right)
 var handbrake := false
@@ -327,6 +329,10 @@ func _physics_process(delta: float) -> void:
 			ef = ENGINE * 0.6 * throttle
 	else:
 		br = 3.0
+	if fuel_on and driver != null:
+		fuel = maxf(0.0, fuel - absf(throttle) * delta * (100.0 / 420.0))
+		if fuel <= 0.0:
+			ef = 0.0
 	if handbrake:
 		br = BRAKE
 	if global_position.y < SEA - 0.6:

@@ -62,7 +62,12 @@ func cheat(id: String) -> bool:
 
 # ---------------------------------------------------------------- spawning
 
-func _look(kind: String, gang := -1) -> Dictionary:
+const LIGHT_SHIRTS := [Color("f5f0e1"), Color("e8d5b5"), Color("ffffff"), Color("d7ccc8"), Color("ffe0b2")]
+const BEACH_SHIRTS := [Color("ff7043"), Color("29b6f6"), Color("ffee58"), Color("66bb6a"), Color("ec407a"), Color("ffffff")]
+const WINTER := [Color("b71c1c"), Color("0d47a1"), Color("263238"), Color("1b5e20"), Color("4a148c"), Color("ef6c00")]
+
+
+func _look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 	var l := {
 		"skin": SKINS[_rng.randi() % SKINS.size()],
 		"hair": HAIRS[_rng.randi() % HAIRS.size()],
@@ -71,13 +76,70 @@ func _look(kind: String, gang := -1) -> Dictionary:
 		"pants": PANTS[_rng.randi() % PANTS.size()],
 		"width": _rng.randf_range(0.9, 1.15),
 	}
+	var female := _rng.randf() < 0.45 and kind != "cop"
+	l["female"] = female
+	if female:
+		l.hair_style = [1, 3, 4, 7, 5][_rng.randi() % 5]
+		l["bottom"] = 2 if _rng.randf() < 0.3 else 0
+		l.width = minf(l.width, 1.0)
+	else:
+		l.hair_style = [0, 2, 5, 6, 0, 0][_rng.randi() % 6]
+		l["beard"] = _rng.randf() < 0.22
 	if kind == "cop":
 		l.shirt = Color("1f3b73")
 		l.pants = Color("16213a")
 		l.hair_style = 2
+		l["hat"] = 1
+		l["hat_color"] = Color("16213a")
+		l["bottom"] = 0
+		return l
 	elif kind == "gang":
 		l.shirt = world.GANGS[gang].color
 		l.pants = Color("1b1b1b")
+		l["bottom"] = 0
+		if _rng.randf() < 0.35:
+			l["hat"] = [1, 2][_rng.randi() % 2]
+			l["hat_color"] = world.GANGS[gang].color.darkened(0.3)
+		return l
+	# Clothes that fit the place: beachwear, desert hats, winter jackets.
+	var ch: float = world.city_half()
+	var biome: String = "city" if (absf(pos.x) < ch and absf(pos.z) < ch) else main.terrain.biome_at(pos.x, pos.z)
+	var r := _rng.randf()
+	match biome:
+		"coast":
+			l.shirt = BEACH_SHIRTS[_rng.randi() % BEACH_SHIRTS.size()]
+			l["bottom"] = 1 if r < 0.7 else l.get("bottom", 0)
+			if _rng.randf() < 0.45:
+				l["hat"] = 3 if _rng.randf() < 0.6 else 1
+				l["hat_color"] = [Color("f5e6c8"), Color("ffffff"), Color("29b6f6")][_rng.randi() % 3]
+		"desert":
+			l.shirt = LIGHT_SHIRTS[_rng.randi() % LIGHT_SHIRTS.size()]
+			l.pants = Color("c9b48a")
+			if r < 0.6:
+				l["hat"] = 3 if _rng.randf() < 0.5 else 4
+				l["hat_color"] = Color("d7b98e")
+		"dry", "farm":
+			if r < 0.35:
+				l["hat"] = 4 if _rng.randf() < 0.6 else 1
+				l["hat_color"] = [Color("6d4c41"), Color("8d6e63"), Color("c62828")][_rng.randi() % 3]
+			l["bottom"] = 0 if not female else l.get("bottom", 0)
+		"snow":
+			l.shirt = WINTER[_rng.randi() % WINTER.size()]
+			l["jacket"] = true
+			l["bottom"] = 0
+			if r < 0.75:
+				l["hat"] = 2
+				l["hat_color"] = WINTER[_rng.randi() % WINTER.size()].lightened(0.2)
+		"forest":
+			l["jacket"] = r < 0.35
+			l["bottom"] = 0
+			if _rng.randf() < 0.35:
+				l["hat"] = [1, 2][_rng.randi() % 2]
+				l["hat_color"] = [Color("2e7d32"), Color("6d4c41"), Color("ef6c00")][_rng.randi() % 3]
+		_:
+			if r < 0.15:
+				l["hat"] = 1
+				l["hat_color"] = SHIRTS[_rng.randi() % SHIRTS.size()]
 	return l
 
 
@@ -89,7 +151,7 @@ func spawn(kind: String, pos: Vector3, gang := -1, weapon := "fist", look_over :
 	n.manager = self
 	n.world = world
 	add_child(n)
-	var lk := _look(kind, gang)
+	var lk := _look(kind, gang, pos)
 	lk.merge(look_over, true)
 	n.setup(lk)
 	if absf(pos.x) > world.city_half() or absf(pos.z) > world.city_half():
@@ -375,7 +437,7 @@ var _event := {}
 
 func _update_ambush(delta: float) -> void:
 	_check_event()
-	if cheat("calm_gangs") or player.is_dead() or main.in_menu:
+	if cheat("calm_gangs") or player.is_dead() or main.in_menu or main.interiors.inside():
 		return
 	_ambush_t -= delta
 	if _ambush_t > 0.0:

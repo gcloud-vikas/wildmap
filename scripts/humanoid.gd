@@ -74,30 +74,97 @@ func build(look: Dictionary) -> void:
 		mb.bone = _idx[bname]
 		mb.add_box(global_rest[bname] + center, size, col)
 
-	box.call("hips", Vector3(0, 0.02, 0), Vector3(0.42 * w, 0.2, 0.24), pants)
-	box.call("spine", Vector3(0, 0.13, 0), Vector3(0.44 * w, 0.28, 0.25), shirt)
-	box.call("chest", Vector3(0, 0.15, 0), Vector3(0.52 * w, 0.32, 0.28), shirt)
+	var female: bool = look.get("female", false)
+	var bottom: int = look.get("bottom", 0)        # 0 trousers, 1 shorts, 2 skirt
+	var hat: int = look.get("hat", 0)              # 0 none, 1 cap, 2 beanie, 3 sun hat, 4 cowboy
+	var hat_col: Color = look.get("hat_color", Color("c62828"))
+	var jacket: bool = look.get("jacket", false)
+	var beard: bool = look.get("beard", false) and not female
+	var j := 1.12 if jacket else 1.0
+	var chest_w := (0.46 if female else 0.52) * w * j
+	var hip_w := (0.46 if female else 0.42) * w
+
+	box.call("hips", Vector3(0, 0.02, 0), Vector3(hip_w, 0.2, 0.24), pants if bottom != 2 else shirt.darkened(0.1))
+	box.call("spine", Vector3(0, 0.13, 0), Vector3((0.38 if female else 0.44) * w * j, 0.28, 0.25 * j), shirt)
+	box.call("chest", Vector3(0, 0.15, 0), Vector3(chest_w, 0.32, 0.28 * j), shirt)
+	if female:
+		box.call("chest", Vector3(0, 0.12, -0.15), Vector3(chest_w * 0.72, 0.13, 0.06), shirt)
+	if jacket:
+		box.call("chest", Vector3(0, 0.3, 0), Vector3(chest_w * 0.7, 0.08, 0.3), shirt.darkened(0.25))
+		box.call("chest", Vector3(0, 0.1, -0.155), Vector3(0.03, 0.3, 0.02), Color("cfd8dc"))
+	if bottom == 2:
+		# Skirt: flares out from the hips.
+		box.call("hips", Vector3(0, -0.12, 0), Vector3(hip_w + 0.12, 0.34, 0.34), pants)
 	box.call("head", Vector3(0, 0.03, 0), Vector3(0.12, 0.08, 0.12), skin)
 	box.call("head", Vector3(0, 0.2, 0), Vector3(0.28, 0.3, 0.28), skin)
-	box.call("head", Vector3(0, 0.36, 0.02), Vector3(0.3, 0.06, 0.3), hair)
+	var cover_top := hat == 2 or hat == 4
+	if not cover_top:
+		box.call("head", Vector3(0, 0.36, 0.02), Vector3(0.3, 0.06, 0.3), hair)
 	box.call("head", Vector3(0, 0.26, 0.135), Vector3(0.3, 0.16, 0.04), hair)
-	if hair_style == 1:
-		box.call("head", Vector3(0, 0.12, 0.13), Vector3(0.3, 0.34, 0.06), hair)
-	elif hair_style == 2:
-		box.call("head", Vector3(0, 0.4, 0.02), Vector3(0.22, 0.06, 0.22), hair)
+	match hair_style:
+		1:      # long
+			box.call("head", Vector3(0, 0.12, 0.13), Vector3(0.3, 0.34, 0.06), hair)
+			box.call("head", Vector3(-0.15, 0.17, 0.03), Vector3(0.03, 0.26, 0.22), hair)
+			box.call("head", Vector3(0.15, 0.17, 0.03), Vector3(0.03, 0.26, 0.22), hair)
+		2:      # buzz
+			if not cover_top:
+				box.call("head", Vector3(0, 0.4, 0.02), Vector3(0.22, 0.06, 0.22), hair)
+		3:      # ponytail
+			box.call("head", Vector3(0, 0.2, 0.2), Vector3(0.09, 0.09, 0.1), hair)
+			box.call("head", Vector3(0, 0.04, 0.24), Vector3(0.08, 0.26, 0.07), hair)
+		4:      # bun
+			box.call("head", Vector3(0, 0.36, 0.14), Vector3(0.14, 0.13, 0.12), hair)
+		5:      # curly / afro
+			if not cover_top:
+				box.call("head", Vector3(0, 0.36, 0.02), Vector3(0.38, 0.16, 0.38), hair)
+			box.call("head", Vector3(-0.17, 0.24, 0.03), Vector3(0.06, 0.18, 0.3), hair)
+			box.call("head", Vector3(0.17, 0.24, 0.03), Vector3(0.06, 0.18, 0.3), hair)
+		6:      # mohawk
+			if not cover_top:
+				box.call("head", Vector3(0, 0.44, 0.03), Vector3(0.07, 0.1, 0.28), hair)
+		7:      # bob
+			box.call("head", Vector3(-0.155, 0.2, 0.02), Vector3(0.03, 0.2, 0.28), hair)
+			box.call("head", Vector3(0.155, 0.2, 0.02), Vector3(0.03, 0.2, 0.28), hair)
+			box.call("head", Vector3(0, 0.18, 0.15), Vector3(0.3, 0.24, 0.03), hair)
+	match hat:
+		1:      # cap with a peak
+			box.call("head", Vector3(0, 0.37, 0.01), Vector3(0.31, 0.08, 0.31), hat_col)
+			box.call("head", Vector3(0, 0.34, -0.2), Vector3(0.26, 0.03, 0.14), hat_col.darkened(0.15))
+		2:      # beanie
+			box.call("head", Vector3(0, 0.36, 0.01), Vector3(0.32, 0.12, 0.32), hat_col)
+			box.call("head", Vector3(0, 0.3, 0.01), Vector3(0.33, 0.04, 0.33), hat_col.darkened(0.2))
+		3:      # wide sun hat
+			box.call("head", Vector3(0, 0.36, 0.01), Vector3(0.5, 0.03, 0.5), hat_col)
+			box.call("head", Vector3(0, 0.41, 0.01), Vector3(0.28, 0.08, 0.28), hat_col)
+		4:      # cowboy hat
+			box.call("head", Vector3(0, 0.37, 0.01), Vector3(0.54, 0.03, 0.42), hat_col)
+			box.call("head", Vector3(0, 0.43, 0.01), Vector3(0.27, 0.12, 0.27), hat_col.darkened(0.1))
 	box.call("head", Vector3(-0.07, 0.22, -0.141), Vector3(0.05, 0.04, 0.01), Color("1a1a1a"))
 	box.call("head", Vector3(0.07, 0.22, -0.141), Vector3(0.05, 0.04, 0.01), Color("1a1a1a"))
 	box.call("head", Vector3(0, 0.17, -0.15), Vector3(0.05, 0.06, 0.03), skin.darkened(0.08))
-	box.call("head", Vector3(0, 0.1, -0.141), Vector3(0.1, 0.02, 0.01), Color("8a4a3a"))
+	box.call("head", Vector3(0, 0.1, -0.141), Vector3(0.1, 0.02, 0.01), Color("b0414a") if female else Color("8a4a3a"))
+	if female:
+		box.call("head", Vector3(-0.07, 0.245, -0.142), Vector3(0.06, 0.012, 0.01), Color("1a1a1a"))
+		box.call("head", Vector3(0.07, 0.245, -0.142), Vector3(0.06, 0.012, 0.01), Color("1a1a1a"))
+	if beard:
+		box.call("head", Vector3(0, 0.08, -0.12), Vector3(0.29, 0.1, 0.07), hair)
+		box.call("head", Vector3(0, 0.13, -0.142), Vector3(0.14, 0.03, 0.01), hair)
+	var legs_bare := bottom != 0
 	for s in ["l", "r"]:
 		var sx := -1.0 if s == "l" else 1.0
-		box.call("ua_" + s, Vector3(0, -0.14, 0), Vector3(0.15, 0.32, 0.15), shirt)
-		box.call("la_" + s, Vector3(0, -0.13, 0), Vector3(0.12, 0.28, 0.12), skin)
+		box.call("ua_" + s, Vector3(0, -0.14, 0), Vector3(0.15 * j, 0.32, 0.15 * j), shirt)
+		box.call("la_" + s, Vector3(0, -0.13, 0), Vector3(0.12 * j, 0.28, 0.12 * j), skin if not jacket else shirt)
 		box.call("la_" + s, Vector3(0, -0.31, -0.01), Vector3(0.11, 0.1, 0.13), skin)
-		box.call("th_" + s, Vector3(0, -0.23, 0), Vector3(0.19 * w, 0.48, 0.21), pants)
-		box.call("sh_" + s, Vector3(0, -0.21, 0), Vector3(0.17, 0.44, 0.19), pants)
+		if bottom == 1:
+			box.call("th_" + s, Vector3(0, -0.13, 0), Vector3(0.19 * w, 0.28, 0.21), pants)
+			box.call("th_" + s, Vector3(0, -0.37, 0), Vector3(0.16 * w, 0.2, 0.18), skin)
+		elif bottom == 2:
+			box.call("th_" + s, Vector3(0, -0.28, 0), Vector3(0.16 * w, 0.38, 0.18), skin)
+		else:
+			box.call("th_" + s, Vector3(0, -0.23, 0), Vector3(0.19 * w, 0.48, 0.21), pants)
+		box.call("sh_" + s, Vector3(0, -0.21, 0), Vector3(0.15 if legs_bare else 0.17, 0.44, 0.17 if legs_bare else 0.19), skin if legs_bare else pants)
 		box.call("ft_" + s, Vector3(0, -0.02, -0.06), Vector3(0.18, 0.08, 0.3), shoes)
-		box.call("chest", Vector3(0.18 * sx, 0.26, 0), Vector3(0.14, 0.1, 0.26), shirt)
+		box.call("chest", Vector3(0.18 * sx * (0.9 if female else 1.0), 0.26, 0), Vector3(0.14 * j, 0.1, 0.26 * j), shirt)
 
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.build(MB.vc_material())

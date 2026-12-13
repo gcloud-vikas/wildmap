@@ -205,7 +205,7 @@ Each phase ends with something playable.
    government palace, science lab, military base, ruins, shipwreck, observatory, waterfall…)
    each with something to find or do; campsites to eat/sleep away from home; second driving
    control style (left/right arrows + accelerate/brake buttons) as a setting.
-7. **Interiors** — walk inside homes (bed to sleep, fridge to store food, wardrobe for
+7. **Interiors** — DONE (0.8.0). walk inside homes (bed to sleep, fridge to store food, wardrobe for
    clothes, furniture upgrades), hospital (heal), shops, cafés.
    Add-ons (Vikas, 2026-12-13): fridge/wardrobe storage for bought food and clothes; a mall
    (shops, food court, café, cinema); hair salon (hair style + colour); body/gender options in the
@@ -230,6 +230,30 @@ Each phase ends with something playable.
 ## 4. Current status
 
 Phases 1–6 are built. All 137 automated gameplay checks pass.
+
+0.8.0 — Interiors + fixes (phase 7):
+- scripts/interiors.gd: walk-in rooms built at ORIGIN (7000, 2, 7000) past the map edge, door
+  fade, EXIT returns you outside; saves while inside store the outside door position.
+  Home (bed SLEEP/nap/save, FRIDGE meals, WARDROBE change/save/wear outfits, LAPTOP furniture
+  Basic→Cozy $2.5K→Modern $7.5K→Luxury $18K per home, WATCH TV), hospital (DOCTOR $50 heal),
+  gun & clothes shops (BUY at the counter), cafés (coffee/sandwich/cake/take-away), Wildmap Mall
+  (Threads, Glamour Salon = hair only $30, FreshMart meal packs for the fridge, Food Court,
+  Bean Cafe, Starlight Cinema = short movie + 2 h). City: Bean & Brew Cafe (park+1,+1) and
+  Wildmap Mall (park+0,-1) blocks; town shops rotate gun/cafe/clothes/cafe.
+- Avatar: male/female body, 8 hair styles, beard, trousers/shorts/skirt, hats (cap, beanie,
+  sun hat, cowboy) + colours. Modes: all (creator), clothes (shops/wardrobe), hair (salon).
+- NPCs: 45% female, regional clothes (coast shorts/sun hats, desert light clothes/hats,
+  farm/dry cowboy hats, snow jackets+beanies, forest jackets), cops in caps, soldiers in helmets.
+- Fuel (Settings → Fuel, off by default): tank drains with throttle, empty = no engine;
+  10 fuel stations ("Fu" on the map) on the highways and the ring road; stop under the canopy
+  to fill ($1 per 4%). Fuel bar on the HUD.
+- Fixes: traffic queues behind anything stopped (parked cars, you, people) and overtakes
+  parked cars via the other lane, never pushes; trekking (floor angle 62°, slower uphill, slide
+  off too-steep slopes, only real cliffs are climbable); vehicle camera keeps your chosen angle
+  (bus/truck camera higher and further back); abandoned traffic cars are removed when far
+  (lag over time); convertible (open roof, driver visible) in traffic and the spawner.
+- Smoothness: cached map markers, button layout 8x/s, traffic look-ahead every 3rd frame,
+  far NPCs animated at 1/3 rate.
 
 0.7.1 — boards, flat ground, night lights, crash diagnostics:
 - No floating text: scripts/boards.gd builds real boards when within 230 m of the player —

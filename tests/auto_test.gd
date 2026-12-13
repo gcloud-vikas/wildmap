@@ -46,6 +46,8 @@ func _physics_process(delta: float) -> void:
 		print("s%d t=%.2f car y=%.3f v=%s pstate=%d ppos=%s" % [step, t, _car.global_position.y, _car.linear_velocity.snapped(Vector3.ONE * 0.1), main.player.state, main.player.global_position.snapped(Vector3.ONE * 0.01)])
 	var p = main.player
 	var ui = main.ui
+	if step < 39 or step == 40:
+		main.traffic.count = 0          # settings.apply() would turn traffic back on
 	match step:
 		0:
 			if at(0.05):
@@ -649,8 +651,14 @@ func _physics_process(delta: float) -> void:
 			if at(1.5):
 				_check("New game opens the character creator", main.avatar_preview and main.dialog.left and main.money == 100)
 				var before: Color = main.avatar.current_look().shirt
-				main.dialog.rows[3].call.call()
+				for r in main.dialog.rows:
+					if r.label == "Top":
+						r.call.call()
+						break
 				_check("character creator changes the shirt", main.avatar.current_look().shirt != before)
+				main.dialog.rows[0].call.call()
+				_check("character creator: female body option", main.avatar.current_look().female == true)
+				main.dialog.rows[0].call.call()
 				main.dialog.rows[main.dialog.rows.size() - 1].call.call()
 			if at(2.0):
 				_check("finishing the character starts the game", not main.in_menu and not main.avatar_preview and main.ui.visible and not main.dialog.is_open)
@@ -678,10 +686,32 @@ func _physics_process(delta: float) -> void:
 				main.dialog.rows[0].call.call()
 				_check("buy a home", h.owned and main.money == 5000 - int(h.price), "$%d" % main.money)
 				_check("owned home shows HOME", p.context_label() == "HOME", p.context_label())
+				main.life.activate()
+				_check("HOME takes you inside your home", main.interiors.current == "home" and p.global_position.distance_to(main.interiors.ORIGIN) < 20.0)
+				p.global_position = main.interiors.station_pos("SLEEP")
+				_check("bed inside: SLEEP", p.context_label() == "SLEEP", p.context_label())
 				p.health = 40.0
 				main.life.activate()
 				main.dialog.rows[0].call.call()
 				_check("sleep at home: morning, full health", main.sky.hour < 8.0 and p.health == 100.0)
+				main.life.fridge = 2
+				p.global_position = main.interiors.station_pos("FRIDGE")
+				main.life.activate()
+				main.dialog.rows[0].call.call()
+				_check("fridge: eat a stored meal", main.life.fridge == 1)
+				p.global_position = main.interiors.station_pos("LAPTOP")
+				main.money = 3000
+				main.life.activate()
+				main.dialog.rows[0].call.call()
+				_check("laptop: buy Cozy furniture", main.life.furniture.get(h.id, 0) == 1 and main.money == 500 and main.interiors.current == "home", "$%d" % main.money)
+				p.global_position = main.interiors.station_pos("WARDROBE")
+				main.life.activate()
+				main.dialog.rows[1].call.call()
+				_check("wardrobe: save an outfit", main.life.outfits.size() >= 1)
+				main.dialog.close()
+				p.global_position = main.interiors.station_pos("EXIT")
+				main.life.activate()
+				_check("EXIT takes you back outside", main.interiors.current == "" and p.global_position.distance_to(h.door) < 4.0)
 				_check("homes for sale exist across the island", main.life.homes.size() >= 7, "%d homes" % main.life.homes.size())
 				var s0: Dictionary = main.life.shops.filter(func(x): return x.type == "gun")[0]
 				main.teleport(s0.door)
@@ -689,6 +719,9 @@ func _physics_process(delta: float) -> void:
 				_check("gun shop: SHOP button", p.context_label() == "SHOP", p.context_label())
 				main.money = 2000
 				p.ammo = {"fist": -1}
+				main.life.activate()
+				_check("walk into the gun shop", main.interiors.current == "gun")
+				p.global_position = main.interiors.station_pos("BUY")
 				main.life.activate()
 				for r in main.dialog.rows:
 					if r.label.begins_with("Pistol"):
@@ -700,10 +733,12 @@ func _physics_process(delta: float) -> void:
 			if at(3.0):
 				main.money = 300
 				main.life.activate()
+				p.global_position = main.interiors.station_pos("BUY")
+				main.life.activate()
 				_check("clothes shop opens the outfit editor", main.avatar_preview)
-				main.dialog.rows[4].call.call()
+				main.dialog.rows[0].call.call()
 				for r in main.dialog.rows:
-					if r.label.begins_with("Buy outfit"):
+					if r.label.begins_with("Pay"):
 						r.call.call()
 						break
 				_check("buying an outfit costs $50", main.money == 250 and not main.avatar_preview, "$%d" % main.money)
@@ -894,6 +929,108 @@ func _physics_process(delta: float) -> void:
 				main.set_cheat("god", false)
 				_next()
 		40:
+			# 0.8.0: interiors, mall, cafe, hospital, fuel, outfits, slopes, traffic.
+			if at(0.0):
+				main.traffic.count = 0
+				main.traffic.clear_all()
+				var mall: Dictionary = main.life.shops.filter(func(x): return x.type == "mall")[0]
+				main.teleport(mall.door)
+			if at(1.0):
+				_check("mall entrance: MALL button", p.context_label() == "MALL", p.context_label())
+				main.life.activate()
+				_check("walk into the Wildmap Mall", main.interiors.current == "mall")
+				main.money = 500
+				main.life.fridge = 0
+				p.global_position = main.interiors.station_pos("FRESHMART")
+				main.life.activate()
+				main.dialog.rows[0].call.call()
+				_check("FreshMart: meal pack goes in the fridge", main.life.fridge == 3 and main.money == 488, "fridge %d $%d" % [main.life.fridge, main.money])
+				main.dialog.close()
+				p.global_position = main.interiors.station_pos("GLAMOUR")
+				main.life.activate()
+				var labels: Array = main.dialog.rows.map(func(r): return r.label)
+				_check("salon changes hair only", "Hair style" in labels and not ("Top" in labels), str(labels))
+				main.dialog.rows[0].call.call()
+				for r in main.dialog.rows:
+					if r.label.begins_with("Pay"):
+						r.call.call()
+						break
+				_check("salon charges $30", main.money == 458, "$%d" % main.money)
+				p.global_position = main.interiors.station_pos("STARLIGHT")
+				_target = {"h": main.sky.hour}
+				main.life.activate()
+				main.dialog.rows[0].call.call()
+				_check("cinema shows a movie", main.interiors._movie.visible)
+				main.interiors._movie._t = 99.0
+			if at(1.5):
+				_check("after the movie, time has passed", not main.interiors._movie.visible and fmod(main.sky.hour - float(_target.h) + 24.0, 24.0) > 1.5, "%.1f -> %.1f" % [float(_target.h), main.sky.hour])
+				var cafe: Dictionary = main.life.shops.filter(func(x): return x.type == "cafe")[0]
+				main.teleport(cafe.door)
+			if at(2.5):
+				_check("cafe entrance: CAFE button", p.context_label() == "CAFE", p.context_label())
+				main.life.activate()
+				p.global_position = main.interiors.station_pos("ORDER")
+				main.life.energy = 10.0
+				main.life.activate()
+				main.dialog.rows[0].call.call()
+				_check("cafe: coffee gives energy", main.life.energy >= 40.0)
+				main.teleport(main.world.hospital_point)
+			if at(3.5):
+				_check("hospital: HOSPITAL button", p.context_label() == "HOSPITAL", p.context_label())
+				main.life.activate()
+				p.global_position = main.interiors.station_pos("DOCTOR")
+				p.health = 30.0
+				main.money = 100
+				main.life.activate()
+				main.dialog.rows[0].call.call()
+				_check("doctor heals for $50", p.health == 100.0 and main.money == 50, "hp %.0f $%d" % [p.health, main.money])
+				main.save_now(false)
+				var d = main.saves.read_slot(main.saves.MAIN_PATH)
+				var sp: Array = d.pos
+				_check("saving indoors keeps you at the door outside", Vector3(sp[0], sp[1], sp[2]).distance_to(main.interiors.ORIGIN) > 1000.0)
+				main.teleport(main.world.spawn_point)
+				_check("teleporting out clears the interior", main.interiors.current == "")
+			if at(4.0):
+				# Fuel.
+				main.settings.fuel = true
+				main.settings.apply()
+				var fs: Vector3 = main.terrain.fuel_stations[0]
+				_check("fuel stations exist", main.terrain.fuel_stations.size() >= 6, "%d" % main.terrain.fuel_stations.size())
+				main.teleport(fs + Vector3(0, 0.5, 0))
+				main.spawn_vehicle("sedan")
+				_car = main._spawned_cars[-1]
+				_car.global_position = fs + Vector3(0, 0.6, 0)
+				p.global_position = _car.global_position + Vector3(2, 0, 0)
+				p._try_enter_vehicle()
+				_car.fuel = 20.0
+				main.money = 100
+			if at(7.0):
+				_check("stopping at a fuel station fills the tank", _car.fuel > 80.0 and main.money < 100, "fuel %.0f $%d" % [_car.fuel, main.money])
+				_car.fuel = 0.0
+				_car.global_position = main.world.spawn_point + Vector3(0, 0.6, 0)
+				ui.test_move = Vector2(0, 1)
+			if at(10.0):
+				var hv: Vector3 = _car.linear_velocity
+				hv.y = 0.0
+				_check("an empty tank stops the engine", hv.length() < 2.0, "%.1f m/s" % hv.length())
+				ui.test_move = Vector2.ZERO
+				p._exit_vehicle()
+				main.settings.fuel = false
+				main.settings.apply()
+				# Regional clothes.
+				var snow = main.npcs.spawn("civ", Vector3(0, 300, -3300))
+				var beach = main.npcs.spawn("civ", Vector3(2050, 10, 3250))
+				var sl: Dictionary = main.npcs._look("civ", -1, Vector3(-300, 0, -3300))
+				_check("people dress for the snow", sl.get("jacket", false) == true, str(sl))
+				snow.queue_free()
+				beach.queue_free()
+				var ct = main.CAR_SCRIPT.new()
+				ct.vtype = "convertible"
+				add_child(ct)
+				_check("open-roof convertible exists", ct.is_open)
+				ct.queue_free()
+				_next()
+		41:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

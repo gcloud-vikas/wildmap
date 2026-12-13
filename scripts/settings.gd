@@ -1,6 +1,8 @@
 # Player settings, stored in user://settings.cfg (separate from the two save files).
 extends Node
 
+const CAR = preload("res://scripts/car.gd")
+
 const PATH := "user://settings.cfg"
 const QUALITY := ["Low", "Medium", "High"]
 const SIZES := ["Small", "Medium", "Large"]
@@ -13,7 +15,8 @@ var controls_size := 1
 var needs := false              # hunger & energy (off by default)
 var show_fps := false
 var drive_buttons := false
-var bg_loading := true          # terrain built on background threads       # false = joystick steering, true = left/right + gas/brake buttons
+var bg_loading := true          # terrain built on background threads
+var fuel := false               # vehicles need fuel (off by default)       # false = joystick steering, true = left/right + gas/brake buttons
 
 
 func load_settings() -> void:
@@ -28,6 +31,7 @@ func load_settings() -> void:
 	show_fps = bool(cf.get_value("game", "show_fps", show_fps))
 	drive_buttons = bool(cf.get_value("game", "drive_buttons", drive_buttons))
 	bg_loading = bool(cf.get_value("game", "bg_loading", bg_loading))
+	fuel = bool(cf.get_value("game", "fuel", fuel))
 
 
 func save_settings() -> void:
@@ -40,6 +44,7 @@ func save_settings() -> void:
 	cf.set_value("game", "show_fps", show_fps)
 	cf.set_value("game", "drive_buttons", drive_buttons)
 	cf.set_value("game", "bg_loading", bg_loading)
+	cf.set_value("game", "fuel", fuel)
 	cf.save(PATH)
 
 
@@ -56,6 +61,7 @@ func apply() -> void:
 	main.ui.size_mul = [0.85, 1.0, 1.2][controls_size]
 	main.ui.drive_buttons = drive_buttons
 	main.terrain.threaded = bg_loading
+	CAR.fuel_on = fuel
 
 
 func rows(reopen: Callable) -> Array:
@@ -82,6 +88,9 @@ func rows(reopen: Callable) -> Array:
 		bg_loading = not bg_loading
 		_changed(reopen)})
 	r.append({"label": "Copy problem report", "sub": "If the game closes by itself, tap this and paste it to the developer", "call": func(): main.diag.copy_report()})
+	r.append({"label": "Fuel", "sub": "When on, vehicles need filling up at fuel stations", "value": "On" if fuel else "Off", "call": func():
+		fuel = not fuel
+		_changed(reopen)})
 	r.append({"label": "Show FPS", "value": "On" if show_fps else "Off", "call": func():
 		show_fps = not show_fps
 		_changed(reopen)})

@@ -19,6 +19,10 @@ var _vendors := {}             # food index -> humanoid
 var _labels := {}              # key -> Label3D shown near the player
 var _signs := {}               # home id -> sign node
 var _starve_t := 0.0
+var fridge := 0                # meals stored in your fridge at home
+var outfits: Array = []        # saved outfits (avatar index dicts)
+var furniture := {}            # home id -> furniture level (0..3)
+const MAX_OUTFITS := 8
 
 const GUNS := [
 	["bat", "Baseball bat", 100],
@@ -57,13 +61,16 @@ func setup() -> void:
 		if best != null:
 			_add_home(tg[0], tg[1], tg[2], _door(best), Basis(Vector3.UP, best[1]) * Vector3(0, 0, -1))
 	# Shops: two in the city next to the start, plus every town shop.
+	var city_names := {"gun": "Bullseye Guns", "clothes": "Threads Clothing", "cafe": "Bean & Brew Cafe", "mall": "Wildmap Mall"}
 	for sf in w.shop_fronts:
-		shops.append({"type": sf.type, "name": "Bullseye Guns" if sf.type == "gun" else "Threads Clothing", "door": sf.door})
+		shops.append({"type": sf.type, "name": city_names.get(sf.type, "Shop"), "door": sf.door, "front": sf.normal})
 	var n := 0
+	var town_types := ["gun", "cafe", "clothes", "cafe"]
+	var town_names := {"gun": "Town Gun Store", "clothes": "Town Outfitters", "cafe": "Town Cafe"}
 	for hd in t.houses:
 		if hd[4] == "shop":
-			var typ := "gun" if n % 2 == 0 else "clothes"
-			shops.append({"type": typ, "name": "Town Gun Store" if typ == "gun" else "Town Outfitters", "door": _door(hd), "hd": hd})
+			var typ: String = town_types[n % town_types.size()]
+			shops.append({"type": typ, "name": town_names[typ], "door": _door(hd), "hd": hd, "front": Basis(Vector3.UP, hd[1]) * Vector3(0, 0, -1)})
 			n += 1
 		elif hd[4] in ["kiosk", "stall"]:
 			food.append(_door(hd))
@@ -124,12 +131,16 @@ func _near(list: Array, key: String, r := 2.6):
 
 
 func context_label() -> String:
+	if main.interiors.inside():
+		return main.interiors.context_label()
 	var h = _near(homes, "door")
 	if h != null:
 		return "HOME" if h.owned else "BUY $%s" % _short(h.price)
 	var s = _near(shops, "door")
 	if s != null:
-		return "SHOP"
+		return {"cafe": "CAFE", "mall": "MALL"}.get(s.type, "SHOP")
+	if _near([main.world.hospital_point], "", 3.0) != null:
+		return "HOSPITAL"
 	if _near(food, "") != null:
 		return "EAT $5"
 	return main.places.context_label()
@@ -141,19 +152,21 @@ func _short(v: int) -> String:
 
 # Returns true if it handled the context button.
 func activate() -> bool:
+	if main.interiors.inside():
+		return main.interiors.activate()
 	var h = _near(homes, "door")
 	if h != null:
 		if h.owned:
-			_home_menu(h)
+			main.interiors.enter("home", h.door, h.front, {"id": h.id, "name": h.name})
 		else:
 			_buy_menu(h)
 		return true
 	var s = _near(shops, "door")
 	if s != null:
-		if s.type == "gun":
-			_gun_shop(s)
-		else:
-			main.avatar.open(s.name, 50, Callable())
+		main.interiors.enter(s.type, s.door, s.get("front", Vector3.BACK), {"name": s.name})
+		return true
+	if _near([main.world.hospital_point], "", 3.0) != null:
+		main.interiors.enter("hospital", main.world.hospital_point, Vector3.BACK, {"name": "Wildmap Hospital"})
 		return true
 	if _near(food, "") != null:
 		main.player.eat_meal()
@@ -227,7 +240,21 @@ func _update_sign(h: Dictionary) -> void:
 
 
 # Everything the map should mark: [position, letter, colour, kind].
+# Cached: the minimap asks every frame.
+var _mk_cache: Array = []
+var _mk_time := -10.0
+
+
 func map_markers() -> Array:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _mk_time < 0.5 and not _mk_cache.is_empty():
+		return _mk_cache
+	_mk_time = now
+	_mk_cache = _build_markers()
+	return _mk_cache
+
+
+func _build_markers() -> Array:
 	var m: Array = []
 	var w = main.world
 	m.append([w.hospital_point, "+", Color("e53935"), "hospital"])
@@ -235,10 +262,14 @@ func map_markers() -> Array:
 	m.append([w.garage_zone.get_center(), "Ga", Color("f9a825"), "garage"])
 	for h in homes:
 		m.append([h.door, "H", Color("43a047") if h.owned else Color("fdd835"), "home"])
+	var icon := {"gun": ["G", Color("c62828")], "clothes": ["C", Color("8e24aa")], "cafe": ["Cf", Color("6d4c41")], "mall": ["M", Color("00838f")]}
 	for s in shops:
-		m.append([s.door, "G" if s.type == "gun" else "C", Color("c62828") if s.type == "gun" else Color("8e24aa"), s.type])
+		var ic: Array = icon.get(s.type, ["S", Color.GRAY])
+		m.append([s.door, ic[0], ic[1], s.type])
 	for f in food:
 		m.append([f, "F", Color("fb8c00"), "food"])
+	for fs in main.terrain.fuel_stations:
+		m.append([fs, "Fu", Color("e53935"), "fuel"])
 	m.append_array(main.places.map_markers())
 	return m
 
@@ -249,6 +280,7 @@ func _process(delta: float) -> void:
 	# For-sale / home signs appear when you are near.
 	var pp: Vector3 = main.player.global_position
 	_update_labels_and_vendors(pp, delta)
+	_update_refuel(pp, delta)
 	if not main.settings.needs or main.player.is_dead():
 		return
 	hunger = maxf(0.0, hunger - delta * 100.0 / 1200.0)
@@ -307,6 +339,41 @@ func _update_labels_and_vendors(pp: Vector3, delta: float) -> void:
 			_vendors[i].play("wave", 1.5)
 
 
+var _fuel_msg := 0.0
+
+
+# Stop under a fuel station canopy and the tank fills up ($1 per 4%).
+func _update_refuel(pp: Vector3, delta: float) -> void:
+	_fuel_msg -= delta
+	if not main.settings.fuel or not main.player.is_driving():
+		return
+	var v = main.player.vehicle
+	if v.get("fuel") == null or v.fuel >= 99.9 or v.linear_velocity.length() > 1.5:
+		return
+	for fs in main.terrain.fuel_stations:
+		if Vector2(fs.x - pp.x, fs.z - pp.z).length() < 9.0:
+			if main.money <= 0:
+				if _fuel_msg <= 0.0:
+					main.ui.toast("No money for fuel")
+					_fuel_msg = 3.0
+				return
+			var add: float = minf(100.0 - v.fuel, 25.0 * delta)
+			v.fuel += add
+			_fuel_paid += add
+			while _fuel_paid >= 4.0:
+				_fuel_paid -= 4.0
+				main.money -= 1
+			if _fuel_msg <= 0.0:
+				main.ui.toast("Filling up...")
+				_fuel_msg = 3.0
+			if v.fuel >= 99.9:
+				main.ui.toast("Tank full")
+			return
+
+
+var _fuel_paid := 0.0
+
+
 func _commas(v: int) -> String:
 	var s := str(v)
 	var out := ""
@@ -325,7 +392,8 @@ func to_save() -> Dictionary:
 	for h in homes:
 		if h.owned:
 			owned.append(h.id)
-	return {"homes": owned, "rep": reputation, "hunger": hunger, "energy": energy}
+	return {"homes": owned, "rep": reputation, "hunger": hunger, "energy": energy,
+		"fridge": fridge, "outfits": outfits, "furniture": furniture}
 
 
 func from_save(d) -> void:
@@ -335,13 +403,40 @@ func from_save(d) -> void:
 	reputation = int(d.get("rep", 0))
 	hunger = float(d.get("hunger", 100.0))
 	energy = float(d.get("energy", 100.0))
+	fridge = int(d.get("fridge", 0))
+	var of = d.get("outfits", [])
+	if of is Array:
+		outfits = of.duplicate(true)
+	var fu = d.get("furniture", {})
+	if fu is Dictionary:
+		for k in fu:
+			furniture[String(k)] = int(fu[k])
 	var owned = d.get("homes", [])
 	for h in homes:
 		h.owned = owned is Array and h.id in owned
 		_update_sign(h)
 
 
+func store_outfit(o: Dictionary) -> void:
+	for x in outfits:
+		if x == o:
+			return
+	outfits.append(o.duplicate())
+	while outfits.size() > MAX_OUTFITS:
+		outfits.pop_front()
+
+
+func home_name(id: String) -> String:
+	for h in homes:
+		if h.id == id:
+			return h.name
+	return "Home"
+
+
 func reset() -> void:
+	fridge = 0
+	outfits.clear()
+	furniture.clear()
 	reputation = 0
 	hunger = 100.0
 	energy = 100.0

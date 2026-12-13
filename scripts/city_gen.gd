@@ -223,7 +223,7 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool, chunk: Node3D, mb
 	for g in GANGS.size():
 		if idx in GANGS[g].blocks:
 			gang = g
-	var is_park := forced_park or (not (idx in [HOSPITAL_BLOCK, GARAGE_BLOCK, POLICE_BLOCK]) and rng.randf() < 0.13)
+	var is_park := forced_park or (not (idx in [HOSPITAL_BLOCK, GARAGE_BLOCK, POLICE_BLOCK]) and rng.randf() < 0.13 and _shop_type(idx) == "")
 	blocks[idx] = {"center": c, "park": is_park, "gang": gang}
 	if is_park:
 		_make_park(chunk, mb, body, c, forced_park)
@@ -440,27 +440,35 @@ func _shop_type(idx: Vector2i) -> String:
 		return "gun"
 	if idx == park + Vector2i(0, 1):
 		return "clothes"
+	if idx == park + Vector2i(1, 1):
+		return "cafe"
+	if idx == park + Vector2i(0, -1):
+		return "mall"
 	return ""
 
 
 func _make_shop_block(mb, bb, body: StaticBody3D, c: Vector3, idx: Vector2i) -> void:
 	var typ := _shop_type(idx)
-	var n := Vector3.LEFT if typ == "gun" else Vector3.FORWARD    # shop faces the park
-	var size := Vector3(30, 12.8, 30)
+	# Each shop faces the park (or the street towards it).
+	var n: Vector3 = {"gun": Vector3.LEFT, "clothes": Vector3.FORWARD, "cafe": Vector3.LEFT, "mall": Vector3.BACK}[typ]
+	var mall := typ == "mall"
+	var size := Vector3(36, 14, 36) if mall else Vector3(30, 12.8, 30)
 	var bc := c + Vector3(0, CURB_H + size.y / 2.0, 0)
-	bb.add_box(bc, size, Color("d8d2c4") if typ == "gun" else Color("e0c9a6"))
+	bb.add_box(bc, size, {"gun": Color("d8d2c4"), "clothes": Color("e0c9a6"), "cafe": Color("efe3d3"), "mall": Color("dfe7ec")}[typ])
 	_add_col(body, bc, size)
-	var face := c + n * 15.0 + Vector3(0, CURB_H, 0)
+	var face := c + n * (size.x / 2.0) + Vector3(0, CURB_H, 0)
 	var lat := Vector3(n.z, 0, -n.x)
 	var bas := Basis(lat, Vector3.UP, n)
-	var col := Color("c0392b") if typ == "gun" else Color("8e44ad")
-	mb.add_box(face + n * 1.0 + Vector3(0, 3.2, 0), Vector3(10.0, 0.18, 2.0), col, bas)
-	mb.add_box(face + n * 0.06 + Vector3(0, 1.4, 0), Vector3(8.0, 2.8, 0.1), Color("2b3f55"), bas)
-	mb.add_box(face + n * 0.08 + Vector3(0, 1.3, 0), Vector3(1.6, 2.6, 0.1), Color("3a2a1a"), bas)
-	mb.add_box(face + n * 0.1 + Vector3(0, 4.4, 0), Vector3(8.5, 1.4, 0.12), Color("f5f5f5"), bas)
-	mb.add_box(face + n * 0.15 + Vector3(0, 4.4, 0), Vector3(7.5, 0.7, 0.1), col.darkened(0.25), bas)
+	var col: Color = {"gun": Color("c0392b"), "clothes": Color("8e44ad"), "cafe": Color("6d4c41"), "mall": Color("00838f")}[typ]
+	var gw := 20.0 if mall else 8.0
+	mb.add_box(face + n * 1.0 + Vector3(0, 3.2, 0), Vector3(gw + 2.0, 0.18, 2.0), col, bas)
+	mb.add_box(face + n * 0.06 + Vector3(0, 1.4, 0), Vector3(gw, 2.8, 0.1), Color("2b3f55"), bas)
+	mb.add_box(face + n * 0.08 + Vector3(0, 1.3, 0), Vector3(3.2 if mall else 1.6, 2.6, 0.1), Color("3a2a1a"), bas)
+	mb.add_box(face + n * 0.1 + Vector3(0, 4.4, 0), Vector3(gw + 0.5, 1.4 if not mall else 2.2, 0.12), Color("f5f5f5"), bas)
+	mb.add_box(face + n * 0.15 + Vector3(0, 4.4, 0), Vector3(gw - 0.5, 0.7 if not mall else 1.4, 0.1), col.darkened(0.25), bas)
 	shop_fronts.append({"type": typ, "door": face + n * 1.6 + Vector3(0, 0.1, 0), "normal": n})
-	_signs.append(["BULLSEYE GUNS" if typ == "gun" else "THREADS CLOTHING", face + n * 0.2 + Vector3(0, 4.4, 0), n, 0.6, col.darkened(0.3)])
+	var nm: String = {"gun": "BULLSEYE GUNS", "clothes": "THREADS CLOTHING", "cafe": "BEAN & BREW CAFE", "mall": "WILDMAP MALL"}[typ]
+	_signs.append([nm, face + n * 0.2 + Vector3(0, 4.4, 0), n, 1.1 if mall else 0.6, col.darkened(0.3) if not mall else Color.WHITE])
 
 
 func _make_buildings(chunk: Node3D, mb, bb, body: StaticBody3D, c: Vector3) -> void:

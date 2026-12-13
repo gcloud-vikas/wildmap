@@ -284,9 +284,9 @@ func _update_guards(pl: Dictionary, d: float) -> void:
 			var kind := "gang" if g[0] == "gang" else "cop"
 			var over := {}
 			if g[0] == "soldier":
-				over = {"shirt": Color("556b2f"), "pants": Color("3b4a24"), "hair_style": 2}
+				over = {"shirt": Color("556b2f"), "pants": Color("3b4a24"), "hair_style": 2, "hat": 2, "hat_color": Color("4b5320"), "female": false}
 			elif g[0] == "security":
-				over = {"shirt": Color("263238"), "pants": Color("212121"), "hair_style": 2}
+				over = {"shirt": Color("263238"), "pants": Color("212121"), "hair_style": 2, "hat": 0}
 			var n = main.npcs.spawn(kind, p, gang, g[2][i % g[2].size()], over)
 			n.state = "guard"
 			n.facing = pl.yaw + PI

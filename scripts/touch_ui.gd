@@ -266,6 +266,12 @@ func _draw_hud(s: float) -> void:
 			draw_rect(Rect2(Vector2(20 * s, y2), Vector2(120 * s * nd[1] / 100.0, 8 * s)), nd[2])
 			draw_string(_font, Vector2(146 * s, y2 + 9 * s), nd[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s), Color(1, 1, 1, 0.8))
 			y2 += 16 * s
+	if main.settings != null and main.settings.fuel and player.is_driving() and player.vehicle.get("fuel") != null:
+		var fu: float = player.vehicle.fuel
+		draw_rect(Rect2(Vector2(20 * s, y2), Vector2(120 * s, 8 * s)), Color(0, 0, 0, 0.45))
+		draw_rect(Rect2(Vector2(20 * s, y2), Vector2(120 * s * fu / 100.0, 8 * s)), Color("e53935") if fu < 20.0 else Color("fdd835"))
+		draw_string(_font, Vector2(146 * s, y2 + 9 * s), "Fuel", HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s), Color(1, 1, 1, 0.8))
+		y2 += 16 * s
 	if main.jobs != null and main.jobs.active != "":
 		var st: String = main.jobs.status_text()
 		var jfs := int(18 * s)
@@ -365,8 +371,14 @@ func _star(c: Vector2, r: float, col: Color) -> void:
 	draw_colored_polygon(pts, col)
 
 
+var _lay_t := 0.0
+
+
 func _process(delta: float) -> void:
-	_layout()
+	_lay_t -= delta
+	if _lay_t <= 0.0 or _btn_touch.size() > 0:
+		_lay_t = 0.12
+		_layout()
 	if _toast_t > 0.0:
 		_toast_t -= delta
 	queue_redraw()

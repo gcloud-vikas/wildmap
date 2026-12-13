@@ -378,7 +378,10 @@ func _physics_process(delta: float) -> void:
 			target *= 0.8
 		if c.turn:
 			target = minf(target, 6.5)
-		var bl: Array = _blocked(c)
+		c.tick = int(c.get("tick", i)) + 1
+		if c.tick % 3 == 0 or not c.has("bl"):
+			c.bl = _blocked(c)
+		var bl: Array = c.bl
 		var obst: float = bl[0]
 		if obst < INF:
 			# Stop a couple of metres behind whatever is ahead - never push it.

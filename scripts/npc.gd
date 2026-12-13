@@ -34,6 +34,8 @@ var _unseen := 0.0
 var _shape: CollisionShape3D
 var _dropped := false
 var _rng := RandomNumberGenerator.new()
+var _anim_acc := 0.0
+var _anim_n := 0
 
 
 func setup(look: Dictionary) -> void:
@@ -229,7 +231,13 @@ func _physics_process(delta: float) -> void:
 	var hs := hv.length()
 	human.mode = "idle" if hs < 0.3 else ("run" if hs > 4.0 else "walk")
 	human.speed = hs
-	human.animate(delta)
+	# Far-away people are animated less often (saves time on phones).
+	_anim_acc += delta
+	_anim_n += 1
+	var far: bool = manager != null and manager.player != null and global_position.distance_squared_to(manager.player.global_position) > 2025.0
+	if not far or _anim_n % 3 == 0:
+		human.animate(_anim_acc)
+		_anim_acc = 0.0
 
 
 # Returns the move speed for this frame (0 = stand and shoot/punch).

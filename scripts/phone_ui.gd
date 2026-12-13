@@ -368,7 +368,7 @@ func _draw() -> void:
 					hide_phone()
 					main.teleport(d))
 				_text_at(Vector2(sc.position.x + 12 * s, y0 + 100 * s), "Route  " + nav.distance_text(), 14, Color("ff9fe0"))
-			_text_at(Vector2(sc.position.x + 12 * s, y0 + 122 * s), "H home ($ for sale)  G guns  C clothes", 11, Color(1, 1, 1, 0.7))
+			_text_at(Vector2(sc.position.x + 12 * s, y0 + 122 * s), "H home  G guns  C clothes  Cf cafe  M mall", 11, Color(1, 1, 1, 0.7))
 			_text_at(Vector2(sc.position.x + 12 * s, y0 + 138 * s), "F food  + hospital  P police  Ga garage  T camp  * place", 11, Color(1, 1, 1, 0.7))
 		"garage":
 			_draw_garage(sc)

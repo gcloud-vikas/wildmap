@@ -34,6 +34,7 @@ var traffic
 var boards
 var lights
 var diag
+var interiors
 var jobs
 var logo_texture: Texture2D
 var in_menu := false
@@ -152,6 +153,9 @@ func _ready() -> void:
 	traffic = preload("res://scripts/traffic.gd").new()
 	traffic.main = self
 	add_child(traffic)
+	interiors = preload("res://scripts/interiors.gd").new()
+	interiors.main = self
+	add_child(interiors)
 	places = preload("res://scripts/places.gd").new()
 	places.main = self
 	add_child(places)
@@ -170,6 +174,7 @@ func _ready() -> void:
 	_setup_fixed_vehicles()
 	nav.setup()
 	boards.setup()
+	interiors.setup()
 	life.setup()
 	life.add_boards()
 	places.setup()
@@ -308,6 +313,9 @@ func reset_state() -> void:
 	nav.clear_destination()
 	life.reset()
 	places.reset()
+	if interiors.inside():
+		interiors._clear()
+		interiors.current = ""
 	sky.set_hour(9.0)
 	sky.set_weather("clear")
 
@@ -393,6 +401,8 @@ func preview_avatar(on: bool) -> void:
 
 func save_now(show := true) -> bool:
 	var pos: Vector3 = player.global_position
+	if interiors.inside():
+		pos = interiors.outside_pos()
 	if player.is_driving():
 		pos = player.vehicle.global_position + Vector3.UP * 1.0
 	if player.is_dead():
@@ -508,6 +518,9 @@ func spawn_vehicle(vtype: String) -> void:
 
 
 func teleport(pos: Vector3) -> void:
+	if interiors != null and interiors.inside():
+		interiors._clear()
+		interiors.current = ""
 	if player.is_driving():
 		player._exit_vehicle()
 	terrain.ensure_loaded(pos)

@@ -1,0 +1,599 @@
+# Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades,
+# TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops,
+# salon, supermarket, food court, café and cinema).
+# Like GTA, going through a door fades to black and puts you in the room,
+# which is built far away from the island; leaving puts you back outside.
+extends Node3D
+
+const MB = preload("res://scripts/mesh_builder.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
+const Signs = preload("res://scripts/signs.gd")
+
+const ORIGIN := Vector3(7000, 2, 7000)      # out past the edge of the map
+
+var main
+var current := ""                # "" = outside
+var place := {}                  # the door you came in by: {pos, yaw, kind, id, name}
+var stations: Array = []         # [pos, radius, label, callable]
+var _root: Node3D
+var _fade: ColorRect
+var _movie: Control
+var _people: Array = []
+
+# Furniture levels for your homes.
+const LEVELS := [
+	{"name": "Basic", "price": 0},
+	{"name": "Cozy", "price": 2500},
+	{"name": "Modern", "price": 7500},
+	{"name": "Luxury", "price": 18000},
+]
+const MOVIES := [
+	["Neon Highway", "A street racer's last ride", Color("ff4081")],
+	["The Frozen Peak", "Lost on the mountain in a blizzard", Color("4fc3f7")],
+	["Pirates of Saltwater Cove", "Treasure, a shipwreck and a storm", Color("ffb300")],
+]
+
+
+func setup() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 50
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(_fade)
+	_movie = preload("res://scripts/movie_screen.gd").new()
+	_movie.visible = false
+	layer.add_child(_movie)
+
+
+func inside() -> bool:
+	return current != ""
+
+
+# ---------------------------------------------------------------- enter / exit
+
+func enter(kind: String, door: Vector3, face: Vector3, info := {}) -> void:
+	if main.player.is_driving():
+		return
+	place = {"pos": door, "face": face, "kind": kind}
+	place.merge(info, true)
+	_flash()
+	_clear()
+	current = kind
+	_root = Node3D.new()
+	add_child(_root)
+	_root.global_position = ORIGIN
+	stations.clear()
+	match kind:
+		"home":
+			_build_home()
+		"hospital":
+			_build_hospital()
+		"gun":
+			_build_shop("gun")
+		"clothes":
+			_build_shop("clothes")
+		"cafe":
+			_build_cafe()
+		"mall":
+			_build_mall()
+	var p = main.player
+	p.velocity = Vector3.ZERO
+	p.global_position = ORIGIN + _spawn_local()
+	p.facing = PI
+	main.cam_rig.yaw = PI
+	main.cam_rig.pitch = -0.25
+	main.ui.toast(place.get("name", ""))
+
+
+func _spawn_local() -> Vector3:
+	return Vector3(0, 0.1, -_size().z / 2.0 + 2.0)
+
+
+func leave() -> void:
+	if current == "":
+		return
+	_flash()
+	var p = main.player
+	_clear()
+	current = ""
+	var f: Vector3 = place.face
+	main.teleport((place.pos as Vector3) + f * 1.2)
+	p.facing = atan2(-f.x, -f.z)
+	main.cam_rig.yaw = p.facing
+
+
+# Where to put you if the game is saved while you're inside.
+func outside_pos() -> Vector3:
+	return (place.pos as Vector3) + (place.face as Vector3) * 1.2 if current != "" else main.player.global_position
+
+
+func _clear() -> void:
+	for n in _people:
+		if is_instance_valid(n):
+			n.queue_free()
+	_people.clear()
+	if _root != null and is_instance_valid(_root):
+		_root.queue_free()
+	_root = null
+	stations.clear()
+
+
+func _flash() -> void:
+	_fade.color.a = 1.0
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 0.0, 0.45)
+
+
+# ---------------------------------------------------------------- building helpers
+
+var _mb: MB
+var _body: StaticBody3D
+var _room_size := Vector3(16, 3.2, 12)
+
+
+func _size() -> Vector3:
+	return _room_size
+
+
+func _begin(size: Vector3, wall: Color, floor_col: Color) -> void:
+	_room_size = size
+	_mb = MB.new()
+	_body = StaticBody3D.new()
+	_root.add_child(_body)
+	var w := size.x
+	var h := size.y
+	var d := size.z
+	_box(Vector3(0, -0.1, 0), Vector3(w, 0.2, d), floor_col)
+	_box(Vector3(0, h + 0.1, 0), Vector3(w, 0.2, d), wall.lightened(0.3))
+	_box(Vector3(-w / 2.0 - 0.1, h / 2.0, 0), Vector3(0.2, h, d), wall)
+	_box(Vector3(w / 2.0 + 0.1, h / 2.0, 0), Vector3(0.2, h, d), wall)
+	_box(Vector3(0, h / 2.0, d / 2.0 + 0.1), Vector3(w, h, 0.2), wall.darkened(0.04))
+	# Front wall with the door you came in by.
+	_box(Vector3(-(w / 4.0 + 0.6), h / 2.0, -d / 2.0 - 0.1), Vector3(w / 2.0 - 1.2, h, 0.2), wall.darkened(0.04))
+	_box(Vector3(w / 4.0 + 0.6, h / 2.0, -d / 2.0 - 0.1), Vector3(w / 2.0 - 1.2, h, 0.2), wall.darkened(0.04))
+	_box(Vector3(0, h - 0.4, -d / 2.0 - 0.1), Vector3(2.4, 0.8, 0.2), wall.darkened(0.04))
+	_box(Vector3(0, 1.1, -d / 2.0 - 0.25), Vector3(2.4, 2.2, 0.1), Color("3a2a1a"), false)
+	_station(Vector3(0, 0, -d / 2.0 + 1.0), 1.6, "EXIT", leave)
+	# Skirting and ceiling lights.
+	_box(Vector3(0, 0.05, d / 2.0 - 0.02), Vector3(w, 0.1, 0.04), wall.darkened(0.3), false)
+	var nl := 2 if w < 20 else 4
+	for i in nl:
+		var lx := -w / 2.0 + w * (i + 0.5) / nl
+		_box(Vector3(lx, h - 0.03, 0), Vector3(1.2, 0.05, 1.2), Color("fff8e1"), false)
+		var l := OmniLight3D.new()
+		l.omni_range = maxf(w, d) * 0.75
+		l.light_energy = 1.3
+		l.light_color = Color("fff3e0")
+		_root.add_child(l)
+		l.position = Vector3(lx, h - 0.4, 0)
+
+
+func _box(c: Vector3, s: Vector3, col: Color, solid := true, basis := Basis.IDENTITY) -> void:
+	_mb.add_box(c, s, col, basis)
+	if solid:
+		var cs := CollisionShape3D.new()
+		var b := BoxShape3D.new()
+		b.size = s
+		cs.shape = b
+		cs.transform = Transform3D(basis, c)
+		_body.add_child(cs)
+
+
+func _end() -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = _mb.build(MB.vc_material())
+	_root.add_child(mi)
+
+
+func _station(local: Vector3, r: float, label: String, call: Callable) -> void:
+	stations.append([ORIGIN + local, r, label, call])
+
+
+func _label(text: String, local: Vector3, normal: Vector3, h: float, col := Color.WHITE) -> void:
+	var l := Signs.on_wall(_root, text, ORIGIN + local, normal, h, col)
+	l.visibility_range_end = 0.0
+
+
+func _person(local: Vector3, yaw: float, look: Dictionary, mode := "idle") -> Node3D:
+	var hm = Humanoid.new()
+	_root.add_child(hm)
+	hm.build(look)
+	hm.position = local
+	hm.rotation.y = yaw
+	hm.mode = mode
+	_people.append(hm)
+	return hm
+
+
+func _process(delta: float) -> void:
+	for hm in _people:
+		if is_instance_valid(hm) and hm.has_method("animate"):
+			hm.animate(delta)
+
+
+# ---------------------------------------------------------------- context button
+
+func context_label() -> String:
+	if current == "":
+		return ""
+	var pp: Vector3 = main.player.global_position
+	var best := ""
+	var bd := INF
+	for st in stations:
+		var d := Vector2(st[0].x - pp.x, st[0].z - pp.z).length()
+		if d < st[1] and d < bd:
+			bd = d
+			best = st[2]
+	return best
+
+
+func activate() -> bool:
+	if current == "":
+		return false
+	var pp: Vector3 = main.player.global_position
+	var best = null
+	var bd := INF
+	for st in stations:
+		var d := Vector2(st[0].x - pp.x, st[0].z - pp.z).length()
+		if d < st[1] and d < bd:
+			bd = d
+			best = st
+	if best == null:
+		return false
+	(best[3] as Callable).call()
+	return true
+
+
+func station_pos(label: String) -> Vector3:
+	for st in stations:
+		if st[2] == label:
+			return st[0]
+	return Vector3.ZERO
+
+
+# ---------------------------------------------------------------- home
+
+func home_level() -> int:
+	return int(main.life.furniture.get(place.get("id", ""), 0))
+
+
+func _build_home() -> void:
+	var lv := home_level()
+	var walls: Color = [Color("e8e0d0"), Color("f3e5d0"), Color("eceff1"), Color("f5f0e6")][lv]
+	var floors: Color = [Color("a1887f"), Color("bc8f6a"), Color("5d4037"), Color("e8e4dc")][lv]
+	_begin(Vector3(16, 3.2, 12), walls, floors)
+	var W := 8.0
+	# Kitchen along the right wall: fridge, counter, stove.
+	_box(Vector3(W - 0.5, 0.45, -3.2), Vector3(0.9, 0.9, 3.2), [Color("efebe9"), Color("d7ccc8"), Color("37474f"), Color("263238")][lv])
+	_box(Vector3(W - 0.5, 0.92, -2.4), Vector3(0.7, 0.04, 0.7), Color("212121"), false)
+	_box(Vector3(W - 0.55, 1.0, -5.0), Vector3(0.9, 2.0, 0.9), Color("eceff1") if lv < 2 else Color("90a4ae"))
+	_box(Vector3(W - 1.02, 1.3, -4.75), Vector3(0.04, 0.5, 0.05), Color("9e9e9e"), false)
+	_station(Vector3(W - 1.4, 0, -4.8), 1.4, "FRIDGE", _fridge_menu)
+	# Living area on the left: sofa facing the TV.
+	var sofa: Color = [Color("6d4c41"), Color("1e88e5"), Color("78909c"), Color("f5f5f5")][lv]
+	_box(Vector3(-4.0, 0.25, 1.0), Vector3(1.0, 0.5, 2.6 if lv < 2 else 3.4), sofa)
+	_box(Vector3(-3.6, 0.7, 1.0), Vector3(0.25, 0.6, 2.6 if lv < 2 else 3.4), sofa.darkened(0.1))
+	var tv_w: float = [1.0, 1.4, 2.2, 2.8][lv]
+	_box(Vector3(-W + 0.12, 1.4, 1.0), Vector3(0.08, tv_w * 0.58, tv_w), Color("111111"), false)
+	_box(Vector3(-W + 0.4, 0.3, 1.0), Vector3(0.6, 0.6, 2.0), Color("4e342e"))
+	_station(Vector3(-4.6, 0, 1.0), 1.4, "WATCH TV", _watch_tv)
+	if lv >= 1:
+		_box(Vector3(-5.6, 0.01, 1.0), Vector3(3.2, 0.02, 3.6), Color("8e24aa") if lv == 1 else Color("b0bec5"), false)
+		for pz in [-4.5, 5.2]:
+			_box(Vector3(-W + 0.5, 0.35, pz), Vector3(0.5, 0.7, 0.5), Color("795548"))
+			_box(Vector3(-W + 0.5, 1.0, pz), Vector3(0.7, 0.7, 0.7), Color("43a047"), false)
+	if lv >= 2:
+		# Dining table and pictures.
+		_box(Vector3(2.0, 0.75, -2.0), Vector3(1.8, 0.08, 1.0), Color("3e2723"))
+		for sx in [-0.6, 0.6]:
+			_box(Vector3(2.0 + sx, 0.45, -1.2), Vector3(0.45, 0.9, 0.45), Color("212121"))
+			_box(Vector3(2.0 + sx, 0.45, -2.8), Vector3(0.45, 0.9, 0.45), Color("212121"))
+		for px in [-2.0, 0.5]:
+			_box(Vector3(px, 1.8, 5.88), Vector3(1.2, 0.8, 0.04), [Color("ff7043"), Color("26a69a")][int(px > 0)], false)
+	if lv >= 3:
+		# Aquarium, piano and a chandelier.
+		_box(Vector3(-2.0, 0.9, 5.4), Vector3(2.4, 1.0, 0.6), Color("4fc3f7"))
+		_box(Vector3(-2.0, 0.35, 5.4), Vector3(2.5, 0.7, 0.7), Color("212121"))
+		_box(Vector3(5.0, 0.5, -0.5), Vector3(1.6, 1.0, 0.7), Color("111111"))
+		_box(Vector3(5.0, 1.02, -0.75), Vector3(1.4, 0.04, 0.2), Color("fafafa"), false)
+		_box(Vector3(0, 2.8, 0), Vector3(0.8, 0.5, 0.8), Color("ffd54f"), false)
+	# Bedroom at the back: bed, wardrobe, desk with the laptop.
+	var bed_w: float = [1.0, 1.6, 1.8, 2.2][lv]
+	var bed_col: Color = [Color("90caf9"), Color("f48fb1"), Color("eceff1"), Color("c9a227")][lv]
+	_box(Vector3(3.0, 0.3, 4.6), Vector3(bed_w, 0.6, 2.2), Color("5d4037"))
+	_box(Vector3(3.0, 0.62, 4.5), Vector3(bed_w - 0.06, 0.08, 1.9), bed_col, false)
+	_box(Vector3(3.0, 0.68, 5.45), Vector3(bed_w - 0.2, 0.12, 0.4), Color("ffffff"), false)
+	_box(Vector3(3.0, 0.9, 5.75), Vector3(bed_w + 0.1, 1.2, 0.1), Color("4e342e"))
+	_station(Vector3(3.0, 0, 3.0), 1.5, "SLEEP", _sleep_menu)
+	_box(Vector3(W - 0.4, 1.1, 3.5), Vector3(0.7, 2.2, 1.8), Color("6d4c41") if lv < 3 else Color("fafafa"))
+	_box(Vector3(W - 0.76, 1.1, 3.5), Vector3(0.02, 2.0, 0.02), Color("212121"), false)
+	_station(Vector3(W - 1.4, 0, 3.5), 1.4, "WARDROBE", _wardrobe_menu)
+	_box(Vector3(-6.0, 0.72, 5.3), Vector3(1.6, 0.06, 0.8), Color("8d6e63"))
+	_box(Vector3(-6.0, 0.8, 5.35), Vector3(0.45, 0.04, 0.32), Color("37474f"), false)
+	_box(Vector3(-6.0, 0.95, 5.55), Vector3(0.45, 0.3, 0.03), Color("263238"), false, Basis(Vector3.RIGHT, -0.3))
+	_station(Vector3(-6.0, 0, 4.4), 1.4, "LAPTOP", _laptop_menu)
+	_label(main.life.home_name(place.get("id", "")).to_upper(), Vector3(0, 2.6, 5.88), Vector3.FORWARD, 0.35, Color("5d4037"))
+	_end()
+
+
+func _sleep_menu() -> void:
+	main.dialog.open("Bed", [
+		{"label": "Sleep until morning", "sub": "Restores health and energy, then saves", "call": func():
+			main.dialog.close()
+			main.places.sleep_until_morning()},
+		{"label": "Nap for 2 hours", "sub": "Some energy back", "call": func():
+			main.dialog.close()
+			main.sky.set_hour(fmod(main.sky.hour + 2.0, 24.0))
+			main.life.energy = minf(100.0, main.life.energy + 30.0)
+			main.ui.toast("Feeling rested")},
+		{"label": "Save game", "call": func():
+			main.dialog.close()
+			main.save_now(true)},
+		{"label": "Not now", "call": func(): main.dialog.close()},
+	], "")
+
+
+func _fridge_menu() -> void:
+	var n: int = main.life.fridge
+	main.dialog.open("Fridge", [
+		{"label": "Eat a meal", "sub": "%d meal%s inside" % [n, "" if n == 1 else "s"], "enabled": n > 0, "call": func():
+			main.life.fridge -= 1
+			main.dialog.close()
+			main.money += 5         # stored food is already paid for
+			main.player.eat_meal()},
+		{"label": "Close", "call": func(): main.dialog.close()},
+	], "Buy meal packs at FreshMart in the Wildmap Mall or take away from a café, and they wait here.")
+
+
+func _wardrobe_menu() -> void:
+	var rows: Array = []
+	rows.append({"label": "Change clothes", "sub": "Free at home", "call": func(): main.avatar.open("Wardrobe", 0, Callable(), "clothes")})
+	rows.append({"label": "Save this outfit", "sub": "%d / %d saved" % [main.life.outfits.size(), main.life.MAX_OUTFITS], "call": func():
+		main.life.store_outfit(main.avatar.to_save())
+		main.ui.toast("Outfit saved")
+		_wardrobe_menu()})
+	for i in main.life.outfits.size():
+		var idx: int = i
+		rows.append({"label": "Wear outfit %d" % (i + 1), "call": func():
+			main.avatar.wear(main.life.outfits[idx])
+			main.ui.toast("Changed clothes")
+			_wardrobe_menu()})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Wardrobe", rows, "Clothes you buy are kept here too.")
+
+
+func _laptop_menu() -> void:
+	var id: String = place.get("id", "")
+	var lv := home_level()
+	var rows: Array = []
+	for i in range(1, LEVELS.size()):
+		var target: int = i
+		var price: int = LEVELS[i].price
+		var have := lv >= i
+		rows.append({"label": "%s furniture" % LEVELS[i].name, "value": "Owned" if have else "$%d" % price,
+			"enabled": not have and lv == i - 1 and main.money >= price, "call": func():
+				main.money -= price
+				main.life.furniture[id] = target
+				main.dialog.close()
+				main.ui.toast("New %s furniture delivered!" % LEVELS[target].name.to_lower())
+				enter("home", place.pos, place.face, {"id": id, "name": place.get("name", "")})
+				main.save_now(false)})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Home upgrades", rows, "Now: %s. Each upgrade changes the whole place." % LEVELS[lv].name)
+
+
+func _watch_tv() -> void:
+	main.dialog.open("TV", [
+		{"label": "Watch for an hour", "sub": "Relax: energy up, time passes", "call": func():
+			main.dialog.close()
+			main.sky.set_hour(fmod(main.sky.hour + 1.0, 24.0))
+			main.life.energy = minf(100.0, main.life.energy + 15.0)
+			main.ui.toast("That was a good show")},
+		{"label": "Not now", "call": func(): main.dialog.close()},
+	], "")
+
+
+# ---------------------------------------------------------------- hospital
+
+func _build_hospital() -> void:
+	_begin(Vector3(18, 3.4, 14), Color("f1f8f9"), Color("cfd8dc"))
+	_box(Vector3(0, 0.55, -1.5), Vector3(4.0, 1.1, 0.8), Color("80cbc4"))
+	_box(Vector3(0, 1.12, -1.5), Vector3(4.1, 0.06, 0.9), Color("eceff1"), false)
+	_person(Vector3(0, 0, -0.6), PI, {"shirt": Color("e0f7fa"), "pants": Color("4db6ac"), "female": true, "hair_style": 4, "skin": Color("d9a77e")})
+	_station(Vector3(0, 0, -2.6), 1.6, "DOCTOR", _hospital_menu)
+	for i in 3:
+		var bx := -5.5 + i * 5.5
+		_box(Vector3(bx, 0.35, 5.3), Vector3(1.1, 0.7, 2.2), Color("b0bec5"))
+		_box(Vector3(bx, 0.72, 5.2), Vector3(1.0, 0.06, 1.8), Color("ffffff"), false)
+		_box(Vector3(bx + 0.9, 1.2, 6.2), Vector3(0.1, 2.4, 0.1), Color("90a4ae"), false)
+	for i in 4:
+		_box(Vector3(-8.3, 0.25, -4.5 + i * 1.0), Vector3(0.6, 0.5, 0.6), Color("4db6ac"))
+	_label("HOSPITAL", Vector3(0, 2.6, 6.88), Vector3.FORWARD, 0.6, Color("d32f2f"))
+	_end()
+
+
+func _hospital_menu() -> void:
+	var p = main.player
+	var price := 50 if main.money >= 50 else 0
+	main.dialog.open("Doctor", [
+		{"label": "Get treated", "value": "$%d" % price if price > 0 else "Free", "sub": "Back to full health", "enabled": p.health < 100.0, "call": func():
+			main.money -= price
+			p.health = 100.0
+			main.dialog.close()
+			main.ui.toast("All patched up")},
+		{"label": "Leave", "call": func(): main.dialog.close()},
+	], "Health %d / 100" % int(p.health))
+
+
+# ---------------------------------------------------------------- shops
+
+func _build_shop(kind: String) -> void:
+	var gun := kind == "gun"
+	_begin(Vector3(12, 3.2, 10), Color("cfd8dc") if gun else Color("fce4ec"), Color("546e7a") if gun else Color("d7ccc8"))
+	_box(Vector3(0, 0.55, 1.6), Vector3(5.0, 1.1, 0.8), Color("4e342e") if gun else Color("f8bbd0"))
+	_box(Vector3(0, 1.12, 1.6), Vector3(5.1, 0.06, 0.9), Color("212121") if gun else Color("ffffff"), false)
+	_person(Vector3(0, 0, 2.6), PI, {"shirt": Color("37474f") if gun else Color("ad1457"), "female": not gun, "hair_style": 1 if not gun else 2, "beard": gun, "skin": Color("b07a52")})
+	_station(Vector3(0, 0, 0.5), 1.8, "BUY", _shop_menu)
+	if gun:
+		for i in 6:
+			_box(Vector3(-4.0 + i * 1.6, 1.6, 4.85), Vector3(1.0, 0.1, 0.2), Color("212121"), false)
+			_box(Vector3(-4.0 + i * 1.6, 2.2, 4.85), Vector3(1.2, 0.12, 0.2), Color("4a3326"), false)
+		_box(Vector3(0, 1.9, 4.95), Vector3(11.0, 2.2, 0.05), Color("8d6e63"), false)
+		_label(place.get("name", "GUN STORE").to_upper(), Vector3(0, 2.75, 4.88), Vector3.FORWARD, 0.4, Color("ffcdd2"))
+	else:
+		for r in 3:
+			var rx := -4.0 + r * 4.0
+			_box(Vector3(rx, 1.4, -2.0), Vector3(2.4, 0.05, 0.05), Color("9e9e9e"), false)
+			for k in 6:
+				var cc: Color = [Color("e53935"), Color("1e88e5"), Color("43a047"), Color("fdd835"), Color("8e24aa"), Color("212121")][(k + r) % 6]
+				_box(Vector3(rx - 1.0 + k * 0.4, 1.0, -2.0), Vector3(0.12, 0.75, 0.5), cc, false)
+		_box(Vector3(-5.9, 1.2, 3.0), Vector3(0.05, 2.0, 1.0), Color("b3e5fc"), false)
+		_label(place.get("name", "CLOTHES").to_upper(), Vector3(0, 2.6, 4.88), Vector3.FORWARD, 0.4, Color("880e4f"))
+	_end()
+
+
+func _shop_menu() -> void:
+	if current == "gun":
+		main.life._gun_shop({"name": place.get("name", "Gun Store")})
+	else:
+		main.avatar.open(place.get("name", "Clothes"), 50, Callable(), "clothes")
+
+
+# ---------------------------------------------------------------- café
+
+func _build_cafe() -> void:
+	_begin(Vector3(14, 3.2, 10), Color("efebe9"), Color("8d6e63"))
+	_cafe_counter(Vector3(0, 0, 3.0), Vector3.FORWARD)
+	for t in [Vector3(-4, 0, -1.5), Vector3(4, 0, -1.5), Vector3(-4, 0, 1.0), Vector3(4, 0, 1.0)]:
+		_table(t)
+	_label(place.get("name", "CAFE").to_upper(), Vector3(0, 2.6, 4.88), Vector3.FORWARD, 0.45, Color("4e342e"))
+	_end()
+
+
+func _cafe_counter(local: Vector3, facing: Vector3) -> void:
+	_box(local + Vector3(0, 0.55, 0), Vector3(4.0, 1.1, 0.8), Color("5d4037"))
+	_box(local + Vector3(0, 1.12, 0), Vector3(4.1, 0.06, 0.9), Color("d7ccc8"), false)
+	_box(local + Vector3(-1.3, 1.35, 0), Vector3(0.5, 0.45, 0.4), Color("424242"), false)
+	_person(local - facing * 1.0, atan2(facing.x, facing.z), {"shirt": Color("4e342e"), "female": true, "hair_style": 3, "skin": Color("f1c7a5")})
+	_station(local + facing * 1.2, 1.8, "ORDER", _cafe_menu)
+
+
+func _table(local: Vector3) -> void:
+	_box(local + Vector3(0, 0.74, 0), Vector3(1.0, 0.06, 1.0), Color("6d4c41"))
+	_box(local + Vector3(0, 0.37, 0), Vector3(0.1, 0.74, 0.1), Color("3e2723"), false)
+	for o in [Vector3(-0.8, 0, 0), Vector3(0.8, 0, 0)]:
+		_box(local + o + Vector3(0, 0.23, 0), Vector3(0.45, 0.46, 0.45), Color("a1887f"))
+
+
+func _cafe_menu() -> void:
+	var rows: Array = []
+	for it in [["Coffee", 3, "Energy +30"], ["Sandwich", 6, "A quick meal"], ["Cake", 5, "Sweet treat"]]:
+		var item: Array = it
+		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
+			main.money -= int(item[1])
+			main.dialog.close()
+			if item[0] == "Coffee":
+				main.life.energy = minf(100.0, main.life.energy + 30.0)
+				main.ui.toast("Ahh, coffee")
+			else:
+				main.money += 5
+				main.player.eat_meal()})
+	rows.append({"label": "Meal to take away", "value": "$5", "sub": "Goes in your fridge at home", "enabled": main.money >= 5, "call": func():
+		main.money -= 5
+		main.life.fridge += 1
+		main.ui.toast("Meal packed for your fridge")})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open(place.get("name", "Café"), rows, "")
+
+
+# ---------------------------------------------------------------- mall
+
+func _build_mall() -> void:
+	_begin(Vector3(44, 7.0, 34), Color("eceff1"), Color("e0e0e0"))
+	# Fountain and benches in the middle.
+	_box(Vector3(0, 0.3, 2), Vector3(6, 0.6, 6), Color("b0bec5"))
+	_box(Vector3(0, 0.62, 2), Vector3(5.2, 0.05, 5.2), Color("4fc3f7"), false)
+	_box(Vector3(0, 1.4, 2), Vector3(0.6, 2.2, 0.6), Color("cfd8dc"), false)
+	for o in [Vector3(-6, 0, 2), Vector3(6, 0, 2)]:
+		_box(o + Vector3(0, 0.25, 0), Vector3(1.0, 0.5, 2.6), Color("8d6e63"))
+	for o in [Vector3(-10, 0, -6), Vector3(10, 0, -6), Vector3(-10, 0, 10), Vector3(10, 0, 10)]:
+		_box(o + Vector3(0, 0.4, 0), Vector3(0.8, 0.8, 0.8), Color("795548"))
+		_box(o + Vector3(0, 1.3, 0), Vector3(1.2, 1.2, 1.2), Color("43a047"), false)
+	# Shop fronts round the walls: [label, colour, local front point, wall normal, callable]
+	var fronts := [
+		["THREADS", Color("8e24aa"), Vector3(-21.9, 0, -8), Vector3.RIGHT, func(): main.avatar.open("Threads Clothing", 50, Callable(), "clothes")],
+		["GLAMOUR SALON", Color("ec407a"), Vector3(-21.9, 0, 6), Vector3.RIGHT, func(): main.avatar.open("Glamour Salon", 30, Callable(), "hair")],
+		["FRESHMART", Color("2e7d32"), Vector3(21.9, 0, -8), Vector3.LEFT, _grocery_menu],
+		["FOOD COURT", Color("ef6c00"), Vector3(21.9, 0, 6), Vector3.LEFT, _food_court],
+		["BEAN CAFE", Color("5d4037"), Vector3(-9, 0, 16.9), Vector3.FORWARD, _cafe_menu],
+		["STARLIGHT CINEMA", Color("1a237e"), Vector3(9, 0, 16.9), Vector3.FORWARD, _cinema_menu],
+	]
+	for f in fronts:
+		var c: Vector3 = f[2]
+		var n: Vector3 = f[3]
+		var lat := Vector3(n.z, 0, -n.x)
+		var bas := Basis(lat, Vector3.UP, n)
+		_box(c + Vector3(0, 4.6, 0) + n * 0.1, Vector3(9.0, 1.6, 0.3), f[1], false, bas)
+		_box(c + Vector3(0, 1.6, 0) + n * 0.06, Vector3(7.0, 3.2, 0.1), Color("90caf9"), false, bas)
+		_box(c + Vector3(0, 0.6, 0) + n * 1.2, Vector3(3.0, 1.2, 0.7), f[1].darkened(0.2), true, bas)
+		_label(f[0], c + Vector3(0, 4.6, 0) + n * 0.3, n, 0.8)
+		_person(c + n * 0.2 + Vector3(0, 0, 0), atan2(-n.x, -n.z) + PI, {"shirt": f[1], "female": randf() < 0.5, "hair_style": randi() % 8})
+		_station(c + n * 2.3, 2.0, f[0].split(" ")[0], f[4])
+	_label("WILDMAP MALL", Vector3(0, 5.6, -16.88), Vector3.BACK, 1.2, Color("00838f"))
+	_end()
+	# Shoppers.
+	for i in 6:
+		var a := i * TAU / 6.0
+		var hm := _person(Vector3(cos(a) * 9.0, 0, 2 + sin(a) * 7.0), a, {"shirt": Color.from_hsv(randf(), 0.6, 0.85), "female": i % 2 == 0, "hair_style": randi() % 8, "bottom": randi() % 3 if i % 2 == 0 else 0})
+		if i % 2 == 0:
+			hm.hold("phone")
+
+
+func _grocery_menu() -> void:
+	main.dialog.open("FreshMart", [
+		{"label": "Meal pack x3", "value": "$12", "sub": "Kept in your fridge at home", "enabled": main.money >= 12, "call": func():
+			main.money -= 12
+			main.life.fridge += 3
+			main.ui.toast("3 meals added to your fridge")},
+		{"label": "Meal pack x6", "value": "$22", "sub": "Kept in your fridge at home", "enabled": main.money >= 22, "call": func():
+			main.money -= 22
+			main.life.fridge += 6
+			main.ui.toast("6 meals added to your fridge")},
+		{"label": "Energy drink", "value": "$4", "sub": "Energy +40 now", "enabled": main.money >= 4, "call": func():
+			main.money -= 4
+			main.life.energy = minf(100.0, main.life.energy + 40.0)
+			main.ui.toast("Buzzing!")},
+		{"label": "Close", "call": func(): main.dialog.close()},
+	], "Fridge: %d meal%s" % [main.life.fridge, "" if main.life.fridge == 1 else "s"])
+
+
+func _food_court() -> void:
+	main.dialog.open("Food Court", [
+		{"label": "Burger meal", "value": "$8", "enabled": main.money >= 8, "call": func():
+			main.money -= 3
+			main.dialog.close()
+			main.player.eat_meal()},
+		{"label": "Noodles", "value": "$7", "enabled": main.money >= 7, "call": func():
+			main.money -= 2
+			main.dialog.close()
+			main.player.eat_meal()},
+		{"label": "Close", "call": func(): main.dialog.close()},
+	], "")
+
+
+func _cinema_menu() -> void:
+	var rows: Array = []
+	for m in MOVIES:
+		var mv: Array = m
+		rows.append({"label": mv[0], "sub": mv[1], "value": "$12", "enabled": main.money >= 12, "call": func():
+			main.money -= 12
+			main.dialog.close()
+			_movie.play(mv[0], mv[2], func():
+				main.sky.set_hour(fmod(main.sky.hour + 2.0, 24.0))
+				main.ui.toast("What a movie!"))})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Starlight Cinema", rows, "Now showing")

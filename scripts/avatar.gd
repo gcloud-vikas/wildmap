@@ -3,7 +3,10 @@ extends Node
 
 const SKINS := [Color("f6d7bd"), Color("f1c7a5"), Color("d9a77e"), Color("b07a52"), Color("8a5a3b"), Color("5e3b26")]
 const HAIRS := [Color("1a120b"), Color("3b2414"), Color("6b4a2b"), Color("b8915a"), Color("d9c27a"), Color("a33a2a"), Color("777777")]
-const STYLES := ["Short", "Long", "Buzz"]
+const STYLES := ["Short", "Long", "Buzz", "Ponytail", "Bun", "Curly", "Mohawk", "Bob"]
+const BOTTOMS := ["Trousers", "Shorts", "Skirt"]
+const HATS := ["No hat", "Cap", "Beanie", "Sun hat", "Cowboy hat"]
+const HAT_COLORS := [Color("c62828"), Color("1565c0"), Color("212121"), Color("f9a825"), Color("efebe9"), Color("6d4c41"), Color("2e7d32")]
 const SHIRTS := [Color("2f6db5"), Color("e74c3c"), Color("2ecc71"), Color("f1c40f"), Color("9b59b6"), Color("ecf0f1"), Color("1b1b1b"), Color("e67e22"), Color("1abc9c"), Color("ff7eb6"), Color("7f5539")]
 const PANTS := [Color("2c3240"), Color("1f3a5f"), Color("3d3d3d"), Color("6d5a46"), Color("7f8c8d"), Color("c9b48a"), Color("8e2b2b")]
 const SHOES := [Color("1a1a1a"), Color("f2f2f2"), Color("8b4513"), Color("c0392b")]
@@ -11,7 +14,8 @@ const BUILDS := [["Slim", 0.9], ["Regular", 1.0], ["Broad", 1.12]]
 
 var main
 var look := {}
-var _idx := {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1}
+var _idx := {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0}
+var _mode := "all"
 var _done := Callable()
 var _start_idx := {}
 var _price := 0
@@ -22,6 +26,8 @@ func current_look() -> Dictionary:
 		"skin": SKINS[_idx.skin], "hair": HAIRS[_idx.hair], "hair_style": _idx.style,
 		"shirt": SHIRTS[_idx.shirt], "pants": PANTS[_idx.pants], "shoes": SHOES[_idx.shoes],
 		"width": BUILDS[_idx.build][1],
+		"female": _idx.female == 1, "bottom": _idx.bottom, "hat": _idx.hat,
+		"hat_color": HAT_COLORS[_idx.hatc], "beard": _idx.beard == 1,
 	}
 
 
@@ -37,8 +43,16 @@ func from_save(d) -> void:
 	_apply()
 
 
+# Put on a saved outfit (clothes only; body and hair stay).
+func wear(o: Dictionary) -> void:
+	for k in ["shirt", "pants", "shoes", "bottom", "hat", "hatc"]:
+		if o.has(k):
+			_idx[k] = int(o[k])
+	_apply()
+
+
 func reset() -> void:
-	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1}
+	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0}
 	_apply()
 
 
@@ -49,7 +63,9 @@ func _apply() -> void:
 
 
 # price > 0: a shop visit, charged only if you change something.
-func open(title: String, price: int, done: Callable) -> void:
+# mode: "all" (character creator), "clothes" (shop / wardrobe), "hair" (salon).
+func open(title: String, price: int, done: Callable, mode := "all") -> void:
+	_mode = mode
 	_done = done
 	_price = price
 	_start_idx = _idx.duplicate()
@@ -67,16 +83,31 @@ func _show(title: String) -> void:
 	d.big_title = false
 	d.transparent = true
 	d.left = true
-	var rows := [
-		{"label": "Skin tone", "value": "%d / %d" % [_idx.skin + 1, SKINS.size()], "call": func(): _cycle("skin", SKINS.size(), title)},
-		{"label": "Hair style", "value": STYLES[_idx.style], "call": func(): _cycle("style", STYLES.size(), title)},
-		{"label": "Hair colour", "value": "%d / %d" % [_idx.hair + 1, HAIRS.size()], "call": func(): _cycle("hair", HAIRS.size(), title)},
-		{"label": "Shirt", "value": "%d / %d" % [_idx.shirt + 1, SHIRTS.size()], "call": func(): _cycle("shirt", SHIRTS.size(), title)},
-		{"label": "Trousers", "value": "%d / %d" % [_idx.pants + 1, PANTS.size()], "call": func(): _cycle("pants", PANTS.size(), title)},
-		{"label": "Shoes", "value": "%d / %d" % [_idx.shoes + 1, SHOES.size()], "call": func(): _cycle("shoes", SHOES.size(), title)},
-		{"label": "Build", "value": BUILDS[_idx.build][0], "call": func(): _cycle("build", BUILDS.size(), title)},
-		{"label": "Done" if _price == 0 else "Buy outfit  $%d" % _price, "color": Color("2e7d32"), "call": _finish},
-	]
+	var rows: Array = []
+	if _mode == "all":
+		rows.append({"label": "Body", "value": "Female" if _idx.female == 1 else "Male", "call": func():
+			_idx.female = 1 - _idx.female
+			if _idx.female == 1 and _idx.style in [0, 2, 6]:
+				_idx.style = 1
+				_idx.beard = 0
+			_apply()
+			_show(title)})
+		rows.append({"label": "Skin tone", "value": "%d / %d" % [_idx.skin + 1, SKINS.size()], "call": func(): _cycle("skin", SKINS.size(), title)})
+		rows.append({"label": "Build", "value": BUILDS[_idx.build][0], "call": func(): _cycle("build", BUILDS.size(), title)})
+	if _mode in ["all", "hair"]:
+		rows.append({"label": "Hair style", "value": STYLES[_idx.style], "call": func(): _cycle("style", STYLES.size(), title)})
+		rows.append({"label": "Hair colour", "value": "%d / %d" % [_idx.hair + 1, HAIRS.size()], "call": func(): _cycle("hair", HAIRS.size(), title)})
+		if _idx.female == 0:
+			rows.append({"label": "Beard", "value": "Yes" if _idx.beard == 1 else "No", "call": func(): _cycle("beard", 2, title)})
+	if _mode in ["all", "clothes"]:
+		rows.append({"label": "Top", "value": "%d / %d" % [_idx.shirt + 1, SHIRTS.size()], "call": func(): _cycle("shirt", SHIRTS.size(), title)})
+		rows.append({"label": "Bottoms", "value": BOTTOMS[_idx.bottom], "call": func(): _cycle("bottom", BOTTOMS.size(), title)})
+		rows.append({"label": "Bottoms colour", "value": "%d / %d" % [_idx.pants + 1, PANTS.size()], "call": func(): _cycle("pants", PANTS.size(), title)})
+		rows.append({"label": "Shoes", "value": "%d / %d" % [_idx.shoes + 1, SHOES.size()], "call": func(): _cycle("shoes", SHOES.size(), title)})
+		rows.append({"label": "Hat", "value": HATS[_idx.hat], "call": func(): _cycle("hat", HATS.size(), title)})
+		if _idx.hat > 0:
+			rows.append({"label": "Hat colour", "value": "%d / %d" % [_idx.hatc + 1, HAT_COLORS.size()], "call": func(): _cycle("hatc", HAT_COLORS.size(), title)})
+	rows.append({"label": "Done" if _price == 0 else "Pay  $%d" % _price, "color": Color("2e7d32"), "call": _finish})
 	if _price > 0:
 		rows.append({"label": "Cancel", "call": func():
 			_idx = _start_idx.duplicate()
@@ -92,7 +123,9 @@ func _finish() -> void:
 			main.ui.toast("Not enough money")
 			return
 		main.money -= _price
-		main.ui.toast("New outfit  -$%d" % _price)
+		main.ui.toast(("New hairstyle" if _mode == "hair" else "New outfit") + "  -$%d" % _price)
+		if _mode == "clothes" and main.life.has_method("store_outfit"):
+			main.life.store_outfit(to_save())
 	main.dialog.close()
 	if _done.is_valid():
 		_done.call()
