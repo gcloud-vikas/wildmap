@@ -87,6 +87,10 @@ func _ready() -> void:
 	cam_rig.set_target(player)
 
 	var args := OS.get_cmdline_user_args()
+	if "--mapshot" in args:
+		var ms = load("res://tests/mapshot.gd").new()
+		ms.main = self
+		add_child(ms)
 	if "--test" in args:
 		var t = load("res://tests/auto_test.gd").new()
 		t.main = self
