@@ -21,7 +21,7 @@ built for Vikas's own use. Storyline plus full open freedom.
 ### Platform and engine
 - Android mobile game (touch controls).
 - Engine: **Godot 4.5.1**, Compatibility (OpenGL ES 3) renderer — runs on low-end phones.
-- Android build: non-Gradle export, **arm64-v8a only**, package `com.vikas.wildmap`.
+- Android build: non-Gradle export, **arm64-v8a only**, package **`com.vi6games.wildgame`**.
 - Planned later: custom stripped engine template to cut size further (needs Android NDK).
 - Fully offline. No ads, no in-app purchases, no accounts, no network features.
 
@@ -90,19 +90,60 @@ built for Vikas's own use. Storyline plus full open freedom.
   clear/raise wanted level, spawn any vehicle, change weather and time of day,
   teleport, super jump, slow motion, god mode.
 
+### Body movement (realistic within the low-poly style)
+- Elbows, knees and a bending spine; proper walk/run cycles with planted feet, arm swing
+  opposite to legs, body lean when running.
+- Gestures: wave, raise hand, point, hands-up, hail a car, head turns to look at people.
+- Idle life: breathing, weight shift, looking around. Emotes and several dances.
+- All animated in code (no animation files).
+
+### Enemies
+- Rival gangs holding turf, muggers/street thugs, people you angered (rivals, bosses),
+  wild animals (wolves, bears) in forest and snow.
+- Encounters come from the life director: ambushes, turf chases, trouble at parties.
+  Gangs remember you until the feud is settled.
+- **Fight** (punch, kick, block, dodge, all weapons; friends/partners/other players can help)
+  or **escape** (run, car, climb roofs, swim, hide indoors; enemies lose you out of sight).
+- Win: cash drop, respect, sometimes their turf. Lose: wake at hospital minus some money.
+  Nothing is ever locked. Later: truce with or join a gang (unlocks its missions).
+- Phone cheat app to call off police/gangs.
+
+### Endless life (keep the player engaged)
+- Avatar creator: face, skin tone, hair, body, clothes, colours; change looks at shops.
+- Regular life: money, food, energy. Buy and upgrade homes (room → apartment → house;
+  snow/beach homes too).
+- Part-time jobs for money and food: taxi, delivery, farming, fishing, shop counter,
+  construction. Volunteering (beach clean-up, helping people, firefighting) earns
+  reputation and friends.
+- Activities: shopping, fishing, beach, parties, dancing, clubs, racing, trekking.
+- Relationships with NPCs or other players: friends and partners (multiple allowed);
+  they call/message on the phone; meet, date, gifts, parties; hugs and kisses.
+  **Nothing sexual or nude** — anything beyond kissing stays off-screen.
+- **Life director**: tracks what the player has been doing and keeps offering fresh
+  things — friend calls, invites, job offers, street events, festivals, weather,
+  new goals, enemy encounters — without repeating the same thing too often.
+
+### Multiplayer
+- Local rooms over Wi-Fi / phone hotspot: one phone hosts, others join.
+  No internet or servers (stays offline). Not Bluetooth (Godot has no built-in support).
+
 ---
 
 ## 3. Build plan (phases, in order)
 
 Each phase ends with something playable.
 
-1. **City + movement** — one city; walk, run, jump, sit, climb; drive cars;
-   touch controls; camera; main + backup save.
-2. **Combat + phone** — weapons, cops, wanted level, NPC cash drops, eating for health;
-   the touchscreen phone with cheat apps (vehicle spawner grows as vehicles are added).
+1. **City + movement** — DONE.
+2. **Body + combat + phone** — better body animation, gestures, dances; NPCs walking the
+   streets; health; melee and weapons; cops and wanted level; enemies (fight or escape);
+   NPC cash drops; eating; touchscreen phone with cheat apps.
 3. **Full world** — snow, desert, farm, forest, mountains, water; swimming and trekking.
 4. **More vehicles** — bikes and helicopter (added to the spawner app).
-5. **Story** — missions through phone contacts/messages and subtitles.
+5. **Life** — avatar creator, money/food/energy, homes, shopping, jobs, volunteering.
+6. **Relationships + life director** — friends, partners, dates, parties, calls.
+7. **Activities** — fishing, beach, parties, dancing.
+8. **Multiplayer** — local rooms over hotspot.
+9. **Story** — missions through phone contacts/messages and subtitles.
 
 ---
 
@@ -128,7 +169,7 @@ Size:
   (`libgodot_android.so` ≈ 70 MB uncompressed). Shrinking the engine is the main
   lever for the 10 MB goal.
 
-Next: Phase 2 (combat + phone with cheat apps).
+Next: Phase 2 (body + combat + phone).
 
 ### How to test
 - Gameplay checks: `godot --headless --path . -- --test`
@@ -144,3 +185,5 @@ Next: Phase 2 (combat + phone with cheat apps).
 - 2026-12-13 — Project defined, name **Wildmap** chosen, repo created, memory.md written.
 - 2026-12-13 — Forest biome added to the plan.
 - 2026-12-13 — Phase 1 built: city, movement, climbing, sitting, cars, touch controls, 2-slot saves.
+- 2026-12-13 — Added: realistic body movement, enemies (fight/escape), endless-life systems,
+  relationships, life director, local multiplayer. Package renamed to com.vi6games.wildgame.
