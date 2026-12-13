@@ -23,6 +23,7 @@ var saves
 var terrain
 var water
 var collection
+var nav
 var money := 100
 var play_time := 0.0
 var cheats := {}
@@ -49,6 +50,7 @@ func _ready() -> void:
 	terrain = preload("res://scripts/terrain.gd").new()
 	terrain.name = "Terrain"
 	terrain.main = self
+	terrain.city_half = world.city_half()
 	add_child(terrain)
 	terrain.setup()
 	water = preload("res://scripts/water.gd").new()
@@ -59,6 +61,9 @@ func _ready() -> void:
 	collection.world = world
 	add_child(collection)
 	collection.setup()
+	nav = preload("res://scripts/nav.gd").new()
+	nav.main = self
+	add_child(nav)
 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = WORLD_SEED + 7
@@ -106,8 +111,13 @@ func _ready() -> void:
 	water.follow = cam_rig
 	terrain.ensure_loaded(player.global_position)
 	_setup_fixed_vehicles()
+	nav.setup()
 
 	var args := OS.get_cmdline_user_args()
+	if "--navdbg" in args:
+		var nd = load("res://tests/navdbg.gd").new()
+		nd.main = self
+		add_child(nd)
 	var vi := args.find("--vehicle-shots")
 	if vi != -1:
 		var vs = load("res://tests/vehicle_shots.gd").new()
@@ -230,9 +240,13 @@ func _setup_fixed_vehicles() -> void:
 		_fixed.append({"type": "heli", "pos": hp, "yaw": 0.0, "node": null})
 	for v in terrain.villages:
 		var vp: Vector2 = v.pos
-		var hx := vp.x + 70.0
-		var hz := vp.y + 40.0
-		_fixed.append({"type": "heli", "pos": Vector3(hx, terrain.height(hx, hz) + 0.2, hz), "yaw": 0.0, "node": null})
+		if v.kind in ["town", "port", "ski_lodge"]:
+			var hx := vp.x - 60.0
+			var hz := vp.y - 60.0
+			if v.kind == "port":
+				hx = vp.x - (v.sea as Vector2).x * 90.0
+				hz = vp.y - (v.sea as Vector2).y * 90.0
+			_fixed.append({"type": "heli", "pos": Vector3(hx, terrain.height(hx, hz) + 0.2, hz), "yaw": 0.0, "node": null})
 		var bx := vp.x + 12.0
 		var bz := vp.y + 12.0
 		_fixed.append({"type": "dirtbike" if v.biome in ["desert", "forest", "snow"] else "bike", "pos": Vector3(bx, terrain.height(bx, bz) + 0.5, bz), "yaw": 1.0, "node": null})
@@ -255,7 +269,7 @@ func _update_fixed_vehicles(delta: float) -> void:
 				f.node = null
 			continue
 		var pos: Vector3 = f.pos
-		var in_city: bool = absf(pos.x) < 214.0 and absf(pos.z) < 214.0
+		var in_city: bool = absf(pos.x) < world.city_half() and absf(pos.z) < world.city_half()
 		if pos.distance_to(pp) < 160.0 and (in_city or terrain.has_collision_at(pos)):
 			var v = HELI_SCRIPT.new() if f.type == "heli" else CAR_SCRIPT.new()
 			v.vtype = f.type

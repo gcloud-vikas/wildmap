@@ -1,0 +1,200 @@
+# GPS: a road graph of the whole island (city streets, highways, ring road and
+# branches) with A* routes from the player to a destination marker.
+extends Node
+
+var main
+var nodes: Array = []        # Vector3 positions
+var edges: Array = []        # per node: [[neighbour, cost], ...]
+var _key := {}               # snapped position -> node index
+
+var destination = null       # Vector3 or null
+var route := PackedVector3Array()
+var _recheck := 0.0
+var _beacon: MeshInstance3D
+
+
+func setup() -> void:
+	var w = main.world
+	var t = main.terrain
+	# City street grid.
+	var cs: Array = []
+	for k in w.BLOCKS + 1:
+		cs.append(w._road_center(k))
+	for i in cs.size():
+		for j in cs.size():
+			var a := _node(Vector3(cs[i], 0.05, cs[j]))
+			if i + 1 < cs.size():
+				_link(a, _node(Vector3(cs[i + 1], 0.05, cs[j])))
+			if j + 1 < cs.size():
+				_link(a, _node(Vector3(cs[i], 0.05, cs[j + 1])))
+	# Island roads.
+	for seg in t.roads:
+		_link(_node(seg[0]), _node(seg[1]))
+	# Highways start at the city edge: join them to the nearest street corner.
+	var ch: float = w.city_half()
+	for i in nodes.size():
+		var p: Vector3 = nodes[i]
+		var m := maxf(absf(p.x), absf(p.z))
+		if m > ch - 2.0 and m < ch + 16.0:
+			_link(i, _nearest_city(p))
+	_beacon = MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 1.5
+	cyl.bottom_radius = 1.5
+	cyl.height = 300.0
+	cyl.radial_segments = 8
+	_beacon.mesh = cyl
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1.0, 0.25, 0.8, 0.35)
+	_beacon.material_override = m
+	_beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beacon.visible = false
+	main.add_child(_beacon)
+
+
+func _node(p: Vector3) -> int:
+	var k := Vector2i(roundi(p.x), roundi(p.z))
+	if _key.has(k):
+		return _key[k]
+	var i := nodes.size()
+	nodes.append(p)
+	edges.append([])
+	_key[k] = i
+	return i
+
+
+func _link(a: int, b: int) -> void:
+	if a == b:
+		return
+	var c: float = (nodes[a] as Vector3).distance_to(nodes[b])
+	edges[a].append([b, c])
+	edges[b].append([a, c])
+
+
+func _nearest_city(p: Vector3) -> int:
+	var best := -1
+	var bd := INF
+	for i in nodes.size():
+		var q: Vector3 = nodes[i]
+		if maxf(absf(q.x), absf(q.z)) > main.world.city_half() - 3.0:
+			continue
+		var d := q.distance_to(p)
+		if d < bd:
+			bd = d
+			best = i
+	return best
+
+
+func nearest_node(p: Vector3) -> int:
+	var best := 0
+	var bd := INF
+	for i in nodes.size():
+		var d := Vector2(nodes[i].x - p.x, nodes[i].z - p.z).length_squared()
+		if d < bd:
+			bd = d
+			best = i
+	return best
+
+
+func find_route(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var s := nearest_node(from)
+	var g := nearest_node(to)
+	var out := PackedVector3Array()
+	out.append(from)
+	if s != g:
+		var came := {}
+		var cost := {s: 0.0}
+		var open := [s]
+		var goal: Vector3 = nodes[g]
+		while open.size() > 0:
+			var bi := 0
+			var bf := INF
+			for i in open.size():
+				var f: float = cost[open[i]] + (nodes[open[i]] as Vector3).distance_to(goal)
+				if f < bf:
+					bf = f
+					bi = i
+			var cur: int = open[bi]
+			open.remove_at(bi)
+			if cur == g:
+				break
+			for e in edges[cur]:
+				var nc: float = cost[cur] + e[1]
+				if nc < cost.get(e[0], INF):
+					cost[e[0]] = nc
+					came[e[0]] = cur
+					if not (e[0] in open):
+						open.append(e[0])
+		if came.has(g):
+			var path: Array = [g]
+			while path[-1] != s:
+				path.append(came[path[-1]])
+			path.reverse()
+			for i in path:
+				out.append(nodes[i])
+		else:
+			out.append(nodes[s])
+	out.append(to)
+	return out
+
+
+func set_destination(p: Vector3) -> void:
+	p.y = main.terrain.ground_height(p.x, p.z)
+	destination = p
+	_beacon.visible = true
+	_beacon.global_position = p + Vector3.UP * 150.0
+	route = find_route(main.player.global_position, p)
+	main.ui.toast("Destination set  %s" % distance_text())
+
+
+func clear_destination() -> void:
+	destination = null
+	route = PackedVector3Array()
+	_beacon.visible = false
+
+
+func distance_left() -> float:
+	if destination == null or route.size() < 2:
+		return 0.0
+	var pp: Vector3 = main.player.global_position
+	# From the player to the closest route point, then along the rest of the route.
+	var bi := 0
+	var bd := INF
+	for i in route.size():
+		var d := pp.distance_to(route[i])
+		if d < bd:
+			bd = d
+			bi = i
+	var total := bd
+	for i in range(bi, route.size() - 1):
+		total += route[i].distance_to(route[i + 1])
+	return total
+
+
+func distance_text() -> String:
+	var d := distance_left()
+	return "%.1f km" % (d / 1000.0) if d >= 1000.0 else "%d m" % int(d)
+
+
+func _process(delta: float) -> void:
+	if destination == null:
+		return
+	var pp: Vector3 = main.player.global_position
+	if Vector2(pp.x - destination.x, pp.z - destination.z).length() < 15.0:
+		main.ui.toast("You have arrived")
+		clear_destination()
+		return
+	_recheck += delta
+	if _recheck > 2.0:
+		_recheck = 0.0
+		# Re-route if the player has wandered off the planned route.
+		var off := INF
+		for i in route.size() - 1:
+			var a := Vector2(route[i].x, route[i].z)
+			var b := Vector2(route[i + 1].x, route[i + 1].z)
+			var c := Geometry2D.get_closest_point_to_segment(Vector2(pp.x, pp.z), a, b)
+			off = minf(off, c.distance_to(Vector2(pp.x, pp.z)))
+		if off > 45.0:
+			route = find_route(pp, destination)

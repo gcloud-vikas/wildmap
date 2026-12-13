@@ -16,8 +16,9 @@ const MB = preload("res://scripts/mesh_builder.gd")
 const HALF := 4500.0             # island half size (map is 9 km across)
 const SEA := -3.0                # water level
 const CHUNK := 128.0
-const CITY_FLAT := 300.0         # fully flat out to this distance (square)
-const CITY_BLEND := 470.0
+var city_half := 318.0          # set from the city before setup()
+var CITY_FLAT := 400.0          # fully flat out to this distance (square)
+var CITY_BLEND := 570.0
 const ROAD_W := 11.0
 const VIEW := 6                  # chunk rings kept around the player
 const COLLIDE := 1               # chunk rings with collision
@@ -61,6 +62,8 @@ const MAP_RES := 192
 
 
 func setup() -> void:
+	CITY_FLAT = city_half + 85.0
+	CITY_BLEND = city_half + 255.0
 	var s := seed_value
 	for n in [n_warp, n_hills, n_detail, n_ridge, n_mesa, n_river, n_field]:
 		n.seed = s
@@ -84,6 +87,7 @@ func setup() -> void:
 	rm.roughness = 0.9
 	_road_mat = rm
 	_build_roads()
+	_build_houses()
 	map_image = Image.create(MAP_RES, MAP_RES, false, Image.FORMAT_RGB8)
 
 
@@ -161,7 +165,7 @@ func base_height(x: float, z: float) -> float:
 
 
 func height(x: float, z: float) -> float:
-	if absf(x) < 214.0 and absf(z) < 214.0:
+	if absf(x) < city_half and absf(z) < city_half:
 		return -0.1      # under the city's own ground
 	var h := base_height(x, z)
 	var rd = _road_info(x, z)
@@ -173,7 +177,7 @@ func height(x: float, z: float) -> float:
 
 # Ground height including the city slabs (used for spawning and teleports).
 func ground_height(x: float, z: float) -> float:
-	if absf(x) < 214.0 and absf(z) < 214.0:
+	if absf(x) < city_half and absf(z) < city_half:
 		return 0.2
 	return height(x, z)
 
@@ -188,7 +192,7 @@ func _build_roads() -> void:
 	var lines: Array = []
 	var ends := [Vector2(0, -3900), Vector2(0, 3800), Vector2(3900, 0), Vector2(-3900, 0)]
 	for e in ends:
-		lines.append([e.normalized() * 214.0, e])
+		lines.append([e.normalized() * city_half, e])
 	# Ring road linking all regions.
 	var ring: Array = []
 	for i in 12:
@@ -197,39 +201,97 @@ func _build_roads() -> void:
 		ring.append(Vector2(cos(a), sin(a)) * r)
 	for i in 12:
 		lines.append([ring[i], ring[(i + 1) % 12]])
-	# Branch roads from the ring out to villages that are off the highways.
+	# Every settlement off the main roads gets a branch road from the nearest road.
+	# The branch starts a little past the road so the crossing becomes a junction.
 	_build_villages()
 	for v in villages:
 		var vp: Vector2 = v.pos
-		if absf(vp.x) < 30.0 or absf(vp.y) < 30.0:
+		var best := Vector2.ZERO
+		var bd := INF
+		for ln in lines:
+			var q := Geometry2D.get_closest_point_to_segment(vp, ln[0], ln[1])
+			if q.distance_to(vp) < bd:
+				bd = q.distance_to(vp)
+				best = q
+		if bd < 40.0:
 			continue
-		var best: Vector2 = ring[0]
-		for rp in ring:
-			if rp.distance_to(vp) < best.distance_to(vp):
-				best = rp
-		lines.append([best, vp + (vp - best).normalized() * 120.0])
-	for ln in lines:
-		var a: Vector2 = ln[0]
-		var b: Vector2 = ln[1]
-		var n := maxi(1, int(a.distance_to(b) / 80.0))
-		var pts: Array = []
+		var dir := (vp - best).normalized()
+		var start := best - dir * 15.0
+		for ln in lines:
+			if best.distance_to(ln[0]) < 1.0 or best.distance_to(ln[1]) < 1.0:
+				start = best      # continuing from a road's end: join exactly there
+		lines.append([start, vp])
+		# Settlements inside the ring also get a direct road to the nearest highway.
+		if vp.length() < 2000.0:
+			var hb := Vector2.ZERO
+			var hd := INF
+			for hi in 4:
+				var q := Geometry2D.get_closest_point_to_segment(vp, lines[hi][0], lines[hi][1])
+				if q.distance_to(vp) < hd:
+					hd = q.distance_to(vp)
+					hb = q
+			if hd > 40.0:
+				lines.append([hb - (vp - hb).normalized() * 15.0, vp])
+	# Where lines cross (highway x ring) both get a shared junction point,
+	# so the roads really connect and the GPS can turn there.
+	var cuts: Array = []
+	for i in lines.size():
+		cuts.append([])
+	for i in lines.size():
+		for j in range(i + 1, lines.size()):
+			var x = Geometry2D.segment_intersects_segment(lines[i][0], lines[i][1], lines[j][0], lines[j][1])
+			if x != null:
+				cuts[i].append(x)
+				cuts[j].append(x)
+	for li in lines.size():
+		var a: Vector2 = lines[li][0]
+		var b: Vector2 = lines[li][1]
+		var length := a.distance_to(b)
+		var n := maxi(1, int(length / 80.0))
+		var ts: Array = []
 		for i in n + 1:
-			var p := a.lerp(b, float(i) / n)
-			pts.append(p)
+			ts.append(float(i) / n)
+		var fixed := {}
+		for c in cuts[li]:
+			var tc: float = a.distance_to(c) / length
+			var replaced := false
+			for k in ts.size():
+				if absf(ts[k] - tc) * length < 25.0:
+					ts[k] = tc
+					fixed[k] = true
+					replaced = true
+					break
+			if not replaced:
+				ts.append(tc)
+		ts.sort()
+		var pts: Array = []
+		for t in ts:
+			pts.append(a.lerp(b, t))
 		# Smoothed heights so roads are drivable; never below the sea.
-		var hs: Array = []
+		var raw: Array = []
 		for p in pts:
-			var s := 0.0
+			var sm := 0.0
 			for o in [Vector2.ZERO, Vector2(30, 0), Vector2(-30, 0), Vector2(0, 30), Vector2(0, -30)]:
-				s += base_height(p.x + o.x, p.y + o.y)
-			hs.append(maxf(s / 5.0, SEA + 1.5))
+				sm += base_height(p.x + o.x, p.y + o.y)
+			raw.append(maxf(sm / 5.0, SEA + 1.5))
+		var hs: Array = raw.duplicate()
 		for k in 2:
 			for i in range(1, hs.size() - 1):
 				hs[i] = (hs[i - 1] + hs[i] * 2.0 + hs[i + 1]) / 4.0
+		# Junctions and ring corners use the same unsmoothed height on every road.
+		for i in pts.size():
+			var shared := false
+			for c in cuts[li]:
+				if (pts[i] as Vector2).distance_to(c) < 1.0:
+					shared = true
+			if shared or i == 0 or i == pts.size() - 1:
+				hs[i] = raw[i]
 		if _city_k(pts[0].x, pts[0].y) > 0.5:
 			hs[0] = 0.02
-		for i in n:
+		for i in pts.size() - 1:
 			var seg := [Vector3(pts[i].x, hs[i], pts[i].y), Vector3(pts[i + 1].x, hs[i + 1], pts[i + 1].y)]
+			if seg[0].distance_to(seg[1]) < 0.5:
+				continue
 			var idx := roads.size()
 			roads.append(seg)
 			var mn := Vector2(minf(seg[0].x, seg[1].x), minf(seg[0].z, seg[1].z)) - Vector2.ONE * 30.0
@@ -240,6 +302,193 @@ func _build_roads() -> void:
 					if not _road_grid.has(key):
 						_road_grid[key] = []
 					_road_grid[key].append(idx)
+	_ring_pts = ring
+
+
+var _ring_pts: Array = []
+var houses: Array = []          # [pos, yaw, colour, size]
+var _house_grid := {}           # chunk -> [house indices]
+
+
+# Suburbs along the highways near the city, and hamlets on the ring road.
+func _build_houses() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 31 + 5
+	var spots: Array = []
+	for dir in [Vector2(0, -1), Vector2(0, 1), Vector2(1, 0), Vector2(-1, 0)]:
+		var perp := Vector2(-dir.y, dir.x)
+		var d := city_half + 90.0
+		while d < city_half + 950.0:
+			for side in [-1.0, 1.0]:
+				spots.append([dir * d + perp * side * 24.0, perp * -side])
+			d += rng.randf_range(28.0, 40.0)
+	for i in _ring_pts.size():
+		var rp: Vector2 = _ring_pts[i]
+		var nxt: Vector2 = _ring_pts[(i + 1) % _ring_pts.size()]
+		var tan := (nxt - rp).normalized()
+		var nrm := Vector2(-tan.y, tan.x)
+		for k in 6:
+			var along := 90.0 + k * 32.0
+			var side := 1.0 if k % 2 == 0 else -1.0
+			spots.append([rp + tan * along + nrm * side * 24.0, nrm * -side])
+	var cols := [Color("e8d8c0"), Color("c9a27e"), Color("a9c4d8"), Color("e6b8a2"), Color("d8e0c8"), Color("f0e6d2"), Color("b9a0c8")]
+	for sp in spots:
+		var p: Vector2 = sp[0]
+		var face: Vector2 = sp[1]
+		var h := height(p.x, p.y)
+		if h < SEA + 1.5 or _city_k(p.x, p.y) > 0.9:
+			continue
+		var rd = _road_info(p.x, p.y)
+		if rd != null and rd[0] < ROAD_W * 0.5 + 6.0:
+			continue
+		var steep := false
+		for o in [Vector2(5, 0), Vector2(-5, 0), Vector2(0, 5), Vector2(0, -5)]:
+			if absf(height(p.x + o.x, p.y + o.y) - h) > 2.5:
+				steep = true
+		if steep:
+			continue
+		var idx := houses.size()
+		houses.append([Vector3(p.x, h, p.y), atan2(-face.x, -face.y), cols[rng.randi() % cols.size()], Vector3(rng.randf_range(8, 11), rng.randf_range(3.5, 6.5), rng.randf_range(7, 9)), "house"])
+		var key := Vector2i(floori(p.x / CHUNK), floori(p.y / CHUNK))
+		if not _house_grid.has(key):
+			_house_grid[key] = []
+		_house_grid[key].append(idx)
+	_build_settlements()
+
+
+func _add_houses(mb, shapes: Array, k: Vector2i) -> void:
+	if not _house_grid.has(k):
+		return
+	for i in _house_grid[k]:
+		var hd: Array = houses[i]
+		var base: Vector3 = hd[0]
+		var home := Vector2i(floori(base.x / CHUNK), floori(base.z / CHUNK)) == k
+		_structure(mb if home else null, shapes, hd)
+
+
+# Draws one building or object. mb == null means collision only.
+func _structure(mb, shapes: Array, hd: Array) -> void:
+	var base: Vector3 = hd[0]
+	var bas := Basis(Vector3.UP, hd[1])
+	var col: Color = hd[2]
+	var sz: Vector3 = hd[3]
+	var kind: String = hd[4]
+	var front := bas * Vector3(0, 0, -1)
+	var B := func(center: Vector3, size: Vector3, c: Color, solid := true) -> void:
+		if mb != null:
+			mb.add_box(base + bas * center, size, c, bas)
+		if solid:
+			_box_col(shapes, base + bas * center, size, bas)
+	var dark := Color("3a2a1a")
+	var glass := Color("2b3f55")
+	var snow := Color("eef2f6")
+	match kind:
+		"house", "farmhouse", "adobe", "cabin":
+			var roof := Color("7a3b2e")
+			if kind == "cabin":
+				roof = snow
+			elif kind == "adobe":
+				roof = col.darkened(0.15)
+			B.call(Vector3(0, sz.y / 2.0 - 1.0, 0), Vector3(sz.x, sz.y + 2.0, sz.z), col)
+			if kind == "adobe":
+				B.call(Vector3(0, sz.y + 0.2, 0), Vector3(sz.x + 0.3, 0.4, sz.z + 0.3), roof, false)
+			else:
+				B.call(Vector3(0, sz.y + 0.5, 0), Vector3(sz.x + 0.8, 1.0, sz.z + 0.8), roof, false)
+				B.call(Vector3(0, sz.y + 1.2, 0), Vector3(sz.x - 1.5, 0.6, sz.z * 0.5), roof.darkened(0.1), false)
+			B.call(Vector3(0, 1.0, -(sz.z / 2.0 + 0.02)), Vector3(1.2, 2.2, 0.06), dark, false)
+			for wx in [-sz.x * 0.3, sz.x * 0.3]:
+				B.call(Vector3(wx, 2.0, -(sz.z / 2.0 + 0.02)), Vector3(1.4, 1.1, 0.06), glass, false)
+			if kind == "house":
+				B.call(Vector3(0, 0.05, -(sz.z / 2.0 + 3.0)), Vector3(1.4, 0.1, 6.0), Color("b8b2a6"), false)
+			if kind == "cabin":
+				B.call(Vector3(sz.x * 0.3, sz.y + 1.6, 0), Vector3(0.6, 1.6, 0.6), Color("5d4037"), false)
+		"shop", "warehouse", "sawmill", "lodge":
+			B.call(Vector3(0, sz.y / 2.0 - 1.0, 0), Vector3(sz.x, sz.y + 2.0, sz.z), col)
+			var roof2 := snow if kind == "lodge" else col.darkened(0.3)
+			B.call(Vector3(0, sz.y + 0.3, 0), Vector3(sz.x + 0.6, 0.6, sz.z + 0.6), roof2, false)
+			if kind == "lodge":
+				B.call(Vector3(0, sz.y + 1.4, 0), Vector3(sz.x - 2.0, 1.6, sz.z * 0.6), snow, false)
+			var door_w := 6.0 if kind in ["warehouse", "sawmill"] else 2.2
+			B.call(Vector3(0, minf(2.8, sz.y * 0.4), -(sz.z / 2.0 + 0.02)), Vector3(door_w, minf(5.0, sz.y * 0.7), 0.06), dark, false)
+			if kind in ["shop", "lodge"]:
+				B.call(Vector3(0, 2.0, -(sz.z / 2.0 + 0.03)), Vector3(sz.x * 0.7, 1.6, 0.06), glass, false)
+				B.call(Vector3(0, sz.y - 0.8, -(sz.z / 2.0 + 0.04)), Vector3(sz.x * 0.6, 0.8, 0.06), Color("f5f5f5"), false)
+		"kiosk", "stall":
+			B.call(Vector3(0, 0.5, 0), Vector3(sz.x * 0.75, 1.0, sz.z * 0.4), Color("d9c7a0"))
+			B.call(Vector3(0, sz.y, 0), Vector3(sz.x, 0.12, sz.z), col, false)
+			for sx in [-sz.x * 0.4, sz.x * 0.4]:
+				B.call(Vector3(sx, sz.y * 0.5, -sz.z * 0.3), Vector3(0.08, sz.y, 0.08), Color("555555"), false)
+		"containers":
+			for k in 3:
+				var off := Vector3((k - 1) * 2.7, 0, 0)
+				var levels := 1 + (k + int(base.x)) % 3
+				for l in levels:
+					var cc: Color = [col, col.darkened(0.25), col.lightened(0.15)][(k + l) % 3]
+					B.call(off + Vector3(0, 1.3 + l * 2.6, 0), Vector3(2.5, 2.6, 6.0), cc)
+		"crane":
+			for sx in [-1.2, 1.2]:
+				for sz2 in [-1.2, 1.2]:
+					B.call(Vector3(sx, 8.0, sz2), Vector3(0.5, 16.0, 0.5), col)
+			B.call(Vector3(0, 17.0, 0), Vector3(3.2, 2.0, 3.2), col.darkened(0.2))
+			B.call(Vector3(0, 18.5, -9.0), Vector3(1.0, 1.0, 24.0), col, false)
+			B.call(Vector3(0, 12.0, -18.0), Vector3(0.1, 13.0, 0.1), Color("333333"), false)
+		"pier":
+			var deck := SEA + 1.4 - base.y
+			B.call(Vector3(0, deck, -sz.z / 2.0 + 4.0), Vector3(sz.x, 0.4, sz.z), col)
+			var zz := 0.0
+			while zz < sz.z:
+				for sx in [-sz.x / 2.0 + 0.3, sz.x / 2.0 - 0.3]:
+					B.call(Vector3(sx, deck - 3.0, -zz + 4.0), Vector3(0.4, 6.0, 0.4), col.darkened(0.3), false)
+				zz += 8.0
+		"boat":
+			var wl := SEA + 0.2 - base.y
+			B.call(Vector3(0, wl + 0.6, 0), Vector3(sz.x, 1.2, sz.z), col)
+			B.call(Vector3(0, wl + 0.6, -sz.z / 2.0 - 0.8), Vector3(sz.x * 0.6, 1.0, 1.6), col)
+			B.call(Vector3(0, wl + 1.8, 1.0), Vector3(sz.x * 0.7, 1.4, 3.0), Color("ecf0f1"))
+			B.call(Vector3(0, wl + 1.9, -0.55), Vector3(sz.x * 0.6, 0.6, 0.06), glass, false)
+			B.call(Vector3(0, wl + 0.15, 0), Vector3(sz.x + 0.05, 0.3, sz.z + 0.05), Color("8e2b2b"), false)
+		"lift":
+			B.call(Vector3(0, sz.y / 2.0, 0), Vector3(0.6, sz.y, 0.6), col)
+			B.call(Vector3(0, sz.y, 0), Vector3(3.0, 0.3, 0.3), col, false)
+		"igloo":
+			for l in 4:
+				var w := sz.x * (1.0 - l * 0.22)
+				B.call(Vector3(0, 0.4 + l * 0.75, 0), Vector3(w, 0.8, w), col.darkened(l * 0.02))
+			B.call(Vector3(0, 0.7, -sz.z / 2.0 - 0.6), Vector3(1.4, 1.4, 1.6), col.darkened(0.05))
+			B.call(Vector3(0, 0.6, -sz.z / 2.0 - 1.41), Vector3(0.9, 1.1, 0.02), Color("223344"), false)
+		"campfire":
+			B.call(Vector3(0, 0.15, 0), Vector3(1.6, 0.3, 1.6), Color("555555"), false)
+			B.call(Vector3(0, 0.5, 0), Vector3(0.6, 0.6, 0.6), Color("ff8c1a"), false)
+		"logs":
+			for l in 3:
+				B.call(Vector3(0, 0.4 + l * 0.7, (l % 2) * 0.3), Vector3(sz.x, 0.7, sz.z * (1.0 - l * 0.25)), col.darkened(l * 0.05))
+		"pool":
+			if mb != null:
+				mb.add_box(base + Vector3(0, 0.08, 0), Vector3(sz.x, 0.12, sz.z), col, bas)
+				mb.add_box(base + Vector3(0, 0.05, 0), Vector3(sz.x + 2.0, 0.08, sz.z + 2.0), Color("d9c48f"), bas)
+		"palm":
+			var t := Basis(Vector3.RIGHT, 0.15)
+			B.call(Vector3(0, 2.6, 0), Vector3(0.35, 5.2, 0.35), Color("8a6a45"))
+			for q in 4:
+				var bq := Basis(Vector3.UP, q * PI / 2.0 + 0.4)
+				if mb != null:
+					mb.add_box(base + Vector3(0, 5.2, 0) + bq * Vector3(0, 0, 1.2), Vector3(0.6, 0.12, 2.6), col, bq)
+		"barn":
+			B.call(Vector3(0, sz.y / 2.0 - 1.0, 0), Vector3(sz.x, sz.y + 2.0, sz.z), col)
+			B.call(Vector3(0, sz.y + 0.9, 0), Vector3(sz.x + 0.6, 1.8, sz.z * 0.7), Color("5d4037"), false)
+			B.call(Vector3(0, sz.y * 0.35, -(sz.z / 2.0 + 0.03)), Vector3(4.0, sz.y * 0.7, 0.06), Color("f5f5f5"), false)
+			B.call(Vector3(0, sz.y * 0.35, -(sz.z / 2.0 + 0.05)), Vector3(3.6, sz.y * 0.65, 0.06), col.darkened(0.25), false)
+		"silo":
+			B.call(Vector3(0, sz.y / 2.0, 0), Vector3(sz.x, sz.y, sz.z), col)
+			B.call(Vector3(0, sz.y + 0.6, 0), Vector3(sz.x * 0.8, 1.2, sz.z * 0.8), col.darkened(0.15), false)
+		"lighthouse":
+			for l in 6:
+				var c2 := Color("d0202a") if l % 2 == 1 else col
+				B.call(Vector3(0, 2.2 + l * 4.0, 0), Vector3(sz.x - l * 0.35, 4.0, sz.z - l * 0.35), c2)
+			B.call(Vector3(0, 25.5, 0), Vector3(2.6, 2.2, 2.6), Color("fff3b0"), false)
+			B.call(Vector3(0, 27.0, 0), Vector3(3.2, 0.8, 3.2), Color("333333"), false)
+		_:
+			B.call(Vector3(0, sz.y / 2.0, 0), sz, col)
 
 
 # Returns [distance, road height] to the nearest road, or null if none near.
@@ -273,18 +522,162 @@ func on_road(x: float, z: float) -> bool:
 
 # ---------------------------------------------------------------- villages
 
+# Settlements across the island, each suited to its region.
+# kind: village, town, port, ski_lodge, snow_camp, lumber, oasis, farm, lighthouse
 func _build_villages() -> void:
 	var spots := [
-		["Pinewood", Vector2(0, -2380), "forest"],
-		["Frostpeak Lodge", Vector2(-1550, -3200), "snow"],
-		["Prairie Rest", Vector2(-2380, 0), "dry"],
-		["Dune Rock", Vector2(-2350, 2750), "desert"],
-		["Greenfield", Vector2(2380, 0), "farm"],
-		["Sunny Bay", Vector2(2050, 3250), "coast"],
-		["Harbor Point", Vector2(0, 3650), "coast"],
+		["Pinewood", Vector2(0, -2380), "forest", "village"],
+		["Timber Camp", Vector2(-2700, -1500), "forest", "lumber"],
+		["Elk Ridge", Vector2(2400, -1800), "forest", "village"],
+		["Frostpeak Lodge", Vector2(-1550, -3200), "snow", "ski_lodge"],
+		["Igloo Camp", Vector2(1100, -3350), "snow", "snow_camp"],
+		["Glacier Bay", Vector2(-300, -3300), "snow", "port", Vector2(0, -1)],
+		["Prairie Rest", Vector2(-2380, 0), "dry", "village"],
+		["Coyote Flats", Vector2(-1300, 1400), "dry", "village"],
+		["Dune Rock", Vector2(-2350, 2750), "desert", "town"],
+		["Oasis Springs", Vector2(-3200, 1800), "desert", "oasis"],
+		["Saltwater Cove", Vector2(-1500, 3400), "desert", "port", Vector2(0, 1)],
+		["Greenfield", Vector2(2380, 0), "farm", "town"],
+		["Millbrook", Vector2(2000, 1500), "farm", "farm"],
+		["Oakfield", Vector2(3300, -600), "farm", "farm"],
+		["Sunny Bay", Vector2(2050, 3250), "coast", "village"],
+		["Harbor Point", Vector2(0, 3300), "coast", "port", Vector2(0, 1)],
+		["Port Marlin", Vector2(3500, 800), "farm", "port", Vector2(1, 0)],
+		["Lighthouse Point", Vector2(3200, 2500), "coast", "lighthouse", Vector2(0.7, 0.7)],
 	]
-	for s in spots:
-		villages.append({"name": s[0], "pos": s[1], "biome": s[2]})
+	for sp in spots:
+		var pos: Vector2 = sp[1]
+		var sea := Vector2.ZERO
+		if sp.size() > 4:
+			# Walk towards the sea and settle right at the shore.
+			sea = (sp[4] as Vector2).normalized()
+			var p := pos
+			for i in 120:
+				var nxt := p + sea * 20.0
+				if base_height(nxt.x, nxt.y) < SEA + 1.0:
+					break
+				p = nxt
+			pos = p - sea * 30.0
+		villages.append({"name": sp[0], "pos": pos, "biome": sp[2], "kind": sp[3], "sea": sea})
+
+
+func near_settlement(x: float, z: float, r := 80.0) -> bool:
+	for v in villages:
+		if (v.pos as Vector2).distance_to(Vector2(x, z)) < r:
+			return true
+	return false
+
+
+# Building plans for every settlement (filled into the same list as suburb houses).
+func _build_settlements() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 77 + 3
+	for v in villages:
+		var c: Vector2 = v.pos
+		match v.kind:
+			"village":
+				_ring_of(c, "house", 8, 26.0, 46.0, rng, v.biome)
+				_place(c + Vector2(8, 8), "kiosk", 0.0, Color("e67e22"), Vector3(3, 2.5, 2), rng)
+			"town":
+				_ring_of(c, "house", 10, 28.0, 42.0, rng, v.biome)
+				_ring_of(c, "house", 14, 58.0, 74.0, rng, v.biome)
+				_place(c + Vector2(14, -10), "shop", 0.3, Color("d35400"), Vector3(16, 6, 10), rng)
+				_place(c + Vector2(-16, 12), "shop", 2.1, Color("2980b9"), Vector3(14, 7, 10), rng)
+				_place(c + Vector2(6, 14), "kiosk", 0.0, Color("e74c3c"), Vector3(3, 2.5, 2), rng)
+			"port":
+				var sea: Vector2 = v.sea
+				var yaw := atan2(-sea.x, -sea.y)
+				var side := Vector2(-sea.y, sea.x)
+				_place(c + sea * 6.0 + side * -30.0, "warehouse", yaw, Color("7f8c8d"), Vector3(26, 9, 16), rng)
+				_place(c + sea * 6.0 + side * 34.0, "warehouse", yaw, Color("a04030"), Vector3(22, 8, 14), rng)
+				for k in 4:
+					_place(c + side * (-6.0 + k * 9.0) + sea * -8.0, "containers", yaw, [Color("c0392b"), Color("2471a3"), Color("1e8449"), Color("d4ac0d")][k], Vector3(6, 2.6, 2.5), rng)
+				_place(c + sea * 14.0 + side * 12.0, "crane", yaw, Color("f1c40f"), Vector3(3, 22, 3), rng)
+				for k in 2:
+					var pier_base := c + sea * 22.0 + side * (k * 34.0 - 17.0)
+					_place(pier_base, "pier", yaw, Color("8a6a45"), Vector3(5, 1, 70), rng)
+					_place(pier_base + sea * 40.0 + side * 6.5, "boat", yaw, [Color("f2f2f2"), Color("2e86c1")][k], Vector3(3, 2, 9), rng)
+				_ring_of(c - sea * 60.0, "house", 8, 18.0, 36.0, rng, v.biome)
+			"ski_lodge":
+				_place(c, "lodge", 0.4, Color("7a4a2a"), Vector3(24, 9, 14), rng)
+				_ring_of(c, "cabin", 8, 30.0, 52.0, rng, v.biome)
+				for k in 8:
+					_place(c + Vector2(40 + k * 45.0, -60 - k * 40.0), "lift", 0.6, Color("555555"), Vector3(0.6, 10, 0.6), rng)
+			"snow_camp":
+				for k in 7:
+					var a := k * TAU / 7.0
+					_place(c + Vector2(cos(a), sin(a)) * rng.randf_range(14, 26), "igloo", a, Color("f4f8fb"), Vector3(5, 3, 5), rng)
+				_place(c + Vector2(30, 6), "cabin", 1.2, Color("6d4c41"), Vector3(8, 4, 7), rng)
+				_place(c, "campfire", 0.0, Color("e67e22"), Vector3(1.6, 0.6, 1.6), rng)
+			"lumber":
+				_place(c, "sawmill", 0.3, Color("8d6e63"), Vector3(22, 7, 12), rng)
+				for k in 5:
+					_place(c + Vector2(26, -18 + k * 9.0), "logs", 0.3, Color("8b5a2b"), Vector3(6, 2, 3), rng)
+				_ring_of(c, "cabin", 5, 34.0, 50.0, rng, v.biome)
+			"oasis":
+				_place(c, "pool", 0.0, Color("2f9ec4"), Vector3(26, 0.3, 18), rng)
+				for k in 10:
+					var a := k * TAU / 10.0
+					_place(c + Vector2(cos(a) * 18.0, sin(a) * 14.0), "palm", 0.0, Color("3f8f3a"), Vector3.ONE, rng)
+				_ring_of(c, "adobe", 7, 30.0, 46.0, rng, v.biome)
+				for k in 3:
+					_place(c + Vector2(-8 + k * 8.0, 24), "stall", 0.0, [Color("e74c3c"), Color("f1c40f"), Color("8e44ad")][k], Vector3(3, 2.4, 2.2), rng)
+			"farm":
+				_place(c, "farmhouse", 0.2, Color("f0e6d2"), Vector3(11, 6, 9), rng)
+				_place(c + Vector2(28, 6), "barn", 0.2, Color("a93226"), Vector3(16, 9, 12), rng)
+				_place(c + Vector2(-22, 14), "barn", 1.7, Color("a93226"), Vector3(14, 8, 11), rng)
+				_place(c + Vector2(30, 26), "silo", 0.0, Color("bdc3c7"), Vector3(5, 14, 5), rng)
+				_place(c + Vector2(38, 26), "silo", 0.0, Color("bdc3c7"), Vector3(5, 12, 5), rng)
+				_ring_of(c, "house", 3, 50.0, 70.0, rng, v.biome)
+			"lighthouse":
+				var sea2: Vector2 = v.sea
+				_place(c + sea2 * 18.0, "lighthouse", 0.0, Color("f2f2f2"), Vector3(5, 26, 5), rng)
+				_place(c - sea2 * 6.0, "house", 0.0, Color("e8d8c0"), Vector3(9, 4.5, 8), rng)
+
+
+func _ring_of(c: Vector2, kind: String, n: int, r0: float, r1: float, rng: RandomNumberGenerator, biome: String) -> void:
+	var palette := {
+		"forest": [Color("8b5a2b"), Color("a0522d"), Color("b5835a")],
+		"snow": [Color("7a4a2a"), Color("5d4037"), Color("8d6e63")],
+		"dry": [Color("b98b5e"), Color("d8c9a3"), Color("c49a6c")],
+		"desert": [Color("d9b98c"), Color("c8a272"), Color("e0c9a0")],
+		"farm": [Color("e8dcc0"), Color("d8e0c8"), Color("f0e6d2")],
+		"coast": [Color("f2f2f2"), Color("8fd3e8"), Color("f7dc9f")],
+	}
+	var cols: Array = palette.get(biome, [Color("e8d8c0"), Color("c9a27e"), Color("a9c4d8")])
+	var a0 := rng.randf() * TAU
+	for k in n:
+		var a := a0 + k * TAU / n + rng.randf_range(-0.15, 0.15)
+		var r := rng.randf_range(r0, r1)
+		var p := c + Vector2(cos(a), sin(a)) * r
+		# Face the centre of the settlement.
+		var yaw := atan2(cos(a), sin(a))
+		var sz := Vector3(rng.randf_range(7, 10), rng.randf_range(3.5, 5.5), rng.randf_range(6.5, 8.5))
+		if kind == "cabin":
+			sz = Vector3(rng.randf_range(6, 8), rng.randf_range(3.2, 4.2), rng.randf_range(5.5, 7))
+		_place(p, kind, yaw, cols[rng.randi() % cols.size()], sz, rng)
+
+
+func _place(p: Vector2, kind: String, yaw: float, col: Color, size: Vector3, _rng: RandomNumberGenerator) -> void:
+	var h := height(p.x, p.y)
+	var on_water := h < SEA + 0.8
+	if on_water and not (kind in ["pier", "boat"]):
+		return
+	if not (kind in ["pier", "boat", "lift"]):
+		var rd = _road_info(p.x, p.y)
+		if rd != null and rd[0] < ROAD_W * 0.5 + maxf(size.x, size.z) * 0.5:
+			return
+	var idx := houses.size()
+	houses.append([Vector3(p.x, h, p.y), yaw, col, size, kind])
+	# Long piers span several chunks: register them everywhere they reach.
+	var reach := maxf(size.x, size.z) * 0.5
+	var keys := {}
+	for o in [Vector2.ZERO, Vector2(reach, reach), Vector2(-reach, reach), Vector2(reach, -reach), Vector2(-reach, -reach)]:
+		keys[Vector2i(floori((p.x + o.x) / CHUNK), floori((p.y + o.y) / CHUNK))] = true
+	for key in keys:
+		if not _house_grid.has(key):
+			_house_grid[key] = []
+		_house_grid[key].append(idx)
 
 
 # ---------------------------------------------------------------- colours
@@ -437,7 +830,7 @@ func _compute_chunk(k: Vector2i, res: int, col: bool) -> Dictionary:
 		for cx in 3:
 			var x0 := ox + cx * CHUNK * 0.5
 			var z0 := oz + cz * CHUNK * 0.5
-			if maxf(absf(x0), absf(z0)) > 214.0:
+			if maxf(absf(x0), absf(z0)) > city_half:
 				all_city = false
 	out.all_city = all_city
 	if all_city:
@@ -500,6 +893,7 @@ func _compute_chunk(k: Vector2i, res: int, col: bool) -> Dictionary:
 	var shapes: Array = []
 	if res >= 16:
 		_add_props(props, shapes, k)
+	_add_houses(props, shapes, k)
 	out.props = props
 	out.shapes = shapes
 	var roads_mb := MB.new()
@@ -597,6 +991,8 @@ func _add_props(mb, body: Array, k: Vector2i) -> void:
 		var h := height(x, z)
 		if h < SEA + 0.6 or on_road(x, z) or _road_info(x, z) != null and _road_info(x, z)[0] < ROAD_W:
 			continue
+		if near_settlement(x, z, 75.0):
+			continue
 		var p := Vector3(x, h, z)
 		match biome:
 			"forest":
@@ -634,10 +1030,6 @@ func _add_props(mb, body: Array, k: Vector2i) -> void:
 					_palm(mb, body, p, rng)
 				elif r < 0.15:
 					_round_tree(mb, body, p, rng)
-	for v in villages:
-		var vp: Vector2 = v.pos
-		if Vector2i(floori(vp.x / CHUNK), floori(vp.y / CHUNK)) == k:
-			_village(mb, body, v, rng)
 
 
 func _box_col(shapes: Array, center: Vector3, size: Vector3, basis := Basis.IDENTITY) -> void:
@@ -701,38 +1093,6 @@ func _rock(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	_box_col(body, p + Vector3(0, s.y * 0.35, 0), s, b)
 
 
-func _village(mb, body, v: Dictionary, rng: RandomNumberGenerator) -> void:
-	var vp: Vector2 = v.pos
-	var palette := {
-		"forest": [Color("8b5a2b"), Color("a0522d")],
-		"snow": [Color("7a4a2a"), Color("5d4037")],
-		"desert": [Color("d9b98c"), Color("c8a272")],
-		"dry": [Color("b98b5e"), Color("d8c9a3")],
-		"farm": [Color("b03a2e"), Color("e8dcc0")],
-		"coast": [Color("f2f2f2"), Color("8fd3e8")],
-	}
-	var cols: Array = palette.get(v.biome, [Color("cccccc"), Color("999999")])
-	for i in 8:
-		var side := 1.0 if i % 2 == 0 else -1.0
-		var along := (int(i / 2) - 1.5) * 22.0
-		var px := vp.x + along
-		var pz := vp.y + side * 18.0
-		# Houses sit beside the road that runs through the village.
-		if absf(vp.x) < absf(vp.y):
-			px = vp.x + side * 18.0
-			pz = vp.y + along
-		var h := height(px, pz)
-		var w := rng.randf_range(7.0, 10.0)
-		var d := rng.randf_range(7.0, 9.0)
-		var ht := rng.randf_range(3.5, 5.5)
-		var base := Vector3(px, h, pz)
-		var c: Color = cols[rng.randi() % cols.size()]
-		mb.add_box(base + Vector3(0, ht / 2.0 - 1.0, 0), Vector3(w, ht + 2.0, d), c)
-		mb.add_box(base + Vector3(0, ht + 0.6, 0), Vector3(w + 0.8, 1.2, d + 0.8), Color("5b3a2a") if v.biome != "snow" else Color("eef2f6"))
-		mb.add_box(base + Vector3(0, 1.0, (d / 2.0 + 0.02) * -side), Vector3(1.2, 2.2, 0.06), Color("3a2a1a"))
-		_box_col(body, base + Vector3(0, ht / 2.0 - 1.0, 0), Vector3(w, ht + 2.0, d))
-
-
 # ---------------------------------------------------------------- map image
 
 func _build_map_rows(rows: int) -> void:
@@ -751,6 +1111,12 @@ func _build_map_rows(rows: int) -> void:
 
 
 func _draw_map_roads() -> void:
+	for hd in houses:
+		var hp: Vector3 = hd[0]
+		var px := int((hp.x + HALF) / (2.0 * HALF) * MAP_RES)
+		var pz := int((hp.z + HALF) / (2.0 * HALF) * MAP_RES)
+		if px >= 0 and pz >= 0 and px < MAP_RES and pz < MAP_RES:
+			map_image.set_pixel(px, pz, Color("b0503c"))
 	for seg in roads:
 		var a: Vector3 = seg[0]
 		var b: Vector3 = seg[1]

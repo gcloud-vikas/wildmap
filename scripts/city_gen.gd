@@ -4,7 +4,7 @@ extends Node3D
 
 const MB = preload("res://scripts/mesh_builder.gd")
 
-const BLOCKS := 8
+const BLOCKS := 12
 const BLOCK := 40.0
 const ROAD := 12.0
 const CURB_H := 0.2
@@ -28,11 +28,11 @@ var blocks := {}             # Vector2i(i, j) -> {center, park, gang}
 var hospital_point := Vector3.ZERO
 const RING := 19.2           # pedestrians walk this far from a block centre
 const GANGS := [
-	{"name": "Red Cobras", "color": Color("b3202a"), "blocks": [Vector2i(0, 6), Vector2i(1, 6), Vector2i(0, 7), Vector2i(1, 7)]},
-	{"name": "Blue Wolves", "color": Color("2747b8"), "blocks": [Vector2i(6, 0), Vector2i(7, 0), Vector2i(6, 1), Vector2i(7, 1)]},
+	{"name": "Red Cobras", "color": Color("b3202a"), "blocks": [Vector2i(0, BLOCKS - 3), Vector2i(1, BLOCKS - 3), Vector2i(0, BLOCKS - 2), Vector2i(1, BLOCKS - 2), Vector2i(0, BLOCKS - 1), Vector2i(1, BLOCKS - 1), Vector2i(2, BLOCKS - 1)]},
+	{"name": "Blue Wolves", "color": Color("2747b8"), "blocks": [Vector2i(BLOCKS - 3, 0), Vector2i(BLOCKS - 2, 0), Vector2i(BLOCKS - 1, 0), Vector2i(BLOCKS - 2, 1), Vector2i(BLOCKS - 1, 1), Vector2i(BLOCKS - 1, 2)]},
 ]
-const HOSPITAL_BLOCK := Vector2i(5, 4)
-const GARAGE_BLOCK := Vector2i(2, 3)
+const HOSPITAL_BLOCK := Vector2i(BLOCKS / 2 + 1, BLOCKS / 2)
+const GARAGE_BLOCK := Vector2i(BLOCKS / 2 - 2, BLOCKS / 2 - 1)
 var garage_slots: Array = []       # Transform3D for each car parking slot
 var bike_slots: Array = []         # Transform3D for each bike slot
 var helipads: Array = []           # Vector3 helipad centres in the city
@@ -55,10 +55,21 @@ func generate() -> void:
 	_make_ground()
 	_make_roads()
 	var park_idx := int(BLOCKS / 2.0) - 1
-	for i in BLOCKS:
-		for j in BLOCKS:
-			var c := Vector3(_block_center(i), 0.0, _block_center(j))
-			_make_block(Vector2i(i, j), c, i == park_idx and j == park_idx)
+	# Blocks are built in 2x2 groups that share meshes, to keep draw calls low.
+	for gi in range(0, BLOCKS, 2):
+		for gj in range(0, BLOCKS, 2):
+			var chunk := Node3D.new()
+			add_child(chunk)
+			var mb := MB.new()
+			var bb := MB.new()
+			var body := StaticBody3D.new()
+			chunk.add_child(body)
+			for i in range(gi, mini(gi + 2, BLOCKS)):
+				for j in range(gj, mini(gj + 2, BLOCKS)):
+					var c := Vector3(_block_center(i), 0.0, _block_center(j))
+					_make_block(Vector2i(i, j), c, i == park_idx and j == park_idx, chunk, mb, bb, body)
+			_add_mesh(chunk, mb.build(_vc_mat))
+			_add_mesh(chunk, bb.build(_bld_mat))
 	_make_car_spawns(park_idx)
 
 
@@ -194,14 +205,7 @@ func city_half() -> float:
 	return _total / 2.0
 
 
-func _make_block(idx: Vector2i, c: Vector3, forced_park: bool) -> void:
-	var chunk := Node3D.new()
-	add_child(chunk)
-	var mb := MB.new()
-	var bb := MB.new()
-	var body := StaticBody3D.new()
-	chunk.add_child(body)
-
+func _make_block(idx: Vector2i, c: Vector3, forced_park: bool, chunk: Node3D, mb, bb, body: StaticBody3D) -> void:
 	var slab_c := c + Vector3(0, CURB_H / 2.0, 0)
 	mb.add_box(slab_c, Vector3(BLOCK, CURB_H, BLOCK), Color("a19f99"))
 	_add_col(body, slab_c, Vector3(BLOCK, CURB_H, BLOCK))
@@ -229,9 +233,6 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool) -> void:
 		for k in 4:
 			var bas := Basis(Vector3.UP, k * PI / 2.0)
 			mb.add_box(c + bas * Vector3(0, CURB_H + 0.01, BLOCK / 2.0 - 0.3), Vector3(BLOCK - 1.0, 0.02, 0.35), gc, bas)
-
-	_add_mesh(chunk, mb.build(_vc_mat))
-	_add_mesh(chunk, bb.build(_bld_mat))
 
 
 func _make_park(chunk: Node3D, mb, body: StaticBody3D, c: Vector3, forced: bool) -> void:
@@ -280,7 +281,7 @@ func _make_park(chunk: Node3D, mb, body: StaticBody3D, c: Vector3, forced: bool)
 		n -= 1
 
 	if forced:
-		spawn_point = base + Vector3(1.5, 0.1, 10.0)
+		spawn_point = base + Vector3(0.0, 0.1, 12.0)
 
 
 func _make_hospital(mb, body: StaticBody3D, c: Vector3) -> void:
@@ -400,7 +401,7 @@ func _make_buildings(chunk: Node3D, mb, bb, body: StaticBody3D, c: Vector3) -> v
 					lots.append([c + Vector3(sx * off, 0, sz * off), Vector2(w, w)])
 
 	var dist := clampf(Vector2(c.x, c.z).length() / (_total * 0.5), 0.0, 1.0)
-	var hmax := lerpf(72.0, 14.0, dist)
+	var hmax := lerpf(90.0, 14.0, dist)
 	for lot in lots:
 		var lc: Vector3 = lot[0]
 		var ls: Vector2 = lot[1]

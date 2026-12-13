@@ -240,6 +240,79 @@ func _draw_hud(s: float) -> void:
 		txt = wn + "  inf"
 	draw_string(_font, r.position + Vector2(12 * s, 31 * s), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * s), Color.WHITE)
 	draw_string(_font, r.position + Vector2(r.size.x - 22 * s, 31 * s), ">", HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * s), Color(1, 1, 1, 0.6))
+	_draw_minimap(s)
+
+
+const MINI_RANGE := 220.0   # metres from the centre to the minimap edge
+
+
+# Minimap: turns with the camera (straight up = the way you're looking),
+# shows streets, roads, your arrow, the GPS route and the destination.
+func _draw_minimap(s: float) -> void:
+	if main == null or main.terrain == null:
+		return
+	var rect := Rect2(Vector2(20, 172) * s, Vector2(190, 190) * s)
+	var c := rect.get_center()
+	var k: float = (rect.size.x * 0.5) / MINI_RANGE
+	var pp: Vector3 = player.global_position
+	var yaw: float = main.cam_rig.yaw
+	var poly := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	draw_rect(rect, Color(0.12, 0.2, 0.14, 0.82))
+	var to_s := func(p: Vector3) -> Vector2:
+		return c + Vector2(p.x - pp.x, p.z - pp.z).rotated(yaw) * k
+	var road_col := Color(0.78, 0.78, 0.74, 0.9)
+	var lines: Array = []
+	# City streets.
+	var w = main.world
+	var ch: float = w.city_half()
+	if absf(pp.x) < ch + MINI_RANGE * 1.5 and absf(pp.z) < ch + MINI_RANGE * 1.5:
+		for i in w.BLOCKS + 1:
+			var rc: float = w._road_center(i)
+			lines.append([Vector3(rc, 0, -ch), Vector3(rc, 0, ch)])
+			lines.append([Vector3(-ch, 0, rc), Vector3(ch, 0, rc)])
+	# Island roads near the player.
+	var t = main.terrain
+	var ck := Vector2i(floori(pp.x / t.CHUNK), floori(pp.z / t.CHUNK))
+	var seen := {}
+	for dx in range(-3, 4):
+		for dz in range(-3, 4):
+			for idx in t._road_grid.get(ck + Vector2i(dx, dz), []):
+				if not seen.has(idx):
+					seen[idx] = true
+					lines.append(t.roads[idx])
+	for ln in lines:
+		var seg := PackedVector2Array([to_s.call(ln[0]), to_s.call(ln[1])])
+		for part in Geometry2D.intersect_polyline_with_polygon(seg, poly):
+			draw_polyline(part, road_col, 5.0 * s)
+	# Route.
+	var nav = main.nav
+	if nav != null and nav.destination != null and nav.route.size() > 1:
+		var pts := PackedVector2Array()
+		for rp in nav.route:
+			pts.append(to_s.call(rp))
+		for part in Geometry2D.intersect_polyline_with_polygon(pts, poly):
+			draw_polyline(part, Color("ff3fbf"), 4.0 * s)
+		var dp: Vector2 = to_s.call(nav.destination)
+		var inside := rect.grow(-6 * s).has_point(dp)
+		if not inside:
+			var dir := (dp - c).normalized()
+			var lim := rect.size.x * 0.5 - 8 * s
+			dp = c + dir * minf(lim / maxf(absf(dir.x), absf(dir.y)), (dp - c).length())
+		draw_circle(dp, 7 * s, Color("ff3fbf"))
+		draw_circle(dp, 3 * s, Color.WHITE)
+	# North marker.
+	var north := c + Vector2(0, -1).rotated(yaw) * (rect.size.x * 0.5 - 10 * s)
+	draw_circle(north, 9 * s, Color(0, 0, 0, 0.6))
+	draw_string(_font, north + Vector2(-5, 5) * s, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * s), Color.WHITE)
+	# Player arrow.
+	var f: float = player.facing
+	var fd := Vector2(-sin(f), -cos(f)).rotated(yaw)
+	var side := Vector2(-fd.y, fd.x)
+	var tip := c + fd * 11 * s
+	draw_colored_polygon(PackedVector2Array([tip, c - fd * 7 * s + side * 7 * s, c - fd * 3 * s, c - fd * 7 * s - side * 7 * s]), Color("ffeb3b"))
+	draw_rect(rect, Color(1, 1, 1, 0.5), false, 2.0 * s)
+	if nav != null and nav.destination != null:
+		draw_string(_font, Vector2(rect.position.x, rect.end.y + 22 * s), "Destination  " + nav.distance_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * s), Color("ff9fe0"))
 
 
 func _star(c: Vector2, r: float, col: Color) -> void:

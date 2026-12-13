@@ -58,9 +58,18 @@ built for Vikas's own use. Storyline plus full open freedom.
   south-east; sea all around; rivers and lakes across the lowlands. Snow only touches
   forest; desert only touches dry grassland and the coast.
 - Roads: 4 highways out of the city + a ring road linking every region.
-- Villages: Pinewood (forest), Frostpeak Lodge (snow), Prairie Rest (dry grassland),
-  Dune Rock (desert), Greenfield (farm), Sunny Bay and Harbor Point (coast).
-  Villages off the highways get their own branch road from the ring road.
+- **City is 12×12 blocks (~640 m)**, tallest towers downtown, suburbs of houses along
+  the highways just outside it.
+- **18 settlements, each suited to its region** (every one has a road; GPS reaches all):
+  forest — Pinewood (village), Timber Camp (lumber camp), Elk Ridge (village);
+  snow — Frostpeak Lodge (ski lodge + cabins + lift), Igloo Camp (igloos, hut, campfire),
+  Glacier Bay (port); dry grassland — Prairie Rest, Coyote Flats (villages);
+  desert — Dune Rock (town), Oasis Springs (palms, pool, adobe, market stalls),
+  Saltwater Cove (port); farm — Greenfield (town), Millbrook and Oakfield (barns, silos,
+  farmhouse), Port Marlin (port); coast — Sunny Bay (village), Harbor Point (port),
+  Lighthouse Point (lighthouse). Ports sit on the shore with warehouses, container
+  stacks, a crane, two piers and moored boats.
+- Helicopters wait at towns, ports, the ski lodge and the hospital roof.
 - Biomes, all in one world:
   - City
   - Snow
@@ -218,6 +227,14 @@ Size:
 Phase 4 (vehicles): street bike, dirt bike, helicopter, 5 rare super bikes, garage bike
 rack, helipads (hospital roof + every village).
 
+GPS & map (added on request between phases):
+- Road graph of the whole island (city grid + highways + ring + branches), A* routes.
+- Phone Map: your arrow (with heading), tap to set a destination marker, pink route,
+  route distance; buttons City/Island view, Find me, Clear marker, Teleport there.
+- HUD minimap (turns with the camera): streets, roads, route, destination, north,
+  distance left. Tall pink beacon at the destination; "You have arrived" on arrival.
+  Re-routes automatically if you leave the route.
+
 Next: Phase 5 (avatar creator, money/food/energy, homes, shopping, jobs, volunteering).
 
 ### How to test
@@ -247,5 +264,8 @@ Next: Phase 5 (avatar creator, money/food/energy, homes, shopping, jobs, volunte
 - 2026-12-13 — Phase 3 built: 9 km island, biomes, roads, villages, water, swimming,
   climbable slopes, 20 rare cars + garage collection.
 - 2026-12-13 — Phase 4 built: bikes, dirt bikes, helicopter, 5 rare super bikes.
+- 2026-12-13 — Vikas: city and homes too small for the island → city 12×12, suburbs,
+  18 region-appropriate settlements incl. ports, ski lodge, igloo camp, oasis.
+  GPS (location arrow, destination marker, routes, minimap) added.
 - 2026-12-13 — Map re-laid along a climate gradient (snow was next to desert — Vikas:
   illogical). Added dry grassland region and Prairie Rest village. Engine braking added.

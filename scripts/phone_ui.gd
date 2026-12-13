@@ -292,16 +292,28 @@ func _draw() -> void:
 			_title(sc, "Moves")
 			_draw_list(sc, EMOTES, func(id): hide_phone(); main.player.emote(id))
 		"map":
-			_title(sc, "Map  ·  tap to teleport")
+			_title(sc, "Map  ·  tap to set destination")
 			var area := Rect2(sc.position + Vector2(8, 44) * s, Vector2(sc.size.x - 16 * s, sc.size.x - 16 * s))
 			if map_mode == "city":
 				_draw_map(area)
 			else:
 				_draw_island(area)
-			var tog := Rect2(Vector2(sc.position.x + 10 * s, area.end.y + 10 * s), Vector2(sc.size.x - 20 * s, 36 * s))
-			_round_rect(tog, 8 * s, Color("2b3a4c"))
-			_text_at(tog.position + Vector2(14, 24) * s, "Show city" if map_mode == "island" else "Show whole island", 15, Color.WHITE)
-			_hits.append([tog, func(): map_mode = "city" if map_mode == "island" else "island"])
+			var bw := (sc.size.x - 30 * s) / 2.0
+			var y0 := area.end.y + 8 * s
+			var b1 := Rect2(Vector2(sc.position.x + 10 * s, y0), Vector2(bw, 34 * s))
+			var b2 := Rect2(Vector2(b1.end.x + 10 * s, y0), Vector2(bw, 34 * s))
+			var b3 := Rect2(Vector2(sc.position.x + 10 * s, y0 + 42 * s), Vector2(bw, 34 * s))
+			var b4 := Rect2(Vector2(b1.end.x + 10 * s, y0 + 42 * s), Vector2(bw, 34 * s))
+			_button(b1, "City view" if map_mode == "island" else "Island view", func(): map_mode = "city" if map_mode == "island" else "island")
+			_button(b2, "Find me", func(): map_mode = "city" if absf(main.player.global_position.x) < 260.0 and absf(main.player.global_position.z) < 260.0 else "island")
+			var nav = main.nav
+			if nav.destination != null:
+				_button(b3, "Clear marker", func(): nav.clear_destination())
+				_button(b4, "Teleport there", func():
+					var d: Vector3 = nav.destination
+					hide_phone()
+					main.teleport(d))
+				_text_at(Vector2(sc.position.x + 12 * s, y0 + 100 * s), "Route  " + nav.distance_text(), 14, Color("ff9fe0"))
 		"garage":
 			_draw_garage(sc)
 		"text":
@@ -382,15 +394,43 @@ func _draw_map(area: Rect2) -> void:
 		if idx == w.HOSPITAL_BLOCK:
 			draw_rect(Rect2(c - Vector2(bs * 0.1, bs * 0.3), Vector2(bs * 0.2, bs * 0.6)), Color("d0202a"))
 			draw_rect(Rect2(c - Vector2(bs * 0.3, bs * 0.1), Vector2(bs * 0.6, bs * 0.2)), Color("d0202a"))
-	var pp: Vector2 = to_screen.call(main.player.global_position)
-	draw_circle(pp, 6 * _s(), Color("ffeb3b"))
-	draw_arc(pp, 9 * _s(), 0, TAU, 20, Color.BLACK, 2.0)
+	_draw_nav(to_screen, area)
 	_hits.append([area, func():
 		var m := _last_tap
 		var wx: float = (m.x - area.position.x) / area.size.x * 2.0 * half - half
 		var wz: float = (m.y - area.position.y) / area.size.y * 2.0 * half - half
-		hide_phone()
-		main.teleport(Vector3(wx, 0, wz))])
+		main.nav.set_destination(Vector3(wx, 0, wz))])
+
+
+func _button(r: Rect2, label: String, cb: Callable) -> void:
+	_round_rect(r, 8 * _s(), Color("2b3a4c"))
+	_text_at(r.position + Vector2(10, 23) * _s(), label, 13, Color.WHITE)
+	_hits.append([r, cb])
+
+
+# Draws the player's arrow, the destination pin and the route on a map.
+func _draw_nav(to_screen: Callable, area: Rect2) -> void:
+	var nav = main.nav
+	if nav.destination != null:
+		var pts := PackedVector2Array()
+		for rp in nav.route:
+			pts.append(to_screen.call(rp))
+		var poly := PackedVector2Array([area.position, Vector2(area.end.x, area.position.y), area.end, Vector2(area.position.x, area.end.y)])
+		for part in Geometry2D.intersect_polyline_with_polygon(pts, poly):
+			draw_polyline(part, Color("ff3fbf"), 3.0 * _s())
+		var dp: Vector2 = to_screen.call(nav.destination)
+		if area.has_point(dp):
+			draw_circle(dp - Vector2(0, 10) * _s(), 7 * _s(), Color("ff3fbf"))
+			draw_colored_polygon(PackedVector2Array([dp, dp + Vector2(-6, -9) * _s(), dp + Vector2(6, -9) * _s()]), Color("ff3fbf"))
+			draw_circle(dp - Vector2(0, 10) * _s(), 3 * _s(), Color.WHITE)
+	var pp: Vector2 = to_screen.call(main.player.global_position)
+	if area.has_point(pp):
+		var f: float = main.player.facing
+		var fd := Vector2(-sin(f), -cos(f))
+		var sd := Vector2(-fd.y, fd.x)
+		var s := _s()
+		draw_colored_polygon(PackedVector2Array([pp + fd * 10 * s, pp - fd * 6 * s + sd * 7 * s, pp - fd * 2 * s, pp - fd * 6 * s - sd * 7 * s]), Color("ffeb3b"))
+		draw_arc(pp, 12 * s, 0, TAU, 24, Color(0, 0, 0, 0.7), 2.0)
 
 
 func _draw_island(area: Rect2) -> void:
@@ -409,15 +449,12 @@ func _draw_island(area: Rect2) -> void:
 	draw_rect(Rect2(gz - Vector2(4, 4) * _s(), Vector2(8, 8) * _s()), Color("f9a825"))
 	if not t.map_ready():
 		_text_at(area.position + Vector2(10, 20) * _s(), "Mapping the island...", 13, Color.WHITE)
-	var pp: Vector2 = to_screen.call(main.player.global_position)
-	draw_circle(pp, 5 * _s(), Color("ffeb3b"))
-	draw_arc(pp, 8 * _s(), 0, TAU, 20, Color.BLACK, 2.0)
+	_draw_nav(to_screen, area)
 	_hits.append([area, func():
 		var m := _last_tap
 		var wx: float = (m.x - area.position.x) / area.size.x * 2.0 * half - half
 		var wz: float = (m.y - area.position.y) / area.size.y * 2.0 * half - half
-		hide_phone()
-		main.teleport(Vector3(wx, 0, wz))])
+		main.nav.set_destination(Vector3(wx, 0, wz))])
 
 
 func _draw_garage(sc: Rect2) -> void:

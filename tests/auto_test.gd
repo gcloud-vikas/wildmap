@@ -568,6 +568,54 @@ func _physics_process(delta: float) -> void:
 				DirAccess.remove_absolute("user://save_backup.json")
 				_next()
 		31:
+			if at(0.0):
+				main.teleport(main.world.spawn_point)
+			if at(1.0):
+				var nav = main.nav
+				var ok := true
+				var info := ""
+				for v in main.terrain.villages:
+					var to := Vector3(v.pos.x, 0, v.pos.y)
+					var r: PackedVector3Array = nav.find_route(p.global_position, to)
+					var length := 0.0
+					for i in r.size() - 1:
+						length += r[i].distance_to(r[i + 1])
+					var straight: float = p.global_position.distance_to(to)
+					if r.size() < 6 or length > straight * 2.2:
+						ok = false
+						info += "%s: %d pts %.0f m vs %.0f m; " % [v.name, r.size(), length, straight]
+				_check("GPS finds a road route to every village", ok, info)
+				var dest := Vector3(main.terrain.villages[4].pos.x, 0, main.terrain.villages[4].pos.y)
+				nav.set_destination(dest)
+				_check("destination marker and beacon are set", nav.destination != null and nav._beacon.visible)
+				_target = {"d0": nav.distance_left(), "dest": dest}
+			if at(1.5):
+				var nav = main.nav
+				var mid: Vector3 = nav.route[nav.route.size() / 2]
+				main.teleport(mid)
+			if at(4.0):
+				var nav = main.nav
+				var d1: float = nav.distance_left()
+				_check("distance to destination shrinks as you travel", d1 < _target.d0 * 0.75, "%.0f m -> %.0f m" % [_target.d0, d1])
+				main.teleport(_target.dest + Vector3(5, 0, 0))
+			if at(5.5):
+				_check("arriving clears the destination", main.nav.destination == null)
+				_next()
+		32:
+			if at(0.0):
+				var t = main.terrain
+				_check("homes line the roads outside the city", t.houses.size() > 120, "%d houses" % t.houses.size())
+				var hd: Array = t.houses[0]
+				_target = {"h": hd[0], "size": hd[3]}
+				main.teleport(hd[0] + Vector3(0, 0, 30))
+			if at(1.5):
+				var hp: Vector3 = _target.h
+				var q := PhysicsRayQueryParameters3D.create(hp + Vector3.UP * 60.0, hp)
+				var r: Dictionary = p.get_world_3d().direct_space_state.intersect_ray(q)
+				var top: float = hp.y + _target.size.y + 1.0
+				_check("houses are solid", not r.is_empty() and r.position.y > hp.y + 2.0, "hit %s" % (str(r.position) if not r.is_empty() else "nothing"))
+				_next()
+		33:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))
