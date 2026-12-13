@@ -199,10 +199,20 @@ Each phase ends with something playable.
 3. **Full world** — DONE.
 4. **More vehicles** — DONE.
 5. **Life** — DONE.
-6. **Relationships + life director** — friends, partners, dates, parties, calls.
-7. **Activities** — fishing, beach, parties, dancing.
-8. **Multiplayer** — local rooms over hotspot.
-9. **Story** — missions through phone contacts/messages and subtitles.
+6. **World comes alive** — traffic on every road (cars, bikes, buses, trucks); random
+   encounters instead of a fixed ambush timer (varied type, place and timing, often nothing);
+   dirt/mud tracks and off-road trails; special places in every corner (caves, hidden hideouts,
+   government palace, science lab, military base, ruins, shipwreck, observatory, waterfall…)
+   each with something to find or do; campsites to eat/sleep away from home; second driving
+   control style (left/right arrows + accelerate/brake buttons) as a setting.
+7. **Interiors** — walk inside homes (bed to sleep, fridge to store food, wardrobe for
+   clothes, furniture upgrades), hospital (heal), shops, cafés.
+8. **Relationships + life director** — friends, girlfriend(s) (NPC or player), dates at
+   cafés, she follows you until you say bye, take her home or drop her anywhere, calls.
+9. **Story** — first mission offered on the phone right at the start; missions through
+   contacts/messages and subtitles, spread across the whole map.
+10. **Activities** — fishing, beach, parties, dancing.
+11. **Multiplayer** — local rooms over hotspot / Bluetooth.
 
 ---
 
