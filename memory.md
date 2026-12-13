@@ -281,6 +281,9 @@ Next: Phase 6 (relationships + life director).
 - Android export: `godot --headless --path . --export-release Android build/wildmap.apk`
   (keystore path/user/password via `GODOT_ANDROID_KEYSTORE_RELEASE_*` env vars; keystore is
   not stored in the repo).
+- Signing: release APKs are signed with Vikas's Wildmap key (alias `wildmap`), which he
+  keeps outside the repo. Every update must use the same key or Android refuses to
+  update (uninstalling would delete saves). First signed build: 0.6.0 (2026-12-13).
 
 ---
 
