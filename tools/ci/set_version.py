@@ -3,6 +3,10 @@ import re
 import sys
 
 name, code = sys.argv[1], sys.argv[2]
+if code in ("", "auto"):
+    # Same rule as local builds: 0.8.0 -> 800, 1.2.3 -> 10203 (always goes up).
+    parts = [int(x) for x in (re.findall(r"\d+", name) + ["0", "0", "0"])[:3]]
+    code = str(parts[0] * 10000 + parts[1] * 100 + parts[2])
 p = "export_presets.cfg"
 s = open(p).read()
 s = re.sub(r'version/name="[^"]*"', f'version/name="{name}"', s)

@@ -231,6 +231,14 @@ Each phase ends with something playable.
 
 Phases 1–6 are built. All 137 automated gameplay checks pass.
 
+Releases: push a tag `vX.Y.Z` (or run the workflow by hand) → GitHub Actions builds the signed
+APK/AAB and publishes release "Wildmap X.Y.Z" with notes from docs/releases/vX.Y.Z.md and a
+fixed-name `Wildmap.apk`, so https://github.com/gcloud-vikas/wildmap/releases/latest/download/Wildmap.apk
+is always the newest build. Needs the WILDMAP_KEYSTORE_BASE64 / WILDMAP_KEYSTORE_PASSWORD secrets.
+This chat session cannot create releases or see Actions runs itself (proxy blocks it); it can
+push tags and read the releases list. versionCode = major*10000 + minor*100 + patch (0.8.0 → 800),
+same locally and in CI, so builds from either always install over older ones.
+
 0.8.0 — Interiors + fixes (phase 7):
 - scripts/interiors.gd: walk-in rooms built at ORIGIN (7000, 2, 7000) past the map edge, door
   fade, EXIT returns you outside; saves while inside store the outside door position.

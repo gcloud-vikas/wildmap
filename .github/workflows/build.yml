@@ -1,5 +1,14 @@
-# Builds Wildmap on demand: Android APK + AAB (signed) and iOS IPA.
-# Run it from the repo's Actions tab -> "Build Wildmap" -> "Run workflow".
+# Builds Wildmap and (optionally) publishes a GitHub release with the files.
+#
+# Two ways to run it:
+#   1. Push a version tag, e.g.  git tag v0.8.0 && git push origin v0.8.0
+#      -> builds the Android APK + AAB and publishes release "Wildmap 0.8.0".
+#   2. Actions tab -> "Build Wildmap" -> "Run workflow" (choose platforms; tick
+#      "publish release" to publish).
+#
+# Every release has the versioned APK plus "Wildmap.apk", so this link always
+# downloads the newest build (good for sharing with friends):
+#   https://github.com/gcloud-vikas/wildmap/releases/latest/download/Wildmap.apk
 #
 # Repository secrets (Settings -> Secrets and variables -> Actions):
 #   WILDMAP_KEYSTORE_BASE64    base64 of wildmap-signing-key.keystore   (required for Android)
@@ -16,29 +25,55 @@
 name: Build Wildmap
 
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       version_name:
-        description: "Version name (e.g. 0.7.0)"
-        required: true
-        default: "0.6.0"
+        description: "Version name (empty = the version in export_presets.cfg)"
+        required: false
+        default: ""
       platforms:
         description: "What to build"
         type: choice
-        options: [all, android, ios]
-        default: all
+        options: [android, all, ios]
+        default: android
       publish_release:
         description: "Also publish a GitHub release with the files"
         type: boolean
-        default: false
+        default: true
 
 env:
   GODOT_VERSION: "4.5.1"
   GODOT_TAG: "4.5.1-stable"
 
 jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      platforms: ${{ steps.v.outputs.platforms }}
+      publish: ${{ steps.v.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            V="${GITHUB_REF_NAME#v}"; P=android; PUB=true
+          else
+            V="${{ inputs.version_name }}"; P="${{ inputs.platforms }}"; PUB="${{ inputs.publish_release }}"
+          fi
+          if [ -z "$V" ]; then
+            V=$(grep -m1 '^version/name=' export_presets.cfg | sed 's/.*="\(.*\)"/\1/')
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "platforms=$P" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUB" >> "$GITHUB_OUTPUT"
+          echo "Building $V for $P (publish: $PUB)"
+
   android:
-    if: inputs.platforms == 'all' || inputs.platforms == 'android'
+    needs: meta
+    if: needs.meta.outputs.platforms == 'all' || needs.meta.outputs.platforms == 'android'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -109,7 +144,7 @@ jobs:
           cat ~/.config/godot/editor_settings-4.5.tres
 
       - name: Set version
-        run: python3 tools/ci/set_version.py "${{ inputs.version_name }}" "$((100 + ${{ github.run_number }}))"
+        run: python3 tools/ci/set_version.py "${{ needs.meta.outputs.version }}" auto
 
       - name: Import project
         run: ~/godot/godot --headless --path . --import || true
@@ -121,8 +156,8 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.WILDMAP_KEYSTORE_PASSWORD }}
         run: |
           mkdir -p build
-          ~/godot/godot --headless --path . --export-release "Android" "build/Wildmap-${{ inputs.version_name }}.apk"
-          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs "build/Wildmap-${{ inputs.version_name }}.apk"
+          ~/godot/godot --headless --path . --export-release "Android" "build/Wildmap-${{ needs.meta.outputs.version }}.apk"
+          "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs "build/Wildmap-${{ needs.meta.outputs.version }}.apk"
 
       - name: Export AAB (Play Store)
         env:
@@ -130,19 +165,20 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: wildmap
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.WILDMAP_KEYSTORE_PASSWORD }}
         run: |
-          ~/godot/godot --headless --path . --install-android-build-template --export-release "Android AAB" "build/Wildmap-${{ inputs.version_name }}.aab"
+          ~/godot/godot --headless --path . --install-android-build-template --export-release "Android AAB" "build/Wildmap-${{ needs.meta.outputs.version }}.aab"
           ls -la build
 
       - uses: actions/upload-artifact@v4
         with:
-          name: wildmap-android-${{ inputs.version_name }}
+          name: wildmap-android-${{ needs.meta.outputs.version }}
           path: |
             build/*.apk
             build/*.aab
           if-no-files-found: error
 
   ios:
-    if: inputs.platforms == 'all' || inputs.platforms == 'ios'
+    needs: meta
+    if: needs.meta.outputs.platforms == 'all' || needs.meta.outputs.platforms == 'ios'
     runs-on: macos-latest
     timeout-minutes: 90
     env:
@@ -177,7 +213,7 @@ jobs:
           ~/godot/Godot.app/Contents/MacOS/Godot --version
 
       - name: Set version
-        run: python3 tools/ci/set_version.py "${{ inputs.version_name }}" "$((100 + ${{ github.run_number }}))" "${APPLE_TEAM_ID:-ABCDE12345}"
+        run: python3 tools/ci/set_version.py "${{ needs.meta.outputs.version }}" auto "${APPLE_TEAM_ID:-ABCDE12345}"
 
       - name: Generate Xcode project
         run: |
@@ -195,7 +231,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tail -20
           mkdir -p build/ios/Payload
           cp -R build/ios/Wildmap.xcarchive/Products/Applications/Wildmap.app build/ios/Payload/
-          (cd build/ios && zip -qr "../Wildmap-${{ inputs.version_name }}-unsigned.ipa" Payload)
+          (cd build/ios && zip -qr "../Wildmap-${{ needs.meta.outputs.version }}-unsigned.ipa" Payload)
 
       - name: Build IPA (signed)
         if: env.IOS_CERT_P12_BASE64 != ''
@@ -219,21 +255,22 @@ jobs:
             -c "Add :provisioningProfiles dict" -c "Add :provisioningProfiles:com.vi6games.wildgame string $UUID" \
             build/ios/ExportOptions.plist
           xcodebuild -exportArchive -archivePath build/ios/Wildmap.xcarchive -exportOptionsPlist build/ios/ExportOptions.plist -exportPath build/ios/export
-          cp build/ios/export/*.ipa "build/Wildmap-${{ inputs.version_name }}.ipa"
+          cp build/ios/export/*.ipa "build/Wildmap-${{ needs.meta.outputs.version }}.ipa"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: wildmap-ios-${{ inputs.version_name }}
+          name: wildmap-ios-${{ needs.meta.outputs.version }}
           path: build/*.ipa
           if-no-files-found: error
 
   release:
-    if: inputs.publish_release && !cancelled() && !failure()
-    needs: [android, ios]
+    needs: [meta, android, ios]
+    if: always() && needs.meta.outputs.publish == 'true' && needs.android.result != 'failure' && needs.ios.result != 'failure' && (needs.android.result == 'success' || needs.ios.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -241,7 +278,15 @@ jobs:
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          V: ${{ needs.meta.outputs.version }}
         run: |
+          # A fixed name too, so .../releases/latest/download/Wildmap.apk always works.
+          if [ -f "dist/Wildmap-$V.apk" ]; then cp "dist/Wildmap-$V.apk" dist/Wildmap.apk; fi
           ls -la dist
-          gh release create "v${{ inputs.version_name }}" dist/* --repo "${{ github.repository }}" \
-            --title "Wildmap ${{ inputs.version_name }}" --notes "Built by GitHub Actions run ${{ github.run_number }}." --target "${{ github.sha }}"
+          NOTES="docs/releases/v$V.md"
+          if [ -f "$NOTES" ]; then NARG=(--notes-file "$NOTES"); else NARG=(--notes "Wildmap $V, built by GitHub Actions run ${{ github.run_number }}."); fi
+          if gh release view "v$V" --repo "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release upload "v$V" dist/* --clobber --repo "${{ github.repository }}"
+          else
+            gh release create "v$V" dist/* --repo "${{ github.repository }}" --title "Wildmap $V" "${NARG[@]}" --target "${{ github.sha }}" --latest
+          fi
