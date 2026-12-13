@@ -20,6 +20,7 @@ var city_half := 318.0          # set from the city before setup()
 var CITY_FLAT := 400.0          # fully flat out to this distance (square)
 var CITY_BLEND := 570.0
 const ROAD_W := 11.0
+const TRACK_W := 6.0             # dirt / mud tracks
 var VIEW := 6                    # chunk rings kept around the player (quality setting)
 const COLLIDE := 1               # chunk rings with collision
 
@@ -51,6 +52,10 @@ var n_field := FastNoiseLite.new()
 var roads: Array = []            # [a: Vector3, b: Vector3] with heights
 var _road_grid := {}             # Vector2i chunk -> [segment indices]
 var villages: Array = []         # {name, pos, biome}
+var road_dirt: Array = []        # per road segment: true for dirt/mud tracks
+var places: Array = []           # special places: {id, name, kind, pos: Vector3, yaw, r, front: Vector3}
+var _pads: Array = []            # flattened ground: [center: Vector2, radius, height]
+var _pad_grid := {}              # chunk -> [pad indices]
 var _chunks := {}                # Vector2i -> {node, res, collide}
 var _queue: Array = []
 var _mat: Material
@@ -170,8 +175,16 @@ func height(x: float, z: float) -> float:
 	var h := base_height(x, z)
 	var rd = _road_info(x, z)
 	if rd != null:
-		var k := 1.0 - smoothstep(ROAD_W * 0.5 + 1.0, ROAD_W * 0.5 + 12.0, rd[0])
+		var hw: float = rd[2] * 0.5
+		var k := 1.0 - smoothstep(hw + 1.0, hw + (12.0 if rd[2] > 8.0 else 7.0), rd[0])
 		h = lerpf(h, rd[1], k)
+	var key := Vector2i(floori(x / CHUNK), floori(z / CHUNK))
+	if _pad_grid.has(key):
+		for pi in _pad_grid[key]:
+			var pd: Array = _pads[pi]
+			var d := Vector2(x, z).distance_to(pd[0])
+			if d < pd[1] + 14.0:
+				h = lerpf(h, pd[2], 1.0 - smoothstep(pd[1], pd[1] + 14.0, d))
 	return h
 
 
@@ -232,6 +245,9 @@ func _build_roads() -> void:
 					hb = q
 			if hd > 40.0:
 				lines.append([hb - (vp - hb).normalized() * 15.0, vp])
+	# Special places and the dirt tracks that lead to them, plus cross-country trails.
+	_build_places(lines)
+	_build_trails(lines)
 	# Where lines cross (highway x ring) both get a shared junction point,
 	# so the roads really connect and the GPS can turn there.
 	var cuts: Array = []
@@ -239,6 +255,8 @@ func _build_roads() -> void:
 		cuts.append([])
 	for i in lines.size():
 		for j in range(i + 1, lines.size()):
+			if lines[i].size() > 2 and lines[j].size() > 2 and lines[i][2] == lines[j][2]:
+				continue      # pieces of the same track only touch at their ends
 			var x = Geometry2D.segment_intersects_segment(lines[i][0], lines[i][1], lines[j][0], lines[j][1])
 			if x != null:
 				cuts[i].append(x)
@@ -246,8 +264,9 @@ func _build_roads() -> void:
 	for li in lines.size():
 		var a: Vector2 = lines[li][0]
 		var b: Vector2 = lines[li][1]
+		var dirt: bool = lines[li].size() > 2
 		var length := a.distance_to(b)
-		var n := maxi(1, int(length / 80.0))
+		var n := maxi(1, int(length / (40.0 if dirt else 80.0)))
 		var ts: Array = []
 		for i in n + 1:
 			ts.append(float(i) / n)
@@ -270,12 +289,11 @@ func _build_roads() -> void:
 		# Smoothed heights so roads are drivable; never below the sea.
 		var raw: Array = []
 		for p in pts:
-			var sm := 0.0
-			for o in [Vector2.ZERO, Vector2(30, 0), Vector2(-30, 0), Vector2(0, 30), Vector2(0, -30)]:
-				sm += base_height(p.x + o.x, p.y + o.y)
-			raw.append(maxf(sm / 5.0, SEA + 1.5))
+			raw.append(_avg_h(p, 8.0 if dirt else 30.0))
+		if dirt and lines[li].size() > 3 and lines[li][3] != null:
+			raw[raw.size() - 1] = lines[li][3]
 		var hs: Array = raw.duplicate()
-		for k in 2:
+		for k in (1 if dirt else 2):
 			for i in range(1, hs.size() - 1):
 				hs[i] = (hs[i - 1] + hs[i] * 2.0 + hs[i + 1]) / 4.0
 		# Junctions and ring corners use the same unsmoothed height on every road.
@@ -294,6 +312,7 @@ func _build_roads() -> void:
 				continue
 			var idx := roads.size()
 			roads.append(seg)
+			road_dirt.append(dirt)
 			var mn := Vector2(minf(seg[0].x, seg[1].x), minf(seg[0].z, seg[1].z)) - Vector2.ONE * 30.0
 			var mx := Vector2(maxf(seg[0].x, seg[1].x), maxf(seg[0].z, seg[1].z)) + Vector2.ONE * 30.0
 			for cx in range(floori(mn.x / CHUNK), floori(mx.x / CHUNK) + 1):
@@ -383,10 +402,12 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 	var glass := Color("2b3f55")
 	var snow := Color("eef2f6")
 	match kind:
-		"house", "farmhouse", "adobe", "cabin":
+		"house", "farmhouse", "adobe", "cabin", "shack":
 			var roof := Color("7a3b2e")
 			if kind == "cabin":
 				roof = snow
+			elif kind == "shack":
+				roof = Color("4e342e")
 			elif kind == "adobe":
 				roof = col.darkened(0.15)
 			B.call(Vector3(0, sz.y / 2.0 - 1.0, 0), Vector3(sz.x, sz.y + 2.0, sz.z), col)
@@ -487,6 +508,116 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 				B.call(Vector3(0, 2.2 + l * 4.0, 0), Vector3(sz.x - l * 0.35, 4.0, sz.z - l * 0.35), c2)
 			B.call(Vector3(0, 25.5, 0), Vector3(2.6, 2.2, 2.6), Color("fff3b0"), false)
 			B.call(Vector3(0, 27.0, 0), Vector3(3.2, 0.8, 3.2), Color("333333"), false)
+		"deco":
+			B.call(Vector3(0, sz.y / 2.0, 0), sz, col, false)
+		"hedge":
+			B.call(Vector3(0, sz.y / 2.0, 0), sz, col)
+		"dome":
+			for l in 5:
+				var f := 1.0 - l * 0.19
+				B.call(Vector3(0, sz.y * (l * 0.2 + 0.1), 0), Vector3(sz.x * f, sz.y * 0.2, sz.z * f), col.darkened(l * 0.03), l < 2)
+		"fountain":
+			B.call(Vector3(0, 0.4, 0), Vector3(sz.x, 0.8, sz.z), Color("d8d2c4"))
+			B.call(Vector3(0, 0.75, 0), Vector3(sz.x - 1.0, 0.1, sz.z - 1.0), col, false)
+			B.call(Vector3(0, 1.6, 0), Vector3(1.0, 2.4, 1.0), Color("d8d2c4"), false)
+			B.call(Vector3(0, 2.9, 0), Vector3(2.6, 0.3, 2.6), Color("d8d2c4"), false)
+		"flag":
+			B.call(Vector3(0, sz.y / 2.0, 0), Vector3(0.2, sz.y, 0.2), Color("bdbdbd"))
+			B.call(Vector3(1.3, sz.y - 1.0, 0), Vector3(2.4, 1.5, 0.06), col, false)
+			B.call(Vector3(1.3, sz.y - 1.25, 0), Vector3(2.4, 0.5, 0.07), Color("f2f2f2"), false)
+		"fence":
+			B.call(Vector3(0, sz.y / 2.0, 0), Vector3(sz.x, sz.y, 0.2), col.lightened(0.25), false)
+			_box_col(shapes, base + bas * Vector3(0, sz.y / 2.0, 0), Vector3(sz.x, sz.y, 0.3), bas)
+			var px := -sz.x / 2.0
+			while px <= sz.x / 2.0 + 0.1:
+				B.call(Vector3(px, sz.y / 2.0 + 0.1, 0), Vector3(0.18, sz.y + 0.2, 0.3), col, false)
+				px += 4.0
+			B.call(Vector3(0, sz.y + 0.15, 0), Vector3(sz.x, 0.12, 0.3), col, false)
+		"dish":
+			B.call(Vector3(0, sz.y * 0.35, 0), Vector3(0.5, sz.y * 0.7, 0.5), Color("9e9e9e"))
+			var tilt := Basis(Vector3.UP, hd[1]) * Basis(Vector3.RIGHT, -0.7)
+			if mb != null:
+				mb.add_box(base + Vector3(0, sz.y * 0.75, 0), Vector3(sz.x, sz.x, 0.35), col, tilt)
+				mb.add_box(base + Vector3(0, sz.y * 0.75, 0) + tilt * Vector3(0, 0, -1.4), Vector3(0.3, 0.3, 2.6), Color("757575"), tilt)
+		"watchtower":
+			for sx in [-1.6, 1.6]:
+				for sz2 in [-1.6, 1.6]:
+					B.call(Vector3(sx, sz.y / 2.0, sz2), Vector3(0.3, sz.y, 0.3), col)
+			B.call(Vector3(0, sz.y, 0), Vector3(sz.x + 0.6, 0.3, sz.z + 0.6), col)
+			B.call(Vector3(0, sz.y + 1.6, 0), Vector3(sz.x, 0.2, sz.z), col.darkened(0.2), false)
+			B.call(Vector3(0, sz.y + 0.7, -sz.z / 2.0), Vector3(sz.x, 1.1, 0.15), col, false)
+		"hull":
+			var roll := bas * Basis(Vector3.BACK, 0.35)
+			if mb != null:
+				mb.add_box(base + Vector3(0, sz.y * 0.4, 0), Vector3(sz.x, sz.y, sz.z), col, roll)
+				mb.add_box(base + Vector3(0, sz.y * 0.4, 0) + roll * Vector3(0, 0, -sz.z / 2.0 - 1.5), Vector3(sz.x * 0.5, sz.y * 0.8, 3.0), col.darkened(0.1), roll)
+				mb.add_box(base + roll * Vector3(0, sz.y + 4.0, 2.0), Vector3(0.4, 9.0, 0.4), Color("4e342e"), roll * Basis(Vector3.RIGHT, 0.4))
+				mb.add_box(base + Vector3(0, sz.y * 0.4, 0) + roll * Vector3(sz.x * 0.51, 0, 3.0), Vector3(0.05, 1.6, 2.4), Color("1a1a1a"), roll)
+			_box_col(shapes, base + Vector3(0, sz.y * 0.4, 0), Vector3(sz.x, sz.y, sz.z), roll)
+		"cave":
+			# A hollow rock hill: the room is sz (w, h, depth), entrance faces -z.
+			var w := sz.x
+			var h := sz.y
+			var d := sz.z
+			B.call(Vector3(-(w / 2.0 + 2.0), h / 2.0, 0), Vector3(4.0, h, d + 4.0), col)
+			B.call(Vector3(w / 2.0 + 2.0, h / 2.0, 0), Vector3(4.0, h, d + 4.0), col.darkened(0.05))
+			B.call(Vector3(0, h / 2.0, d / 2.0 + 2.0), Vector3(w + 8.0, h, 4.0), col)
+			B.call(Vector3(0, h + 1.5, 0), Vector3(w + 8.0, 3.0, d + 4.0), col.darkened(0.08))
+			B.call(Vector3(0, h + 4.0, 2.0), Vector3(w + 4.0, 2.5, d - 2.0), col.lightened(0.05))
+			B.call(Vector3(-(w / 2.0 + 5.5), h * 0.45, 1.0), Vector3(4.0, h * 0.9, d), col.darkened(0.1))
+			B.call(Vector3(w / 2.0 + 5.5, h * 0.4, 2.0), Vector3(4.0, h * 0.8, d - 2.0), col.darkened(0.1))
+			B.call(Vector3(0, 0.05, 0), Vector3(w, 0.1, d), Color("2a2520"), false)
+			B.call(Vector3(0, h - 0.05, 0), Vector3(w, 0.1, d), Color("1e1a17"), false)
+		"plane":
+			var pb := bas * Basis(Vector3.BACK, 0.25) * Basis(Vector3.RIGHT, 0.12)
+			if mb != null:
+				mb.add_box(base + Vector3(0, 1.6, 0), Vector3(sz.x, sz.y, sz.z), col, pb)
+				mb.add_box(base + Vector3(0, 1.6, 0) + pb * Vector3(0, 0.2, 1.0), Vector3(9.0, 0.3, 3.0), col.darkened(0.05), pb)
+				mb.add_box(base + Vector3(0, 1.6, 0) + pb * Vector3(0, 1.8, -9.0), Vector3(0.3, 3.0, 2.0), Color("d32f2f"), pb)
+				mb.add_box(base + Vector3(0, 1.6, 0) + pb * Vector3(0, 0.6, 9.5), Vector3(2.4, 1.0, 1.2), Color("263238"), pb)
+				mb.add_box(base + Vector3(0, 1.6, 0) + pb * Vector3(0, 0, 3.0), Vector3(sz.x + 0.05, 0.8, 0.3), Color("d32f2f"), pb)
+			_box_col(shapes, base + Vector3(0, 1.6, 0), Vector3(sz.x, sz.y, sz.z), pb)
+		"radiotower":
+			var hh := sz.y
+			var lvl := 0.0
+			while lvl < hh:
+				var f := 1.0 - lvl / hh * 0.6
+				for sx in [-1.0, 1.0]:
+					for sz2 in [-1.0, 1.0]:
+						B.call(Vector3(sx * sz.x * 0.5 * f, lvl + 3.0, sz2 * sz.z * 0.5 * f), Vector3(0.22, 6.0, 0.22), col if int(lvl / 6.0) % 2 == 0 else Color("f2f2f2"), lvl < 6.0)
+				B.call(Vector3(0, lvl + 6.0, 0), Vector3(sz.x * f, 0.15, sz.z * f), Color("9e9e9e"), false)
+				lvl += 6.0
+			B.call(Vector3(0, hh + 2.0, 0), Vector3(0.3, 4.0, 0.3), Color("9e9e9e"), false)
+			B.call(Vector3(0, hh + 4.2, 0), Vector3(0.6, 0.6, 0.6), Color("ff1744"), false)
+		"mudtrack":
+			# An oval of mud: straight sides plus corner pieces.
+			var hx := sz.x / 2.0
+			var hz := sz.z / 2.0
+			B.call(Vector3(0, 0.06, -hz + 4.0), Vector3(sz.x - 16.0, 0.12, 9.0), col, false)
+			B.call(Vector3(0, 0.06, hz - 4.0), Vector3(sz.x - 16.0, 0.12, 9.0), col, false)
+			B.call(Vector3(-hx + 4.5, 0.06, 0), Vector3(9.0, 0.12, sz.z), col, false)
+			B.call(Vector3(hx - 4.5, 0.06, 0), Vector3(9.0, 0.12, sz.z), col, false)
+			B.call(Vector3(0, 0.07, 0), Vector3(sz.x - 20.0, 0.12, 8.0), col.darkened(0.15), false)
+			for k in 10:
+				B.call(Vector3(-hx + 10.0 + k * (sz.x - 20.0) / 9.0, 0.4, -hz + 9.0), Vector3(0.8, 0.8, 0.8), Color("e65100") if k % 2 == 0 else Color("f2f2f2"), false)
+		"ramp":
+			var rb := bas * Basis(Vector3.RIGHT, -atan2(sz.y, sz.z))
+			var rlen := sqrt(sz.y * sz.y + sz.z * sz.z)
+			if mb != null:
+				mb.add_box(base + bas * Vector3(0, sz.y / 2.0 - 0.15, 0), Vector3(sz.x, 0.3, rlen), col, rb)
+			_box_col(shapes, base + bas * Vector3(0, sz.y / 2.0 - 0.15, 0), Vector3(sz.x, 0.3, rlen), rb)
+			B.call(Vector3(0, sz.y / 2.0 - 0.5, sz.z / 2.0 - 0.3), Vector3(sz.x, sz.y - 1.0, 0.6), col.darkened(0.2))
+		"bleachers":
+			for l in 4:
+				B.call(Vector3(0, 0.5 + l * 0.9, l * 1.2 - 1.8), Vector3(sz.x, 1.0, 1.2), col.darkened(l * 0.05))
+		"tent":
+			var lb := bas * Basis(Vector3.BACK, 0.75)
+			var rb2 := bas * Basis(Vector3.BACK, -0.75)
+			if mb != null:
+				mb.add_box(base + bas * Vector3(-0.8, sz.y * 0.48, 0), Vector3(0.08, sz.y * 1.4, sz.z), col, lb)
+				mb.add_box(base + bas * Vector3(0.8, sz.y * 0.48, 0), Vector3(0.08, sz.y * 1.4, sz.z), col.darkened(0.15), rb2)
+				mb.add_box(base + bas * Vector3(0, 0.03, 0), Vector3(sz.x, 0.06, sz.z), Color("4e342e"), bas)
+			_box_col(shapes, base + bas * Vector3(0, sz.y * 0.4, sz.z * 0.25), Vector3(sz.x * 0.8, sz.y * 0.8, sz.z * 0.5), bas)
 		_:
 			B.call(Vector3(0, sz.y / 2.0, 0), sz, col)
 
@@ -498,6 +629,7 @@ func _road_info(x: float, z: float):
 		return null
 	var best := INF
 	var bh := 0.0
+	var bw := ROAD_W
 	var p := Vector2(x, z)
 	for i in _road_grid[key]:
 		var a: Vector3 = roads[i][0]
@@ -507,17 +639,25 @@ func _road_info(x: float, z: float):
 		var ab := b2 - a2
 		var t := clampf((p - a2).dot(ab) / ab.length_squared(), 0.0, 1.0)
 		var d := p.distance_to(a2 + ab * t)
-		if d < best:
+		var w: float = TRACK_W if road_dirt[i] else ROAD_W
+		# Compare by distance to the road's edge so a wide road beats a track beside it.
+		if d - w * 0.5 < best - bw * 0.5:
 			best = d
 			bh = lerpf(a.y, b.y, t)
+			bw = w
 	if best > ROAD_W * 0.5 + 14.0:
 		return null
-	return [best, bh]
+	return [best, bh, bw]
 
 
 func on_road(x: float, z: float) -> bool:
 	var r = _road_info(x, z)
-	return r != null and r[0] < ROAD_W * 0.5 + 1.5
+	return r != null and r[0] < r[2] * 0.5 + 1.5
+
+
+func on_dirt(x: float, z: float) -> bool:
+	var r = _road_info(x, z)
+	return r != null and r[2] < ROAD_W and r[0] < r[2] * 0.5 + 1.0
 
 
 # ---------------------------------------------------------------- villages
@@ -868,7 +1008,7 @@ func _compute_chunk(k: Vector2i, res: int, col: bool) -> Dictionary:
 			norms.append(nrm)
 			var c := _color(x, z, h, nrm.y, biome_at(x, z))
 			if h > SEA and on_road(x, z):
-				c = Color("4a4c50")
+				c = Color("6b5038") if on_dirt(x, z) else Color("4a4c50")
 			cols.append(c.srgb_to_linear())
 	var idx := PackedInt32Array()
 	for j in res:
@@ -984,6 +1124,13 @@ func _add_roads(mb, k: Vector2i) -> void:
 		var up := Vector3.UP * 0.12
 		var hw := ROAD_W * 0.5
 		var col := Color("3b3d40")
+		if road_dirt[i]:
+			hw = TRACK_W * 0.5
+			var bm := biome_at(mid.x, mid.z)
+			col = Color("5a4430") if bm in ["farm", "forest", "meadow"] else (Color("c7ad7e") if bm == "desert" else (Color("e9eef2") if bm == "snow" and mid.y > 120.0 else Color("85694a")))
+			up = Vector3.UP * 0.08
+			mb.add_quad(a - side * hw + up, b - side * hw + up, b + side * hw + up, a + side * hw + up, Vector3.UP, col)
+			continue
 		mb.add_quad(a - side * hw + up, b - side * hw + up, b + side * hw + up, a + side * hw + up, Vector3.UP, col)
 		mb.add_quad(a - side * 0.12 + up * 1.1, b - side * 0.12 + up * 1.1, b + side * 0.12 + up * 1.1, a + side * 0.12 + up * 1.1, Vector3.UP, Color("c9a92e"))
 
@@ -1003,6 +1150,8 @@ func _add_props(mb, body: Array, k: Vector2i) -> void:
 		if h < SEA + 0.6 or on_road(x, z) or _road_info(x, z) != null and _road_info(x, z)[0] < ROAD_W:
 			continue
 		if near_settlement(x, z, 75.0):
+			continue
+		if place_at(Vector3(x, 0, z), 12.0) != null:
 			continue
 		var p := Vector3(x, h, z)
 		match biome:
@@ -1128,7 +1277,8 @@ func _draw_map_roads() -> void:
 		var pz := int((hp.z + HALF) / (2.0 * HALF) * MAP_RES)
 		if px >= 0 and pz >= 0 and px < MAP_RES and pz < MAP_RES:
 			map_image.set_pixel(px, pz, Color("b0503c"))
-	for seg in roads:
+	for si in roads.size():
+		var seg: Array = roads[si]
 		var a: Vector3 = seg[0]
 		var b: Vector3 = seg[1]
 		var steps := int(a.distance_to(b) / 10.0) + 1
@@ -1137,7 +1287,10 @@ func _draw_map_roads() -> void:
 			var px := int((p.x + HALF) / (2.0 * HALF) * MAP_RES)
 			var pz := int((p.z + HALF) / (2.0 * HALF) * MAP_RES)
 			if px >= 0 and pz >= 0 and px < MAP_RES and pz < MAP_RES:
-				map_image.set_pixel(px, pz, Color("2b2d31"))
+				if road_dirt[si]:
+					map_image.set_pixel(px, pz, map_image.get_pixel(px, pz).lerp(Color("7a5634"), 0.75))
+				else:
+					map_image.set_pixel(px, pz, Color("2b2d31"))
 
 
 func map_ready() -> bool:
@@ -1150,8 +1303,318 @@ func _map_color(x: float, z: float) -> Color:
 		return Color("2b6cb0").lerp(Color("1a3f73"), clampf((SEA - h) / 20.0, 0.0, 1.0))
 	if _city_k(x, z) > 0.6:
 		return Color("8d8d8d")
-	if on_road(x, z):
+	if on_road(x, z) and not on_dirt(x, z):
 		return Color("3b3d40")
 	var c := _color(x, z, h, 1.0, biome_at(x, z))
 	var shade := clampf(1.0 - h / 900.0, 0.75, 1.0)
 	return c * shade
+
+
+# ---------------------------------------------------------------- special places
+
+func _avg_h(p: Vector2, r: float) -> float:
+	var sm := 0.0
+	for o in [Vector2.ZERO, Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
+		sm += base_height(p.x + o.x, p.y + o.y)
+	return maxf(sm / 5.0, SEA + 1.5)
+
+
+# [id, name, kind, target, radius, sea direction or null, prefer high ground]
+const PLACE_SPOTS := [
+	["palace", "Government Palace", "palace", Vector2(-950, -950), 55.0, null, false],
+	["lab", "Nova Research Lab", "lab", Vector2(-1000, 2650), 42.0, null, false],
+	["base", "Fort Granite Military Base", "military", Vector2(-3300, -900), 62.0, null, false],
+	["observatory", "Starview Observatory", "observatory", Vector2(2200, -3000), 18.0, null, true],
+	["ruins", "Temple Ruins", "ruins", Vector2(1300, -1900), 30.0, null, false],
+	["wreck", "Shipwreck Beach", "wreck", Vector2(2750, 3150), 28.0, Vector2(0.4, 1.0), false],
+	["cove", "Smugglers' Cove", "hideout", Vector2(1000, 3300), 30.0, Vector2(0, 1), false],
+	["mine", "Old Silver Mine", "mine", Vector2(-2000, -2300), 18.0, null, false],
+	["icecave", "Frozen Cave", "cave", Vector2(500, -2900), 16.0, null, false],
+	["echocave", "Echo Cave", "cave", Vector2(-2950, 2450), 16.0, null, false],
+	["crash", "Plane Crash Site", "crash", Vector2(-2200, -800), 26.0, null, false],
+	["radio", "Radio Tower Hill", "radio", Vector2(1250, 950), 14.0, null, true],
+	["mudpit", "Mudpit Offroad Park", "mudpit", Vector2(3000, 1750), 58.0, null, false],
+	["hermit", "Hermit's Hideout", "hermit", Vector2(-1250, -1750), 14.0, null, false],
+	["camp1", "Pine Hollow Campsite", "camp", Vector2(-650, -1950), 12.0, null, false],
+	["camp2", "Snowline Campsite", "camp", Vector2(1750, -2550), 12.0, null, false],
+	["camp3", "Dry Creek Campsite", "camp", Vector2(-3000, 650), 12.0, null, false],
+	["camp4", "Desert Star Campsite", "camp", Vector2(-2000, 3150), 12.0, null, false],
+	["camp5", "Riverside Campsite", "camp", Vector2(3350, -1500), 12.0, null, false],
+	["camp6", "Meadow View Campsite", "camp", Vector2(1150, 2250), 12.0, null, false],
+	["camp7", "Wolf Ridge Campsite", "camp", Vector2(-3500, -2350), 12.0, null, false],
+	["camp8", "Harvest Campsite", "camp", Vector2(2750, -350), 12.0, null, false],
+]
+
+
+func _dist_to_lines(p: Vector2, lines: Array) -> Array:
+	var bd := INF
+	var bq := p
+	for ln in lines:
+		var q := Geometry2D.get_closest_point_to_segment(p, ln[0], ln[1])
+		var d := q.distance_to(p)
+		if d < bd:
+			bd = d
+			bq = q
+	return [bd, bq]
+
+
+func _build_places(lines: Array) -> void:
+	var roads_only := lines.duplicate()
+	var track_id := 0
+	for sp in PLACE_SPOTS:
+		var r: float = sp[4]
+		var c: Vector2 = sp[3]
+		if sp[5] != null:
+			# Shore places: walk to the beach.
+			var sea: Vector2 = (sp[5] as Vector2).normalized()
+			var p := c
+			for i in 150:
+				var nxt := p + sea * 20.0
+				if base_height(nxt.x, nxt.y) < SEA + 1.0:
+					break
+				p = nxt
+			c = p - sea * (r * 0.6 + 8.0)
+		else:
+			var best := c
+			var bs := INF
+			var step := 40.0
+			for ix in range(-10, 11):
+				for iz in range(-10, 11):
+					var q := c + Vector2(ix, iz) * step
+					var h0 := base_height(q.x, q.y)
+					if h0 < SEA + 3.0 or near_settlement(q.x, q.y, 260.0) or _city_k(q.x, q.y) > 0.01:
+						continue
+					if _dist_to_lines(q, roads_only)[0] < r + 35.0:
+						continue
+					var rough := 0.0
+					for k in 8:
+						var a := k * TAU / 8.0
+						rough = maxf(rough, absf(base_height(q.x + cos(a) * r * 0.7, q.y + sin(a) * r * 0.7) - h0))
+					var score := rough + q.distance_to(c) * 0.01
+					if sp[6]:
+						score -= h0 * 0.05
+					if score < bs:
+						bs = score
+						best = q
+			c = best
+		var ph := _avg_h(c, 8.0)
+		var dl: Array = _dist_to_lines(c, roads_only)
+		var to_road: Vector2 = ((dl[1] as Vector2) - c).normalized()
+		if to_road.length() < 0.5:
+			to_road = Vector2(0, -1)
+		var yaw := atan2(-to_road.x, -to_road.y)
+		var pad_r := r if not (sp[2] in ["cave", "mine", "observatory", "radio"]) else r * 0.8
+		_add_pad(c, pad_r, ph)
+		var pl := {"id": sp[0], "name": sp[1], "kind": sp[2], "pos": Vector3(c.x, ph, c.y), "yaw": yaw, "r": r,
+			"front": Vector3(to_road.x, 0, to_road.y)}
+		places.append(pl)
+		# A dirt track from the nearest road to the place's front.
+		var end: Vector2 = c + to_road * r * 0.75
+		var start: Vector2 = dl[1] - to_road * 12.0
+		_add_track(lines, start, end, track_id, ph)
+		track_id += 1
+		_place_parts(pl)
+
+
+func _add_pad(c: Vector2, r: float, h: float) -> void:
+	var idx := _pads.size()
+	_pads.append([c, r, h])
+	var reach := r + 14.0
+	for cx in range(floori((c.x - reach) / CHUNK), floori((c.x + reach) / CHUNK) + 1):
+		for cz in range(floori((c.y - reach) / CHUNK), floori((c.y + reach) / CHUNK) + 1):
+			var key := Vector2i(cx, cz)
+			if not _pad_grid.has(key):
+				_pad_grid[key] = []
+			_pad_grid[key].append(idx)
+
+
+# Splits a straight line into wiggly pieces so tracks look hand-made.
+func _add_track(lines: Array, a: Vector2, b: Vector2, id: int, end_h) -> void:
+	var length := a.distance_to(b)
+	var n := maxi(1, int(length / 70.0))
+	var side := (b - a).normalized()
+	side = Vector2(-side.y, side.x)
+	var amp := minf(30.0, length * 0.08)
+	var prev := a
+	for i in range(1, n + 1):
+		var t := float(i) / n
+		var p := a.lerp(b, t)
+		if i < n:
+			p += side * sin(t * PI * 2.3 + id * 1.7) * amp * sin(t * PI)
+		lines.append([prev, p, 1000 + id, end_h if i == n else null])
+		prev = p
+
+
+# Cross-country dirt and mud trails between settlements.
+func _build_trails(lines: Array) -> void:
+	var pairs := [["Pinewood", "Elk Ridge"], ["Timber Camp", "Frostpeak Lodge"], ["Dune Rock", "Oasis Springs"],
+		["Millbrook", "Oakfield"], ["Coyote Flats", "Prairie Rest"], ["Sunny Bay", "Lighthouse Point"],
+		["Igloo Camp", "Frostpeak Lodge"], ["Greenfield", "Millbrook"]]
+	var id := 500
+	for pr in pairs:
+		var a = null
+		var b = null
+		for v in villages:
+			if v.name == pr[0]:
+				a = v.pos
+			if v.name == pr[1]:
+				b = v.pos
+		if a == null or b == null:
+			continue
+		var dir: Vector2 = ((b as Vector2) - a).normalized()
+		_add_track(lines, a + dir * 55.0, b - dir * 55.0, id, null)
+		id += 1
+
+
+func place_at(p: Vector3, extra := 0.0):
+	for pl in places:
+		if Vector2(p.x - pl.pos.x, p.z - pl.pos.z).length() < pl.r + extra:
+			return pl
+	return null
+
+
+# Local (x, y, z) relative to the place, rotated by its yaw.
+func _pp(pl: Dictionary, local: Vector3) -> Vector3:
+	return pl.pos + Basis(Vector3.UP, pl.yaw) * local
+
+
+func _part(pl: Dictionary, local: Vector3, yaw: float, kind: String, col: Color, size: Vector3) -> void:
+	var p := _pp(pl, local)
+	var idx := houses.size()
+	houses.append([p, pl.yaw + yaw, col, size, kind])
+	var reach := maxf(size.x, size.z) * 0.6
+	var keys := {}
+	for o in [Vector2.ZERO, Vector2(reach, reach), Vector2(-reach, reach), Vector2(reach, -reach), Vector2(-reach, -reach)]:
+		keys[Vector2i(floori((p.x + o.x) / CHUNK), floori((p.z + o.y) / CHUNK))] = true
+	for key in keys:
+		if not _house_grid.has(key):
+			_house_grid[key] = []
+		_house_grid[key].append(idx)
+
+
+func _fence_square(pl: Dictionary, half: float, gap: float, col: Color) -> void:
+	# Four sides; the front side (-z) has a gate gap in the middle.
+	var seg := (half * 2.0 - gap) / 2.0
+	_part(pl, Vector3(-(gap / 2.0 + seg / 2.0), 0, -half), 0.0, "fence", col, Vector3(seg, 2.6, 0.2))
+	_part(pl, Vector3(gap / 2.0 + seg / 2.0, 0, -half), 0.0, "fence", col, Vector3(seg, 2.6, 0.2))
+	_part(pl, Vector3(0, 0, half), 0.0, "fence", col, Vector3(half * 2.0, 2.6, 0.2))
+	_part(pl, Vector3(-half, 0, 0), PI / 2.0, "fence", col, Vector3(half * 2.0, 2.6, 0.2))
+	_part(pl, Vector3(half, 0, 0), PI / 2.0, "fence", col, Vector3(half * 2.0, 2.6, 0.2))
+
+
+# Every place: its buildings and props, plus where its stash is hidden.
+func _place_parts(pl: Dictionary) -> void:
+	var rock := Color("7d746a")
+	var stash := Vector3.ZERO
+	match pl.kind:
+		"palace":
+			var white := Color("f3efe6")
+			_part(pl, Vector3(0, 0, 14), 0.0, "box", white, Vector3(42, 14, 24))
+			_part(pl, Vector3(0, 14, 14), 0.0, "dome", Color("c9a227"), Vector3(14, 8, 14))
+			_part(pl, Vector3(0, 14, 14), 0.0, "deco", white, Vector3(16, 1.2, 16))
+			for k in 8:
+				_part(pl, Vector3(-16.0 + k * 4.57, 0, 0.6), 0.0, "box", Color("ffffff"), Vector3(1.3, 12, 1.3))
+			_part(pl, Vector3(0, 12, 0.6), 0.0, "deco", white, Vector3(38, 2.0, 2.6))
+			_part(pl, Vector3(0, 0, -1.4), 0.0, "deco", Color("d8d2c4"), Vector3(30, 0.4, 3.0))
+			_part(pl, Vector3(0, 0, 1.9), 0.0, "deco", Color("3a2a1a"), Vector3(4, 5, 0.1))
+			_part(pl, Vector3(0, 0, -24), 0.0, "fountain", Color("2f9ec4"), Vector3(10, 1, 10))
+			for sx in [-18.0, 18.0]:
+				_part(pl, Vector3(sx, 0, -24), 0.0, "flag", Color("e53935"), Vector3(0.2, 12, 0.2))
+				_part(pl, Vector3(sx, 0, -16), 0.0, "hedge", Color("2e7d32"), Vector3(10, 1.2, 1.2))
+			_fence_square(pl, 50.0, 12.0, Color("2b2b2b"))
+			stash = Vector3(14, 0, 34)
+		"lab":
+			_part(pl, Vector3(0, 0, 8), 0.0, "box", Color("dfe6ee"), Vector3(22, 6, 12))
+			_part(pl, Vector3(0, 4.2, 1.9), 0.0, "deco", Color("1e88e5"), Vector3(22, 0.8, 0.1))
+			_part(pl, Vector3(0, 0, 1.95), 0.0, "deco", Color("2b3f55"), Vector3(3, 2.6, 0.1))
+			_part(pl, Vector3(-16, 0, 10), 0.0, "dome", Color("f5f7fa"), Vector3(10, 6, 10))
+			_part(pl, Vector3(16, 0, 14), 0.0, "dome", Color("f5f7fa"), Vector3(8, 5, 8))
+			_part(pl, Vector3(-14, 0, -12), 0.7, "dish", Color("eceff1"), Vector3(6, 8, 6))
+			_part(pl, Vector3(15, 0, -8), -0.5, "dish", Color("eceff1"), Vector3(5, 7, 5))
+			_part(pl, Vector3(8, 0, 24), 0.0, "box", Color("90a4ae"), Vector3(6, 2.6, 2.6))
+			_fence_square(pl, 36.0, 10.0, Color("9e9e9e"))
+			stash = Vector3(-6, 0, 24)
+		"military":
+			var olive := Color("5b6b3a")
+			_part(pl, Vector3(-20, 0, 22), 0.0, "warehouse", olive, Vector3(28, 10, 18))
+			_part(pl, Vector3(22, 0, 24), 0.0, "box", Color("6d7b4a"), Vector3(16, 4, 8))
+			_part(pl, Vector3(22, 0, 8), 0.0, "box", Color("6d7b4a"), Vector3(16, 4, 8))
+			for t in [Vector3(-52, 0, -52), Vector3(52, 0, 52)]:
+				_part(pl, t, 0.0, "watchtower", Color("4e5b31"), Vector3(4, 9, 4))
+			for k in 4:
+				_part(pl, Vector3(-12.0 + k * 8.0, 0, -36), 0.0, "box", Color("b8a476"), Vector3(5, 1.2, 1.2))
+			_part(pl, Vector3(18, 0, -14), 0.0, "deco", Color("444444"), Vector3(14, 0.1, 14))
+			_part(pl, Vector3(18, 0.1, -14), 0.0, "deco", Color("f2f2f2"), Vector3(8, 0.05, 1.0))
+			_fence_square(pl, 56.0, 12.0, Color("3d3d3d"))
+			stash = Vector3(-30, 0, 34)
+		"observatory":
+			_part(pl, Vector3(0, 0, 0), 0.0, "box", Color("e8edf2"), Vector3(14, 8, 14))
+			_part(pl, Vector3(0, 8, 0), 0.0, "dome", Color("cfd8dc"), Vector3(13, 7, 13))
+			_part(pl, Vector3(0, 11, -2), 0.6, "deco", Color("37474f"), Vector3(1.4, 1.4, 6))
+			_part(pl, Vector3(0, 0, -7.05), 0.0, "deco", Color("3a2a1a"), Vector3(1.4, 2.4, 0.1))
+			stash = Vector3(5, 0, -9)
+		"ruins":
+			var stone := Color("b7a98f")
+			_part(pl, Vector3(0, 0, 4), 0.0, "box", stone.darkened(0.1), Vector3(24, 1.2, 18))
+			var hs := [9.0, 4.0, 7.5, 2.5, 9.0, 6.0]
+			for k in 6:
+				_part(pl, Vector3(-10.0 + k * 4.0, 1.2, -4), 0.0, "box", stone, Vector3(1.6, hs[k], 1.6))
+				_part(pl, Vector3(-10.0 + k * 4.0, 1.2, 12), 0.0, "box", stone, Vector3(1.6, hs[(k + 3) % 6], 1.6))
+			_part(pl, Vector3(-11, 1.2, 4), 0.0, "box", stone.darkened(0.05), Vector3(1.2, 3.5, 14))
+			_part(pl, Vector3(0, 10.2, -4), 0.0, "deco", stone, Vector3(10, 1.2, 2))
+			_part(pl, Vector3(0, 1.2, 8), 0.0, "box", Color("8d7d63"), Vector3(3, 1.4, 2))
+			_part(pl, Vector3(14, 0, -14), 0.4, "box", stone, Vector3(3, 2, 2))
+			_part(pl, Vector3(-15, 0, 18), 1.0, "box", stone, Vector3(2.4, 1.2, 4))
+			stash = Vector3(0, 2.6, 8)
+		"wreck":
+			_part(pl, Vector3(0, 0, 4), 0.5, "hull", Color("5d4037"), Vector3(7, 4, 26))
+			_part(pl, Vector3(-9, 0, -6), 0.3, "box", Color("8a6a45"), Vector3(1.4, 1.4, 1.4))
+			_part(pl, Vector3(-7, 0, -9), 0.9, "box", Color("8a6a45"), Vector3(1.2, 1.2, 1.2))
+			_part(pl, Vector3(8, 0, -10), 0.0, "deco", Color("6d4c41"), Vector3(0.5, 0.5, 9))
+			stash = Vector3(-6, 0, -12)
+		"hideout":
+			_part(pl, Vector3(-8, 0, 8), 0.0, "shack", Color("6d4c41"), Vector3(9, 4, 7))
+			_part(pl, Vector3(8, 0, 6), 0.3, "containers", Color("1e8449"), Vector3(6, 2.6, 2.5))
+			for k in 5:
+				_part(pl, Vector3(-2.0 + k * 1.6, 0, -6.0 + (k % 2) * 1.6), 0.2 * k, "box", Color("8a6a45"), Vector3(1.3, 1.3, 1.3))
+			_part(pl, Vector3(0, 0, -5), 0.0, "campfire", Color("e67e22"), Vector3(1.6, 0.6, 1.6))
+			stash = Vector3(-8, 0, 3.6)
+		"mine", "cave":
+			var col := rock if pl.kind == "mine" else (Color("dfe7ee") if base_height(pl.pos.x, pl.pos.z) > 80.0 and biome_at(pl.pos.x, pl.pos.z) == "snow" else Color("a86f45"))
+			_part(pl, Vector3(0, 0, 8), 0.0, "cave", col, Vector3(7, 4.5, 14))
+			if pl.kind == "mine":
+				for sx in [-3.2, 3.2]:
+					_part(pl, Vector3(sx, 0, 0.8), 0.0, "box", Color("6d4c41"), Vector3(0.5, 4.5, 0.5))
+				_part(pl, Vector3(0, 4.3, 0.8), 0.0, "deco", Color("6d4c41"), Vector3(7, 0.6, 0.6))
+				_part(pl, Vector3(0, 0.05, 2), 0.0, "deco", Color("555555"), Vector3(1.6, 0.1, 22))
+				_part(pl, Vector3(0, 0, -6), 0.0, "box", Color("6d6d6d"), Vector3(1.4, 1.2, 2.2))
+			stash = Vector3(0, 0, 13)
+		"crash":
+			_part(pl, Vector3(0, 0, 0), 0.6, "plane", Color("eceff1"), Vector3(3, 3, 20))
+			_part(pl, Vector3(12, 0, 6), 1.2, "deco", Color("b0bec5"), Vector3(10, 0.4, 2.6))
+			for k in 6:
+				_part(pl, Vector3(-10.0 + k * 3.7, 0, -8.0 + (k % 3) * 4.0), k * 0.9, "deco", Color("616161"), Vector3(1.0, 0.4, 1.4))
+			stash = Vector3(-8, 0, 7)
+		"radio":
+			_part(pl, Vector3(0, 0, 4), 0.0, "radiotower", Color("d32f2f"), Vector3(4, 42, 4))
+			_part(pl, Vector3(-7, 0, -2), 0.0, "box", Color("b0bec5"), Vector3(4, 3, 4))
+			stash = Vector3(-7, 0, -4.6)
+		"mudpit":
+			_part(pl, Vector3(0, 0, 0), 0.0, "mudtrack", Color("5e4632"), Vector3(80, 0.1, 50))
+			_part(pl, Vector3(0, 0, -16), 0.0, "ramp", Color("6d4c41"), Vector3(6, 2.2, 10))
+			_part(pl, Vector3(0, 0, 16), PI, "ramp", Color("6d4c41"), Vector3(6, 2.2, 10))
+			_part(pl, Vector3(-40, 0, 26), 0.0, "bleachers", Color("90a4ae"), Vector3(18, 4, 5))
+			stash = Vector3(-40, 0, 22)
+		"hermit":
+			_part(pl, Vector3(0, 0, 4), 0.0, "shack", Color("5d4037"), Vector3(6, 3.4, 5))
+			_part(pl, Vector3(4, 0, -4), 0.0, "campfire", Color("e67e22"), Vector3(1.6, 0.6, 1.6))
+			_part(pl, Vector3(6, 0, -6), 0.5, "logs", Color("8b5a2b"), Vector3(3, 1.4, 1.6))
+			stash = Vector3(-3.6, 0, 7.2)
+		"camp":
+			_part(pl, Vector3(-3, 0, 3), 0.3, "tent", Color("e65100"), Vector3(3, 2.2, 3.6))
+			_part(pl, Vector3(3, 0, 0), 0.0, "campfire", Color("e67e22"), Vector3(1.6, 0.6, 1.6))
+			_part(pl, Vector3(5.5, 0, 2), 1.2, "logs", Color("8b5a2b"), Vector3(2.6, 1.0, 1.2))
+			_part(pl, Vector3(0, 0, -5), 0.0, "box", Color("1e88e5"), Vector3(0.9, 0.6, 0.6))
+	pl["stash"] = _pp(pl, stash) if pl.kind != "camp" else null
+	pl["fire"] = _pp(pl, Vector3(3, 0, 0)) if pl.kind == "camp" else null
+	pl["tent"] = _pp(pl, Vector3(-3, 0, 1.0)) if pl.kind == "camp" else null

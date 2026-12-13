@@ -199,7 +199,7 @@ Each phase ends with something playable.
 3. **Full world** — DONE.
 4. **More vehicles** — DONE.
 5. **Life** — DONE.
-6. **World comes alive** — traffic on every road (cars, bikes, buses, trucks); random
+6. **World comes alive** — DONE (0.7.0). traffic on every road (cars, bikes, buses, trucks); random
    encounters instead of a fixed ambush timer (varied type, place and timing, often nothing);
    dirt/mud tracks and off-road trails; special places in every corner (caves, hidden hideouts,
    government palace, science lab, military base, ruins, shipwreck, observatory, waterfall…)
@@ -209,6 +209,8 @@ Each phase ends with something playable.
    clothes, furniture upgrades), hospital (heal), shops, cafés.
 8. **Relationships + life director** — friends, girlfriend(s) (NPC or player), dates at
    cafés, she follows you until you say bye, take her home or drop her anywhere, calls.
+   Romantic moves (hold hands, hug, slow dance, kiss — nothing beyond kissing on screen),
+   a friends gang with bro moments (high-fives, hangouts, banter), cinema/movies, pubs/bars.
 9. **Story** — first mission offered on the phone right at the start; missions through
    contacts/messages and subtitles, spread across the whole map.
 10. **Activities** — fishing, beach, parties, dancing.
@@ -218,7 +220,31 @@ Each phase ends with something playable.
 
 ## 4. Current status
 
-Phases 1–5 are built, plus the 0.6.1 phone-test fixes. All 122 automated gameplay checks pass.
+Phases 1–6 are built. All 137 automated gameplay checks pass.
+
+0.7.0 — World comes alive (phase 6):
+- Traffic (scripts/traffic.gd): sedans, taxis, vans, sports cars, bikes (with riders), buses,
+  trucks, police cars on city streets and island roads (not dirt tracks). Own road graph;
+  kinematic movement in the right-hand lane with rounded corners; stops for people/cars ahead;
+  spawns 70-170 m away, despawns past 240 m; count by quality [7, 11, 15]. Crashing into one
+  (relative speed > 3 m/s) or taking it (carjack: driver jumps out and runs) makes it a normal
+  physics car. New player vehicles: bus, truck.
+- Random street events (npc_manager start_event) every 70-260 s, weighted by place/time, often
+  nothing: gang ambush (1-4, random side), mugging (save the victim: +$150, rep), thief chased by
+  cops ($300 bounty), gang fight, dropped wallet, bandits outside the city (more at night).
+- Villagers roam every settlement (up to 5, when within 100 m). NPCs outside the city roam a
+  point (`roam_center`, `roam_r`) instead of city blocks.
+- Dirt/mud tracks (`terrain.road_dirt`, width 6 m, brown on the map): one to every special place,
+  plus 8 cross-country trails between settlements. GPS uses them; traffic doesn't.
+- 22 special places (`terrain.places`, flattened pads): Government Palace, Nova Research Lab,
+  Fort Granite Military Base, Starview Observatory, Temple Ruins, Shipwreck Beach, Smugglers' Cove,
+  Old Silver Mine, Frozen Cave, Echo Cave, Plane Crash Site, Radio Tower Hill, Mudpit Offroad Park,
+  Hermit's Hideout + 8 campsites. scripts/places.gd: discovery (toast + map "*"), name signs,
+  a stash crate each (OPEN: cash/weapons/armour; observatory & radio tower reveal all places),
+  guards (soldiers, security, gangs), restricted areas (base = 3 stars, lab = 2), place vehicles
+  (heli + van at the base, dirt bikes at mudpit/cove/some camps). Saved under "places".
+- Campsites: SLEEP in the tent (until morning, heals, saves), COOK $3 at the fire. Map "T".
+- Settings → Driving controls: Joystick or Buttons (< > arrows + GAS / BRAKE / HAND).
 
 0.6.1 (from Vikas's phone test):
 - Pause freeze fixed: closing ANY dialog un-pauses (Settings/Load opened from Pause used to

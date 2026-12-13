@@ -12,6 +12,7 @@ var invert_y := false
 var controls_size := 1
 var needs := false              # hunger & energy (off by default)
 var show_fps := false
+var drive_buttons := false       # false = joystick steering, true = left/right + gas/brake buttons
 
 
 func load_settings() -> void:
@@ -24,6 +25,7 @@ func load_settings() -> void:
 	controls_size = int(cf.get_value("game", "controls_size", controls_size))
 	needs = bool(cf.get_value("game", "needs", needs))
 	show_fps = bool(cf.get_value("game", "show_fps", show_fps))
+	drive_buttons = bool(cf.get_value("game", "drive_buttons", drive_buttons))
 
 
 func save_settings() -> void:
@@ -34,6 +36,7 @@ func save_settings() -> void:
 	cf.set_value("game", "controls_size", controls_size)
 	cf.set_value("game", "needs", needs)
 	cf.set_value("game", "show_fps", show_fps)
+	cf.set_value("game", "drive_buttons", drive_buttons)
 	cf.save(PATH)
 
 
@@ -45,8 +48,10 @@ func apply() -> void:
 	main.terrain.VIEW = [4, 5, 6][quality]
 	main.terrain._last_center = Vector2i(99999, 99999)
 	main.npcs.civ_count = [7, 11, 14][quality]
+	main.traffic.count = [7, 11, 15][quality]
 	main.get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][quality]
 	main.ui.size_mul = [0.85, 1.0, 1.2][controls_size]
+	main.ui.drive_buttons = drive_buttons
 
 
 func rows(reopen: Callable) -> Array:
@@ -62,6 +67,9 @@ func rows(reopen: Callable) -> Array:
 		_changed(reopen)})
 	r.append({"label": "Button size", "value": SIZES[controls_size], "call": func():
 		controls_size = (controls_size + 1) % 3
+		_changed(reopen)})
+	r.append({"label": "Driving controls", "sub": "Joystick, or arrows with gas and brake", "value": "Buttons" if drive_buttons else "Joystick", "call": func():
+		drive_buttons = not drive_buttons
 		_changed(reopen)})
 	r.append({"label": "Hunger & energy", "sub": "When on, you need to eat and sleep", "value": "On" if needs else "Off", "call": func():
 		needs = not needs

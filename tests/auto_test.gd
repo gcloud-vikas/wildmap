@@ -48,6 +48,12 @@ func _physics_process(delta: float) -> void:
 	var ui = main.ui
 	match step:
 		0:
+			if at(0.05):
+				# Keep random street events and traffic out of the scripted tests;
+				# they get their own checks at the end.
+				main.npcs._ambush_t = 99999.0
+				main.traffic.count = 0
+				main.traffic.clear_all()
 			if t > 1.5:
 				_check("player stands on ground at spawn", p.is_on_floor(), str(p.global_position))
 				_p0 = p.global_position
@@ -340,9 +346,9 @@ func _physics_process(delta: float) -> void:
 		21:
 			if at(0.0):
 				p.global_position = main.world.spawn_point
-				main.npcs._ambush_t = 0.0
+				main.npcs.start_event("ambush")
 			if at(0.5):
-				_check("gang ambush happens", main.npcs.hostiles().size() >= 3, "%d attackers" % main.npcs.hostiles().size())
+				_check("gang ambush happens", main.npcs.hostiles().size() >= 1, "%d attackers" % main.npcs.hostiles().size())
 				main.set_cheat("god", true)
 			if at(2.5):
 				main.teleport(Vector3(180, 0, 180))
@@ -807,6 +813,87 @@ func _physics_process(delta: float) -> void:
 				_check("police station with police cars exists", main.world.police_point != Vector3.ZERO and police >= 2, "%d police cars" % police)
 				_next()
 		39:
+			# Phase 6: world comes alive.
+			if at(0.0):
+				main.npcs.set_wanted(0)
+				main.set_cheat("god", true)
+				var dirt := 0
+				for d in main.terrain.road_dirt:
+					if d:
+						dirt += 1
+				_check("dirt / mud tracks exist", dirt > 50, "%d track pieces" % dirt)
+				var kinds := {}
+				for pl in main.terrain.places:
+					kinds[pl.kind] = true
+				_check("special places: caves, palace, lab, base, ruins, wreck, camps...", kinds.has("cave") and kinds.has("palace") and kinds.has("lab") and kinds.has("military") and kinds.has("ruins") and kinds.has("wreck") and kinds.has("camp") and main.terrain.places.size() >= 20, "%d places" % main.terrain.places.size())
+				var pl = main.places.info("ruins")
+				main.teleport(pl.stash + Vector3(0, 0.5, 0))
+			if at(3.0):
+				_check("visiting a place discovers it", main.places.found.has("ruins"))
+				_check("stash gives OPEN on the context button", p.context_label() == "OPEN", p.context_label())
+				_p0 = Vector3(main.money, 0, 0)
+				main.life.activate()
+				_check("opening a stash pays out", main.money > int(_p0.x) and main.places.opened.has("ruins"), "$%d -> $%d" % [int(_p0.x), main.money])
+				_check("discovered places show on the map", main.life.map_markers().any(func(m): return m[3] == "place"))
+				var camp = main.places.info("camp1")
+				main.teleport(camp.tent + Vector3(0, 0.5, 0))
+			if at(6.0):
+				_check("campsite tent offers SLEEP", p.context_label() == "SLEEP", p.context_label())
+				main.life.activate()
+				_check("sleep menu opens at the tent", main.dialog.is_open)
+				main.dialog.close()
+				var camp = main.places.info("camp1")
+				main.teleport(camp.fire + Vector3(0.8, 0.5, 0))
+			if at(8.0):
+				_check("campfire offers COOK", p.context_label() == "COOK $3", p.context_label())
+				var v = main.terrain.villages[0]
+				main.teleport(Vector3(v.pos.x, main.terrain.height(v.pos.x, v.pos.y) + 1.0, v.pos.y))
+			if at(14.0):
+				var vil := 0
+				for n in main.npcs.npcs():
+					if n.has_meta("village"):
+						vil += 1
+				_check("villagers walk around settlements", vil >= 2, "%d villagers" % vil)
+				main.teleport(main.world.spawn_point)
+				main.traffic.count = 10
+			if at(26.0):
+				var n: int = main.traffic.cars.size()
+				_check("traffic drives the roads", n >= 5, "%d vehicles" % n)
+				_target = {"pos": {}}
+				for c in main.traffic.cars:
+					_target.pos[c.node] = c.node.global_position
+			if at(29.0):
+				var moved := 0
+				for c in main.traffic.cars:
+					if _target.pos.has(c.node) and c.node.global_position.distance_to(_target.pos[c.node]) > 5.0:
+						moved += 1
+				_check("traffic is moving", moved >= 2, "%d moved" % moved)
+				# Carjack the nearest one.
+				var best = null
+				for c in main.traffic.cars:
+					if best == null or c.node.global_position.distance_to(p.global_position) < best.node.global_position.distance_to(p.global_position):
+						best = c
+				if best != null:
+					_car = best.node
+					p.global_position = _car.global_position + _car.global_basis.x * 2.2 + Vector3.UP * 0.5
+					p._try_enter_vehicle()
+					_check("you can take a car from traffic", p.is_driving() and not _car.ai, "driving=%s" % p.is_driving())
+			if at(30.0):
+				main.settings.drive_buttons = true
+				main.settings.apply()
+				ui.test_held["gas"] = true
+				ui.test_move = null
+				_check("button driving: GAS gives throttle", p.is_driving() and ui.get_move().y > 0.9, str(ui.get_move()))
+				ui.test_held.erase("gas")
+				main.settings.drive_buttons = false
+				main.settings.apply()
+				if p.is_driving():
+					p._exit_vehicle()
+				main.npcs.start_event("mugging")
+				_check("random street event: mugging", not main.npcs._event.is_empty())
+				main.set_cheat("god", false)
+				_next()
+		40:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

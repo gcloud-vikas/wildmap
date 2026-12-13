@@ -81,7 +81,7 @@ func _look(kind: String, gang := -1) -> Dictionary:
 	return l
 
 
-func spawn(kind: String, pos: Vector3, gang := -1, weapon := "fist"):
+func spawn(kind: String, pos: Vector3, gang := -1, weapon := "fist", look_over := {}):
 	var n = NPC.new()
 	n.kind = kind
 	n.gang = gang
@@ -89,7 +89,12 @@ func spawn(kind: String, pos: Vector3, gang := -1, weapon := "fist"):
 	n.manager = self
 	n.world = world
 	add_child(n)
-	n.setup(_look(kind, gang))
+	var lk := _look(kind, gang)
+	lk.merge(look_over, true)
+	n.setup(lk)
+	if absf(pos.x) > world.city_half() or absf(pos.z) > world.city_half():
+		n.roam_center = pos
+		n.roam_r = 12.0
 	n.global_position = pos
 	n.facing = _rng.randf() * TAU
 	n.start_wander(world.block_index(pos))
@@ -137,7 +142,8 @@ func set_wanted(v: int) -> void:
 	v = clampi(v, 0, 5)
 	if v > wanted:
 		_unseen = 0.0
-		crime_pos = player.global_position
+	if v > 0 and v >= wanted:
+		crime_pos = player.global_position     # the latest crime is where they look
 	if v == 0 and wanted > 0:
 		for n in npcs():
 			if n.kind == "cop" and n.state == "attack":
@@ -163,6 +169,8 @@ func on_gunshot(pos: Vector3, shooter) -> void:
 
 func on_player_attack(npc) -> void:
 	if npc == null or not npc.is_in_group("npcs"):
+		return
+	if npc.has_meta("bounty"):
 		return
 	match npc.kind:
 		"civ":
@@ -192,6 +200,11 @@ func on_npc_killed(npc, killer) -> void:
 	_drop(npc.global_position + Vector3(0.4, 0.4, 0.2), "cash", cash)
 	if npc.weapon != "fist":
 		_drop(npc.global_position + Vector3(-0.4, 0.4, -0.2), npc.weapon, int(W.DATA[npc.weapon].get("pickup", 12)))
+	if npc.has_meta("bounty"):
+		if killer == player:
+			main.money += int(npc.get_meta("bounty"))
+			main.ui.toast("Thief stopped! Reward +$%d" % npc.get_meta("bounty"))
+		return
 	if killer == player:
 		if npc.kind == "civ":
 			set_wanted(wanted + 1 if wanted > 0 else 1)
@@ -245,6 +258,9 @@ func _physics_process(delta: float) -> void:
 		if p != null:
 			spawn("civ", p)
 
+	# Villagers in the settlements around the island.
+	_update_villagers(ppos, all)
+
 	# Gang members on their turf.
 	for g in world.GANGS.size():
 		var turf: Array = world.GANGS[g].blocks
@@ -275,6 +291,30 @@ func _physics_process(delta: float) -> void:
 	elif _had_hostiles and wanted == 0 and not player.is_dead():
 		_had_hostiles = false
 		main.ui.toast("You escaped")
+
+
+func _update_villagers(ppos: Vector3, all: Array) -> void:
+	for v in main.terrain.villages:
+		var c := Vector3(v.pos.x, 0, v.pos.y)
+		if Vector2(c.x - ppos.x, c.z - ppos.z).length() > 100.0:
+			continue
+		var count := 0
+		for n in all:
+			if n.has_meta("village") and n.get_meta("village") == v.name and n.state != "dead":
+				count += 1
+		if count >= 5:
+			return
+		var a := _rng.randf() * TAU
+		var p := c + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(8.0, 30.0)
+		p.y = main.terrain.height(p.x, p.z) + 0.4
+		if p.y < main.terrain.SEA + 0.5 or not main.terrain.has_collision_at(p) or p.distance_to(ppos) < 12.0:
+			return
+		var n = spawn("civ", p)
+		n.roam_center = Vector3(c.x, p.y, c.z)
+		n.roam_r = 38.0
+		n.set_meta("village", v.name)
+		n.start_wander(Vector2i.ZERO)
+		return
 
 
 func _update_turf(delta: float) -> void:
@@ -328,24 +368,157 @@ func _update_cops(delta: float, all: Array) -> void:
 			main.ui.toast("Wanted level dropping")
 
 
+# Random street life: something different each time, at random moments and
+# places (often nothing at all). Replaces the old fixed ambush timer.
+var _event := {}
+
+
 func _update_ambush(delta: float) -> void:
-	if cheat("calm_gangs") or player.is_dead():
+	_check_event()
+	if cheat("calm_gangs") or player.is_dead() or main.in_menu:
 		return
 	_ambush_t -= delta
 	if _ambush_t > 0.0:
 		return
-	_ambush_t = _rng.randf_range(150.0, 300.0)
-	if wanted > 0 or hostiles().size() > 0 or player.is_swimming() or player.is_driving():
+	_ambush_t = _rng.randf_range(70.0, 260.0)
+	if not _event.is_empty() or wanted > 0 or hostiles().size() > 0 or player.is_swimming() or player.is_driving() or main.jobs.active != "":
 		return
-	var g: int = _rng.randi() % world.GANGS.size()
-	var back: Vector3 = -main.cam_rig.forward_flat()
-	for i in 3:
-		var p = _road_point_around(player.global_position + back * 18.0, 3.0 + i * 2.0)
-		if p == null or (p as Vector3).distance_to(player.global_position) < 8.0:
-			continue
-		var n = spawn("gang", p, g, ["bat", "pistol", "fist"][i])
-		n.attack(player)
-	main.ui.toast("Ambush by %s! Fight or escape" % world.GANGS[g].name)
+	var pp: Vector3 = player.global_position
+	var in_city: bool = absf(pp.x) < world.city_half() and absf(pp.z) < world.city_half()
+	var night: bool = main.sky.hour < 6.0 or main.sky.hour > 20.5
+	var near_town: bool = main.terrain.near_settlement(pp.x, pp.z, 140.0)
+	var w := {"nothing": 40.0, "cash": 7.0}
+	if in_city:
+		w["ambush"] = 16.0 if night else 8.0
+		w["mugging"] = 12.0
+		w["thief"] = 12.0
+		w["gangfight"] = 7.0
+	else:
+		w["bandits"] = 14.0 if night else 6.0
+		if near_town:
+			w["mugging"] = 8.0
+	var total := 0.0
+	for k in w:
+		total += w[k]
+	var r := _rng.randf() * total
+	var pick := "nothing"
+	for k in w:
+		r -= w[k]
+		if r <= 0.0:
+			pick = k
+			break
+	start_event(pick)
+
+
+func _point_near_player(dmin: float, dmax: float):
+	for i in 4:
+		var p = _road_point_around(player.global_position, _rng.randf_range(dmin, dmax))
+		if p != null and (p as Vector3).distance_to(player.global_position) > dmin * 0.6:
+			return p
+	return null
+
+
+func start_event(kind: String) -> void:
+	match kind:
+		"ambush", "bandits":
+			var g: int = _rng.randi() % world.GANGS.size()
+			var n_foes := _rng.randi_range(1, 4)
+			var weapons := ["fist", "bat", "pistol", "smg", "shotgun"]
+			var spawned := 0
+			for i in n_foes:
+				var p = _point_near_player(14.0, 28.0)
+				if p == null:
+					continue
+				var over := {}
+				if kind == "bandits":
+					over = {"shirt": Color("5d4037"), "pants": Color("3e2723")}
+				var n = spawn("gang", p, g, weapons[_rng.randi() % weapons.size()], over)
+				n.attack(player)
+				spawned += 1
+			if spawned > 0:
+				var lines := ["%s spotted you!" % world.GANGS[g].name, "Watch out - %s looking for trouble" % world.GANGS[g].name, "You've got company. Fight or run!"]
+				if kind == "bandits":
+					lines = ["Bandits on the road! Fight or run", "Robbers jump out of the bushes!"]
+				main.ui.toast(lines[_rng.randi() % lines.size()])
+		"mugging":
+			var p = _point_near_player(18.0, 30.0)
+			if p == null:
+				return
+			var victim = spawn("civ", p)
+			victim.state = "waiting"
+			var foes: Array = []
+			for i in _rng.randi_range(1, 2):
+				var q: Vector3 = (p as Vector3) + Vector3(_rng.randf_range(-3, 3), 0.3, _rng.randf_range(-3, 3))
+				var f = spawn("gang", q, _rng.randi() % world.GANGS.size(), ["fist", "bat"][i % 2])
+				f.attack(victim)
+				foes.append(f)
+			_event = {"type": "mugging", "victim": victim, "foes": foes, "t": 0.0}
+			main.ui.toast("Someone is being mugged nearby - help them!")
+		"thief":
+			var p = _point_near_player(22.0, 32.0)
+			if p == null:
+				return
+			var th = spawn("civ", p, -1, "fist", {"shirt": Color("212121"), "pants": Color("263238"), "hair_style": 2})
+			th.set_meta("bounty", 300)
+			th.brave = true
+			th.flee_from((p as Vector3) + ((p as Vector3) - player.global_position).normalized() * -10.0)
+			th._goal = player.global_position + (player.global_position - (p as Vector3)).normalized() * 45.0
+			for i in 2:
+				var q: Vector3 = (p as Vector3) + ((p as Vector3) - player.global_position).normalized() * (8.0 + i * 3.0)
+				q.y = (p as Vector3).y
+				var c = spawn("cop", q, -1, "fist")
+				c.attack(th)
+			_event = {"type": "thief", "thief": th, "t": 0.0}
+			main.ui.toast("Stop, thief! Catch him for a $300 reward")
+		"gangfight":
+			if world.GANGS.size() < 2:
+				return
+			var p = _point_near_player(25.0, 40.0)
+			if p == null:
+				return
+			var a: Array = []
+			var b: Array = []
+			for i in 3:
+				a.append(spawn("gang", (p as Vector3) + Vector3(-3, 0.3, i * 1.5), 0, ["bat", "pistol", "fist"][i]))
+				b.append(spawn("gang", (p as Vector3) + Vector3(3, 0.3, i * 1.5), 1, ["fist", "bat", "pistol"][i]))
+			for i in 3:
+				a[i].attack(b[i])
+				b[i].attack(a[i])
+			main.ui.toast("A gang fight broke out nearby. Stay out of it - or don't")
+		"cash":
+			var p = _point_near_player(10.0, 22.0)
+			if p == null:
+				return
+			_drop((p as Vector3) + Vector3.UP * 0.4, "cash", _rng.randi_range(40, 220))
+			main.ui.toast("Someone dropped their wallet nearby")
+
+
+func _check_event() -> void:
+	if _event.is_empty():
+		return
+	_event.t += get_physics_process_delta_time()
+	match _event.type:
+		"mugging":
+			var v = _event.victim
+			var alive_foes := 0
+			for f in _event.foes:
+				if is_instance_valid(f) and not f.is_dead():
+					alive_foes += 1
+			if not is_instance_valid(v) or v.is_dead():
+				_event = {}
+			elif alive_foes == 0:
+				main.money += 150
+				main.life.reputation += 2
+				main.ui.toast("\"Thank you!\" +$150, reputation up")
+				v.start_wander(Vector2i.ZERO)
+				_event = {}
+			elif _event.t > 90.0:
+				_event = {}
+		"thief":
+			if not is_instance_valid(_event.thief) or _event.t > 90.0:
+				_event = {}
+			elif _event.thief.is_dead():
+				_event = {}
 
 
 func _update_pickups(delta: float) -> void:

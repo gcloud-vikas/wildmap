@@ -14,6 +14,7 @@ var player
 var main
 var blocked := false          # true while the phone or a dialog is open
 var size_mul := 1.0           # button size setting
+var drive_buttons := false    # driving with arrow + gas/brake buttons instead of the joystick
 var test_move = null          # Vector2 override used by automated tests
 var test_held := {}
 
@@ -64,12 +65,23 @@ func _layout() -> void:
 	if heli:
 		_set_btn("jump", Vector2(w - 120 * s, h - 260 * s), 58 * s, "UP", true)
 		_set_btn("attack", Vector2(w - 120 * s, h - 110 * s), 58 * s, "DOWN", true)
+	elif driving and drive_buttons:
+		_set_btn("gas", Vector2(w - 120 * s, h - 120 * s), 66 * s, "GAS", true)
+		_set_btn("brake", Vector2(w - 265 * s, h - 95 * s), 54 * s, "BRAKE", true)
+		_set_btn("jump", Vector2(w - 380 * s, h - 70 * s), 36 * s, "HAND", true)
+		_set_btn("attack", Vector2(w - 270 * s, h - 90 * s), 50 * s, "FIRE", false)
 	elif driving:
 		_set_btn("jump", Vector2(w - 120 * s, h - 120 * s), 64 * s, "BRAKE", true)
 		_set_btn("attack", Vector2(w - 270 * s, h - 90 * s), 50 * s, "FIRE", false)
 	else:
 		_set_btn("attack", Vector2(w - 120 * s, h - 120 * s), 64 * s, "PUNCH" if player != null and player.weapon in ["fist", "bat"] else "FIRE", alive)
 		_set_btn("jump", Vector2(w - 270 * s, h - 90 * s), 50 * s, "JUMP", alive)
+	var arrows: bool = driving and drive_buttons
+	_set_btn("left", Vector2(110 * s, h - 110 * s), 60 * s, "<", arrows)
+	_set_btn("right", Vector2(260 * s, h - 110 * s), 60 * s, ">", arrows)
+	if not (driving and drive_buttons) and _btns.has("gas"):
+		_set_btn("gas", Vector2.ZERO, 0.0, "", false)
+		_set_btn("brake", Vector2.ZERO, 0.0, "", false)
 	_set_btn("run", Vector2(w - 110 * s, h - 275 * s), 44 * s, "RUN", alive and not driving)
 	_set_btn("action", Vector2(w - 250 * s, h - 235 * s) if not heli else Vector2(w - 260 * s, h - 185 * s), 46 * s, ctx, ctx != "")
 	_set_btn("sit", Vector2(w - 390 * s, h - 80 * s), 38 * s, "STAND" if sitting else "SIT", alive and not driving)
@@ -165,7 +177,9 @@ func get_move() -> Vector2:
 	if test_move != null:
 		return test_move
 	var v := Vector2.ZERO
-	if _joy_index != -1:
+	if drive_buttons and player != null and player.is_driving():
+		v = Vector2(float(is_held("right")) - float(is_held("left")), float(is_held("gas")) - float(is_held("brake")))
+	elif _joy_index != -1:
 		v = ((_joy_pos - _joy_center) / _joy_radius()).limit_length(1.0)
 		v.y = -v.y
 	var k := Vector2(
@@ -366,9 +380,10 @@ func _draw() -> void:
 	var c := _joy_center if _joy_index != -1 else Vector2(170 * s, size.y - 170 * s)
 	var k := _joy_pos if _joy_index != -1 else c
 	var kd := (k - c).limit_length(r)
-	draw_circle(c, r, Color(0, 0, 0, 0.22))
-	draw_arc(c, r, 0, TAU, 40, Color(1, 1, 1, 0.45), 2.0 * s, true)
-	draw_circle(c + kd, r * 0.42, Color(1, 1, 1, 0.45))
+	if not (drive_buttons and player != null and player.is_driving()):
+		draw_circle(c, r, Color(0, 0, 0, 0.22))
+		draw_arc(c, r, 0, TAU, 40, Color(1, 1, 1, 0.45), 2.0 * s, true)
+		draw_circle(c + kd, r * 0.42, Color(1, 1, 1, 0.45))
 
 	for id in _btns:
 		var b: Dictionary = _btns[id]
@@ -377,6 +392,10 @@ func _draw() -> void:
 		var fill := Color(1, 1, 1, 0.35) if b.held else Color(0, 0, 0, 0.3)
 		draw_circle(b.pos, b.r, fill)
 		draw_arc(b.pos, b.r, 0, TAU, 40, Color(1, 1, 1, 0.6), 2.0 * s, true)
+		if b.label == "<" or b.label == ">":
+			var dx: float = b.r * 0.45 * (-1.0 if b.label == "<" else 1.0)
+			draw_colored_polygon(PackedVector2Array([b.pos + Vector2(dx, 0), b.pos + Vector2(-dx * 0.7, -b.r * 0.45), b.pos + Vector2(-dx * 0.7, b.r * 0.45)]), Color(1, 1, 1, 0.9))
+			continue
 		var fs := int(20 * s) if b.r > 40 * s else int(16 * s)
 		var tw := _font.get_string_size(b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 		draw_string(_font, b.pos + Vector2(-tw / 2.0, fs * 0.35), b.label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, 0.95))

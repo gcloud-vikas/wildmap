@@ -20,6 +20,8 @@ var target = null
 var human
 var facing := 0.0
 var brave := false           # civilians that fight back
+var roam_center := Vector3.ZERO   # outside the city: wander around this point
+var roam_r := 0.0
 
 var _goal := Vector3.ZERO
 var _block := Vector2i.ZERO
@@ -72,8 +74,15 @@ func start_wander(block: Vector2i) -> void:
 	_corner = _rng.randi() % 4
 	_dir = 1 if _rng.randf() < 0.5 else -1
 	_goal = _corner_pos(_block, _corner)
+	if roam_r > 0.0:
+		_goal = _roam_point()
 	human.clear()
 	human.set_held(weapon if kind != "civ" else "")
+
+
+func _roam_point() -> Vector3:
+	var a := _rng.randf() * TAU
+	return roam_center + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(roam_r * 0.2, roam_r)
 
 
 func attack(t) -> void:
@@ -136,6 +145,9 @@ func _corner_pos(b: Vector2i, i: int) -> Vector3:
 
 
 func _next_wander_goal() -> void:
+	if roam_r > 0.0:
+		_goal = _roam_point()
+		return
 	if _crossing:
 		_crossing = false
 		_goal = _corner_pos(_block, _corner)

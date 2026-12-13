@@ -1,0 +1,434 @@
+# Road traffic: cars, taxis, vans, buses, trucks and bikes driving the city
+# streets and the island roads around the player. They keep to their lane,
+# round the corners, slow down for bends and stop for people and cars ahead.
+# Traffic is moved kinematically (cheap); when you crash into one or take it,
+# it turns into a normal physics vehicle. Dirt tracks are left to the player.
+extends Node
+
+const CAR = preload("res://scripts/car.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
+
+const LANE := 2.9
+const SPAWN_MIN := 70.0
+const SPAWN_MAX := 170.0
+const DESPAWN := 240.0
+
+var main
+var count := 9                       # set from the quality setting
+var nodes: Array = []                # Vector3 (y = road surface)
+var edges: Array = []                # per node: [neighbour indices]
+var _key := {}
+var cars: Array = []                 # dictionaries, see _spawn()
+var _rng := RandomNumberGenerator.new()
+var _spawn_t := 0.0
+
+const CITY_MIX := ["sedan", "sedan", "sedan", "taxi", "taxi", "van", "van", "sports", "bike", "bike", "bus", "truck", "police"]
+const ISLAND_MIX := ["sedan", "sedan", "van", "van", "truck", "truck", "bike", "sports", "bus"]
+const COLORS := [Color("c0392b"), Color("2471a3"), Color("1e8449"), Color("f2f2f2"), Color("212121"), Color("7f8c8d"), Color("d68910"), Color("6c3483"), Color("1abc9c")]
+
+
+func setup() -> void:
+	_rng.randomize()
+	var w = main.world
+	var t = main.terrain
+	var cs: Array = []
+	for k in w.BLOCKS + 1:
+		cs.append(w._road_center(k))
+	for i in cs.size():
+		for j in cs.size():
+			var a := _node(Vector3(cs[i], 0.0, cs[j]))
+			if i + 1 < cs.size():
+				_link(a, _node(Vector3(cs[i + 1], 0.0, cs[j])))
+			if j + 1 < cs.size():
+				_link(a, _node(Vector3(cs[i], 0.0, cs[j + 1])))
+	var city_nodes := nodes.size()
+	for si in t.roads.size():
+		if t.road_dirt[si]:
+			continue
+		var seg: Array = t.roads[si]
+		_link(_node(seg[0] + Vector3.UP * 0.12), _node(seg[1] + Vector3.UP * 0.12))
+	# Highways begin at the city edge: join them to the nearest street corner.
+	var ch: float = w.city_half()
+	for i in range(city_nodes, nodes.size()):
+		var p: Vector3 = nodes[i]
+		var m := maxf(absf(p.x), absf(p.z))
+		if m > ch - 2.0 and m < ch + 16.0:
+			var best := -1
+			var bd := INF
+			for j in city_nodes:
+				var d: float = (nodes[j] as Vector3).distance_to(p)
+				if d < bd:
+					bd = d
+					best = j
+			if best >= 0:
+				_link(i, best)
+
+
+func _node(p: Vector3) -> int:
+	var k := Vector2i(roundi(p.x), roundi(p.z))
+	if _key.has(k):
+		return _key[k]
+	var i := nodes.size()
+	nodes.append(p)
+	edges.append([])
+	_key[k] = i
+	return i
+
+
+func _link(a: int, b: int) -> void:
+	if a == b or b in edges[a]:
+		return
+	edges[a].append(b)
+	edges[b].append(a)
+
+
+func clear_all() -> void:
+	for c in cars:
+		if is_instance_valid(c.node):
+			c.node.queue_free()
+		if c.rider != null and is_instance_valid(c.rider):
+			c.rider.queue_free()
+	cars.clear()
+
+
+# ---------------------------------------------------------------- spawning
+
+func _in_city(p: Vector3) -> bool:
+	var ch: float = main.world.city_half()
+	return absf(p.x) < ch and absf(p.z) < ch
+
+
+func _spawn(near: Vector3) -> void:
+	var cand: Array = []
+	for i in nodes.size():
+		var q: Vector3 = nodes[i]
+		var dq := Vector2(q.x - near.x, q.z - near.z).length()
+		if dq >= SPAWN_MIN and dq <= SPAWN_MAX and not edges[i].is_empty():
+			cand.append(i)
+	if cand.is_empty():
+		return
+	for attempt in 6:
+		var a: int = cand[_rng.randi() % cand.size()]
+		var pa: Vector3 = nodes[a]
+		# Don't drop a car right on top of another one.
+		var clash := false
+		for o in cars:
+			if is_instance_valid(o.node) and o.node.global_position.distance_to(pa) < 14.0:
+				clash = true
+		if clash:
+			continue
+		var b: int = edges[a][_rng.randi() % edges[a].size()]
+		var mix: Array = CITY_MIX if _in_city(pa) else ISLAND_MIX
+		var vt: String = mix[_rng.randi() % mix.size()]
+		var car = CAR.new()
+		car.vtype = vt
+		car.body_color = COLORS[_rng.randi() % COLORS.size()]
+		if vt == "bus":
+			car.body_color = [Color("f9a825"), Color("1565c0"), Color("c62828")][_rng.randi() % 3]
+		car.ai = true
+		car.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+		car.freeze = true
+		main.add_child(car)
+		var c := {"node": car, "from": a, "to": b, "s": 0.0, "turn": false, "u": 0.0, "tlen": 1.0,
+			"p0": Vector3.ZERO, "p1": Vector3.ZERO, "p2": Vector3.ZERO, "nxt": -1,
+			"speed": 0.0, "stuck": 0.0, "rider": null, "pos": Vector3.ZERO,
+			"len": 6.0 if not (vt in ["bus", "truck"]) else 11.0, "bike": car.is_bike}
+		if car.is_bike:
+			var h = Humanoid.new()
+			main.add_child(h)
+			h.build({"shirt": COLORS[_rng.randi() % COLORS.size()], "skin": [Color("f1c7a5"), Color("b07a52"), Color("8a5a3b")][_rng.randi() % 3], "hair_style": _rng.randi() % 3})
+			h.mode = "ride"
+			c.rider = h
+		_place(c, 0.0)
+		cars.append(c)
+		return
+
+
+# ---------------------------------------------------------------- moving
+
+func _dir(a: int, b: int) -> Vector3:
+	var d: Vector3 = nodes[b] - nodes[a]
+	d.y = 0.0
+	return d.normalized()
+
+
+func _right(d: Vector3) -> Vector3:
+	return Vector3(-d.z, 0, d.x)
+
+
+func _seg_len(a: int, b: int) -> float:
+	var pa: Vector3 = nodes[a]
+	var pb: Vector3 = nodes[b]
+	return Vector2(pb.x - pa.x, pb.z - pa.z).length()
+
+
+func _lane_point(a: int, b: int, s: float) -> Vector3:
+	var pa: Vector3 = nodes[a]
+	var pb: Vector3 = nodes[b]
+	var L := _seg_len(a, b)
+	var t := clampf(s / maxf(L, 0.01), 0.0, 1.0)
+	return pa.lerp(pb, t) + _right(_dir(a, b)) * LANE
+
+
+func _corner_r(a: int, b: int, c: int) -> float:
+	return minf(7.0, minf(_seg_len(a, b), _seg_len(b, c)) * 0.45)
+
+
+func _pick_next(from: int, at: int) -> int:
+	var opts: Array = []
+	for n in edges[at]:
+		if n != from:
+			opts.append(n)
+	if opts.is_empty():
+		return from
+	# Mostly keep going roughly straight, sometimes turn.
+	var d := _dir(from, at)
+	var best: int = opts[_rng.randi() % opts.size()]
+	if _rng.randf() < 0.55:
+		var bd := -2.0
+		for n in opts:
+			var dd := d.dot(_dir(at, n))
+			if dd > bd:
+				bd = dd
+				best = n
+	return best
+
+
+func _start_turn(c: Dictionary) -> void:
+	var a: int = c.from
+	var b: int = c.to
+	if c.nxt < 0:
+		c.nxt = _pick_next(a, b)
+	var n: int = c.nxt
+	var r := _corner_r(a, b, n)
+	var d1 := _dir(a, b)
+	var d2 := _dir(b, n)
+	c.p0 = _lane_point(a, b, _seg_len(a, b) - r)
+	c.p2 = _lane_point(b, n, r)
+	var pb: Vector3 = nodes[b]
+	if d1.dot(d2) < -0.9:
+		c.p1 = pb + d1 * 6.0          # dead end: loop round
+	elif d1.dot(d2) > 0.98:
+		c.p1 = (c.p0 + c.p2) * 0.5
+	else:
+		# Where the two lane lines meet.
+		var o1: Vector3 = pb + _right(d1) * LANE
+		var o2: Vector3 = pb + _right(d2) * LANE
+		var den := d1.x * d2.z - d1.z * d2.x
+		var w := o2 - o1
+		var tt := (w.x * d2.z - w.z * d2.x) / den
+		c.p1 = o1 + d1 * tt
+		c.p1.y = pb.y
+	c.tlen = maxf(1.0, c.p0.distance_to(c.p1) + c.p1.distance_to(c.p2))
+	c.u = 0.0
+	c.turn = true
+
+
+func _bez(c: Dictionary, u: float) -> Vector3:
+	var a: Vector3 = c.p0.lerp(c.p1, u)
+	var b: Vector3 = c.p1.lerp(c.p2, u)
+	return a.lerp(b, u)
+
+
+func _advance(c: Dictionary, dist: float) -> void:
+	var guard := 0
+	while dist > 0.0 and guard < 6:
+		guard += 1
+		if c.turn:
+			var du: float = dist / c.tlen
+			if c.u + du < 1.0:
+				c.u += du
+				return
+			dist -= (1.0 - c.u) * c.tlen
+			# Finished the corner: now on the next segment.
+			var r := _corner_r(c.from, c.to, c.nxt)
+			c.from = c.to
+			c.to = c.nxt
+			c.nxt = -1
+			c.s = r
+			c.turn = false
+		else:
+			var L := _seg_len(c.from, c.to)
+			if c.nxt < 0:
+				c.nxt = _pick_next(c.from, c.to)
+			var r := _corner_r(c.from, c.to, c.nxt)
+			if c.s + dist < L - r:
+				c.s += dist
+				return
+			dist -= maxf(0.0, L - r - c.s)
+			_start_turn(c)
+
+
+func _place(c: Dictionary, delta: float) -> void:
+	var p: Vector3
+	var ahead: Vector3
+	if c.turn:
+		p = _bez(c, c.u)
+		ahead = _bez(c, minf(1.0, c.u + 0.08)) - p
+		if ahead.length() < 0.01:
+			ahead = c.p2 - c.p1
+	else:
+		p = _lane_point(c.from, c.to, c.s)
+		ahead = nodes[c.to] - nodes[c.from]
+	var car = c.node
+	var flat := Vector3(ahead.x, 0, ahead.z).normalized()
+	if flat.length() < 0.5:
+		flat = Vector3.BACK
+	var pitch := atan2(ahead.y, Vector2(ahead.x, ahead.z).length()) if not c.turn else 0.0
+	var b := Basis.looking_at(-flat, Vector3.UP) * Basis(Vector3.RIGHT, -pitch)
+	var y_off := 0.03 if c.bike else 0.08
+	c.pos = p
+	car.global_transform = Transform3D(b, p + Vector3.UP * y_off)
+	if c.rider != null and is_instance_valid(c.rider):
+		c.rider.global_transform = car.seat_transform()
+		c.rider.animate(delta)
+
+
+# Anything in our way ahead? Returns the distance to it (INF if clear).
+func _blocked(c: Dictionary) -> float:
+	var car = c.node
+	var pos: Vector3 = car.global_position
+	var fwd: Vector3 = car.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var box := [INF]       # lambdas capture locals by value, so keep the result in an array
+	var look: float = 9.0 + c.speed * 1.1
+	var check := func(q: Vector3, half_w: float) -> void:
+		var rel := q - pos
+		rel.y = 0.0
+		var along := rel.dot(fwd)
+		if along < 0.5 or along > look:
+			return
+		if absf(rel.dot(Vector3(-fwd.z, 0, fwd.x))) < half_w:
+			box[0] = minf(box[0], along)
+	var pl = main.player
+	if pl.is_driving():
+		check.call(pl.vehicle.global_position, 2.6)
+	elif not pl.is_dead():
+		check.call(pl.global_position, 2.0)
+	var best: float = INF
+	for n in main.npcs.npcs():
+		if n.state != "dead" and (n.global_position - pos).length_squared() < look * look:
+			check.call(n.global_position, 1.8)
+	if c.stuck < 7.0:
+		for o in cars:
+			if o != c and is_instance_valid(o.node):
+				var op: Vector3 = o.node.global_position
+				if (op - pos).length_squared() < (look + 6.0) * (look + 6.0):
+					# Only cars going our way (or stopped across our lane).
+					var ofwd: Vector3 = o.node.global_basis.z
+					if ofwd.dot(fwd) > -0.3:
+						var dist_to := (op - pos)
+						dist_to.y = 0.0
+						var along := dist_to.dot(fwd)
+						if along > 0.5 and along < look + o.len * 0.5 and absf(dist_to.dot(Vector3(-fwd.z, 0, fwd.x))) < 2.2:
+							best = minf(best, along - o.len * 0.5)
+	return minf(best, box[0])
+
+
+func _physics_process(delta: float) -> void:
+	if main == null or main.in_menu or nodes.is_empty():
+		return
+	var pp: Vector3 = main.player.global_position
+	_spawn_t -= delta
+	if _spawn_t <= 0.0:
+		_spawn_t = 0.5
+		for k in 3:
+			if cars.size() < count:
+				_spawn(pp)
+	for i in range(cars.size() - 1, -1, -1):
+		var c: Dictionary = cars[i]
+		var car = c.node
+		if not is_instance_valid(car):
+			_drop_rider(c)
+			cars.remove_at(i)
+			continue
+		if not car.ai:
+			# Taken over by physics (crash or carjack): no longer traffic.
+			_drop_rider(c)
+			cars.remove_at(i)
+			continue
+		if car.global_position.distance_to(pp) > DESPAWN:
+			car.queue_free()
+			_drop_rider(c)
+			cars.remove_at(i)
+			continue
+		var in_city := _in_city(car.global_position)
+		var target: float = 11.0 if in_city else 19.0
+		if car.vtype in ["bus", "truck"]:
+			target *= 0.8
+		if c.turn:
+			target = minf(target, 6.5)
+		var obst := _blocked(c)
+		if obst < INF:
+			target = minf(target, maxf(0.0, (obst - 4.0) * 0.8))
+		if c.speed < 0.3 and obst < INF:
+			c.stuck += delta
+		else:
+			c.stuck = maxf(0.0, c.stuck - delta * 2.0)
+		if c.stuck > 10.0:
+			c.stuck = 0.0
+		var acc := 3.0 if target > c.speed else 9.0
+		c.speed = move_toward(c.speed, target, acc * delta)
+		_advance(c, c.speed * delta)
+		_place(c, delta)
+		_check_crash(c)
+
+
+func _drop_rider(c: Dictionary) -> void:
+	if c.rider != null and is_instance_valid(c.rider):
+		c.rider.queue_free()
+	c.rider = null
+
+
+# The player crashing into traffic turns it into a real physics car.
+func _check_crash(c: Dictionary) -> void:
+	var pl = main.player
+	if not pl.is_driving():
+		return
+	var v = pl.vehicle
+	var car = c.node
+	var reach: float = c.len * 0.5 + 2.6
+	if v.global_position.distance_to(car.global_position) > reach:
+		return
+	var rel: Vector3 = v.linear_velocity - car.global_basis.z * c.speed
+	if rel.length() > 3.0:
+		release(c, true)
+
+
+func release(c: Dictionary, crashed: bool) -> void:
+	var car = c.node
+	car.ai = false
+	car.freeze = false
+	car.linear_velocity = car.global_basis.z * c.speed
+	if c.rider != null and is_instance_valid(c.rider):
+		var p: Vector3 = car.global_position + car.global_basis.x * 1.5 + Vector3.UP * 0.3
+		_drop_rider(c)
+		var n = main.npcs.spawn("civ", p)
+		if crashed:
+			n.take_damage(10.0, null)
+		n.flee_from(car.global_position)
+
+
+func info_for(car):
+	for c in cars:
+		if c.node == car:
+			return c
+	return null
+
+
+# Player takes a traffic vehicle: the driver jumps out and runs.
+func carjack(car) -> void:
+	var c = info_for(car)
+	if c == null:
+		car.ai = false
+		car.freeze = false
+		return
+	var had_rider: bool = c.rider != null
+	c.speed = 0.0
+	release(c, false)
+	if not had_rider:
+		var p: Vector3 = car.global_position - car.global_basis.x * 1.8 + Vector3.UP * 0.3
+		var n = main.npcs.spawn("civ", p)
+		n.flee_from(car.global_position)
+	main.ui.toast("You took the %s" % CAR.TYPES.get(car.vtype, {"name": "vehicle"}).name.to_lower())

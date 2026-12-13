@@ -1,7 +1,7 @@
 # Home screen (over a slow camera flight around the city) and the pause menu.
 extends Node
 
-const VERSION := "0.6.1"
+const VERSION := "0.7.0"
 
 var main
 var _orbit := 0.0

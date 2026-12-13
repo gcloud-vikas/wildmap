@@ -29,6 +29,8 @@ var menu
 var settings
 var avatar
 var life
+var places
+var traffic
 var jobs
 var logo_texture: Texture2D
 var in_menu := false
@@ -135,6 +137,12 @@ func _ready() -> void:
 	life = preload("res://scripts/life.gd").new()
 	life.main = self
 	add_child(life)
+	traffic = preload("res://scripts/traffic.gd").new()
+	traffic.main = self
+	add_child(traffic)
+	places = preload("res://scripts/places.gd").new()
+	places.main = self
+	add_child(places)
 	jobs = preload("res://scripts/jobs.gd").new()
 	jobs.main = self
 	add_child(jobs)
@@ -150,6 +158,8 @@ func _ready() -> void:
 	_setup_fixed_vehicles()
 	nav.setup()
 	life.setup()
+	places.setup()
+	traffic.setup()
 	jobs.setup()
 	settings.load_settings()
 	settings.apply()
@@ -257,6 +267,7 @@ func apply_save(d: Dictionary) -> void:
 	dev_unlocked = bool(d.get("dev", false))
 	cheat_apps = bool(d.get("cheat_apps", false))
 	life.from_save(d.get("life", null))
+	places.from_save(d.get("places", null))
 
 
 # Fresh state for a new game (or before loading a save).
@@ -276,6 +287,7 @@ func reset_state() -> void:
 	jobs.stop("")
 	nav.clear_destination()
 	life.reset()
+	places.reset()
 	sky.set_hour(9.0)
 	sky.set_weather("clear")
 
@@ -382,6 +394,7 @@ func save_now(show := true) -> bool:
 		"dev": dev_unlocked,
 		"cheat_apps": cheat_apps,
 		"life": life.to_save(),
+		"places": places.to_save(),
 	})
 	if show:
 		ui.toast("Game saved" if ok else "Save failed")

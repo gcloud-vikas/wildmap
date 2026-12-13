@@ -116,7 +116,7 @@ func context_label() -> String:
 		return "SHOP"
 	if _near(food, "") != null:
 		return "EAT $5"
-	return ""
+	return main.places.context_label()
 
 
 func _short(v: int) -> String:
@@ -142,7 +142,7 @@ func activate() -> bool:
 	if _near(food, "") != null:
 		main.player.eat_meal()
 		return true
-	return false
+	return main.places.activate()
 
 
 func _buy_menu(h: Dictionary) -> void:
@@ -231,6 +231,7 @@ func map_markers() -> Array:
 		m.append([s.door, "G" if s.type == "gun" else "C", Color("c62828") if s.type == "gun" else Color("8e24aa"), s.type])
 	for f in food:
 		m.append([f, "F", Color("fb8c00"), "food"])
+	m.append_array(main.places.map_markers())
 	return m
 
 

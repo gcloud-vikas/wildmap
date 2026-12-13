@@ -629,6 +629,8 @@ func _try_enter_vehicle() -> bool:
 	var car = nearest_vehicle()
 	if car == null:
 		return false
+	if "ai" in car and car.ai:
+		main.traffic.carjack(car)
 	vehicle = car
 	car.driver = self
 	state = DRIVE

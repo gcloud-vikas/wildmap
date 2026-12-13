@@ -14,6 +14,8 @@ const TYPES := {
 	"sports": {"name": "Sports car", "size": Vector3(1.9, 0.45, 4.4), "cabin": Vector4(1.5, 0.42, 1.8, -0.4), "engine": 7800.0, "top": 55.0, "wheel": 0.36},
 	"van": {"name": "Van", "size": Vector3(2.0, 0.8, 4.9), "cabin": Vector4(1.94, 1.05, 3.6, -0.5), "engine": 5000.0, "top": 30.0, "wheel": 0.4},
 	"taxi": {"name": "Taxi", "size": Vector3(1.8, 0.6, 4.3), "cabin": Vector4(1.58, 0.56, 2.1, -0.3), "engine": 5200.0, "top": 38.0, "wheel": 0.38},
+	"bus": {"name": "Bus", "size": Vector3(2.5, 1.0, 10.5), "cabin": Vector4(2.46, 1.6, 10.3, 0.0), "engine": 20000.0, "top": 26.0, "wheel": 0.5},
+	"truck": {"name": "Truck", "size": Vector3(2.4, 0.7, 8.2), "cabin": Vector4(2.3, 1.5, 2.2, 2.9), "engine": 21000.0, "top": 28.0, "wheel": 0.5},
 	"police": {"name": "Police car", "size": Vector3(1.85, 0.6, 4.4), "cabin": Vector4(1.6, 0.56, 2.1, -0.3), "engine": 6500.0, "top": 46.0, "wheel": 0.38},
 	# Rare cars - hidden around the island.
 	"hypercar": {"name": "Hypercar", "size": Vector3(2.0, 0.38, 4.6), "cabin": Vector4(1.4, 0.36, 1.6, -0.2), "engine": 11000.0, "top": 78.0, "wheel": 0.36, "rare": true},
@@ -36,6 +38,7 @@ var ENGINE := 5200.0
 var MAX_SPEED := 38.0
 
 var driver = null
+var ai := false        # traffic: moved along the roads by traffic.gd until hit or taken
 var throttle := 0.0   # -1..1 (joystick up/down)
 var steer_in := 0.0   # -1..1 (joystick left/right, +1 = right)
 var handbrake := false
@@ -83,11 +86,33 @@ func _ready() -> void:
 	cs2.shape = b2
 	cs2.position = Vector3(0, cab_y, cb.w)
 	add_child(cs2)
+	if vtype == "truck":
+		var cs3 := CollisionShape3D.new()
+		var b3 := BoxShape3D.new()
+		b3.size = Vector3(2.4, 2.5, 5.4)
+		cs3.shape = b3
+		cs3.position = Vector3(0, 0.48 + sz.y + 1.25, -1.3)
+		add_child(cs3)
+	if vtype in ["bus", "truck"]:
+		mass = 2600.0
+		center_of_mass = Vector3(0, 0.6, 0)
 
 	var mb := MB.new()
 	var dark := Color("1d2329")
 	mb.add_box(Vector3(0, body_y, 0), sz, body_color)
-	if vtype == "van":
+	if vtype == "bus":
+		mb.add_box(Vector3(0, cab_y, cb.w), Vector3(cb.x, cb.y, cb.z), body_color)
+		for sx in [-1.0, 1.0]:
+			mb.add_box(Vector3(sx * (cb.x / 2.0 + 0.01), cab_y + 0.25, -0.3), Vector3(0.02, cb.y * 0.45, cb.z - 2.0), dark)
+		mb.add_box(Vector3(0, cab_y + 0.2, cb.w + cb.z / 2.0 + 0.01), Vector3(cb.x - 0.2, cb.y * 0.55, 0.02), dark)
+		mb.add_box(Vector3(0, cab_y - cb.y * 0.32, 0), Vector3(cb.x + 0.03, 0.18, cb.z), Color("f2f2f2"))
+		mb.add_box(Vector3(cb.x / 2.0 + 0.02, cab_y - 0.1, cb.w + cb.z / 2.0 - 1.4), Vector3(0.03, cb.y * 0.85, 0.9), Color("37474f"))
+	elif vtype == "truck":
+		mb.add_box(Vector3(0, cab_y, cb.w), Vector3(cb.x, cb.y, cb.z), body_color)
+		mb.add_box(Vector3(0, cab_y + 0.2, cb.w + cb.z / 2.0 + 0.01), Vector3(cb.x - 0.2, cb.y * 0.45, 0.02), dark)
+		mb.add_box(Vector3(0, 0.48 + sz.y + 1.25, -1.3), Vector3(2.4, 2.5, 5.4), Color("eceff1"))
+		mb.add_box(Vector3(0, 0.48 + sz.y + 1.25, -1.3), Vector3(2.42, 0.4, 5.42), body_color)
+	elif vtype == "van":
 		mb.add_box(Vector3(0, cab_y, cb.w), Vector3(cb.x, cb.y, cb.z), body_color)
 		mb.add_box(Vector3(0, cab_y + 0.15, cb.w + cb.z / 2.0 + 0.01), Vector3(cb.x - 0.2, cb.y * 0.5, 0.02), dark)
 		for sx in [-1.0, 1.0]:
@@ -125,7 +150,7 @@ func _ready() -> void:
 		mb.add_box(Vector3(0, body_y + 0.05, 0), Vector3(sz.x + 0.02, 0.06, sz.z * 0.9), Color("111111"))
 	var wr: float = T.wheel
 	var wx := sz.x / 2.0 - 0.05
-	var wz := sz.z / 2.0 - 0.75
+	var wz := sz.z / 2.0 - (1.6 if vtype in ["bus", "truck"] else 0.75)
 	var wheel_mesh := CylinderMesh.new()
 	wheel_mesh.top_radius = wr
 	wheel_mesh.bottom_radius = wr
@@ -241,6 +266,8 @@ func forward_speed() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	if ai:
+		return
 	var fwd := forward_speed()
 	var spd := linear_velocity.length()
 	var max_steer := lerpf(0.55, 0.16, clampf(spd / MAX_SPEED, 0.0, 1.0))
