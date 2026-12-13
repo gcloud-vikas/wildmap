@@ -216,6 +216,10 @@ Each phase ends with something playable.
    cafés, she follows you until you say bye, take her home or drop her anywhere, calls.
    Romantic moves (hold hands, hug, slow dance, kiss — nothing beyond kissing on screen),
    a friends gang with bro moments (high-fives, hangouts, banter), cinema/movies, pubs/bars.
+   Profile set up on New game: name, country, avatar; an in-game phone number = the country's
+   real calling code + 10 generated digits (e.g. +91 98765 43210), never real contacts.
+   Friends/partners are added to Contacts automatically; share your number with them; real
+   players swap numbers over Wi-Fi/Bluetooth (with multiplayer).
 9. **Story** — first mission offered on the phone right at the start; missions through
    contacts/messages and subtitles, spread across the whole map.
 10. **Activities** — fishing, beach, parties, dancing.
