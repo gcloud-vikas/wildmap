@@ -7,6 +7,10 @@ the world is ever locked — stories add missions, people and rewards on top of 
 Playing as a woman or a man: every story is the same for both. Story texts use your name and
 the right words for your character (she/he, brother/sister, son/daughter, Mr/Ms), people react
 to you accordingly, and partners follow your "Interested in" choice.
+Built: character creator has Body (Male/Female) and "Interested in" (Auto = opposite of your
+body / Men / Women / Everyone) — `avatar.interested_in()`, `avatar.can_date(female)`; story lines
+are written with tokens and filled by `scripts/words.gd` ({name} {he} {him} {his} {sibling}
+{child} {grandchild} {title} {guy} {partner}).
 
 Pacing: chapters unlock after some in-game days and enough reputation, so normal life happens
 in between. Mission calls arrive at real times of day; some missions are night-only.

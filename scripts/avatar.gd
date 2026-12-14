@@ -4,6 +4,7 @@ extends Node
 const SKINS := [Color("f6d7bd"), Color("f1c7a5"), Color("d9a77e"), Color("b07a52"), Color("8a5a3b"), Color("5e3b26")]
 const HAIRS := [Color("1a120b"), Color("3b2414"), Color("6b4a2b"), Color("b8915a"), Color("d9c27a"), Color("a33a2a"), Color("777777")]
 const STYLES := ["Short", "Long", "Buzz", "Ponytail", "Bun", "Curly", "Mohawk", "Bob"]
+const INTERESTS := ["Auto", "Men", "Women", "Everyone"]   # Auto = the opposite of your body
 const BOTTOMS := ["Trousers", "Shorts", "Skirt"]
 const HATS := ["No hat", "Cap", "Beanie", "Sun hat", "Cowboy hat"]
 const HAT_COLORS := [Color("c62828"), Color("1565c0"), Color("212121"), Color("f9a825"), Color("efebe9"), Color("6d4c41"), Color("2e7d32")]
@@ -14,7 +15,7 @@ const BUILDS := [["Slim", 0.9], ["Regular", 1.0], ["Broad", 1.12]]
 
 var main
 var look := {}
-var _idx := {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0}
+var _idx := {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0}
 var _mode := "all"
 var _done := Callable()
 var _start_idx := {}
@@ -43,6 +44,35 @@ func from_save(d) -> void:
 	_apply()
 
 
+func is_female() -> bool:
+	return int(_idx.get("female", 0)) == 1
+
+
+# Who the player can date: "men", "women" or "everyone".
+func interested_in() -> String:
+	match int(_idx.get("interest", 0)):
+		1:
+			return "men"
+		2:
+			return "women"
+		3:
+			return "everyone"
+	return "men" if is_female() else "women"
+
+
+func interested_in_label() -> String:
+	var i := int(_idx.get("interest", 0))
+	if i == 0:
+		return "Auto (%s)" % interested_in().capitalize()
+	return INTERESTS[i]
+
+
+# Can this person (female or not) be a partner for the player?
+func can_date(person_female: bool) -> bool:
+	var w := interested_in()
+	return w == "everyone" or (w == "women") == person_female
+
+
 # Put on a saved outfit (clothes only; body and hair stay).
 func wear(o: Dictionary) -> void:
 	for k in ["shirt", "pants", "shoes", "bottom", "hat", "hatc"]:
@@ -52,7 +82,7 @@ func wear(o: Dictionary) -> void:
 
 
 func reset() -> void:
-	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0}
+	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0}
 	_apply()
 
 
@@ -94,6 +124,9 @@ func _show(title: String) -> void:
 			_show(title)})
 		rows.append({"label": "Skin tone", "value": "%d / %d" % [_idx.skin + 1, SKINS.size()], "call": func(): _cycle("skin", SKINS.size(), title)})
 		rows.append({"label": "Build", "value": BUILDS[_idx.build][0], "call": func(): _cycle("build", BUILDS.size(), title)})
+		rows.append({"label": "Interested in", "sub": "Who you can date", "value": interested_in_label(), "call": func():
+			_idx.interest = (int(_idx.get("interest", 0)) + 1) % INTERESTS.size()
+			_show(title)})
 	if _mode in ["all", "hair"]:
 		rows.append({"label": "Hair style", "value": STYLES[_idx.style], "call": func(): _cycle("style", STYLES.size(), title)})
 		rows.append({"label": "Hair colour", "value": "%d / %d" % [_idx.hair + 1, HAIRS.size()], "call": func(): _cycle("hair", HAIRS.size(), title)})

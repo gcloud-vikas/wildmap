@@ -658,6 +658,9 @@ func _physics_process(delta: float) -> void:
 				_check("character creator changes the shirt", main.avatar.current_look().shirt != before)
 				main.dialog.rows[0].call.call()
 				_check("character creator: female body option", main.avatar.current_look().female == true)
+				_check("female character dates men by default", main.avatar.interested_in() == "men" and main.avatar.can_date(false) and not main.avatar.can_date(true))
+				var Words = load("res://scripts/words.gd")
+				_check("story text fits a female character", Words.fill("Grandma hugs her {grandchild} {name}. {He} smiles.", "Asha", true) == "Grandma hugs her granddaughter Asha. She smiles.")
 				main.dialog.rows[0].call.call()
 				main.dialog.rows[main.dialog.rows.size() - 1].call.call()
 			if at(2.0):
