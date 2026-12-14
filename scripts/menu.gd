@@ -5,10 +5,12 @@ const VERSION := "0.9.0"
 
 var main
 var _orbit := 0.0
+var home_active := false      # the home screen (or one of its pages) is showing
 
 
 func show_home() -> void:
 	main.enter_menu()
+	home_active = true
 	var d = main.dialog
 	d.big_title = true
 	d.transparent = true

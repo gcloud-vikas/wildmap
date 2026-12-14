@@ -66,6 +66,8 @@ const FOLDERS := {
 	],
 	"Vehicles": [
 		{"id": "spawner", "label": "Spawner", "kind": "open", "icon": "Sp"},
+		{"id": "autodrive", "label": "Auto Drive", "kind": "toggle", "icon": "AD"},
+		{"id": "teleport", "label": "Map Teleport", "kind": "toggle", "icon": "Tp"},
 	],
 	"Player": [
 		{"id": "god", "label": "God Mode", "kind": "toggle", "icon": "G"},
@@ -501,10 +503,11 @@ func _draw() -> void:
 			var nav = main.nav
 			if nav.destination != null:
 				_button(b3, "Clear marker", func(): nav.clear_destination())
-				_button(b4, "Teleport there", func():
-					var d: Vector3 = nav.destination
-					hide_phone()
-					main.teleport(d))
+				if main.cheats.get("teleport", false):
+					_button(b4, "Teleport there", func():
+						var d: Vector3 = nav.destination
+						hide_phone()
+						main.teleport(d, true))
 				_text_at(Vector2(sc.position.x + 12 * s, y0 + 100 * s), "Route  " + nav.distance_text(), 14, Color("ff9fe0"))
 			_text_at(Vector2(sc.position.x + 12 * s, y0 + 122 * s), "H home  G guns  C clothes  Cf cafe  M mall", 11, Color(1, 1, 1, 0.7))
 			_text_at(Vector2(sc.position.x + 12 * s, y0 + 138 * s), "F food  + hospital  P police  Ga garage  T camp  * place", 11, Color(1, 1, 1, 0.7))

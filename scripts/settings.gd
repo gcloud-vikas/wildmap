@@ -61,10 +61,18 @@ func apply() -> void:
 		main.audio.volume = sound
 	main.sky.sun.directional_shadow_max_distance = [0.0, 50.0, 80.0][quality]
 	main.sky.shadows_allowed = quality > 0
-	main.terrain.VIEW = [4, 5, 6][quality]
+	var phone: bool = OS.has_feature("mobile") or "--phone" in OS.get_cmdline_user_args()
+	main.terrain.VIEW = ([3, 4, 5] if phone else [4, 5, 6])[quality]
+	if main.lights != null:
+		main.lights.max_lights = [0, 3, 6][quality]
+	# Physics: fewer steps on phones, and never pile up steps when a frame is
+	# slow (that is what made the game crawl at 3-8 fps and then close).
+	Engine.max_physics_steps_per_frame = 2 if phone else 4
+	Engine.physics_ticks_per_second = ([30, 40, 60] if phone else [60, 60, 60])[quality]
+	Engine.max_fps = 60
 	main.terrain._last_center = Vector2i(99999, 99999)
 	main.npcs.civ_count = [7, 11, 14][quality]
-	main.traffic.count = [7, 11, 15][quality]
+	main.traffic.count = [6, 9, 14][quality]
 	main.get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][quality]
 	main.ui.size_mul = [0.85, 1.0, 1.2][controls_size]
 	main.ui.drive_buttons = drive_buttons

@@ -524,6 +524,10 @@ func _physics_process(delta: float) -> void:
 					if not main.CAR_SCRIPT.TYPES[k].get("rare", false):
 						rows.append(k)
 				_check("spawner offers bikes and the helicopter, not rare vehicles", "bike" in rows and "dirtbike" in rows and not ("hypercar" in rows) and not ("superbike" in rows))
+				for oc in main._spawned_cars:
+					if is_instance_valid(oc):
+						oc.queue_free()
+				main._spawned_cars.clear()
 				main.teleport(main.world.spawn_point)
 				main.spawn_vehicle("heli")
 				_car = main._spawned_cars[-1]
@@ -1232,6 +1236,105 @@ func _physics_process(delta: float) -> void:
 				_check("crash trace is written", FileAccess.get_file_as_string("user://trace.txt").contains("test"))
 				_next()
 		44:
+			var T = main.traffic
+			if at(0.2):
+				# Several things to do in one place: each gets a button.
+				main.teleport(main.world.hospital_point + Vector3(0, 0, 1.5))
+				p.global_position = main.world.hospital_point + Vector3(0.5, 0.3, 1.0)
+			if at(0.6):
+				main.people._spawn("priya", p.global_position + Vector3(1.2, 0, 0))
+				var labels: Array = p.context_actions().map(func(x): return x[0])
+				_check("one button per thing: hospital and person", "HOSPITAL" in labels and ("SAY HI" in labels or "TALK" in labels), str(labels))
+				ui._layout()
+				_check("second action button shows", ui._btns.has("action2") and ui._btns.action2.show)
+				main.people._despawn("priya")
+				# Long lists keep their place when you tap a row.
+				var rows: Array = []
+				for i in 20:
+					rows.append({"label": "Row %d" % i})
+				main.dialog.open("Long list", rows)
+				main.dialog.scroll = 9
+				main.dialog.open("Long list", rows)
+				_check("list stays where you were", main.dialog.scroll == 9, str(main.dialog.scroll))
+				main.dialog.close()
+				# Long text wraps.
+				var lines: PackedStringArray = main.dialog._wrap("There you are! Look at you, fresh off the ferry with one bag and $100. Typical. And a lot more words to make it long.", 300.0, 17)
+				_check("long messages wrap", lines.size() >= 3, str(lines.size()))
+				# Passenger seat is inside the car.
+				var cv = main.story._make_vehicle("convertible", main.world.spawn_point + Vector3(6, 1, 6))
+				var dl: Vector3 = cv.to_local(cv.seat_transform().origin)
+				var pl2: Vector3 = cv.to_local(cv.seat_transform(true).origin)
+				_check("passenger sits in the car, next to the driver", absf(pl2.x) < 0.6 and absf(dl.x - pl2.x) > 0.6, "%s / %s" % [dl, pl2])
+				cv.queue_free()
+				# Interior: the door is solid, you can't fall out.
+				main.interiors.enter("mall", main.world.spawn_point, Vector3.BACK, {"name": "Mall"})
+				p.global_position = main.interiors.ORIGIN + Vector3(0.3, 0.3, -main.interiors._room_size.z / 2.0 + 0.8)
+				p.facing = 0.0
+				main.cam_rig.yaw = 0.0
+				ui.test_move = Vector2(0, 1)
+			if at(2.6):
+				ui.test_move = Vector2.ZERO
+				var lp: Vector3 = p.global_position - main.interiors.ORIGIN
+				_check("you can't walk out through the door", lp.z > -main.interiors._room_size.z / 2.0 and lp.y > -0.5, str(lp))
+				main.interiors.leave()
+				# Auto drive.
+				main.cheats["autodrive"] = true
+				main.teleport(main.world.spawn_point)
+				_car = main.story._make_vehicle("sedan", main.world.spawn_point + Vector3(0, 1, 3))
+				p.global_position = _car.global_position + Vector3(1.6, 0, 0)
+				main.nav.set_destination(main.world.spawn_point + Vector3(300, 0, 250))
+			if at(3.4):
+				p._try_enter_vehicle()
+				var labels2: Array = p.context_actions().map(func(x): return x[0])
+				_check("AUTO button with a marker", "AUTO" in labels2, str(labels2))
+				p.set_auto(true)
+				_target = {"d0": main.nav.distance_left()}
+			if at(11.0):
+				var d1: float = main.nav.distance_left()
+				_check("auto drive follows the route", p.auto and d1 < float(_target.d0) - 60.0, "%d -> %d" % [_target.d0, d1])
+				ui.test_move = Vector2(0, -1)
+			if at(11.4):
+				_check("touching the controls takes over", not p.auto)
+				ui.test_move = Vector2.ZERO
+				p._exit_vehicle()
+				_car.queue_free()
+				main.cheats["autodrive"] = false
+				# Lifts.
+				T.count = 1
+				T._spawn(p.global_position)
+			if at(11.8):
+				var c = T.cars[0] if T.cars.size() > 0 else null
+				_check("traffic car to ask", c != null)
+				if c != null:
+					p.global_position = c.node.global_position + c.node.global_basis.x * 3.0 + Vector3.UP * 0.5
+					main.money = 500
+					for k in 12:
+						if p.passenger:
+							break
+						c["refused"] = 0.0
+						T.ask_lift(c)
+					_check("a car gives you a lift", p.passenger and p.is_driving())
+					_target = {"pos": p.global_position}
+			if at(17.0):
+				_check("the lift drives you along", p.passenger and p.global_position.distance_to(_target.pos) > 6.0, str(p.global_position.distance_to(_target.pos)))
+				T.end_lift(false)
+				_check("dropped off: on foot again", not p.passenger and not p.is_driving() and p.state == p.NORMAL)
+				T.count = 0
+				for c2 in T.cars:
+					if is_instance_valid(c2.node):
+						c2.node.queue_free()
+				T.cars.clear()
+				main.nav.clear_destination()
+				# Home screen comes back when a page is closed.
+				main.menu.show_home()
+				main.menu._settings(main.menu.show_home)
+				main.dialog.close()
+			if at(17.3):
+				_check("closing a home page goes back to the home screen", main.dialog.is_open and main.dialog.title == "WILDMAP", main.dialog.title)
+				main.exit_menu()
+				main.dialog.close()
+				_next()
+		45:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

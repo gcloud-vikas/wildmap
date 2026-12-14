@@ -124,7 +124,7 @@ func _process(delta: float) -> void:
 		return
 	var p = main.player
 	# Engine of the vehicle you're driving.
-	if p.is_driving() and volume > 0:
+	if p.is_driving() and not p.passenger and volume > 0:
 		var v = p.vehicle
 		var spd: float = absf(v.forward_speed()) if v.has_method("forward_speed") else v.linear_velocity.length()
 		if not _engine.playing:

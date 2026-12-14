@@ -164,8 +164,8 @@ func _begin(size: Vector3, wall: Color, floor_col: Color) -> void:
 	# Front wall with the door you came in by.
 	_box(Vector3(-(w / 4.0 + 0.6), h / 2.0, -d / 2.0 - 0.1), Vector3(w / 2.0 - 1.2, h, 0.2), wall.darkened(0.04))
 	_box(Vector3(w / 4.0 + 0.6, h / 2.0, -d / 2.0 - 0.1), Vector3(w / 2.0 - 1.2, h, 0.2), wall.darkened(0.04))
-	_box(Vector3(0, h - 0.4, -d / 2.0 - 0.1), Vector3(2.4, 0.8, 0.2), wall.darkened(0.04))
-	_box(Vector3(0, 1.1, -d / 2.0 - 0.25), Vector3(2.4, 2.2, 0.1), Color("3a2a1a"), false)
+	_box(Vector3(0, (h + 2.2) / 2.0, -d / 2.0 - 0.1), Vector3(2.4, h - 2.2, 0.2), wall.darkened(0.04))
+	_box(Vector3(0, 1.1, -d / 2.0 - 0.25), Vector3(2.4, 2.2, 0.1), Color("3a2a1a"))
 	_station(Vector3(0, 0, -d / 2.0 + 1.0), 1.6, "EXIT", leave)
 	# Skirting and ceiling lights.
 	_box(Vector3(0, 0.05, d / 2.0 - 0.02), Vector3(w, 0.1, 0.04), wall.darkened(0.3), false)
@@ -179,6 +179,20 @@ func _begin(size: Vector3, wall: Color, floor_col: Color) -> void:
 		l.light_color = Color("fff3e0")
 		_root.add_child(l)
 		l.position = Vector3(lx, h - 0.4, 0)
+
+
+# How far the camera can go from p in direction dir and stay inside the room.
+func max_cam_dist(p: Vector3, dir: Vector3) -> float:
+	var lo := ORIGIN + Vector3(-_room_size.x / 2.0 + 0.35, 0.25, -_room_size.z / 2.0 + 0.35)
+	var hi := ORIGIN + Vector3(_room_size.x / 2.0 - 0.35, _room_size.y - 0.25, _room_size.z / 2.0 - 0.35)
+	var best := 99.0
+	for i in 3:
+		if absf(dir[i]) > 0.0001:
+			var bound: float = hi[i] if dir[i] > 0.0 else lo[i]
+			var t: float = (bound - p[i]) / dir[i]
+			if t >= 0.0:
+				best = minf(best, t)
+	return maxf(0.6, best)
 
 
 func _box(c: Vector3, s: Vector3, col: Color, solid := true, basis := Basis.IDENTITY) -> void:
@@ -222,6 +236,13 @@ func _process(delta: float) -> void:
 	for hm in _people:
 		if is_instance_valid(hm) and hm.has_method("animate"):
 			hm.animate(delta)
+	# Safety net: if you ever slip out of a room, you're put back inside.
+	if main == null or current == "" or main.player == null or main.player.is_driving():
+		return
+	var pp: Vector3 = main.player.global_position - ORIGIN
+	if pp.y < -1.5 or absf(pp.x) > _room_size.x / 2.0 + 0.5 or absf(pp.z) > _room_size.z / 2.0 + 0.5:
+		main.player.global_position = ORIGIN + _spawn_local()
+		main.player.velocity = Vector3.ZERO
 
 
 # ---------------------------------------------------------------- context button

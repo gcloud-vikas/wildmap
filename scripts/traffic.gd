@@ -174,13 +174,24 @@ func _corner_r(a: int, b: int, c: int) -> float:
 	return minf(7.0, minf(_seg_len(a, b), _seg_len(b, c)) * 0.45)
 
 
-func _pick_next(from: int, at: int) -> int:
+func _pick_next(from: int, at: int, c = null) -> int:
 	var opts: Array = []
 	for n in edges[at]:
 		if n != from:
 			opts.append(n)
 	if opts.is_empty():
 		return from
+	# Giving you a lift: head your way (mostly - the driver has plans too).
+	if c != null and c.get("lift", false) and main.nav.destination != null and _rng.randf() < 0.85:
+		var dest: Vector3 = main.nav.destination
+		var bestn: int = opts[0]
+		var bdist := INF
+		for n in opts:
+			var dd: float = Vector2(nodes[n].x - dest.x, nodes[n].z - dest.z).length()
+			if dd < bdist:
+				bdist = dd
+				bestn = n
+		return bestn
 	# Mostly keep going roughly straight, sometimes turn.
 	var d := _dir(from, at)
 	var best: int = opts[_rng.randi() % opts.size()]
@@ -198,7 +209,7 @@ func _start_turn(c: Dictionary) -> void:
 	var a: int = c.from
 	var b: int = c.to
 	if c.nxt < 0:
-		c.nxt = _pick_next(a, b)
+		c.nxt = _pick_next(a, b, c)
 	var n: int = c.nxt
 	var r := _corner_r(a, b, n)
 	var d1 := _dir(a, b)
@@ -250,7 +261,7 @@ func _advance(c: Dictionary, dist: float) -> void:
 		else:
 			var L := _seg_len(c.from, c.to)
 			if c.nxt < 0:
-				c.nxt = _pick_next(c.from, c.to)
+				c.nxt = _pick_next(c.from, c.to, c)
 			var r := _corner_r(c.from, c.to, c.nxt)
 			if c.s + dist < L - r:
 				c.s += dist
@@ -405,11 +416,102 @@ func _physics_process(delta: float) -> void:
 		if (c.ovt <= 0.0 or left < 25.0 or c.turn) and c.lane_to < 0.0:
 			c.lane_to = LANE
 		c.lane = move_toward(c.lane, c.lane_to, 2.2 * delta)
-		var acc := 3.0 if target > c.speed else 9.0
+		if c.get("lift", false):
+			target *= 1.25
+			if _update_lift(c, delta):
+				target = 0.0
+		var acc := (5.0 if c.get("lift", false) else 3.0) if target > c.speed else 9.0
 		c.speed = move_toward(c.speed, target, acc * delta)
 		_advance(c, c.speed * delta)
 		_place(c, delta)
 		_check_crash(c)
+
+
+# ---------------------------------------------------------------- lifts
+
+# A car near you that could give you a lift (you're on foot, with a marker set).
+func lift_candidate():
+	var pl = main.player
+	if pl.is_driving() or main.nav.destination == null:
+		return null
+	var pp: Vector3 = pl.global_position
+	var best = null
+	var bd := 14.0
+	for c in cars:
+		if not is_instance_valid(c.node) or c.get("lift", false) or c.get("refused", 0.0) > Time.get_ticks_msec() / 1000.0:
+			continue
+		var d: float = c.node.global_position.distance_to(pp)
+		if d < bd:
+			bd = d
+			best = c
+	return best
+
+
+func ask_lift(c: Dictionary) -> void:
+	if not is_instance_valid(c.node):
+		return
+	main.player.human.play("wave", 1.0)
+	var roll := _rng.randf()
+	if roll < 0.2:
+		c["refused"] = Time.get_ticks_msec() / 1000.0 + 60.0
+		main.ui.toast(["\"Sorry, not going that way.\"", "\"No, I'm in a hurry.\"", "The driver ignores you."][_rng.randi() % 3])
+		return
+	var fee := 0
+	if roll < 0.35:
+		fee = 10 + _rng.randi() % 3 * 5
+		if main.money < fee:
+			main.ui.toast("\"$%d for petrol, mate.\" You don't have it." % fee)
+			return
+		main.money -= fee
+	c["lift"] = true
+	c["lift_left"] = _rng.randf_range(500.0, 2500.0)
+	c["lift_best"] = INF
+	c["lift_worse"] = 0.0
+	c.speed = 0.0
+	c.nxt = -1
+	main.player.board_lift(c.node)
+	main.ui.toast("Hop in!" + (" (-$%d for petrol)" % fee if fee > 0 else ""))
+
+
+# Returns true while the car should wait (not used now: it drives off at once).
+func _update_lift(c: Dictionary, delta: float) -> bool:
+	var pl = main.player
+	if not pl.passenger or pl.vehicle != c.node:
+		c["lift"] = false
+		return false
+	c.lift_left -= c.speed * delta
+	var dest = main.nav.destination
+	var dd: float = 0.0
+	if dest != null:
+		dd = Vector2(c.node.global_position.x - dest.x, c.node.global_position.z - dest.z).length()
+		if dd < c.lift_best:
+			c.lift_best = dd
+			c.lift_worse = 0.0
+		elif dd > c.lift_best + 40.0:
+			c.lift_worse += delta
+	if dest == null or dd < 45.0:
+		end_lift(true)
+	elif c.lift_left <= 0.0 or c.lift_worse > 6.0:
+		end_lift(false)
+	return false
+
+
+func end_lift(arrived: bool) -> void:
+	var pl = main.player
+	if not pl.passenger:
+		return
+	var car = pl.vehicle
+	for c in cars:
+		if c.node == car:
+			c["lift"] = false
+			c["refused"] = Time.get_ticks_msec() / 1000.0 + 30.0
+			c.speed = 0.0
+	pl.leave_lift()
+	if arrived:
+		main.ui.toast("\"Here you are!\" You've arrived.")
+		main.nav.clear_destination()
+	else:
+		main.ui.toast("\"I'm turning off here.\" Ask another car for a lift, or go on yourself.")
 
 
 func _opposite_clear(c: Dictionary) -> bool:
@@ -448,7 +550,7 @@ func _drop_rider(c: Dictionary) -> void:
 # The player crashing into traffic turns it into a real physics car.
 func _check_crash(c: Dictionary) -> void:
 	var pl = main.player
-	if not pl.is_driving():
+	if not pl.is_driving() or pl.passenger:
 		return
 	var v = pl.vehicle
 	var car = c.node

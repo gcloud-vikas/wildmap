@@ -13,6 +13,7 @@ var _pool: Array = []
 var _beam: SpotLight3D
 var _t := 0.0
 var night := 0.0
+var max_lights := POOL
 
 
 func setup() -> void:
@@ -84,7 +85,7 @@ func _process(delta: float) -> void:
 	near.sort_custom(func(a, b): return a[0] < b[0])
 	for i in POOL:
 		var l: OmniLight3D = _pool[i]
-		if i < near.size():
+		if i < near.size() and i < max_lights:
 			l.visible = true
 			l.light_energy = 2.6 * night
 			l.global_position = (near[i][1] as Vector3) + Vector3.DOWN * 0.6

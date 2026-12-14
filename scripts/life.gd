@@ -133,6 +133,54 @@ func _near(list: Array, key: String, r := 2.6):
 	return null
 
 
+# Everything you can do where you stand, best first: [[label, callable], ...].
+# Each one gets its own button, so a friend standing by the mall door doesn't
+# hide the MALL button.
+func actions() -> Array:
+	var out: Array = []
+	var st: String = main.story.context_label()
+	if st != "":
+		out.append([st, func(): main.story.activate()])
+	if main.interiors.inside():
+		var il: String = main.interiors.context_label()
+		if il != "":
+			out.append([il, func(): main.interiors.activate()])
+		var ipc: String = main.people.context_label()
+		if ipc != "":
+			out.append([ipc, func(): main.people.activate()])
+		return out
+	if fish_label() != "":
+		out.append([fish_label(), func(): _fish()])
+	var h = _near(homes, "door")
+	if h != null:
+		var hh: Dictionary = h
+		out.append(["HOME" if hh.owned else "BUY $%s" % _short(hh.price), func():
+			if hh.owned:
+				main.interiors.enter("home", hh.door, hh.front, {"id": hh.id, "name": hh.name})
+			else:
+				_buy_menu(hh)])
+	var s = _near(shops, "door")
+	if s != null:
+		var ss: Dictionary = s
+		out.append([{"cafe": "CAFE", "mall": "MALL", "pub": "PUB"}.get(ss.type, "SHOP"), func():
+			main.interiors.enter(ss.type, ss.door, ss.get("front", Vector3.BACK), {"name": ss.name})])
+	if _near([main.world.hospital_point], "", 3.0) != null:
+		out.append(["HOSPITAL", func(): main.interiors.enter("hospital", main.world.hospital_point, Vector3.BACK, {"name": "Wildmap Hospital"})])
+	var pc: String = main.people.context_label()
+	if pc != "":
+		out.append([pc, func(): main.people.activate()])
+	if main.net.online() and main.net.nearest_player() >= 0:
+		out.append(["PLAYER", func(): main.net.player_menu(main.net.nearest_player())])
+	if main.party.context_label() != "":
+		out.append(["DANCE", func(): main.party.activate()])
+	if _near(food, "") != null:
+		out.append(["EAT $5", func(): main.player.eat_meal()])
+	var pl: String = main.places.context_label()
+	if pl != "":
+		out.append([pl, func(): main.places.activate()])
+	return out
+
+
 func context_label() -> String:
 	var st: String = main.story.context_label()
 	if st != "":
@@ -169,6 +217,14 @@ func _short(v: int) -> String:
 
 # Returns true if it handled the context button.
 func activate() -> bool:
+	var acts := actions()
+	if not acts.is_empty():
+		acts[0][1].call()
+		return true
+	return false
+
+
+func _activate_old() -> bool:
 	if main.story.activate():
 		return true
 	if main.interiors.inside():

@@ -286,16 +286,19 @@ func _lights(heads: Array, tails: Array, size: Vector3, parent: Node3D) -> void:
 
 
 # Where a rider sits (local space) for showing the player on a bike.
-func seat_transform() -> Transform3D:
+var speed_mul := 1.0            # auto drive goes faster than normal
+
+
+func seat_transform(passenger := false) -> Transform3D:
 	# The rider faces -Z, the bike drives along +Z, so turn the rider around.
 	if is_open:
 		var T: Dictionary = TYPES.get(vtype, TYPES.sedan)
 		var sz: Vector3 = T.size
 		var cb: Vector4 = T.cabin
 		var seat_y: float = 0.48 + sz.y - 0.08 - 0.9
-		return global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.42, seat_y, cb.w - 0.4))
+		return global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(-0.42 if passenger else 0.42, seat_y, cb.w - 0.4))
 	var lean := Basis(Vector3.BACK, _lean) if is_bike else Basis.IDENTITY
-	return global_transform * Transform3D(lean, Vector3.ZERO) * Transform3D(Basis(Vector3.UP, PI), Vector3(0, -0.06, -0.3))
+	return global_transform * Transform3D(lean, Vector3.ZERO) * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.0 if passenger else -0.06, -0.85 if passenger else -0.3))
 
 
 func forward_speed() -> float:
@@ -319,8 +322,8 @@ func _physics_process(delta: float) -> void:
 		if fwd < -1.0:
 			br = BRAKE * throttle
 			ef = ENGINE * 0.6 * throttle
-		elif fwd < MAX_SPEED:
-			ef = ENGINE * throttle
+		elif fwd < MAX_SPEED * speed_mul:
+			ef = ENGINE * throttle * speed_mul
 	elif throttle < -0.05:
 		if fwd > 1.0:
 			br = BRAKE * -throttle

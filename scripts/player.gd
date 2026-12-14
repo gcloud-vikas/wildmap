@@ -138,16 +138,93 @@ func nearest_kiosk(max_d := 2.6):
 
 
 # Label for the context button, or "" when there is nothing to do.
-func context_label() -> String:
+const ACTION_IDS := ["action", "action2", "action3"]
+var passenger := false        # riding in someone else's car (a lift)
+var auto := false             # auto drive along the GPS route (cheat)
+
+
+# Up to three things you can do right now, each with its own button.
+func context_actions() -> Array:
+	var out: Array = []
 	if state == DRIVE:
-		return "EXIT"
-	if state != NORMAL:
-		return ""
+		if passenger:
+			return [["GET OUT", func(): main.traffic.end_lift(false)]]
+		out.append(["EXIT", _exit_vehicle])
+		if cheat("autodrive") and main.nav.destination != null and vehicle.vtype != "heli":
+			out.append(["STOP AUTO" if auto else "AUTO", func(): set_auto(not auto)])
+		return out
+	if state != NORMAL or main == null:
+		return out
 	if nearest_vehicle() != null:
-		return "ENTER"
-	if main != null and main.life != null:
-		return main.life.context_label()
-	return ""
+		out.append(["ENTER", func(): _try_enter_vehicle()])
+	if main.nav.destination != null:
+		var lc = main.traffic.lift_candidate()
+		if lc != null:
+			out.append(["ASK A LIFT", func(): main.traffic.ask_lift(lc)])
+	if main.life != null:
+		out.append_array(main.life.actions())
+	return out.slice(0, 3)
+
+
+func context_label() -> String:
+	var a := context_actions()
+	return a[0][0] if not a.is_empty() else ""
+
+
+func _take_action() -> bool:
+	for k in 3:
+		if ui.consume(ACTION_IDS[k]):
+			var acts := context_actions()
+			if k < acts.size():
+				acts[k][1].call()
+				return true
+	return false
+
+
+# Riding as a passenger in a traffic car (a lift).
+func board_lift(car) -> void:
+	vehicle = car
+	passenger = true
+	state = DRIVE
+	_shape.disabled = true
+	human.clear()
+	human.visible = car.is_bike or car.get("is_open") == true
+	velocity = Vector3.ZERO
+	if human.visible:
+		human.global_transform = car.seat_transform(true)
+		human.mode = "ride"
+	if main != null and main.diag != null:
+		main.diag.log_event("lift " + str(car.vtype))
+	cam.set_target(car)
+
+
+func leave_lift() -> void:
+	var car = vehicle
+	passenger = false
+	vehicle = null
+	state = NORMAL
+	_shape.disabled = false
+	human.visible = true
+	human.rotation = Vector3(0, facing, 0)
+	human.position = Vector3.ZERO
+	human.mode = "idle"
+	if car != null and is_instance_valid(car):
+		var side: Vector3 = car.global_basis.x
+		var p: Vector3 = car.global_position - side * 2.4
+		if _ray(p + Vector3.UP * 0.8, p + Vector3.UP * 0.8 + side * 0.01) != null:
+			p = car.global_position + side * 2.4
+		global_position = p + Vector3.UP * 0.4
+		facing = car.rotation.y + PI
+	velocity = Vector3.ZERO
+	if main != null:
+		main.cam_rig.set_target(self)
+
+
+func set_auto(on: bool) -> void:
+	auto = on and state == DRIVE and main.nav.destination != null
+	if vehicle != null and "speed_mul" in vehicle:
+		vehicle.speed_mul = 1.6 if auto else 1.0
+	main.ui.toast("Auto drive on - touch the controls to take over" if auto else "Auto drive off")
 
 
 func _find_ledge(need_wall: bool, min_h: float, max_h: float):
@@ -465,11 +542,8 @@ func _do_normal(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 
-	if ui.consume("action"):
-		if _try_enter_vehicle():
-			return
-		elif main and main.life.activate():
-			return
+	if _take_action():
+		return
 	if ui.consume("weapon"):
 		next_weapon()
 	if ui.consume("sit") and is_on_floor():
@@ -729,7 +803,17 @@ func _try_enter_vehicle() -> bool:
 
 func _do_drive(_delta: float) -> void:
 	global_position = vehicle.global_position
+	if passenger:
+		if vehicle.is_bike or vehicle.get("is_open") == true:
+			human.global_transform = vehicle.seat_transform(true)
+		_take_action()
+		return
 	var mv: Vector2 = ui.get_move()
+	if auto:
+		if mv.length() > 0.25 or ui.is_held("jump") or main.nav.destination == null:
+			set_auto(false)
+		else:
+			mv = _autopilot()
 	vehicle.throttle = mv.y
 	vehicle.steer_in = mv.x
 	if vehicle.vtype == "heli":
@@ -738,11 +822,73 @@ func _do_drive(_delta: float) -> void:
 		vehicle.handbrake = ui.is_held("jump")
 	if vehicle.is_bike or vehicle.get("is_open") == true:
 		human.global_transform = vehicle.seat_transform()
-	if ui.consume("action"):
-		_exit_vehicle()
+	_take_action()
+
+
+# Auto drive: follow the GPS route fast, slow for sharp corners, steer round
+# anything in the way. Returns [steer, throttle] as a move vector.
+func _autopilot() -> Vector2:
+	var v = vehicle
+	var route: PackedVector3Array = main.nav.route
+	if route.size() < 2:
+		return Vector2.ZERO
+	var pos: Vector3 = v.global_position
+	var fwd: Vector3 = v.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var spd: float = v.forward_speed()
+	# Closest point on the route, then a point further along it.
+	var bi := 0
+	var bd := INF
+	for i in route.size() - 1:
+		var c := Geometry3D.get_closest_point_to_segment(pos, route[i], route[i + 1])
+		var d := Vector2(c.x - pos.x, c.z - pos.z).length_squared()
+		if d < bd:
+			bd = d
+			bi = i
+	var look := 9.0 + absf(spd) * 0.55
+	var target: Vector3 = Geometry3D.get_closest_point_to_segment(pos, route[bi], route[bi + 1])
+	var left := look
+	var k := bi + 1
+	var bend := 0.0
+	var prev_dir := Vector2(fwd.x, fwd.z)
+	while k < route.size() and left > 0.0:
+		var seg: Vector3 = route[k] - target
+		var l := Vector2(seg.x, seg.z).length()
+		if l >= left:
+			target += seg * (left / l)
+			left = 0.0
+		else:
+			left -= l
+			target = route[k]
+			k += 1
+	# How sharp is the road ahead (for braking)?
+	var probe := mini(k + 2, route.size() - 1)
+	var ahead_dir := Vector2(route[probe].x - pos.x, route[probe].z - pos.z)
+	if ahead_dir.length() > 1.0:
+		bend = absf(prev_dir.angle_to(ahead_dir.normalized()))
+	# Something in the way? Aim to the left of it.
+	var hit = _ray(pos + Vector3.UP * 0.8 + fwd * 2.6, pos + Vector3.UP * 0.8 + fwd * (8.0 + absf(spd) * 0.9))
+	var to := target - pos
+	to.y = 0.0
+	if hit != null and not hit.collider.is_in_group("terrain"):
+		to += Vector3(-fwd.z, 0, fwd.x) * -4.0
+	var ang := Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z))
+	var steer := clampf(ang * 2.2, -1.0, 1.0)
+	var want := lerpf(48.0, 12.0, clampf(bend / 1.2, 0.0, 1.0))
+	if main.nav.distance_left() < 60.0:
+		want = minf(want, 8.0)
+	var thr := clampf((want - spd) * 0.25, -1.0, 1.0)
+	return Vector2(steer, thr)
 
 
 func _exit_vehicle() -> void:
+	if passenger:
+		main.traffic.end_lift(false)
+		return
+	auto = false
+	if vehicle != null and "speed_mul" in vehicle:
+		vehicle.speed_mul = 1.0
 	if main != null and main.diag != null:
 		main.diag.log_event("exit vehicle")
 	var car = vehicle

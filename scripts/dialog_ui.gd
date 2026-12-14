@@ -37,10 +37,12 @@ func _s() -> float:
 
 
 func open(t: String, r: Array, msg := "", close_cb := Callable()) -> void:
+	# Re-opening the same screen (tapping a row in a long list) keeps your place.
+	var keep: bool = t == title and (is_open or Time.get_ticks_msec() - _closed_at < 1500)
 	title = t
 	rows = r
 	message = msg
-	scroll = 0
+	scroll = clampi(scroll, 0, maxi(0, rows.size() - _visible_rows())) if keep else 0
 	on_close = close_cb
 	is_open = true
 	visible = true
@@ -50,7 +52,11 @@ func open(t: String, r: Array, msg := "", close_cb := Callable()) -> void:
 	queue_redraw()
 
 
+var _closed_at := 0
+
+
 func close() -> void:
+	_closed_at = Time.get_ticks_msec()
 	is_open = false
 	visible = false
 	big_title = false
@@ -65,6 +71,29 @@ func close() -> void:
 		var cb := on_close
 		on_close = Callable()
 		cb.call()
+	# Closing something on the home screen goes back to the home screen.
+	_back_home.call_deferred()
+
+
+func _back_home() -> void:
+	if main != null and main.in_menu and not is_open and main.menu.home_active:
+		main.menu.show_home()
+
+
+# Splits text into lines that fit the panel.
+func _wrap(t: String, width: float, fs: int) -> PackedStringArray:
+	var out := PackedStringArray()
+	for para in t.split("\n"):
+		var line := ""
+		for w in para.split(" "):
+			var tryl := w if line == "" else line + " " + w
+			if line != "" and _font.get_string_size(tryl, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > width:
+				out.append(line)
+				line = w
+			else:
+				line = tryl
+		out.append(line)
+	return out
 
 
 func refresh(r: Array) -> void:
@@ -143,7 +172,7 @@ func _draw() -> void:
 		_hits.append([cr, close])
 		y += 60.0 * s
 	if message != "":
-		for line in message.split("\n"):
+		for line in _wrap(message, pw, int(17 * s)):
 			_text(Vector2(px, y + 18 * s), line, 17, Color(1, 1, 1, 0.8))
 			y += 26.0 * s
 		y += 10.0 * s
@@ -162,7 +191,8 @@ func _draw() -> void:
 		var sub: String = r.get("sub", "")
 		_text(rr.position + Vector2(16, 28 if sub == "" else 21) * s, r.label, 20 if not big_title else 22, Color.WHITE if en else Color(1, 1, 1, 0.4))
 		if sub != "":
-			_text(rr.position + Vector2(16, 38) * s, sub, 12, Color(1, 1, 1, 0.6 if en else 0.3))
+			var sl := _wrap(sub, pw - 120 * s, int(12 * s))
+			_text(rr.position + Vector2(16, 38) * s, sl[0] + ("..." if sl.size() > 1 else ""), 12, Color(1, 1, 1, 0.6 if en else 0.3))
 		var val: String = r.get("value", "")
 		if val != "":
 			var fs := int(18 * s)

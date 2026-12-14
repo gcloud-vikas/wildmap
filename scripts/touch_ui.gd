@@ -57,9 +57,11 @@ func _layout() -> void:
 	var s := _s()
 	var w := size.x
 	var h := size.y
-	var driving: bool = player != null and player.is_driving()
+	var riding: bool = player != null and player.is_driving() and player.passenger
+	var driving: bool = player != null and player.is_driving() and not riding
 	var sitting: bool = player != null and player.is_sitting()
-	var ctx: String = player.context_label() if player != null else ""
+	var acts: Array = player.context_actions() if player != null else []
+	var ctx: String = acts[0][0] if acts.size() > 0 else ""
 	var alive: bool = player != null and not player.is_dead()
 	var heli: bool = driving and player.vehicle != null and player.vehicle.vtype == "heli"
 	if heli:
@@ -82,10 +84,17 @@ func _layout() -> void:
 	if not (driving and drive_buttons) and _btns.has("gas"):
 		_set_btn("gas", Vector2.ZERO, 0.0, "", false)
 		_set_btn("brake", Vector2.ZERO, 0.0, "", false)
-	_set_btn("run", Vector2(w - 110 * s, h - 275 * s), 44 * s, "RUN", alive and not driving)
+	if riding:
+		_set_btn("attack", Vector2.ZERO, 0.0, "", false)
+		_set_btn("jump", Vector2.ZERO, 0.0, "", false)
+	_set_btn("run", Vector2(w - 110 * s, h - 275 * s), 44 * s, "RUN", alive and not driving and not riding)
 	_set_btn("horn", Vector2(w - 110 * s, h - 275 * s), 40 * s, "HORN", driving and not heli)
 	_set_btn("action", Vector2(w - 250 * s, h - 235 * s) if not heli else Vector2(w - 260 * s, h - 185 * s), 46 * s, ctx, ctx != "")
-	_set_btn("sit", Vector2(w - 390 * s, h - 80 * s), 38 * s, "STAND" if sitting else "SIT", alive and not driving)
+	# More things you can do here get their own buttons, in a row to the left.
+	for k in [1, 2]:
+		var lbl: String = acts[k][0] if acts.size() > k else ""
+		_set_btn("action%d" % (k + 1), Vector2(w - 250 * s - 118 * s * k, h - 235 * s) if not heli else Vector2(w - 260 * s - 118 * s * k, h - 185 * s), 46 * s, lbl, lbl != "")
+	_set_btn("sit", Vector2(w - 390 * s, h - 80 * s), 38 * s, "STAND" if sitting else "SIT", alive and not driving and not riding)
 	_set_btn("save", Vector2(w - 60 * s, 60 * s), 36 * s, "MENU", true)
 	_set_btn("phone", Vector2(w - 60 * s, 150 * s), 36 * s, "PHONE", alive)
 

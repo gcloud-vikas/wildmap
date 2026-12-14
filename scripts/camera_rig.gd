@@ -100,7 +100,11 @@ func _process(delta: float) -> void:
 			yaw = lerp_angle(yaw, heading + _off_yaw + rev, 1.0 - exp(-2.5 * delta))
 			pitch = lerpf(pitch, _user_pitch, 1.0 - exp(-1.5 * delta))
 	else:
-		arm.spring_length = lerpf(arm.spring_length, 5.5, 1.0 - exp(-3.0 * delta))
+		var want := 5.5
+		var it = ui.main.interiors if ui != null and ui.main != null else null
+		if it != null and it.inside():
+			want = minf(want, it.max_cam_dist(_focus(), global_basis.z))
+		arm.spring_length = minf(lerpf(arm.spring_length, want, 1.0 - exp(-3.0 * delta)), want)
 
 	global_position = global_position.lerp(_focus(), 1.0 - exp(-18.0 * delta))
 	rotation = Vector3(pitch, yaw, 0.0)

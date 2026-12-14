@@ -48,7 +48,8 @@ var rel := {}               # id -> {known, close, partner, living, talks_day, t
 var gifts := {}             # gift id -> count you carry
 var memories: Array = []    # [{day, text}]
 var messages: Array = []    # [{from, text, day, hour, read}]
-var _home_guest := ""        # partner shown inside your home
+var _home_guest := ""
+var _busy_until := {}        # id -> msec: doing a moment with you, don't follow        # partner shown inside your home
 var followers: Array = []   # ids following you
 var _nodes := {}            # id -> Humanoid in the world
 var _t := 0.0
@@ -593,7 +594,7 @@ func moment(id: String, kind: String) -> void:
 	if to.length() < 0.1:
 		to = Vector3.FORWARD
 	to = to.normalized()
-	var gap := 0.55 if kind in ["hug", "kiss", "slow_dance"] else (0.9 if kind == "high_five" else 1.1)
+	var gap := 0.48 if kind in ["hug", "kiss", "slow_dance"] else (0.9 if kind == "high_five" else 1.1)
 	if kind == "selfie":
 		hm.global_position = _ground(pp + Vector3(-to.z, 0, to.x) * 0.6)
 		hm.rotation.y = p.facing
@@ -608,6 +609,10 @@ func moment(id: String, kind: String) -> void:
 	p.facing = atan2(-to.x, -to.z)
 	hm.rotation.y = p.facing + PI
 	var len: float = {"hug": 2.2, "kiss": 2.0, "slow_dance": 6.0, "dance": 5.0, "high_five": 0.8}.get(kind, 2.0)
+	# Stay put for the moment instead of walking back to the follow spot.
+	_busy_until[id] = Time.get_ticks_msec() + int(len * 1000.0) + 300
+	p.velocity = Vector3.ZERO
+	p.human.rotation.y = p.facing
 	var anim: String = kind if kind != "dance" else ["dance1", "dance2", "dance3"][randi() % 3]
 	p.human.play(anim, len)
 	hm.play(anim, len)
@@ -625,6 +630,9 @@ func moment(id: String, kind: String) -> void:
 
 
 func _play_both(id: String, anim: String, t: float) -> void:
+	if anim in ["hug", "kiss", "slow_dance", "high_five"]:
+		moment(id, anim)
+		return
 	var hm = _nodes.get(id, null)
 	if hm != null and is_instance_valid(hm):
 		hm.play(anim, t)
@@ -662,16 +670,15 @@ func _update_followers(delta: float) -> void:
 		if not _nodes.has(id) or not is_instance_valid(_nodes[id]):
 			_spawn(id, p.global_position + Vector3(1.5 * i, 0, 1.5))
 		var hm = _nodes[id]
+		if Time.get_ticks_msec() < int(_busy_until.get(id, 0)) and not p.is_driving():
+			continue
 		if p.is_driving():
 			# Riding along: hidden in closed cars, shown on bikes and open cars.
 			var v = p.vehicle
 			var show: bool = v.get("is_bike") == true or v.get("is_open") == true
 			hm.visible = show and i == 1
 			if show and i == 1:
-				var st: Transform3D = v.seat_transform()
-				var back := -0.55 if v.get("is_bike") == true else 0.0
-				var side := 0.0 if v.get("is_bike") == true else -0.84
-				hm.global_transform = st * Transform3D(Basis.IDENTITY, Vector3(side, 0.05, back))
+				hm.global_transform = v.seat_transform(true)
 				hm.mode = "ride"
 			else:
 				hm.global_position = v.global_position
@@ -693,9 +700,9 @@ func _update_followers(delta: float) -> void:
 			var np: Vector3 = hm.global_position + d / dist * step
 			np = _ground(np)
 			hm.global_position = np
-			hm.rotation.y = lerp_angle(hm.rotation.y, atan2(-d.x, -d.z) + PI, 1.0 - exp(-10.0 * delta))
+			hm.rotation.y = lerp_angle(hm.rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-10.0 * delta))
 		elif p.velocity.length() < 0.3:
-			hm.rotation.y = lerp_angle(hm.rotation.y, p.facing + PI if _holding == "" else p.facing + PI, 1.0 - exp(-4.0 * delta))
+			hm.rotation.y = lerp_angle(hm.rotation.y, p.facing, 1.0 - exp(-4.0 * delta))
 		hm.mode = "idle" if spd < 0.3 else ("run" if spd > 4.0 else "walk")
 		hm.speed = spd
 		if _holding == id and dist < 2.0:

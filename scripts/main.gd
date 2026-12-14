@@ -223,7 +223,7 @@ func _ready() -> void:
 
 	var args := OS.get_cmdline_user_args()
 	var testing := false
-	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join"]:
+	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join", "--perf", "--fix-shots"]:
 		if a in args:
 			testing = true
 	if testing:
@@ -247,6 +247,14 @@ func _ready() -> void:
 		mp.role = "host" if "--mp-host" in args else "join"
 		profile.player_name = "Host" if mp.role == "host" else "Guest"
 		add_child(mp)
+	if "--fix-shots" in args:
+		var fs = load("res://tests/fix_shots.gd").new()
+		fs.main = self
+		add_child(fs)
+	if "--perf" in args:
+		var pf = load("res://tests/perf.gd").new()
+		pf.main = self
+		add_child(pf)
 	if "--soak" in args:
 		var sk = load("res://tests/soak.gd").new()
 		sk.main = self
@@ -389,6 +397,7 @@ func enter_menu() -> void:
 
 
 func exit_menu() -> void:
+	menu.home_active = false
 	in_menu = false
 	ui.visible = true
 	ui.blocked = false
@@ -410,6 +419,7 @@ func start_from_save(d: Dictionary) -> void:
 
 
 func new_game() -> void:
+	menu.home_active = false
 	diag.log_event("new game")
 	reset_state()
 	avatar.reset()
@@ -583,7 +593,7 @@ func spawn_vehicle(vtype: String) -> void:
 	ui.toast("%s delivered" % ("Helicopter" if vtype == "heli" else CAR_SCRIPT.TYPES[vtype].name))
 
 
-func teleport(pos: Vector3) -> void:
+func teleport(pos: Vector3, notify := false) -> void:
 	if interiors != null and interiors.inside():
 		interiors._clear()
 		interiors.current = ""
@@ -599,7 +609,8 @@ func teleport(pos: Vector3) -> void:
 	player.global_position = target
 	player.velocity = Vector3.ZERO
 	cam_rig.set_target(player)
-	ui.toast("Teleported")
+	if notify:
+		ui.toast("Teleported")
 
 
 func set_cheat_apps(on: bool) -> void:
