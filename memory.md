@@ -222,6 +222,24 @@ Each phase ends with something playable.
    players swap numbers over Wi-Fi/Bluetooth (with multiplayer).
 9. **Story** — first mission offered on the phone right at the start; missions through
    contacts/messages and subtitles, spread across the whole map.
+   MAIN STORY (agreed with Vikas, ~70 missions, 8 chapters, unlocks by in-game days + rep):
+   1 Fresh off the ferry (city, cousin Sam) · 2 Garage days (Marco, rival racer Dex, rare cars)
+   · 3 Turf war (Red Cobras vs Blue Wolves, betrayal, choose Cobras/Wolves/neither, 3 finales)
+   · 4 Coastline (Detective Asha vs smugglers: cove, Harbor Point, wreck dive, lighthouse)
+   · 5 Dust and gold (Echo Cave map, Coyote bandits, Old Silver Mine) · 6 Cold trail (plane
+   black box, blizzard survival at a campsite, observatory coordinates) · 7 Nova (lab break-in,
+   prototype, Fort Granite heli escape, double agent) · 8 The Palace (allies unite, expose the
+   corrupt official, island-wide chase). Epilogue: own a business (garage/café/club) for income.
+   Side chains: partner, friends gang, Sam's café, rare car collector, hermit's legend, racing
+   league, farm life, volunteering, gang truce.
+   PARALLEL STORY "The Island Challenge" (proposed 2026-12-14): an adventure league across every
+   region with group events (mountain trek to Starview peak, swim race Sunny Bay → lighthouse,
+   desert rally, forest orienteering at the ruins, snow survival race, mudpit dirt-bike
+   championship, heli photo hunt, island triathlon finale); choices at ~5 decision points
+   (help/sabotage the rival, team or solo, keep/share/return the treasure) → 4 endings
+   (Legend, Fortune, Guardian, Disgraced). Trophies app (~30 achievements with rewards) and
+   event outfits (trekking gear + backpack, swimwear/wetsuit, racing suit + helmet, ski jacket
+   + goggles, explorer hat, rally suit, champion jacket, marathon kit).
 10. **Activities** — fishing, beach, parties, dancing.
 11. **Multiplayer** — local rooms over hotspot / Bluetooth.
 
