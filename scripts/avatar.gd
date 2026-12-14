@@ -5,8 +5,15 @@ const SKINS := [Color("f6d7bd"), Color("f1c7a5"), Color("d9a77e"), Color("b07a52
 const HAIRS := [Color("1a120b"), Color("3b2414"), Color("6b4a2b"), Color("b8915a"), Color("d9c27a"), Color("a33a2a"), Color("777777")]
 const STYLES := ["Short", "Long", "Buzz", "Ponytail", "Bun", "Curly", "Mohawk", "Bob"]
 const INTERESTS := ["Auto", "Men", "Women", "Everyone"]   # Auto = the opposite of your body
-const BOTTOMS := ["Trousers", "Shorts", "Skirt"]
-const HATS := ["No hat", "Cap", "Beanie", "Sun hat", "Cowboy hat"]
+const BOTTOMS := ["Jeans / trousers", "Shorts", "Skirt", "Track pants", "Dhoti", "Swim shorts"]
+const TOPS := ["T-shirt", "Shirt", "Hoodie", "Jacket", "Suit", "Kurta", "Tank top", "Dress", "Saree", "Swimwear", "Wetsuit", "Puffer jacket"]
+const FACIAL := ["Clean shaven", "Stubble", "Moustache", "Goatee", "Short beard", "Full beard"]
+const GLASSES := ["None", "Sunglasses", "Glasses"]
+const SHOE_TYPES := ["Sneakers", "Boots", "Sandals", "Heels", "Formal"]
+const LIPS := [Color("b0414a"), Color("8a4a3a"), Color("d81b60"), Color("c62828"), Color("6d2c3a"), Color("e57373")]
+const EYES := [Color("1a1a1a"), Color("4e342e"), Color("1565c0"), Color("2e7d32"), Color("607d8b")]
+const ACC_KEYS := [["earrings", "Earrings"], ["necklace", "Necklace"], ["watch", "Watch"], ["backpack", "Backpack"], ["scarf", "Scarf"], ["gloves", "Gloves"], ["tattoo", "Arm tattoo"]]
+const HATS := ["No hat", "Cap", "Beanie", "Sun hat", "Cowboy hat", "Helmet"]
 const HAT_COLORS := [Color("c62828"), Color("1565c0"), Color("212121"), Color("f9a825"), Color("efebe9"), Color("6d4c41"), Color("2e7d32")]
 const SHIRTS := [Color("2f6db5"), Color("e74c3c"), Color("2ecc71"), Color("f1c40f"), Color("9b59b6"), Color("ecf0f1"), Color("1b1b1b"), Color("e67e22"), Color("1abc9c"), Color("ff7eb6"), Color("7f5539")]
 const PANTS := [Color("2c3240"), Color("1f3a5f"), Color("3d3d3d"), Color("6d5a46"), Color("7f8c8d"), Color("c9b48a"), Color("8e2b2b")]
@@ -15,7 +22,7 @@ const BUILDS := [["Slim", 0.9], ["Regular", 1.0], ["Broad", 1.12]]
 
 var main
 var look := {}
-var _idx := {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0}
+var _idx := {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0}
 var _mode := "all"
 var _done := Callable()
 var _start_idx := {}
@@ -28,7 +35,14 @@ func current_look() -> Dictionary:
 		"shirt": SHIRTS[_idx.shirt], "pants": PANTS[_idx.pants], "shoes": SHOES[_idx.shoes],
 		"width": BUILDS[_idx.build][1],
 		"female": _idx.female == 1, "bottom": _idx.bottom, "hat": _idx.hat,
-		"hat_color": HAT_COLORS[_idx.hatc], "beard": _idx.beard == 1,
+		"hat_color": HAT_COLORS[_idx.hatc], "facial": int(_idx.beard),
+		"top": int(_idx.top), "shoe": int(_idx.shoe), "glasses": int(_idx.glasses),
+		"eyes": EYES[int(_idx.eyes)],
+		"lips": LIPS[int(_idx.lips)] if int(_idx.lips) >= 0 else (LIPS[0] if _idx.female == 1 else LIPS[1]),
+		"acc": {"earrings": _idx.earrings == 1, "necklace": _idx.necklace == 1, "watch": _idx.watch == 1,
+			"backpack": _idx.backpack == 1, "scarf": _idx.scarf == 1, "gloves": _idx.gloves == 1,
+			"tattoo": _idx.tattoo == 1, "scarf_color": SHIRTS[(_idx.shirt + 3) % SHIRTS.size()],
+			"pack_color": HAT_COLORS[_idx.hatc]},
 	}
 
 
@@ -75,14 +89,14 @@ func can_date(person_female: bool) -> bool:
 
 # Put on a saved outfit (clothes only; body and hair stay).
 func wear(o: Dictionary) -> void:
-	for k in ["shirt", "pants", "shoes", "bottom", "hat", "hatc"]:
+	for k in ["shirt", "pants", "shoes", "bottom", "hat", "hatc", "top", "shoe", "glasses", "earrings", "necklace", "watch", "backpack", "scarf", "gloves"]:
 		if o.has(k):
 			_idx[k] = int(o[k])
 	_apply()
 
 
 func reset() -> void:
-	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0}
+	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0}
 	_apply()
 
 
@@ -131,12 +145,25 @@ func _show(title: String) -> void:
 		rows.append({"label": "Hair style", "value": STYLES[_idx.style], "call": func(): _cycle("style", STYLES.size(), title)})
 		rows.append({"label": "Hair colour", "value": "%d / %d" % [_idx.hair + 1, HAIRS.size()], "call": func(): _cycle("hair", HAIRS.size(), title)})
 		if _idx.female == 0:
-			rows.append({"label": "Beard", "value": "Yes" if _idx.beard == 1 else "No", "call": func(): _cycle("beard", 2, title)})
+			rows.append({"label": "Facial hair", "value": FACIAL[int(_idx.beard)], "call": func(): _cycle("beard", FACIAL.size(), title)})
+		rows.append({"label": "Lip colour", "value": "Natural" if int(_idx.lips) < 0 else "%d / %d" % [int(_idx.lips) + 1, LIPS.size()], "call": func():
+			_idx.lips = int(_idx.lips) + 1
+			if _idx.lips >= LIPS.size():
+				_idx.lips = -1
+			_apply()
+			_show(title)})
+		rows.append({"label": "Eye colour", "value": "%d / %d" % [int(_idx.eyes) + 1, EYES.size()], "call": func(): _cycle("eyes", EYES.size(), title)})
 	if _mode in ["all", "clothes"]:
-		rows.append({"label": "Top", "value": "%d / %d" % [_idx.shirt + 1, SHIRTS.size()], "call": func(): _cycle("shirt", SHIRTS.size(), title)})
+		rows.append({"label": "Outfit style", "value": TOPS[int(_idx.top)], "call": func(): _cycle("top", TOPS.size(), title)})
+		rows.append({"label": "Top", "sub": "Colour", "value": "%d / %d" % [_idx.shirt + 1, SHIRTS.size()], "call": func(): _cycle("shirt", SHIRTS.size(), title)})
 		rows.append({"label": "Bottoms", "value": BOTTOMS[_idx.bottom], "call": func(): _cycle("bottom", BOTTOMS.size(), title)})
 		rows.append({"label": "Bottoms colour", "value": "%d / %d" % [_idx.pants + 1, PANTS.size()], "call": func(): _cycle("pants", PANTS.size(), title)})
-		rows.append({"label": "Shoes", "value": "%d / %d" % [_idx.shoes + 1, SHOES.size()], "call": func(): _cycle("shoes", SHOES.size(), title)})
+		rows.append({"label": "Shoes", "value": SHOE_TYPES[int(_idx.shoe)], "call": func(): _cycle("shoe", SHOE_TYPES.size(), title)})
+		rows.append({"label": "Shoe colour", "value": "%d / %d" % [_idx.shoes + 1, SHOES.size()], "call": func(): _cycle("shoes", SHOES.size(), title)})
+		rows.append({"label": "Glasses", "value": GLASSES[int(_idx.glasses)], "call": func(): _cycle("glasses", GLASSES.size(), title)})
+		for ak in ACC_KEYS:
+			var key: String = ak[0]
+			rows.append({"label": ak[1], "value": "On" if int(_idx[key]) == 1 else "Off", "call": func(): _cycle(key, 2, title)})
 		rows.append({"label": "Hat", "value": HATS[_idx.hat], "call": func(): _cycle("hat", HATS.size(), title)})
 		if _idx.hat > 0:
 			rows.append({"label": "Hat colour", "value": "%d / %d" % [_idx.hatc + 1, HAT_COLORS.size()], "call": func(): _cycle("hatc", HAT_COLORS.size(), title)})

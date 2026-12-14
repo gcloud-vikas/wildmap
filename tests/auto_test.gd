@@ -1024,7 +1024,7 @@ func _physics_process(delta: float) -> void:
 				var snow = main.npcs.spawn("civ", Vector3(0, 300, -3300))
 				var beach = main.npcs.spawn("civ", Vector3(2050, 10, 3250))
 				var sl: Dictionary = main.npcs._look("civ", -1, Vector3(-300, 0, -3300))
-				_check("people dress for the snow", sl.get("jacket", false) == true, str(sl))
+				_check("people dress for the snow", sl.get("top", 0) == 11, str(sl))
 				snow.queue_free()
 				beach.queue_free()
 				var ct = main.CAR_SCRIPT.new()

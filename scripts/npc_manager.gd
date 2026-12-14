@@ -82,9 +82,20 @@ func _look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 		l.hair_style = [1, 3, 4, 7, 5][_rng.randi() % 5]
 		l["bottom"] = 2 if _rng.randf() < 0.3 else 0
 		l.width = minf(l.width, 1.0)
+		l["top"] = [0, 0, 1, 2, 3, 6, 7, 5, 8][_rng.randi() % 9]
+		if _rng.randf() < 0.4:
+			l["acc"] = {"earrings": true, "necklace": _rng.randf() < 0.5}
+		l["shoe"] = [0, 0, 2, 3][_rng.randi() % 4]
 	else:
 		l.hair_style = [0, 2, 5, 6, 0, 0][_rng.randi() % 6]
-		l["beard"] = _rng.randf() < 0.22
+		l["facial"] = [0, 0, 0, 1, 2, 3, 4, 5][_rng.randi() % 8]
+		l["top"] = [0, 0, 0, 1, 1, 2, 3, 4, 5, 6][_rng.randi() % 10]
+		l["shoe"] = [0, 0, 1, 4][_rng.randi() % 4]
+	if _rng.randf() < 0.12:
+		l["glasses"] = 1 + _rng.randi() % 2
+	if _rng.randf() < 0.15:
+		l["acc"] = l.get("acc", {}).duplicate()
+		l["acc"]["watch"] = true
 	if kind == "cop":
 		l.shirt = Color("1f3b73")
 		l.pants = Color("16213a")
@@ -92,6 +103,8 @@ func _look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 		l["hat"] = 1
 		l["hat_color"] = Color("16213a")
 		l["bottom"] = 0
+		l["top"] = 1
+		l["shoe"] = 1
 		return l
 	elif kind == "gang":
 		l.shirt = world.GANGS[gang].color
@@ -109,30 +122,44 @@ func _look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 		"coast":
 			l.shirt = BEACH_SHIRTS[_rng.randi() % BEACH_SHIRTS.size()]
 			l["bottom"] = 1 if r < 0.7 else l.get("bottom", 0)
+			l["top"] = [0, 6, 9, 0][_rng.randi() % 4]
+			if l.top == 9 and not female:
+				l["bottom"] = 5
+			l["shoe"] = 2
+			if _rng.randf() < 0.4:
+				l["glasses"] = 1
 			if _rng.randf() < 0.45:
 				l["hat"] = 3 if _rng.randf() < 0.6 else 1
 				l["hat_color"] = [Color("f5e6c8"), Color("ffffff"), Color("29b6f6")][_rng.randi() % 3]
 		"desert":
 			l.shirt = LIGHT_SHIRTS[_rng.randi() % LIGHT_SHIRTS.size()]
 			l.pants = Color("c9b48a")
+			l["top"] = [0, 1, 5][_rng.randi() % 3]
 			if r < 0.6:
 				l["hat"] = 3 if _rng.randf() < 0.5 else 4
 				l["hat_color"] = Color("d7b98e")
 		"dry", "farm":
+			if _rng.randf() < 0.3:
+				l["top"] = [1, 5][_rng.randi() % 2]
+				if not female and _rng.randf() < 0.3:
+					l["bottom"] = 4
 			if r < 0.35:
 				l["hat"] = 4 if _rng.randf() < 0.6 else 1
 				l["hat_color"] = [Color("6d4c41"), Color("8d6e63"), Color("c62828")][_rng.randi() % 3]
 			l["bottom"] = 0 if not female else l.get("bottom", 0)
 		"snow":
 			l.shirt = WINTER[_rng.randi() % WINTER.size()]
-			l["jacket"] = true
+			l["top"] = 11
 			l["bottom"] = 0
+			l["shoe"] = 1
+			l["acc"] = {"scarf": _rng.randf() < 0.6, "gloves": _rng.randf() < 0.7, "scarf_color": WINTER[_rng.randi() % WINTER.size()]}
 			if r < 0.75:
 				l["hat"] = 2
 				l["hat_color"] = WINTER[_rng.randi() % WINTER.size()].lightened(0.2)
 		"forest":
-			l["jacket"] = r < 0.35
+			l["top"] = 3 if r < 0.35 else ([0, 1, 2][_rng.randi() % 3])
 			l["bottom"] = 0
+			l["shoe"] = 1
 			if _rng.randf() < 0.35:
 				l["hat"] = [1, 2][_rng.randi() % 2]
 				l["hat_color"] = [Color("2e7d32"), Color("6d4c41"), Color("ef6c00")][_rng.randi() % 3]

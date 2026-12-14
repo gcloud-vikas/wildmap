@@ -16,7 +16,8 @@ var needs := false              # hunger & energy (off by default)
 var show_fps := false
 var drive_buttons := false
 var bg_loading := true          # terrain built on background threads
-var fuel := false               # vehicles need fuel (off by default)       # false = joystick steering, true = left/right + gas/brake buttons
+var fuel := false               # vehicles need fuel (off by default)
+var auto_swimwear := true       # change into swimwear in the water       # false = joystick steering, true = left/right + gas/brake buttons
 
 
 func load_settings() -> void:
@@ -32,6 +33,7 @@ func load_settings() -> void:
 	drive_buttons = bool(cf.get_value("game", "drive_buttons", drive_buttons))
 	bg_loading = bool(cf.get_value("game", "bg_loading", bg_loading))
 	fuel = bool(cf.get_value("game", "fuel", fuel))
+	auto_swimwear = bool(cf.get_value("game", "auto_swimwear", auto_swimwear))
 
 
 func save_settings() -> void:
@@ -45,6 +47,7 @@ func save_settings() -> void:
 	cf.set_value("game", "drive_buttons", drive_buttons)
 	cf.set_value("game", "bg_loading", bg_loading)
 	cf.set_value("game", "fuel", fuel)
+	cf.set_value("game", "auto_swimwear", auto_swimwear)
 	cf.save(PATH)
 
 
@@ -88,6 +91,9 @@ func rows(reopen: Callable) -> Array:
 		bg_loading = not bg_loading
 		_changed(reopen)})
 	r.append({"label": "Copy problem report", "sub": "If the game closes by itself, tap this and paste it to the developer", "call": func(): main.diag.copy_report()})
+	r.append({"label": "Swimwear in the water", "value": "On" if auto_swimwear else "Off", "call": func():
+		auto_swimwear = not auto_swimwear
+		_changed(reopen)})
 	r.append({"label": "Fuel", "sub": "When on, vehicles need filling up at fuel stations", "value": "On" if fuel else "Off", "call": func():
 		fuel = not fuel
 		_changed(reopen)})

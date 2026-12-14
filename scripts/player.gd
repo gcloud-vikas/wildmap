@@ -282,6 +282,7 @@ func _physics_process(delta: float) -> void:
 			if is_instance_valid(_exited_car):
 				remove_collision_exception_with(_exited_car)
 			_exited_car = null
+	_update_swimwear(delta)
 	match state:
 		NORMAL:
 			_do_normal(delta)
@@ -489,6 +490,32 @@ func _do_normal(delta: float) -> void:
 
 func is_swimming() -> bool:
 	return state == SWIM
+
+
+var _in_swimwear := false
+var _dry_t := 0.0
+
+
+# Change into swimwear in the water and back into your clothes on land.
+func _update_swimwear(delta: float) -> void:
+	if main.settings == null or not main.settings.auto_swimwear or main.avatar == null:
+		return
+	if state == SWIM and not _in_swimwear:
+		var l: Dictionary = main.avatar.look.duplicate(true)
+		l["top"] = 9
+		l["bottom"] = 5
+		l["hat"] = 0
+		l["shoe"] = 2
+		l["acc"] = {}
+		l["glasses"] = 0
+		rebuild_body(l)
+		_in_swimwear = true
+		_dry_t = 0.0
+	elif _in_swimwear and state == NORMAL:
+		_dry_t += delta
+		if _dry_t > 1.5 and is_on_floor():
+			rebuild_body(main.avatar.look)
+			_in_swimwear = false
 
 
 func _start_swim() -> void:
