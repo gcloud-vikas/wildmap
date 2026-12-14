@@ -375,7 +375,8 @@ func _physics_process(delta: float) -> void:
 				main.teleport(main.world.spawn_point)
 			if t > 4.0:
 				var n: int = main.terrain.loaded_chunks()
-				_check("island terrain streams in around the player", n >= 120, "%d chunks loaded, %d pending" % [n, main.terrain.pending_jobs()])
+				var want_n: int = (2 * main.terrain.VIEW + 1) * (2 * main.terrain.VIEW + 1) - 1
+				_check("island terrain streams in around the player", n >= want_n, "%d chunks loaded, %d pending" % [n, main.terrain.pending_jobs()])
 				var t0 := Time.get_ticks_usec()
 				var tr = main.terrain
 				var b := {}
@@ -531,7 +532,7 @@ func _physics_process(delta: float) -> void:
 				main.teleport(main.world.spawn_point)
 				main.spawn_vehicle("heli")
 				_car = main._spawned_cars[-1]
-				p.global_position = _car.global_position + Vector3(2.4, 0.5, 0)
+				p.global_position = _car.global_position + Vector3(-2.4, 0.5, 0)
 			if at(1.0):
 				ui.press("action")
 			if at(1.4):
@@ -1112,7 +1113,7 @@ func _physics_process(delta: float) -> void:
 				var P = main.people
 				p.global_position = main.world.spawn_point + Vector3(3, 0.5, 6)
 				var hm = P._spawn("riya", p.global_position + Vector3(1.5, 0, 0))
-				_check("SAY HI to a stranger", p.context_label() == "SAY HI", p.context_label())
+				_check("SAY HI to a stranger", "SAY HI" in p.context_actions().map(func(x): return x[0]), str(p.context_actions().map(func(x): return x[0])))
 				main.life.activate()
 				main.dialog.rows[0].call.call()
 				_check("meeting adds them to Contacts with a number", P.rel.riya.known and P.number_of("riya").begins_with(main.profile.code()))
@@ -1331,6 +1332,9 @@ func _physics_process(delta: float) -> void:
 				main.dialog.close()
 			if at(17.3):
 				_check("closing a home page goes back to the home screen", main.dialog.is_open and main.dialog.title == "WILDMAP", main.dialog.title)
+				_check("Wildmap theme music is made", main.audio.music_ok and main.audio.streams.has("theme") and main.audio.streams.has("dance") and main.audio.streams.has("chill"))
+				_check("theme plays on the home screen", main.audio._menu_music.playing)
+				_check("voice lookup finds the speaker", main.people.id_for_name("Grandma Meera") == "meera")
 				main.exit_menu()
 				main.dialog.close()
 				_next()

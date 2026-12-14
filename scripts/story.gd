@@ -328,6 +328,8 @@ func cancel() -> void:
 
 
 func _complete() -> void:
+	if main.audio != null:
+		main.audio.sting()
 	var id := active
 	var m: Dictionary = missions[id]
 	done[id] = int(done.get(id, 0)) + 1

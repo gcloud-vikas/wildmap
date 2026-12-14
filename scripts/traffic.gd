@@ -8,7 +8,7 @@ extends Node
 const CAR = preload("res://scripts/car.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 
-const LANE := 2.9
+const LANE := 2.6
 const SPAWN_MIN := 70.0
 const SPAWN_MAX := 170.0
 const DESPAWN := 240.0
@@ -346,7 +346,7 @@ func _blocked(c: Dictionary) -> Array:
 		var along := rel.dot(fwd) - half - float(tg[1])
 		if along < -half or along > look:
 			continue
-		if absf(rel.dot(side)) < 2.1 + (0.6 if tg[1] > 1.0 else 0.0):
+		if absf(rel.dot(side)) < 1.7 + (0.45 if tg[1] > 1.0 else 0.0):
 			if along < best:
 				best = along
 				still = float(tg[2]) < 0.6

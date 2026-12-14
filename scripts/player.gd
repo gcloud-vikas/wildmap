@@ -141,6 +141,8 @@ func nearest_kiosk(max_d := 2.6):
 const ACTION_IDS := ["action", "action2", "action3"]
 var passenger := false        # riding in someone else's car (a lift)
 var auto := false             # auto drive along the GPS route (cheat)
+var _auto_stuck := 0.0
+var _auto_back := 0.0
 
 
 # Up to three things you can do right now, each with its own button.
@@ -879,6 +881,17 @@ func _autopilot() -> Vector2:
 	if main.nav.distance_left() < 60.0:
 		want = minf(want, 8.0)
 	var thr := clampf((want - spd) * 0.25, -1.0, 1.0)
+	# Stuck against something: back up and turn, then try again.
+	if _auto_back > 0.0:
+		_auto_back -= get_physics_process_delta_time()
+		return Vector2(-steer, -1.0)
+	if thr > 0.5 and absf(spd) < 0.6:
+		_auto_stuck += get_physics_process_delta_time()
+		if _auto_stuck > 2.0:
+			_auto_stuck = 0.0
+			_auto_back = 1.6
+	else:
+		_auto_stuck = 0.0
 	return Vector2(steer, thr)
 
 

@@ -7,8 +7,18 @@ extends Node
 const RATE := 22050
 const POOL := 12
 
+const MusicGen = preload("res://scripts/music_gen.gd")
+const STATIONS := [["Wildmap FM", "theme"], ["Island Beats", "dance"], ["Sunset Chill", "chill"]]
+
 var main
 var volume := 2               # 0 off, 1 low, 2 medium, 3 high
+var music_volume := 2
+var radio := -1               # car radio station, -1 = off
+var music_ok := false
+var _mtask := -1
+var _mgen := {}
+var _menu_music: AudioStreamPlayer
+var _radio: AudioStreamPlayer
 var streams := {}
 var ready_ok := false
 var _task := -1
@@ -58,7 +68,32 @@ func _ready() -> void:
 	add_child(_music)
 	_waves = AudioStreamPlayer.new()
 	add_child(_waves)
+	_menu_music = AudioStreamPlayer.new()
+	add_child(_menu_music)
+	_radio = AudioStreamPlayer.new()
+	add_child(_radio)
 	_task = WorkerThreadPool.add_task(_generate_all, false, "wildmap sounds")
+
+
+func _mdb() -> float:
+	return [-80.0, -16.0, -9.0, -4.0][clampi(music_volume, 0, 3)]
+
+
+# Car radio: off -> Wildmap FM -> Island Beats -> Sunset Chill -> off.
+func next_station() -> void:
+	radio += 1
+	if radio >= STATIONS.size():
+		radio = -1
+	_radio.stop()
+	if main != null:
+		main.ui.toast("Radio off" if radio < 0 else "Radio: %s" % STATIONS[radio][0])
+
+
+func sting() -> void:
+	if music_ok and music_volume > 0:
+		_ui2.stream = streams.sting
+		_ui2.volume_db = _mdb() + 2.0
+		_ui2.play()
 
 
 func _db() -> float:
@@ -118,6 +153,17 @@ func _process(delta: float) -> void:
 		_task = -1
 		streams = _gen
 		ready_ok = true
+		_mtask = WorkerThreadPool.add_task(_generate_music, false, "wildmap music")
+	if _mtask >= 0 and WorkerThreadPool.is_task_completed(_mtask):
+		WorkerThreadPool.wait_for_task_completion(_mtask)
+		_mtask = -1
+		for k in _mgen:
+			streams[k] = _mgen[k]
+		music_ok = true
+	_update_menu_music()
+	if main != null and main.ui != null and main.ui.consume("radio"):
+		next_station()
+	_update_radio()
 	if not ready_ok or main == null or main.player == null or main.in_menu:
 		if _engine.playing:
 			_engine.stop()
@@ -173,20 +219,47 @@ func _update_siren(p) -> void:
 		_siren.play()
 
 
+func _update_menu_music() -> void:
+	var want: bool = music_ok and music_volume > 0 and main != null and main.in_menu
+	if want and not _menu_music.playing:
+		_menu_music.stream = streams.theme
+		_menu_music.volume_db = _mdb()
+		_menu_music.play()
+	elif not want and _menu_music.playing:
+		_menu_music.volume_db -= 1.5
+		if _menu_music.volume_db < -45.0:
+			_menu_music.stop()
+
+
+func _update_radio() -> void:
+	var p = main.player if main != null else null
+	var want: bool = music_ok and music_volume > 0 and radio >= 0 and p != null and p.is_driving() and not main.in_menu
+	if want:
+		var st: AudioStream = streams[STATIONS[radio][1]]
+		if _radio.stream != st or not _radio.playing:
+			_radio.stream = st
+			_radio.play(randf() * 20.0)
+		_radio.volume_db = _mdb() - 3.0
+	elif _radio.playing:
+		_radio.stop()
+
+
 func _update_music(p) -> void:
 	var src = null
 	if main.party != null and main.party._built:
 		src = main.party.spot
 	elif main.interiors.current in ["pub"]:
 		src = main.player.global_position + Vector3(4, 1, 0)
-	if src == null or volume == 0:
+	if src == null or music_volume == 0 or radio >= 0 and main.player.is_driving():
 		if _music.playing:
 			_music.stop()
 		return
+	if not music_ok:
+		return
 	_music.global_position = src
-	_music.volume_db = _db() - 6.0
+	_music.volume_db = _mdb()
 	if not _music.playing:
-		_music.stream = streams.music
+		_music.stream = streams.dance
 		_music.play()
 
 
@@ -279,11 +352,24 @@ func _generate_all() -> void:
 	g.splash = _wav(_splash(r))
 	g.bird = _wav(_bird(r))
 	g.waves = _wav(_waves_loop(r), true)
-	g.music = _wav(_music_loop(r), true)
 	for i in 3:
 		g["talk_m%d" % i] = _wav(_babble(r, 115.0 + i * 12.0))
 		g["talk_f%d" % i] = _wav(_babble(r, 205.0 + i * 15.0))
 	_gen = g
+
+
+func _generate_music() -> void:
+	var g := {}
+	for st in ["theme", "dance", "chill"]:
+		g[st] = _wav16(MusicGen.song(st), true)
+	g.sting = _wav16(MusicGen.sting(), false)
+	_mgen = g
+
+
+func _wav16(s: PackedFloat32Array, loop: bool) -> AudioStreamWAV:
+	var w := _wav(s, loop)
+	w.mix_rate = MusicGen.RATE
+	return w
 
 
 func _shot(r: RandomNumberGenerator, sec: float, decay: float, bright: float, thump: float) -> PackedFloat32Array:
@@ -433,30 +519,6 @@ func _waves_loop(r: RandomNumberGenerator) -> PackedFloat32Array:
 		lp2 += (lp - lp2) * 0.3
 		var swell := 0.35 + 0.65 * pow(0.5 - 0.5 * cos(TAU * t / 6.0), 2.0)
 		s[i] = lp2 * swell * 2.2
-	return s
-
-
-# 8 seconds of upbeat party music at 120 bpm: kick, hats, bass and chords.
-func _music_loop(r: RandomNumberGenerator) -> PackedFloat32Array:
-	var s := _buf(8.0)
-	var beat := 0.5
-	var chords := [[220.0, 277.2, 329.6], [196.0, 246.9, 293.7], [174.6, 220.0, 261.6], [196.0, 246.9, 329.6]]
-	var bass := [110.0, 98.0, 87.3, 98.0]
-	for i in s.size():
-		var t := float(i) / RATE
-		var bt := fmod(t, beat)
-		var bar := int(t / 2.0) % 4
-		var v := sin(TAU * (50.0 + 90.0 * exp(-bt * 30.0)) * bt) * exp(-bt * 9.0) * 0.8
-		var off := fmod(t + beat * 0.5, beat)
-		v += r.randf_range(-1, 1) * exp(-off * 60.0) * 0.18
-		var et := fmod(t, 0.25)
-		v += tanh(sin(TAU * bass[bar] * t) * 3.0) * 0.22 * exp(-et * 6.0)
-		var ct := fmod(t, 1.0)
-		var ch := 0.0
-		for f in chords[bar]:
-			ch += sin(TAU * f * 2.0 * t) + 0.4 * sin(TAU * f * 4.0 * t)
-		v += ch * 0.05 * (0.4 + 0.6 * exp(-ct * 3.0))
-		s[i] = tanh(v) * 0.7
 	return s
 
 

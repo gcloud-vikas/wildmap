@@ -18,6 +18,8 @@ var drive_buttons := false
 var bg_loading := true          # terrain built on background threads
 var fuel := false               # vehicles need fuel (off by default)
 var sound := 2                  # 0 off .. 3 high
+var music := 2
+var voices := true              # characters read their lines aloud
 var auto_swimwear := true       # change into swimwear in the water       # false = joystick steering, true = left/right + gas/brake buttons
 
 
@@ -36,6 +38,8 @@ func load_settings() -> void:
 	fuel = bool(cf.get_value("game", "fuel", fuel))
 	auto_swimwear = bool(cf.get_value("game", "auto_swimwear", auto_swimwear))
 	sound = int(cf.get_value("game", "sound", sound))
+	music = int(cf.get_value("game", "music", music))
+	voices = bool(cf.get_value("game", "voices", voices))
 
 
 func save_settings() -> void:
@@ -51,6 +55,8 @@ func save_settings() -> void:
 	cf.set_value("game", "fuel", fuel)
 	cf.set_value("game", "auto_swimwear", auto_swimwear)
 	cf.set_value("game", "sound", sound)
+	cf.set_value("game", "music", music)
+	cf.set_value("game", "voices", voices)
 	cf.save(PATH)
 
 
@@ -59,6 +65,7 @@ func apply() -> void:
 		return
 	if main.audio != null:
 		main.audio.volume = sound
+		main.audio.music_volume = music
 	main.sky.sun.directional_shadow_max_distance = [0.0, 50.0, 80.0][quality]
 	main.sky.shadows_allowed = quality > 0
 	var phone: bool = OS.has_feature("mobile") or "--phone" in OS.get_cmdline_user_args()
@@ -87,6 +94,12 @@ func rows(reopen: Callable) -> Array:
 		_changed(reopen)})
 	r.append({"label": "Sound", "value": ["Off", "Low", "Medium", "High"][sound], "call": func():
 		sound = (sound + 1) % 4
+		_changed(reopen)})
+	r.append({"label": "Music", "sub": "Home screen, car radio, clubs", "value": ["Off", "Low", "Medium", "High"][music], "call": func():
+		music = (music + 1) % 4
+		_changed(reopen)})
+	r.append({"label": "Voices", "sub": "Characters speak their lines (your phone's text-to-speech)", "value": "On" if voices else "Off", "call": func():
+		voices = not voices
 		_changed(reopen)})
 	r.append({"label": "Camera sensitivity", "value": "%.1fx" % cam_sens, "call": func():
 		cam_sens = 0.5 if cam_sens >= 2.0 else snappedf(cam_sens + 0.25, 0.25)

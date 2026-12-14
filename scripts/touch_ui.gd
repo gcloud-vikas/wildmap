@@ -47,7 +47,7 @@ func _s() -> float:
 
 func _set_btn(id: String, pos: Vector2, r: float, label: String, show: bool) -> void:
 	var held: bool = _btns[id].held if _btns.has(id) else false
-	if id != "save" and id != "phone":
+	if id != "save" and id != "phone" and id != "radio":
 		r *= size_mul
 		pos = Vector2(size.x, size.y) - (Vector2(size.x, size.y) - pos) * size_mul
 	_btns[id] = {"pos": pos, "r": r, "label": label, "held": held and show, "show": show}
@@ -97,6 +97,7 @@ func _layout() -> void:
 	_set_btn("sit", Vector2(w - 390 * s, h - 80 * s), 38 * s, "STAND" if sitting else "SIT", alive and not driving and not riding)
 	_set_btn("save", Vector2(w - 60 * s, 60 * s), 36 * s, "MENU", true)
 	_set_btn("phone", Vector2(w - 60 * s, 150 * s), 36 * s, "PHONE", alive)
+	_set_btn("radio", Vector2(w - 60 * s, 240 * s), 32 * s, "RADIO", (driving or riding) and not heli)
 
 
 func _hit_btn(p: Vector2) -> String:

@@ -78,6 +78,7 @@ func generate() -> void:
 			_add_mesh(chunk, mb.build(_vc_mat))
 			_add_mesh(chunk, bb.build(_bld_mat))
 	_make_car_spawns(park_idx)
+	_make_parking_marks()
 	for sg in _signs:
 		Signs.on_wall(self, sg[0], sg[1], sg[2], sg[3], sg[4])
 
@@ -546,7 +547,9 @@ func _make_car_spawns(park_idx: int) -> void:
 	# One car is always parked right next to the spawn park.
 	var px := _block_center(park_idx)
 	var pz := _road_center(park_idx + 1)
-	car_spawns.append(_car_xform(Vector3(px + 4.0, 0.4, pz - 3.5), Vector3.RIGHT))
+	# Cars park in marked bays tight against the kerb, clear of the driving lane.
+	car_spawns.append(_car_xform(Vector3(px + 4.0, 0.4, pz - PARK_OFF), Vector3.RIGHT))
+	parking_bays.append([Vector3(px + 4.0, 0, pz - PARK_OFF), Vector3.RIGHT])
 	for k in BLOCKS + 1:
 		var rc := _road_center(k)
 		for b in BLOCKS:
@@ -554,10 +557,52 @@ func _make_car_spawns(park_idx: int) -> void:
 			for side in [-1.0, 1.0]:
 				if rng.randf() < 0.07:
 					var dir: Vector3 = Vector3.RIGHT * side
-					car_spawns.append(_car_xform(Vector3(along, 0.4, rc - 3.5 * side), dir))
+					car_spawns.append(_car_xform(Vector3(along, 0.4, rc - PARK_OFF * side), dir))
+					parking_bays.append([Vector3(along, 0, rc - PARK_OFF * side), dir])
 				if rng.randf() < 0.07:
 					var dir2: Vector3 = Vector3.BACK * side
-					car_spawns.append(_car_xform(Vector3(rc + 3.5 * side, 0.4, along), dir2))
+					car_spawns.append(_car_xform(Vector3(rc + PARK_OFF * side, 0.4, along), dir2))
+					parking_bays.append([Vector3(rc + PARK_OFF * side, 0, along), dir2])
+
+
+const PARK_OFF := 4.85          # parked cars: distance from the road centre line
+var parking_bays: Array = []    # [centre, heading]
+
+
+# White bay lines painted under each parked car (and a few empty bays).
+func _make_parking_marks() -> void:
+	var mb := MB.new()
+	var col := Color("eeeeee")
+	for bay in parking_bays:
+		var c: Vector3 = bay[0]
+		var d: Vector3 = bay[1]
+		var side := Vector3(-d.z, 0, d.x)
+		var b := Basis.looking_at(d, Vector3.UP)
+		# Inner long line (towards traffic) and the two end ticks.
+		var toward_mid := side * signf(-side.dot(Vector3(c.x, 0, c.z) - _nearest_road_axis(c)))
+		mb.add_box(c + toward_mid * 1.15 + Vector3.UP * 0.02, Vector3(0.12, 0.02, 6.4), col, b)
+		for e in [-3.2, 3.2]:
+			mb.add_box(c + d * e + Vector3.UP * 0.02, Vector3(2.3, 0.02, 0.12), col, b)
+	if not mb.is_empty():
+		var mi := MeshInstance3D.new()
+		mi.mesh = mb.build(_vc_mat)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+
+
+# The centre line of the road a bay sits on (for which side is the traffic).
+func _nearest_road_axis(c: Vector3) -> Vector3:
+	var best := Vector3.ZERO
+	var bd := INF
+	for k in BLOCKS + 1:
+		var rc := _road_center(k)
+		if absf(c.x - rc) < bd:
+			bd = absf(c.x - rc)
+			best = Vector3(rc, 0, c.z)
+		if absf(c.z - rc) < bd:
+			bd = absf(c.z - rc)
+			best = Vector3(c.x, 0, rc)
+	return best
 
 
 func _car_xform(pos: Vector3, heading: Vector3) -> Transform3D:

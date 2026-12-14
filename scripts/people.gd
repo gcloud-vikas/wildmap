@@ -116,6 +116,14 @@ func from_save(d) -> void:
 
 # ---------------------------------------------------------------- basics
 
+# Which person a dialog title names ("" if none).
+func id_for_name(n: String) -> String:
+	for id in CAST:
+		if CAST[id][0] == n:
+			return id
+	return ""
+
+
 func name_of(id: String) -> String:
 	return CAST[id][0] if CAST.has(id) else id.capitalize()
 

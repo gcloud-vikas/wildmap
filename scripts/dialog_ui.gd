@@ -39,6 +39,7 @@ func _s() -> float:
 func open(t: String, r: Array, msg := "", close_cb := Callable()) -> void:
 	# Re-opening the same screen (tapping a row in a long list) keeps your place.
 	var keep: bool = t == title and (is_open or Time.get_ticks_msec() - _closed_at < 1500)
+	var new_words: bool = msg != message or not keep
 	title = t
 	rows = r
 	message = msg
@@ -46,6 +47,11 @@ func open(t: String, r: Array, msg := "", close_cb := Callable()) -> void:
 	on_close = close_cb
 	is_open = true
 	visible = true
+	# A person talking: read it aloud.
+	if main != null and main.voice != null and main.people != null and msg != "" and new_words:
+		var who: String = main.people.id_for_name(t)
+		if who != "":
+			main.voice.say(msg, who, main.people.is_female(who))
 	if main and main.ui:
 		main.ui.blocked = true
 		main.ui.release_all()
@@ -58,6 +64,8 @@ var _closed_at := 0
 func close() -> void:
 	_closed_at = Time.get_ticks_msec()
 	is_open = false
+	if main != null and main.voice != null:
+		_stop_voice.call_deferred()
 	visible = false
 	big_title = false
 	transparent = false
@@ -73,6 +81,11 @@ func close() -> void:
 		cb.call()
 	# Closing something on the home screen goes back to the home screen.
 	_back_home.call_deferred()
+
+
+func _stop_voice() -> void:
+	if not is_open and main != null and main.voice != null:
+		main.voice.stop()
 
 
 func _back_home() -> void:

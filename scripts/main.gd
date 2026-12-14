@@ -41,6 +41,7 @@ var story
 var people
 var net
 var audio
+var voice
 var party
 var jobs
 var logo_texture: Texture2D
@@ -169,6 +170,9 @@ func _ready() -> void:
 	traffic = preload("res://scripts/traffic.gd").new()
 	traffic.main = self
 	add_child(traffic)
+	voice = preload("res://scripts/voice.gd").new()
+	voice.main = self
+	add_child(voice)
 	audio = preload("res://scripts/audio.gd").new()
 	audio.name = "Audio"
 	audio.main = self
