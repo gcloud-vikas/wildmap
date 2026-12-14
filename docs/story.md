@@ -152,6 +152,15 @@ plays differently; some have a choice with two outcomes; repeatable with variati
 - Family dinner with her/his parents.
 - Proposal and a wedding ceremony (story missions).
 
+**Romantic moments (on screen, non-sexual)**
+- Holding hands while walking, arm in arm, piggyback ride, spinning her/him round.
+- Hugs: quick hug, long hug, back hug; forehead kiss, cheek kiss, kiss.
+- Cuddling on the sofa watching TV, head on the shoulder, sharing a blanket at the campfire.
+- Slow dance and fun dance together; sharing an umbrella in the rain; sharing food.
+- Couple poses for selfies (heart hands, back-to-back, cheek to cheek).
+- Watching the sunset or stars together; a picnic; carving names on a tree at the ruins.
+- Nothing beyond kissing on screen.
+
 **Profile and contacts:** set up on New game (name, country, avatar). Your in-game number is
 the country's real calling code plus 10 generated digits (e.g. +91 98765 43210) — in-game only,
 never real contacts. Friends and partners join Contacts automatically; you can share your

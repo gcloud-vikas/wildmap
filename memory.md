@@ -212,6 +212,15 @@ Each phase ends with something playable.
    avatar (male/female body, more hair styles); fuel stations + optional fuel gauge (setting,
    like hunger); NPC outfits by region (beach wear on the coast, light clothes and hats in the
    desert, jackets and beanies in the snow).
+   MORE STYLE (Vikas, 2026-12-14): facial hair (stubble, moustache, goatee, short beard, full
+   beard); tops (t-shirt, shirt, hoodie, jacket, suit + tie, kurta, tank top, dress, saree);
+   bottoms (jeans, shorts, skirt, track pants, lungi/dhoti optional); swimwear (trunks,
+   swimsuit, wetsuit) worn automatically for swimming if you like; winter wear (puffer jacket,
+   scarf, gloves, snow boots, beanie); sportswear (tracksuit, running kit, cycling, racing
+   suit + helmet); accessories (sunglasses, glasses, cap/hats, earrings, necklace, watch,
+   backpack); shoes (sneakers, boots, sandals, heels, formal); makeup (lipstick, eye colour);
+   tattoos on arms. Outfit sets per activity (beach, snow, gym, party, wedding, work) saved in
+   the wardrobe; event outfits from the Island Challenge.
 8. **Relationships + life director** — friends, girlfriend(s) (NPC or player), dates at
    cafés, she follows you until you say bye, take her home or drop her anywhere, calls.
    Romantic moves (hold hands, hug, slow dance, kiss — nothing beyond kissing on screen),
