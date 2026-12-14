@@ -29,6 +29,12 @@ const HOME := [
 		{"id": "garage", "label": "Garage", "color": Color("f9a825"), "icon": "Ga"},
 		{"id": "jobs", "label": "Jobs", "color": Color("6d4c41"), "icon": "$"},
 		{"id": "settings", "label": "Settings", "color": Color("607d8b"), "icon": "St"},
+		{"id": "missions", "label": "Missions", "color": Color("6a1b9a"), "icon": "★"},
+	],
+	[
+		{"id": "trophies", "label": "Trophies", "color": Color("ff8f00"), "icon": "T"},
+		{"id": "memories", "label": "Memories", "color": Color("d81b60"), "icon": "♥"},
+		{"id": "me", "label": "Me", "color": Color("00897b"), "icon": "Me"},
 	],
 ]
 # Only on the phone once "Cheat apps" is switched on in Developer options.
@@ -44,7 +50,7 @@ const CHEAT_PAGE := [
 
 
 func home_pages() -> Array:
-	var pages: Array = [HOME[0]]
+	var pages: Array = [HOME[0], HOME[1]]
 	if main.cheat_apps:
 		pages.append(CHEAT_PAGE)
 	return pages
@@ -198,9 +204,25 @@ func open_app(app: Dictionary) -> void:
 		return
 	match app.id:
 		"contacts":
-			_text("Contacts", "No contacts yet.\n\nFriends, partners and story\ncontacts arrive in later phases.")
+			hide_phone()
+			_contacts()
 		"messages":
-			_text("Messages", "No messages yet.")
+			hide_phone()
+			_messages()
+		"missions":
+			hide_phone()
+			_missions()
+		"trophies":
+			hide_phone()
+			_trophies()
+		"memories":
+			hide_phone()
+			_memories()
+		"me":
+			hide_phone()
+			var pr = main.profile
+			main.dialog.open(pr.player_name, [{"label": "Close", "call": func(): main.dialog.close()}],
+				"Phone: %s\nCountry: %s\nDay %d on the island\nReputation: %d\nMissions done: %d" % [pr.number(), pr.COUNTRIES[pr.country][0], main.game_day, main.life.reputation, int(main.story.stats.get("missions", 0))])
 		"map":
 			view = "map"
 			map_mode = "island"
@@ -222,6 +244,114 @@ func open_app(app: Dictionary) -> void:
 				for c in FOLDERS[f]:
 					lines.append("  %s%s" % [c.label, "  (on/off)" if c.kind == "toggle" else ""])
 			_text("Cheat List", "\n".join(lines))
+
+
+func _contacts() -> void:
+	var P = main.people
+	var rows: Array = []
+	for id in P.CAST:
+		if not P.rel[id].known:
+			continue
+		var pid: String = id
+		var tag := "♥ " if P.rel[id].partner else ""
+		rows.append({"label": tag + P.name_of(id), "sub": "%s  %s" % [P.CAST[id][2], P.number_of(id)], "value": P._hearts(id), "call": func(): _contact(pid)})
+	if rows.is_empty():
+		rows.append({"label": "No contacts yet", "sub": "Meet people around the island (SAY HI)", "enabled": false})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Contacts", rows, "My number: %s" % main.profile.number())
+
+
+func _contact(id: String) -> void:
+	var P = main.people
+	var rows: Array = []
+	for m in main.story.offers_from(id):
+		var mid: String = m.id
+		rows.append({"label": "★ " + m.title, "sub": "Start mission", "color": Color("6a1b9a"), "call": func():
+			main.dialog.close()
+			main.story.start(mid)})
+	rows.append({"label": "Call", "sub": "A quick chat on the phone", "call": func():
+		var ok: bool = P._limit(id)
+		if ok:
+			P.add_close(id, 2)
+		main.player.human.play("phone", 3.0)
+		main.dialog.open(P.name_of(id), [{"label": "Bye", "call": func(): main.dialog.close()}], ["\"Hey! Good to hear from you.\"", "\"Hi! What's up?\"", "\"Oh hi, I was just thinking about you.\""][randi() % 3])})
+	rows.append({"label": "Meet up", "sub": "Ask them to come to you", "enabled": P.rel[id].close >= 20 and not P.is_following(id) and not main.interiors.inside(), "call": func():
+		main.dialog.close()
+		P.follow(id)
+		main.ui.toast("%s is on the way" % P.name_of(id))})
+	if P.CAST[id][5] or P.rel[id].partner:
+		rows.append({"label": "Ask on a date", "enabled": P.rel[id].close >= 25, "call": func():
+			main.dialog.close()
+			if not P.is_following(id):
+				P.follow(id)
+			main.story.date_menu(id)})
+	rows.append({"label": "Back", "call": _contacts})
+	main.dialog.open(P.name_of(id), rows, "%s   %s\nLikes %s · Birthday: day %d" % [P.number_of(id), P._hearts(id), P.rel[id].likes, P.rel[id].birthday])
+
+
+func _messages() -> void:
+	var P = main.people
+	var rows: Array = []
+	for i in range(P.messages.size() - 1, -1, -1):
+		var m: Dictionary = P.messages[i]
+		var txt: String = m.text
+		rows.append({"label": P.name_of(m.from), "sub": txt.substr(0, 60) + ("…" if txt.length() > 60 else ""), "value": "Day %d" % m.day, "color": Color("1565c0") if not m.read else Color("2b3a4c"), "call": func():
+			main.dialog.open(P.name_of(m.from), [{"label": "Back", "call": _messages}, {"label": "Reply ♥" if P.rel.get(m.from, {}).get("partner", false) else "Reply 👍", "call": func():
+				P.add_close(m.from, 1)
+				main.ui.toast("Sent")
+				_messages()}], txt)})
+		m.read = true
+		if rows.size() >= 40:
+			break
+	if rows.is_empty():
+		rows.append({"label": "No messages yet", "enabled": false})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Messages", rows, "")
+
+
+func _missions() -> void:
+	var S = main.story
+	var rows: Array = []
+	if S.active != "":
+		rows.append({"label": "▶ " + S.missions[S.active].title, "sub": S.objective, "color": Color("6a1b9a"), "enabled": true, "call": func(): main.dialog.close()})
+		rows.append({"label": "Give up this mission", "call": func():
+			S.cancel()
+			_missions()})
+	for m in S.offers():
+		var mid: String = m.id
+		var kind: String = {"main": "Story", "challenge": "Island Challenge", "people": "Friends & family", "mini": "Mini story"}.get(m.get("kind", "main"), "")
+		rows.append({"label": m.title, "sub": "%s · from %s" % [kind, main.people.name_of(m.giver)], "enabled": S.active == "", "call": func():
+			main.dialog.close()
+			S.start(mid)})
+	if rows.is_empty():
+		rows.append({"label": "Nothing right now", "sub": "Live a little — new missions arrive by message", "enabled": false})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Missions", rows, "Story missions done: %d" % int(S.stats.get("main_missions", 0)))
+
+
+func _trophies() -> void:
+	var D = main.story.DATA
+	var rows: Array = []
+	var n := 0
+	for id in D.TROPHIES:
+		var t: Array = D.TROPHIES[id]
+		var got: bool = main.story.trophies.has(id)
+		if got:
+			n += 1
+		rows.append({"label": ("🏆 " if got else "· ") + t[0], "sub": t[1], "value": "$%d" % t[2] if t[2] > 0 else "", "enabled": got})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Trophies  %d / %d" % [n, D.TROPHIES.size()], rows, "")
+
+
+func _memories() -> void:
+	var rows: Array = []
+	var mem: Array = main.people.memories
+	for i in range(mem.size() - 1, -1, -1):
+		rows.append({"label": mem[i].text, "value": "Day %d" % mem[i].day, "enabled": true})
+	if rows.is_empty():
+		rows.append({"label": "No memories yet", "sub": "Selfies, dates and big moments show up here", "enabled": false})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Memories", rows, "")
 
 
 func run_cheat(c: Dictionary) -> void:

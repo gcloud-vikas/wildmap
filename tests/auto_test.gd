@@ -306,13 +306,13 @@ func _physics_process(delta: float) -> void:
 				_check("god mode blocks damage", p.health == 100.0)
 				main.set_cheat("god", false)
 				main.phone.show_phone()
-				_check("cheat apps are hidden at the start", main.phone.home_pages().size() == 1)
+				_check("cheat apps are hidden at the start", not (main.phone.CHEAT_PAGE in main.phone.home_pages()))
 				main.phone.view = "about"
 				for k in 7:
 					main.phone._tap_build()
 				_check("tapping Build number 7 times unlocks Developer options", main.dev_unlocked)
 				main.phone._toggle_cheat_apps("cheats")
-				_check("Developer options installs the cheat apps", main.cheat_apps and main.phone.home_pages().size() == 2)
+				_check("Developer options installs the cheat apps", main.cheat_apps and main.phone.CHEAT_PAGE in main.phone.home_pages())
 				main.phone.view = "home"
 				_check("phone opens and slows the game", main.phone.open and Engine.time_scale < 0.2)
 				main.phone.open_app(main.phone.CHEAT_PAGE[1])
@@ -648,6 +648,10 @@ func _physics_process(delta: float) -> void:
 				_check("Continue loads the main save and starts playing", not main.in_menu and main.money == 777 and main.ui.visible, "$%d" % main.money)
 				main.menu.show_home()
 				main.new_game()
+			if at(1.3):
+				_check("New game asks for your profile (name, country, number)", main.dialog.title == "Your profile" and main.profile.number().length() > 12, main.profile.number())
+				main.profile.player_name = "Asha"
+				main.dialog.rows[-1].call.call()
 			if at(1.5):
 				_check("New game opens the character creator", main.avatar_preview and main.dialog.left and main.money == 100)
 				var before: Color = main.avatar.current_look().shirt
@@ -1034,6 +1038,115 @@ func _physics_process(delta: float) -> void:
 				ct.queue_free()
 				_next()
 		41:
+			# Stories, people, dates, mini stories, trophies.
+			if at(0.0):
+				var S = main.story
+				var P = main.people
+				var bad: Array = []
+				var known_steps := ["talk", "goto", "drive", "car", "getin", "deliver", "fight", "wanted", "escape", "chase", "follow", "race", "collect", "photo", "swim", "escort", "bye", "survive", "hour", "choice", "if", "label", "jump", "know", "close", "money", "rep", "flag", "gift", "outfit", "trophy", "memory", "moment", "toast", "sleep", "note", "end"]
+				var anchored := {"goto": 1, "drive": 1, "swim": 1, "photo": 1, "car": 2, "deliver": 1, "fight": 4, "chase": 2, "follow": 2, "collect": 1, "escort": 2}
+				for id in S.order:
+					var m: Dictionary = S.missions[id]
+					if m.giver != "" and not P.CAST.has(m.giver):
+						bad.append("%s giver %s" % [id, m.giver])
+					for a in m.get("after", []):
+						if not S.missions.has(a):
+							bad.append("%s after %s" % [id, a])
+					for st in m.steps:
+						if not (st[0] in known_steps):
+							bad.append("%s step %s" % [id, st[0]])
+						if anchored.has(st[0]) and S.anchor(st[anchored[st[0]]]) == null:
+							bad.append("%s anchor %s" % [id, st[anchored[st[0]]]])
+						if st[0] in ["chase", "follow"] and S.anchor(st[3]) == null:
+							bad.append("%s anchor %s" % [id, st[3]])
+						if st[0] == "race":
+							for an in st[2]:
+								if S.anchor(an) == null:
+									bad.append("%s race anchor %s" % [id, an])
+						if st[0] in ["talk", "escort", "know", "close", "moment", "bye"] and st[1] != "" and st[1] != "me" and not P.CAST.has(st[1]) and not P.CAST.has(m.giver):
+							bad.append("%s person %s" % [id, st[1]])
+						if st[0] == "outfit" and not S.DATA.OUTFITS.has(st[1]):
+							bad.append("%s outfit %s" % [id, st[1]])
+						if st[0] == "trophy" and not S.DATA.TROPHIES.has(st[1]):
+							bad.append("%s trophy %s" % [id, st[1]])
+				var mains: int = S.order.filter(func(x): return S.missions[x].kind == "main").size()
+				_check("main story has ~70 missions", mains >= 65, "%d" % mains)
+				_check("every mission's places, people, steps and outfits exist", bad.is_empty(), str(bad.slice(0, 6)))
+				var rng := RandomNumberGenerator.new()
+				var mbad: Array = []
+				for k in 60:
+					rng.seed = k
+					var mm = S.DATA.mini_story(rng, S)
+					for st in mm.steps:
+						if anchored.has(st[0]) and S.anchor(st[anchored[st[0]]]) == null:
+							mbad.append("%s %s" % [mm.title, st[anchored[st[0]]]])
+				_check("random mini stories all resolve", mbad.is_empty(), str(mbad.slice(0, 4)))
+				# First mission: offered by message, then played through.
+				S.reset()
+				P.reset()
+				S._send_offers()
+				_check("first mission arrives as a message from Sam", P.messages.size() > 0 and P.messages[-1].from == "sam" and S.offered.has("c1_1"))
+				S.start("c1_1")
+				_check("mission starts with a marker to the café", S.active == "c1_1" and S._ring.visible)
+				main.teleport(S.anchor("cafe"))
+			if at(1.5):
+				var S = main.story
+				_check("arriving moves the mission on (Sam talks)", S.step_i == 1 and main.dialog.is_open, "step %d" % S.step_i)
+				main.dialog.rows[0].call.call()
+				main.dialog.rows[0].call.call()
+				_check("eat objective shows", S.objective.begins_with("Eat"), S.objective)
+				main.money = 50
+				p.eat_meal()
+			if at(2.5):
+				var S = main.story
+				if main.dialog.is_open:
+					main.dialog.rows[0].call.call()
+				_check("mission completes with a reward", S.is_done("c1_1") and main.dialog.title == "Mission complete", main.dialog.title)
+				main.dialog.close()
+				_check("text fits your character", S._say("Hi {name}, my {grandchild}") == "Hi %s, my %s" % [main.profile.player_name, "granddaughter" if main.avatar.is_female() else "grandson"])
+				# People: meet, chat, hug, partner, date.
+				var P = main.people
+				p.global_position = main.world.spawn_point + Vector3(3, 0.5, 6)
+				var hm = P._spawn("riya", p.global_position + Vector3(1.5, 0, 0))
+				_check("SAY HI to a stranger", p.context_label() == "SAY HI", p.context_label())
+				main.life.activate()
+				main.dialog.rows[0].call.call()
+				_check("meeting adds them to Contacts with a number", P.rel.riya.known and P.number_of("riya").begins_with(main.profile.code()))
+				main.avatar._idx.interest = 2
+				P.rel.riya.close = 72
+				main.life.activate()
+				var labels: Array = main.dialog.rows.map(func(r): return r.label)
+				_check("talk menu has chat, hug, dance, selfie, date, be my girlfriend", "Chat" in labels and "Hug" in labels and "Take a selfie" in labels and "Ask on a date" in labels and "Be my girlfriend?" in labels, str(labels))
+				for r in main.dialog.rows:
+					if r.label == "Be my girlfriend?":
+						r.call.call()
+						break
+				main.dialog.close()
+				_check("she says yes: partners", P.partner_id() == "riya")
+				P.moment("riya", "kiss")
+				_check("kiss is a memory", P.memories.any(func(m): return m.text.begins_with("First kiss")))
+				P.follow("riya")
+				S.date_menu("riya")
+				main.dialog.rows[0].call.call()
+				_check("a date starts as a mission", S.active.begins_with("date_riya"), S.active)
+				S.cancel()
+				# Island Challenge endings follow your choices.
+				S.flags = {"ic_share": true}
+				for idd in ["ic_0", "ic_1", "ic_2", "ic_3", "ic_4", "ic_5", "ic_6", "ic_7", "ic_8"]:
+					S.done[idd] = 1
+				main.sky.day = 30
+				var ends: Array = S.offers().filter(func(m): return m.id.begins_with("ic_end")).map(func(m): return m.id)
+				_check("Island Challenge: sharing the treasure leads to the Legend ending", ends == ["ic_end_legend"], str(ends))
+				S.flags = {"ic_cheat": true, "ic_keep": true}
+				ends = S.offers().filter(func(m): return m.id.begins_with("ic_end")).map(func(m): return m.id)
+				_check("cheating leads to the Disgraced ending", ends == ["ic_end_disgraced"], str(ends))
+				S.give_trophy("trek_done")
+				_check("trophies pay out and are listed", S.trophies.has("trek_done"))
+				S.unlock_outfit("ski")
+				_check("event outfits go to the wardrobe", main.life.outfits.size() > 0)
+				P.stop_follow("riya")
+				_next()
+		42:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

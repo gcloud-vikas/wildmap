@@ -278,6 +278,13 @@ func _draw_hud(s: float) -> void:
 		var jw := _font.get_string_size(st, HORIZONTAL_ALIGNMENT_LEFT, -1, jfs).x
 		draw_rect(Rect2(Vector2(size.x / 2.0 - jw / 2.0 - 12 * s, size.y - 52 * s), Vector2(jw + 24 * s, 34 * s)), Color(0, 0, 0, 0.5))
 		draw_string(_font, Vector2(size.x / 2.0 - jw / 2.0, size.y - 29 * s), st, HORIZONTAL_ALIGNMENT_LEFT, -1, jfs, Color("ffd23f"))
+	if main.story != null and main.story.active != "":
+		var st2: String = main.story.status_text()
+		var sfs := int(18 * s)
+		var sw := _font.get_string_size(st2, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x
+		var sy := size.y - (90 * s if main.jobs.active != "" else 52 * s)
+		draw_rect(Rect2(Vector2(size.x / 2.0 - sw / 2.0 - 12 * s, sy), Vector2(sw + 24 * s, 34 * s)), Color(0.15, 0.0, 0.25, 0.6))
+		draw_string(_font, Vector2(size.x / 2.0 - sw / 2.0, sy + 23 * s), st2, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs, Color("e1bee7"))
 	if main.settings != null and main.settings.show_fps:
 		draw_string(_font, Vector2(size.x - 220 * s, 24 * s), "%d FPS" % Engine.get_frames_per_second(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(16 * s), Color.WHITE)
 

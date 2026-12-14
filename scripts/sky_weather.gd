@@ -55,8 +55,14 @@ func setup(parent: Node3D) -> void:
 	_apply()
 
 
+var day := 1          # in-game day counter (time only moves forward)
+
+
 func set_hour(h: float) -> void:
-	hour = fposmod(h, 24.0)
+	var nh := fposmod(h, 24.0)
+	if nh < hour - 0.01:
+		day += 1
+	hour = nh
 	_apply()
 
 
@@ -70,7 +76,10 @@ func is_night() -> bool:
 
 
 func _process(delta: float) -> void:
-	hour = fposmod(hour + delta / 60.0, 24.0)
+	var nh := hour + delta / 60.0
+	if nh >= 24.0:
+		day += 1
+	hour = fposmod(nh, 24.0)
 	_apply()
 	if main and main.cam_rig:
 		_rain.global_position = main.cam_rig.global_position + Vector3.UP * 14.0

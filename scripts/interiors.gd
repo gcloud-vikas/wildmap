@@ -78,11 +78,14 @@ func enter(kind: String, door: Vector3, face: Vector3, info := {}) -> void:
 			_build_shop("clothes")
 		"cafe":
 			_build_cafe()
+		"pub":
+			_build_pub()
 		"mall":
 			_build_mall()
 	var p = main.player
 	p.velocity = Vector3.ZERO
 	p.global_position = ORIGIN + _spawn_local()
+	main.people.bring_followers()
 	p.facing = PI
 	main.cam_rig.yaw = PI
 	main.cam_rig.pitch = -0.25
@@ -103,6 +106,7 @@ func leave() -> void:
 	var f: Vector3 = place.face
 	main.teleport((place.pos as Vector3) + f * 1.2)
 	p.facing = atan2(-f.x, -f.z)
+	main.people.bring_followers()
 	main.cam_rig.yaw = p.facing
 
 
@@ -510,6 +514,74 @@ func _cafe_menu() -> void:
 	main.dialog.open(place.get("name", "Café"), rows, "")
 
 
+# ---------------------------------------------------------------- pub
+
+func _build_pub() -> void:
+	_begin(Vector3(16, 3.4, 12), Color("4e342e"), Color("3e2723"))
+	_box(Vector3(0, 0.55, 3.8), Vector3(7.0, 1.1, 0.8), Color("6d4c41"))
+	_box(Vector3(0, 1.12, 3.8), Vector3(7.1, 0.06, 0.9), Color("8d6e63"), false)
+	for i in 6:
+		_box(Vector3(-2.5 + i, 1.6, 5.85), Vector3(0.3, 0.6, 0.2), [Color("2e7d32"), Color("c62828"), Color("f9a825")][i % 3], false)
+	_person(Vector3(0, 0, 4.7), PI, {"shirt": Color("212121"), "female": false, "facial": 4, "top": 1})
+	_station(Vector3(0, 0, 2.6), 1.8, "ORDER", _pub_menu)
+	_box(Vector3(-4.5, 0.01, -1.5), Vector3(5.0, 0.02, 5.0), Color("1a237e"), false)
+	for k in 3:
+		var l := OmniLight3D.new()
+		l.light_color = [Color("ff4081"), Color("00e5ff"), Color("ffea00")][k]
+		l.omni_range = 5.0
+		l.light_energy = 1.5
+		_root.add_child(l)
+		l.position = Vector3(-6.0 + k * 1.5, 2.8, -1.5)
+	_station(Vector3(-4.5, 0, -1.5), 2.5, "DANCE", _dance_menu)
+	_box(Vector3(-7.5, 0.8, 2.5), Vector3(0.6, 1.6, 1.0), Color("ff6f00"))
+	for t in [Vector3(4, 0, -2), Vector3(4, 0, 0.5)]:
+		_table(t)
+	for i in 4:
+		var hm := _person(Vector3(-5.5 + (i % 2) * 2.0, 0, -2.5 + int(i / 2) * 2.0), randf() * TAU, {"shirt": Color.from_hsv(randf(), 0.6, 0.85), "female": i % 2 == 0, "hair_style": randi() % 8, "top": randi() % 8})
+		hm.hold(["dance1", "dance2", "dance3"][i % 3])
+	_label(place.get("name", "PUB").to_upper(), Vector3(0, 2.7, 5.88), Vector3.FORWARD, 0.4, Color("ffcc80"))
+	_end()
+
+
+func _pub_menu() -> void:
+	var rows: Array = []
+	for it in [["Soda", 3, "Energy +10"], ["Fresh juice", 4, "Energy +15"], ["Burger & fries", 9, "A meal"]]:
+		var item: Array = it
+		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
+			main.money -= int(item[1])
+			main.dialog.close()
+			if String(item[0]).begins_with("Burger"):
+				main.money += 5
+				main.player.eat_meal()
+			else:
+				main.life.energy = minf(100.0, main.life.energy + (10.0 if item[0] == "Soda" else 15.0))
+				main.ui.toast("Cheers!")})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open(place.get("name", "Pub"), rows, "")
+
+
+func _dance_menu() -> void:
+	var rows: Array = []
+	for d in [["dance1", "Groove"], ["dance2", "Party"], ["dance3", "Robot"]]:
+		var dd: Array = d
+		rows.append({"label": dd[1], "call": func():
+			main.dialog.close()
+			main.player.human.play(dd[0], 8.0)
+			for id in main.people.followers:
+				var fh = main.people.node_of(id)
+				if fh != null:
+					fh.play(dd[0], 8.0)
+			main.life.energy = maxf(0.0, main.life.energy - 5.0)
+			main.ui.toast("Dancing!")})
+	var pid: String = main.people.partner_id()
+	if pid != "" and main.people.is_following(pid):
+		rows.append({"label": "Slow dance with %s" % main.people.name_of(pid), "call": func():
+			main.dialog.close()
+			main.people.moment(pid, "slow_dance")})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Dance floor", rows, "")
+
+
 # ---------------------------------------------------------------- mall
 
 func _build_mall() -> void:
@@ -529,8 +601,9 @@ func _build_mall() -> void:
 		["GLAMOUR SALON", Color("ec407a"), Vector3(-21.9, 0, 6), Vector3.RIGHT, func(): main.avatar.open("Glamour Salon", 30, Callable(), "hair")],
 		["FRESHMART", Color("2e7d32"), Vector3(21.9, 0, -8), Vector3.LEFT, _grocery_menu],
 		["FOOD COURT", Color("ef6c00"), Vector3(21.9, 0, 6), Vector3.LEFT, _food_court],
-		["BEAN CAFE", Color("5d4037"), Vector3(-9, 0, 16.9), Vector3.FORWARD, _cafe_menu],
-		["STARLIGHT CINEMA", Color("1a237e"), Vector3(9, 0, 16.9), Vector3.FORWARD, _cinema_menu],
+		["BEAN CAFE", Color("5d4037"), Vector3(-12, 0, 16.9), Vector3.FORWARD, _cafe_menu],
+		["GIFT SHOP", Color("ad1457"), Vector3(0, 0, 16.9), Vector3.FORWARD, _gift_menu],
+		["STARLIGHT CINEMA", Color("1a237e"), Vector3(12, 0, 16.9), Vector3.FORWARD, _cinema_menu],
 	]
 	for f in fronts:
 		var c: Vector3 = f[2]
@@ -551,6 +624,19 @@ func _build_mall() -> void:
 		var hm := _person(Vector3(cos(a) * 9.0, 0, 2 + sin(a) * 7.0), a, {"shirt": Color.from_hsv(randf(), 0.6, 0.85), "female": i % 2 == 0, "hair_style": randi() % 8, "bottom": randi() % 3 if i % 2 == 0 else 0})
 		if i % 2 == 0:
 			hm.hold("phone")
+
+
+func _gift_menu() -> void:
+	var rows: Array = []
+	for g in main.people.GIFTS:
+		var gg: Array = g
+		rows.append({"label": gg[1], "value": "$%d" % gg[2], "sub": "You have %d" % int(main.people.gifts.get(gg[0], 0)), "enabled": main.money >= int(gg[2]), "call": func():
+			main.money -= int(gg[2])
+			main.people.gifts[gg[0]] = int(main.people.gifts.get(gg[0], 0)) + 1
+			main.ui.toast("Bought %s" % String(gg[1]).to_lower())
+			_gift_menu()})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Gift Shop", rows, "Give gifts to friends and partners (TALK → Give a gift).")
 
 
 func _grocery_menu() -> void:

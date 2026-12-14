@@ -61,7 +61,7 @@ func setup() -> void:
 		if best != null:
 			_add_home(tg[0], tg[1], tg[2], _door(best), Basis(Vector3.UP, best[1]) * Vector3(0, 0, -1))
 	# Shops: two in the city next to the start, plus every town shop.
-	var city_names := {"gun": "Bullseye Guns", "clothes": "Threads Clothing", "cafe": "Bean & Brew Cafe", "mall": "Wildmap Mall"}
+	var city_names := {"gun": "Bullseye Guns", "clothes": "Threads Clothing", "cafe": "Bean & Brew Cafe", "mall": "Wildmap Mall", "pub": "The Rusty Anchor Pub"}
 	for sf in w.shop_fronts:
 		shops.append({"type": sf.type, "name": city_names.get(sf.type, "Shop"), "door": sf.door, "front": sf.normal})
 	var n := 0
@@ -79,6 +79,8 @@ func setup() -> void:
 		food.append(w.kiosks[i])
 		food_centers.append(w.kiosk_centers[i])
 
+
+	_find_fish_spots()
 
 func _village_pos(name: String) -> Vector2:
 	for v in main.terrain.villages:
@@ -131,16 +133,26 @@ func _near(list: Array, key: String, r := 2.6):
 
 
 func context_label() -> String:
+	var st: String = main.story.context_label()
+	if st != "":
+		return st
 	if main.interiors.inside():
-		return main.interiors.context_label()
+		var il: String = main.interiors.context_label()
+		return il if il != "" else main.people.context_label()
+	var fish := fish_label()
+	if fish != "":
+		return fish
 	var h = _near(homes, "door")
 	if h != null:
 		return "HOME" if h.owned else "BUY $%s" % _short(h.price)
 	var s = _near(shops, "door")
 	if s != null:
-		return {"cafe": "CAFE", "mall": "MALL"}.get(s.type, "SHOP")
+		return {"cafe": "CAFE", "mall": "MALL", "pub": "PUB"}.get(s.type, "SHOP")
 	if _near([main.world.hospital_point], "", 3.0) != null:
 		return "HOSPITAL"
+	var pc: String = main.people.context_label()
+	if pc != "":
+		return pc
 	if _near(food, "") != null:
 		return "EAT $5"
 	return main.places.context_label()
@@ -152,8 +164,13 @@ func _short(v: int) -> String:
 
 # Returns true if it handled the context button.
 func activate() -> bool:
+	if main.story.activate():
+		return true
 	if main.interiors.inside():
-		return main.interiors.activate()
+		return main.interiors.activate() or main.people.activate()
+	if fish_label() != "":
+		_fish()
+		return true
 	var h = _near(homes, "door")
 	if h != null:
 		if h.owned:
@@ -167,6 +184,8 @@ func activate() -> bool:
 		return true
 	if _near([main.world.hospital_point], "", 3.0) != null:
 		main.interiors.enter("hospital", main.world.hospital_point, Vector3.BACK, {"name": "Wildmap Hospital"})
+		return true
+	if main.people.activate():
 		return true
 	if _near(food, "") != null:
 		main.player.eat_meal()
@@ -262,12 +281,14 @@ func _build_markers() -> Array:
 	m.append([w.garage_zone.get_center(), "Ga", Color("f9a825"), "garage"])
 	for h in homes:
 		m.append([h.door, "H", Color("43a047") if h.owned else Color("fdd835"), "home"])
-	var icon := {"gun": ["G", Color("c62828")], "clothes": ["C", Color("8e24aa")], "cafe": ["Cf", Color("6d4c41")], "mall": ["M", Color("00838f")]}
+	var icon := {"gun": ["G", Color("c62828")], "clothes": ["C", Color("8e24aa")], "cafe": ["Cf", Color("6d4c41")], "mall": ["M", Color("00838f")], "pub": ["Pb", Color("1b5e20")]}
 	for s in shops:
 		var ic: Array = icon.get(s.type, ["S", Color.GRAY])
 		m.append([s.door, ic[0], ic[1], s.type])
 	for f in food:
 		m.append([f, "F", Color("fb8c00"), "food"])
+	for fsp in fish_spots:
+		m.append([fsp, "Fi", Color("0288d1"), "fish"])
 	for fs in main.terrain.fuel_stations:
 		m.append([fs, "Fu", Color("e53935"), "fuel"])
 	m.append_array(main.places.map_markers())
@@ -281,6 +302,7 @@ func _process(delta: float) -> void:
 	var pp: Vector3 = main.player.global_position
 	_update_labels_and_vendors(pp, delta)
 	_update_refuel(pp, delta)
+	_update_fishing(delta)
 	if not main.settings.needs or main.player.is_dead():
 		return
 	hunger = maxf(0.0, hunger - delta * 100.0 / 1200.0)
@@ -415,6 +437,82 @@ func from_save(d) -> void:
 	for h in homes:
 		h.owned = owned is Array and h.id in owned
 		_update_sign(h)
+
+
+# ---------------------------------------------------------------- fishing
+var fish_spots: Array = []     # pier ends
+var _fishing := 0              # 0 no, 1 waiting for a bite, 2 bite!
+var _fish_t := 0.0
+const FISH := [["Sardine", 8], ["Mackerel", 15], ["Sea bass", 30], ["Snapper", 45], ["Tuna", 90], ["Swordfish", 160], ["Old boot", 0]]
+
+
+func _find_fish_spots() -> void:
+	fish_spots.clear()
+	var t = main.terrain
+	for hd in t.houses:
+		if hd[4] == "pier":
+			var sz: Vector3 = hd[3]
+			var e: Vector3 = hd[0] + Basis(Vector3.UP, hd[1]) * Vector3(0, 0, -sz.z + 7.0)
+			e.y = t.SEA + 1.6
+			fish_spots.append(e)
+
+
+func fish_label() -> String:
+	if main.player.is_driving() or main.interiors.inside():
+		return ""
+	if _fishing == 2:
+		return "REEL IN!"
+	if _fishing == 1:
+		return "STOP FISHING"
+	var pp: Vector3 = main.player.global_position
+	for f in fish_spots:
+		if (f as Vector3).distance_to(pp) < 6.0:
+			return "FISH"
+	return ""
+
+
+func _fish() -> void:
+	match _fishing:
+		0:
+			_fishing = 1
+			_fish_t = randf_range(3.0, 9.0)
+			main.player.human.hold("fish")
+			main.ui.toast("Line's in the water... wait for a bite")
+		1:
+			_fishing = 0
+			main.player.human.clear()
+		2:
+			_fishing = 0
+			main.player.human.clear()
+			var f: Array = FISH[randi() % FISH.size()]
+			if f[1] == 0:
+				main.ui.toast("You caught... an old boot.")
+			else:
+				main.money += int(f[1])
+				if randf() < 0.3:
+					fridge += 1
+				main.ui.toast("Caught a %s! +$%d" % [f[0], f[1]])
+			if main.story != null:
+				main.story.note("fish")
+				main.story._bump("fish")
+
+
+func _update_fishing(delta: float) -> void:
+	if _fishing == 0:
+		return
+	if main.player.velocity.length() > 1.0 or main.player.is_driving():
+		_fishing = 0
+		main.player.human.clear()
+		return
+	_fish_t -= delta
+	if _fishing == 1 and _fish_t <= 0.0:
+		_fishing = 2
+		_fish_t = 1.4
+		main.ui.toast("BITE! Tap REEL IN!")
+	elif _fishing == 2 and _fish_t <= 0.0:
+		_fishing = 1
+		_fish_t = randf_range(3.0, 9.0)
+		main.ui.toast("It got away...")
 
 
 func store_outfit(o: Dictionary) -> void:

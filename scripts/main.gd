@@ -35,6 +35,10 @@ var boards
 var lights
 var diag
 var interiors
+var profile
+var text_input
+var story
+var people
 var jobs
 var logo_texture: Texture2D
 var in_menu := false
@@ -43,6 +47,9 @@ var cheat_apps := false        # cheat apps installed on the phone
 var avatar_preview := false
 var money := 100
 var play_time := 0.0
+var game_day: int:
+	get:
+		return sky.day if sky != null else 1
 var cheats := {}
 var _autosave_t := 0.0
 var _spawned_cars: Array = []
@@ -109,6 +116,9 @@ func _ready() -> void:
 	dialog.main = self
 	dialog.process_mode = Node.PROCESS_MODE_ALWAYS
 	layer.add_child(dialog)
+	text_input = preload("res://scripts/text_input.gd").new()
+	text_input.process_mode = Node.PROCESS_MODE_ALWAYS
+	layer.add_child(text_input)
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	if ResourceLoader.exists("res://branding/logo_wide.png"):
 		logo_texture = load("res://branding/logo_wide.png")
@@ -141,6 +151,9 @@ func _ready() -> void:
 	life = preload("res://scripts/life.gd").new()
 	life.main = self
 	add_child(life)
+	profile = preload("res://scripts/profile.gd").new()
+	profile.main = self
+	add_child(profile)
 	diag = preload("res://scripts/diag.gd").new()
 	diag.main = self
 	add_child(diag)
@@ -153,6 +166,12 @@ func _ready() -> void:
 	traffic = preload("res://scripts/traffic.gd").new()
 	traffic.main = self
 	add_child(traffic)
+	people = preload("res://scripts/people.gd").new()
+	people.main = self
+	add_child(people)
+	story = preload("res://scripts/story.gd").new()
+	story.main = self
+	add_child(story)
 	interiors = preload("res://scripts/interiors.gd").new()
 	interiors.main = self
 	add_child(interiors)
@@ -178,6 +197,8 @@ func _ready() -> void:
 	life.setup()
 	life.add_boards()
 	places.setup()
+	people.setup()
+	story.setup()
 	traffic.setup()
 	lights.setup()
 	jobs.setup()
@@ -265,6 +286,7 @@ func apply_save(d: Dictionary) -> void:
 	cam_rig.yaw = player.facing
 	money = int(d.get("money", 100))
 	play_time = float(d.get("play_time", 0.0))
+	sky.day = int(d.get("day", 1))
 	player.health = clampf(float(d.get("health", 100.0)), 1.0, 100.0)
 	player.armor = clampf(float(d.get("armor", 0.0)), 0.0, 100.0)
 	var am = d.get("ammo", null)
@@ -289,16 +311,20 @@ func apply_save(d: Dictionary) -> void:
 	sky.hour = float(d.get("hour", 13.0))
 	sky.set_weather(String(d.get("weather", "clear")))
 	avatar.from_save(d.get("look", null))
+	profile.from_save(d.get("profile", null))
 	dev_unlocked = bool(d.get("dev", false))
 	cheat_apps = bool(d.get("cheat_apps", false))
 	life.from_save(d.get("life", null))
 	places.from_save(d.get("places", null))
+	people.from_save(d.get("people", null))
+	story.from_save(d.get("story", null))
 
 
 # Fresh state for a new game (or before loading a save).
 func reset_state() -> void:
 	money = 100
 	play_time = 0.0
+	sky.day = 1
 	cheats = {}
 	dev_unlocked = false
 	cheat_apps = false
@@ -313,10 +339,13 @@ func reset_state() -> void:
 	nav.clear_destination()
 	life.reset()
 	places.reset()
+	people.reset()
+	story.reset()
 	if interiors.inside():
 		interiors._clear()
 		interiors.current = ""
 	sky.set_hour(9.0)
+	sky.day = 1
 	sky.set_weather("clear")
 
 
@@ -360,11 +389,15 @@ func start_from_save(d: Dictionary) -> void:
 func new_game() -> void:
 	reset_state()
 	avatar.reset()
+	profile.reset()
 	player.revive_at(world.spawn_point)
 	player.facing = PI
-	avatar.open("Create your character", 0, func():
-		exit_menu()
-		ui.toast("Welcome to Wildmap! Open your PHONE for the map and jobs"))
+	profile.open_setup(func():
+		avatar.open("Create your character", 0, func():
+			exit_menu()
+			ui.toast("Welcome to Wildmap, %s!" % profile.player_name)
+			if story != null:
+				story.on_new_game()))
 
 
 # Close-up camera on the player while editing the avatar.
@@ -412,6 +445,7 @@ func save_now(show := true) -> bool:
 		"facing": player.facing,
 		"money": money,
 		"play_time": play_time,
+		"day": sky.day,
 		"health": player.health,
 		"armor": player.armor,
 		"ammo": player.ammo,
@@ -421,10 +455,13 @@ func save_now(show := true) -> bool:
 		"weather": sky.weather,
 		"collection": collection.found,
 		"look": avatar.to_save(),
+		"profile": profile.to_save(),
 		"dev": dev_unlocked,
 		"cheat_apps": cheat_apps,
 		"life": life.to_save(),
 		"places": places.to_save(),
+		"people": people.to_save(),
+		"story": story.to_save(),
 	})
 	if show:
 		ui.toast("Game saved" if ok else "Save failed")

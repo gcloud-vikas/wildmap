@@ -1,0 +1,1047 @@
+# The story engine. Missions are data (scripts/story_data.gd): a list of steps
+# run one after another. Missions arrive as phone messages from the people of
+# the island once they unlock (after earlier missions, a number of in-game
+# days and enough reputation), and start from the Missions app or by talking
+# to the person. Also runs dates, random mini stories and the Island
+# Challenge (choices, alternate endings), and trophies.
+#
+# Step types (arrays, first item is the type):
+#   ["talk", who, text]                 who: person id, "me" or "" (narration)
+#   ["goto", anchor, objective, r=8]    walk/drive there
+#   ["drive", anchor, objective]        be in a vehicle there
+#   ["car", type, anchor]               a mission vehicle appears there
+#   ["getin", objective]                get into the mission vehicle
+#   ["deliver", anchor, objective]      bring the mission vehicle there
+#   ["fight", kind, n, weapons, anchor, objective]   defeat everyone
+#   ["wanted", n]                       police come after you
+#   ["escape", objective]               lose the police
+#   ["chase", type, from, to, objective]   catch the car before it gets away
+#   ["follow", type, from, to, objective]  tail the car without losing it
+#   ["race", type|"run"|"swim", [anchors...], objective, rival_speed]
+#   ["collect", anchor, n, objective]   pick things up around there
+#   ["photo", anchor, objective]        take a photo there
+#   ["swim", anchor, objective]
+#   ["escort", who, anchor, objective]  someone comes with you
+#   ["bye", who]                        they stop following
+#   ["survive", seconds, kind, objective]
+#   ["hour", from, to, objective]       wait until that time of day
+#   ["choice", question, [[label, flag], ...]]
+#   ["if", flag, label] / ["label", name] / ["jump", label]
+#   ["know", who] ["close", who, n] ["money", n] ["rep", n] ["flag", name]
+#   ["gift", id, n] ["outfit", id] ["trophy", id] ["memory", text] ["moment", who, kind]
+#   ["toast", text] ["sleep"]
+extends Node
+
+const DATA = preload("res://scripts/story_data.gd")
+const Words = preload("res://scripts/words.gd")
+const Humanoid = preload("res://scripts/humanoid.gd")
+const CAR = preload("res://scripts/car.gd")
+
+var main
+var missions := {}            # id -> mission dict
+var order: Array = []         # ids in story order
+var done := {}                # id -> times done
+var flags := {}
+var offered := {}             # id -> true once its message was sent
+var active := ""              # mission id
+var step_i := 0
+var objective := ""
+var trophies := {}            # id -> true
+var stats := {}               # counters for trophies
+
+var _st := {}                 # runtime data of the current step
+var _ring: MeshInstance3D
+var _spawned: Array = []      # nodes made by the mission
+var _vehicle = null           # the mission vehicle
+var _t := 0.0
+var _rng := RandomNumberGenerator.new()
+var _mini_t := 240.0
+var _notes := {}             # things that just happened ("ate", "bought_clothes") for note steps
+
+
+# Something happened in the game (eating, buying clothes...).
+func note(key: String) -> void:
+	_notes[key] = true
+
+
+func setup() -> void:
+	_rng.randomize()
+	_ring = MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 3.0
+	cyl.bottom_radius = 3.0
+	cyl.height = 3.0
+	cyl.radial_segments = 20
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	_ring.mesh = cyl
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.7, 0.3, 1.0, 0.45)
+	_ring.material_override = m
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ring.visible = false
+	main.add_child(_ring)
+	for m2 in DATA.all():
+		missions[m2.id] = m2
+		order.append(m2.id)
+
+
+# ---------------------------------------------------------------- save
+
+func to_save() -> Dictionary:
+	return {"done": done, "flags": flags, "offered": offered, "trophies": trophies, "stats": stats}
+
+
+func from_save(d) -> void:
+	reset()
+	if d is Dictionary:
+		for k in ["done", "flags", "offered", "trophies", "stats"]:
+			var v = d.get(k, {})
+			if v is Dictionary:
+				set(k, v.duplicate(true))
+
+
+func reset() -> void:
+	_cleanup()
+	active = ""
+	objective = ""
+	done.clear()
+	flags.clear()
+	offered.clear()
+	trophies.clear()
+	stats.clear()
+
+
+func on_new_game() -> void:
+	_t = 2.0
+
+
+# ---------------------------------------------------------------- places by name
+
+func anchor(a: String):
+	var off := Vector3.ZERO
+	if a.contains("+"):
+		var parts := a.split("+")
+		a = parts[0]
+		var o := parts[1].split(",")
+		off = Vector3(float(o[0]), 0, float(o[1]))
+	var w = main.world
+	var t = main.terrain
+	var p = null
+	match a:
+		"spawn", "park":
+			p = w.spawn_point
+		"garage":
+			p = w.garage_zone.get_center()
+			p.y = w.spawn_point.y
+		"hospital":
+			p = w.hospital_point
+		"police":
+			p = w.police_point
+		"mall", "cafe", "gun", "clothes", "pub":
+			for s in main.life.shops:
+				if s.type == a:
+					p = s.door
+					break
+		"home":
+			var hs: Array = main.life.owned_homes()
+			p = hs[0].door if not hs.is_empty() else main.life.homes[0].door
+		"gang0", "gang1":
+			var g: Dictionary = w.GANGS[int(a.substr(4))]
+			var c := Vector3.ZERO
+			for b in g.blocks:
+				c += w.block_center_of(b)
+			p = c / g.blocks.size()
+		"hw_n":
+			p = Vector3(8, 0, -(w.city_half() + 220.0))
+		"hw_s":
+			p = Vector3(-8, 0, w.city_half() + 220.0)
+		"hw_e":
+			p = Vector3(w.city_half() + 220.0, 0, 8)
+		"hw_w":
+			p = Vector3(-(w.city_half() + 220.0), 0, -8)
+		"fuel":
+			p = t.fuel_stations[0] if not t.fuel_stations.is_empty() else w.spawn_point
+		_:
+			if a.begins_with("v:"):
+				for v in t.villages:
+					if v.name == a.substr(2):
+						p = Vector3(v.pos.x, 0, v.pos.y)
+			elif a.begins_with("p:"):
+				var bits := a.substr(2).split(":")
+				for pl in t.places:
+					if pl.id == bits[0]:
+						p = pl.pos
+						if bits.size() > 1 and bits[1] == "stash" and pl.get("stash") != null:
+							p = pl.stash
+						elif bits.size() > 1 and bits[1] == "front":
+							p = pl.pos + pl.front * (pl.r * 0.75 + 3.0)
+			elif a.begins_with("beach:") or a.begins_with("sea:"):
+				var vn := a.split(":")[1]
+				for v in t.villages:
+					if v.name == vn:
+						p = _shore(v.pos, a.begins_with("sea:"))
+			elif a.begins_with("x:"):
+				var xz := a.substr(2).split(",")
+				p = Vector3(float(xz[0]), 0, float(xz[1]))
+	if p == null:
+		return null
+	p = (p as Vector3) + off
+	if not a.begins_with("sea:"):
+		p.y = t.ground_height(p.x, p.z) if absf(p.x) > w.city_half() or absf(p.z) > w.city_half() else maxf(p.y, 0.1)
+	return p
+
+
+func _shore(c: Vector2, out: bool) -> Vector3:
+	var t = main.terrain
+	var best := Vector3(c.x, 0, c.y)
+	var bd := INF
+	for k in 24:
+		var a := k * TAU / 24.0
+		var dir := Vector2(cos(a), sin(a))
+		for i in range(1, 60):
+			var q := c + dir * i * 12.0
+			if t.base_height(q.x, q.y) < t.SEA + 0.3:
+				var d := i * 12.0
+				if d < bd:
+					bd = d
+					var land := q - dir * (6.0 if not out else -60.0)
+					best = Vector3(land.x, t.SEA - 0.2 if out else t.base_height(land.x, land.y), land.y)
+				break
+	return best
+
+
+func where_text(p: Vector3) -> String:
+	var best := "the island"
+	var bd := INF
+	for v in main.terrain.villages:
+		var d := Vector2(v.pos.x - p.x, v.pos.y - p.z).length()
+		if d < bd:
+			bd = d
+			best = v.name
+	for pl in main.terrain.places:
+		var d := Vector2(pl.pos.x - p.x, pl.pos.z - p.z).length()
+		if d < bd:
+			bd = d
+			best = pl.name
+	if absf(p.x) < main.world.city_half() and absf(p.z) < main.world.city_half():
+		return "the city"
+	return best
+
+
+# ---------------------------------------------------------------- availability
+
+func is_done(id: String) -> bool:
+	return int(done.get(id, 0)) > 0
+
+
+func available(id: String) -> bool:
+	var m: Dictionary = missions[id]
+	if is_done(id) and not m.get("repeat", false):
+		return false
+	for a in m.get("after", []):
+		if not is_done(a):
+			return false
+	if m.has("any_after"):
+		var any := false
+		for a in m.any_after:
+			if is_done(a):
+				any = true
+		if not any:
+			return false
+	if main.game_day < int(m.get("day", 0)):
+		return false
+	if main.life.reputation < int(m.get("rep", 0)):
+		return false
+	for f in m.get("need", []):
+		var neg: bool = String(f).begins_with("!")
+		var key: String = String(f).trim_prefix("!")
+		if bool(flags.get(key, false)) == neg:
+			return false
+	var who: String = m.get("giver", "")
+	if m.get("partner", false) and (who == "" or not main.people.rel[who].partner):
+		return false
+	var c := int(m.get("close", 0))
+	if c > 0 and (who == "" or main.people.rel[who].close < c):
+		return false
+	return true
+
+
+func offers() -> Array:
+	var out: Array = []
+	for id in order:
+		if available(id) and missions[id].get("kind", "main") != "hidden":
+			out.append(missions[id])
+	return out
+
+
+func offers_from(who: String) -> Array:
+	return offers().filter(func(m): return m.get("giver", "") == who)
+
+
+func busy_with(who: String) -> bool:
+	return active != "" and who in _st.get("people", [])
+
+
+# ---------------------------------------------------------------- running
+
+func start(id: String) -> void:
+	if active != "":
+		main.ui.toast("Finish \"%s\" first" % missions[active].title)
+		return
+	if not missions.has(id):
+		return
+	active = id
+	step_i = 0
+	_st = {"people": []}
+	main.jobs.stop("")
+	var m: Dictionary = missions[id]
+	main.ui.toast("Mission: %s" % m.title)
+	_begin_step()
+
+
+func fail(why: String) -> void:
+	if active == "":
+		return
+	var id := active
+	var title: String = missions[id].title
+	_cleanup()
+	active = ""
+	objective = ""
+	main.dialog.open("Mission failed", [
+		{"label": "Try again", "color": Color("6a1b9a"), "call": func():
+			main.dialog.close()
+			start(id)},
+		{"label": "Later", "call": func(): main.dialog.close()},
+	], "%s\n%s" % [title, why])
+
+
+func cancel() -> void:
+	_cleanup()
+	active = ""
+	objective = ""
+
+
+func _complete() -> void:
+	var id := active
+	var m: Dictionary = missions[id]
+	done[id] = int(done.get(id, 0)) + 1
+	var r: Dictionary = m.get("reward", {})
+	var parts: Array = []
+	if r.has("money"):
+		main.money += int(r.money)
+		parts.append("+$%d" % int(r.money))
+	if r.has("rep"):
+		main.life.reputation += int(r.rep)
+		parts.append("reputation +%d" % int(r.rep))
+	_cleanup()
+	active = ""
+	objective = ""
+	_bump("missions")
+	if m.get("kind", "") == "mini":
+		_bump("minis")
+	if m.get("kind", "main") == "main":
+		_bump("main_missions")
+	main.dialog.open("Mission complete", [{"label": "OK", "call": func(): main.dialog.close()}], "%s\n%s" % [m.title, "  ".join(parts)])
+	main.save_now(false)
+	_check_trophies()
+
+
+func _cleanup() -> void:
+	for n in _spawned:
+		if is_instance_valid(n):
+			n.queue_free()
+	_spawned.clear()
+	if _vehicle != null and is_instance_valid(_vehicle) and _vehicle.driver == null:
+		_vehicle.queue_free()
+	_vehicle = null
+	for who in _st.get("people", []):
+		if main.people.is_following(who) and not main.people.rel[who].partner:
+			main.people.stop_follow(who)
+	_st = {"people": []}
+	_ring.visible = false
+	main.nav.clear_destination()
+
+
+func _step() -> Array:
+	var steps: Array = missions[active].steps
+	return steps[step_i] if step_i < steps.size() else ["end"]
+
+
+func _next() -> void:
+	step_i += 1
+	_begin_step()
+
+
+func _jump(label: String) -> void:
+	var steps: Array = missions[active].steps
+	for i in steps.size():
+		if steps[i][0] == "label" and steps[i][1] == label:
+			step_i = i + 1
+			_begin_step()
+			return
+	_next()
+
+
+func _say(text: String, who := "") -> String:
+	var pf: bool = who != "" and main.people.CAST.has(who) and main.people.is_female(who)
+	return Words.fill(text, main.profile.player_name, main.avatar.is_female(), pf)
+
+
+func _mark(p: Vector3, route := true) -> void:
+	_ring.visible = true
+	_ring.global_position = p + Vector3.UP * 1.2
+	if route:
+		main.nav.set_destination(p)
+
+
+func _begin_step() -> void:
+	if active == "":
+		return
+	var s := _step()
+	var kind: String = s[0]
+	var keep_people: Array = _st.get("people", [])
+	_st = {"people": keep_people, "t": 0.0}
+	_ring.visible = false
+	match kind:
+		"end":
+			_complete()
+		"talk":
+			var who: String = s[1]
+			var name: String = main.profile.player_name if who == "me" else (main.people.name_of(who) if who != "" else "")
+			if who != "" and who != "me":
+				main.people.know(who, true)
+			main.dialog.open(name if name != "" else missions[active].title, [{"label": "Next", "call": func():
+				main.dialog.close()
+				_next()}], _say(s[2], who))
+		"goto", "drive", "swim", "photo":
+			var p = anchor(s[1])
+			if p == null:
+				_next()
+				return
+			_st.p = p
+			_st.r = float(s[3]) if s.size() > 3 and kind != "photo" else (4.0 if kind == "photo" else 9.0)
+			objective = _say(s[2])
+			_mark(p, kind != "swim")
+		"car":
+			var p = anchor(s[2])
+			if p == null:
+				p = main.player.global_position + Vector3(5, 0, 0)
+			_vehicle = _make_vehicle(s[1], (p as Vector3) + Vector3.UP * 0.8)
+			_next()
+		"getin":
+			objective = _say(s[1])
+			if _vehicle != null:
+				_mark(_vehicle.global_position, true)
+		"deliver":
+			var p = anchor(s[1])
+			_st.p = p
+			_st.r = 10.0
+			objective = _say(s[2])
+			_mark(p)
+		"fight":
+			var p = anchor(s[4])
+			if p == null:
+				p = main.player.global_position
+			_st.p = p
+			_st.foes = []
+			_st.spawned = false
+			_st.kind = s[1]
+			_st.n = int(s[2])
+			_st.weapons = s[3]
+			objective = _say(s[5])
+			_mark(p)
+		"wanted":
+			main.npcs.set_wanted(int(s[1]))
+			_next()
+		"escape":
+			objective = _say(s[1])
+		"chase", "follow":
+			var a = anchor(s[2])
+			var b = anchor(s[3])
+			_st.route = main.nav.find_route(a, b)
+			if _st.route.size() < 2:
+				_st.route = PackedVector3Array([a, b])
+			_st.pos_i = 0.0
+			_st.target = _make_vehicle(s[1], a + Vector3.UP * 0.8, true)
+			_st.hold = 0.0
+			_st.lost = 0.0
+			objective = _say(s[4])
+		"race":
+			var pts: Array = []
+			for an in s[2]:
+				var q = anchor(an)
+				if q != null:
+					pts.append(q)
+			_st.pts = pts
+			_st.ci = 0
+			_st.mode = s[1]
+			_st.rival_d = 0.0
+			_st.rival_speed = float(s[4]) if s.size() > 4 else 14.0
+			_st.total = _path_len(pts)
+			_st.rival = _make_rival(s[1], pts[0])
+			objective = _say(s[3])
+			_mark(pts[0], s[1] != "swim")
+			if s[1] in ["run", "swim"]:
+				pass
+		"collect":
+			var p = anchor(s[1])
+			_st.items = []
+			for i in int(s[2]):
+				var a := i * TAU / float(s[2]) + _rng.randf() * 0.5
+				var q: Vector3 = p + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(6.0, 22.0)
+				q.y = main.terrain.ground_height(q.x, q.z) if absf(q.x) > main.world.city_half() or absf(q.z) > main.world.city_half() else p.y
+				_st.items.append(_make_item(q))
+			objective = _say(s[3])
+			_mark(p)
+		"escort":
+			var who: String = s[1]
+			main.people.know(who, true)
+			if not main.people.is_following(who):
+				main.people.follow(who)
+			_st.people.append(who)
+			var p = anchor(s[2])
+			_st.p = p
+			_st.r = 10.0
+			_st.who = who
+			objective = _say(s[3])
+			_mark(p)
+		"bye":
+			var who: String = s[1]
+			if main.people.is_following(who) and not main.people.rel[who].partner:
+				main.people.stop_follow(who)
+			_st.people.erase(who)
+			_next()
+		"survive":
+			_st.left = float(s[1])
+			_st.kind = s[2]
+			_st.wave = 0.0
+			objective = _say(s[3])
+		"note":
+			_notes.erase(s[1])
+			objective = _say(s[2])
+		"hour":
+			_st.h0 = float(s[1])
+			_st.h1 = float(s[2])
+			objective = _say(s[3])
+		"choice":
+			var rows: Array = []
+			for opt in s[2]:
+				var o: Array = opt
+				rows.append({"label": _say(o[0]), "call": func():
+					flags[o[1]] = true
+					main.dialog.close()
+					_next()})
+			main.dialog.open(missions[active].title, rows, _say(s[1]))
+		"if":
+			if flags.get(s[1], false):
+				_jump(s[2])
+			else:
+				_next()
+		"label":
+			_next()
+		"jump":
+			_jump(s[1])
+		"know":
+			main.people.know(s[1])
+			_next()
+		"close":
+			main.people.add_close(s[1], int(s[2]))
+			_next()
+		"money":
+			main.money += int(s[1])
+			main.ui.toast("+$%d" % int(s[1]))
+			_next()
+		"rep":
+			main.life.reputation += int(s[1])
+			_next()
+		"flag":
+			flags[s[1]] = true
+			_next()
+		"gift":
+			main.people.gifts[s[1]] = int(main.people.gifts.get(s[1], 0)) + int(s[2])
+			_next()
+		"outfit":
+			unlock_outfit(s[1])
+			_next()
+		"trophy":
+			give_trophy(s[1])
+			_next()
+		"memory":
+			main.people.remember(_say(s[1]))
+			_next()
+		"moment":
+			var who: String = s[1]
+			if not main.people.is_following(who):
+				main.people.follow(who)
+			main.people.bring_followers()
+			var k: String = s[2]
+			await get_tree().create_timer(0.3).timeout
+			main.people.moment(who, k)
+			_next()
+		"toast":
+			main.ui.toast(_say(s[1]))
+			_next()
+		"sleep":
+			main.places.sleep_until_morning()
+			_next()
+		_:
+			_next()
+
+
+func _physics_process(delta: float) -> void:
+	if main == null or main.in_menu:
+		return
+	_t -= delta
+	if _t <= 0.0:
+		_t = 2.0
+		_send_offers()
+		_mini_stories(2.0)
+	if active == "":
+		return
+	if main.player.is_dead():
+		fail("You were knocked out.")
+		return
+	var s := _step()
+	var kind: String = s[0]
+	var p = main.player
+	var pp: Vector3 = p.global_position
+	_st.t = float(_st.get("t", 0.0)) + delta
+	_ring.rotation.y += delta
+	match kind:
+		"goto", "drive", "swim", "photo", "deliver", "escort":
+			var target: Vector3 = _st.p
+			var d := Vector2(target.x - pp.x, target.z - pp.z).length()
+			var ok: bool = d < float(_st.r)
+			if kind == "drive" and not p.is_driving():
+				ok = false
+			if kind == "swim" and not p.is_swimming():
+				ok = ok and false
+			if kind == "deliver":
+				ok = _vehicle != null and is_instance_valid(_vehicle) and _vehicle.global_position.distance_to(target) < 12.0 and p.is_driving()
+				if _vehicle == null or not is_instance_valid(_vehicle):
+					fail("The vehicle was lost.")
+					return
+			if kind == "escort":
+				var hm = main.people.node_of(_st.who)
+				ok = ok and hm != null and hm.global_position.distance_to(pp) < 25.0
+			if kind == "photo" and ok:
+				return      # waits for the PHOTO button
+			if ok:
+				_next()
+		"getin":
+			if _vehicle != null and is_instance_valid(_vehicle) and p.is_driving() and p.vehicle == _vehicle:
+				_next()
+			elif _vehicle != null and is_instance_valid(_vehicle):
+				_ring.global_position = _vehicle.global_position + Vector3.UP * 1.2
+		"fight":
+			var target: Vector3 = _st.p
+			if not _st.spawned and pp.distance_to(target) < 55.0:
+				_st.spawned = true
+				_ring.visible = false
+				main.nav.clear_destination()
+				for i in int(_st.n):
+					var a := i * TAU / float(_st.n)
+					var q := target + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(4.0, 10.0)
+					q.y = (main.terrain.ground_height(q.x, q.z) if absf(q.x) > main.world.city_half() or absf(q.z) > main.world.city_half() else target.y) + 0.5
+					var k: String = _st.kind
+					var over := {}
+					if k == "soldier":
+						over = {"shirt": Color("556b2f"), "pants": Color("3b4a24"), "hat": 5, "hat_color": Color("4b5320"), "female": false}
+						k = "gang"
+					elif k == "bandit":
+						over = {"shirt": Color("5d4037"), "pants": Color("3e2723"), "hat": 4, "hat_color": Color("6d4c41")}
+						k = "gang"
+					var ws: Array = _st.weapons
+					var n = main.npcs.spawn(k if k != "cop" else "gang", q, int(flags.get("enemy_gang", 1)) % main.world.GANGS.size(), ws[i % ws.size()], over)
+					n.set_meta("mission", true)
+					n.attack(p)
+					_st.foes.append(n)
+			elif _st.spawned:
+				var alive := 0
+				for f in _st.foes:
+					if is_instance_valid(f) and not f.is_dead():
+						alive += 1
+				objective = _say(s[5]) + "  (%d left)" % alive
+				if alive == 0:
+					_next()
+		"escape":
+			if main.npcs.wanted == 0:
+				_next()
+		"chase", "follow":
+			_drive_target(delta, kind == "chase")
+		"race":
+			_run_race(delta)
+		"collect":
+			var left := 0
+			for it in _st.items:
+				if is_instance_valid(it):
+					if it.global_position.distance_to(pp) < 2.2:
+						it.queue_free()
+						main.ui.toast("Got it!")
+					else:
+						left += 1
+						it.rotation.y += delta * 2.0
+			objective = _say(s[3]) + "  (%d left)" % left
+			if left == 0:
+				_next()
+		"survive":
+			_st.left = float(_st.left) - delta
+			_st.wave = float(_st.wave) - delta
+			if _st.wave <= 0.0:
+				_st.wave = 14.0
+				var foes := 0
+				for n in main.npcs.hostiles():
+					foes += 1
+				if foes < 4:
+					main.npcs.start_event("bandits" if _st.kind == "bandit" else "ambush")
+			objective = _say(s[3]) + "  %ds" % int(_st.left)
+			if _st.left <= 0.0:
+				_next()
+		"note":
+			if _notes.has(s[1]):
+				_notes.erase(s[1])
+				_next()
+		"hour":
+			var h: float = main.sky.hour
+			var a: float = _st.h0
+			var b: float = _st.h1
+			var inside: bool = (h >= a and h < b) if a < b else (h >= a or h < b)
+			if inside:
+				_next()
+
+
+func context_label() -> String:
+	if active == "":
+		return ""
+	var s := _step()
+	if s[0] == "photo" and _st.has("p") and Vector2(_st.p.x - main.player.global_position.x, _st.p.z - main.player.global_position.z).length() < float(_st.r):
+		return "PHOTO"
+	return ""
+
+
+func activate() -> bool:
+	if context_label() == "PHOTO":
+		main.player.human.play("photo", 1.2)
+		main.ui.toast("Snap! 📷")
+		main.people.remember("Photo at %s" % where_text(main.player.global_position))
+		_bump("photos")
+		_next()
+		return true
+	return false
+
+
+func status_text() -> String:
+	if active == "":
+		return ""
+	var s := _step()
+	var extra := ""
+	if s[0] in ["goto", "drive", "deliver", "escort", "fight", "swim", "photo"] and _st.has("p"):
+		var d: float = main.player.global_position.distance_to(_st.p)
+		extra = "  %s" % (("%d m" % int(d)) if d < 1000.0 else ("%.1f km" % (d / 1000.0)))
+	if s[0] == "race" and _st.has("pts"):
+		extra = "  checkpoint %d/%d" % [int(_st.ci) + 1, _st.pts.size()]
+	return "★ " + objective + extra
+
+
+# ---------------------------------------------------------------- vehicles, rivals, items
+
+func _make_vehicle(vtype: String, pos: Vector3, ai := false):
+	var car = (main.HELI_SCRIPT if vtype == "heli" else CAR).new()
+	car.vtype = vtype
+	if vtype != "heli":
+		car.body_color = Color.from_hsv(_rng.randf(), 0.6, 0.75)
+		if ai:
+			car.ai = true
+			car.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+			car.freeze = true
+	main.add_child(car)
+	car.global_position = pos
+	_spawned.append(car)
+	return car
+
+
+func _make_rival(mode: String, at: Vector3):
+	if mode in ["run", "swim"]:
+		var hm = Humanoid.new()
+		main.add_child(hm)
+		hm.build({"shirt": Color("ff7043"), "top": 9 if mode == "swim" else 0, "bottom": 5 if mode == "swim" else 1, "female": false, "hair_style": 2})
+		hm.global_position = at
+		_spawned.append(hm)
+		return hm
+	return _make_vehicle(mode, at + Vector3.UP * 0.8, true)
+
+
+func _make_item(at: Vector3) -> Node3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.6, 0.6, 0.6)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("ffca28")
+	mat.emission_enabled = true
+	mat.emission = Color("ffb300")
+	mat.emission_energy_multiplier = 0.8
+	bm.material = mat
+	mi.mesh = bm
+	main.add_child(mi)
+	mi.global_position = at + Vector3.UP * 0.6
+	_spawned.append(mi)
+	return mi
+
+
+func _path_len(pts: Array) -> float:
+	var L := 0.0
+	for i in range(1, pts.size()):
+		L += (pts[i] as Vector3).distance_to(pts[i - 1])
+	return L
+
+
+func _along(pts: Array, d: float) -> Array:
+	# Point and direction at distance d along the path.
+	for i in range(1, pts.size()):
+		var seg: float = (pts[i] as Vector3).distance_to(pts[i - 1])
+		if d <= seg or i == pts.size() - 1:
+			var k := clampf(d / maxf(seg, 0.01), 0.0, 1.0)
+			return [(pts[i - 1] as Vector3).lerp(pts[i], k), ((pts[i] as Vector3) - pts[i - 1]).normalized()]
+		d -= seg
+	return [pts[-1], Vector3.FORWARD]
+
+
+func _place_mover(node: Node3D, pos: Vector3, dir: Vector3, water := false) -> void:
+	var y: float = main.terrain.SEA - 0.4 if water else (main.terrain.ground_height(pos.x, pos.z) if absf(pos.x) > main.world.city_half() or absf(pos.z) > main.world.city_half() else 0.1)
+	var flat := Vector3(dir.x, 0, dir.z).normalized()
+	if flat.length() < 0.5:
+		flat = Vector3.FORWARD
+	if node is Humanoid:
+		node.global_position = Vector3(pos.x, y, pos.z)
+		node.rotation.y = atan2(-flat.x, -flat.z) + PI
+	else:
+		node.global_transform = Transform3D(Basis.looking_at(-flat, Vector3.UP), Vector3(pos.x, y + 0.1, pos.z))
+
+
+func _run_race(delta: float) -> void:
+	var pts: Array = _st.pts
+	var pp: Vector3 = main.player.global_position
+	var ci: int = _st.ci
+	var mode: String = _st.mode
+	# Rival moves along the course.
+	_st.rival_d = float(_st.rival_d) + float(_st.rival_speed) * delta
+	var rv = _st.rival
+	if is_instance_valid(rv):
+		var a := _along(pts, _st.rival_d)
+		_place_mover(rv, a[0], a[1], mode == "swim")
+		if rv is Humanoid:
+			rv.mode = "swim" if mode == "swim" else "run"
+			rv.speed = _st.rival_speed
+			rv.animate(delta)
+	if float(_st.rival_d) >= float(_st.total) + 2.0:
+		fail("Your rival got there first.")
+		return
+	var target: Vector3 = pts[ci]
+	if Vector2(target.x - pp.x, target.z - pp.z).length() < (12.0 if mode not in ["run", "swim"] else 6.0):
+		_st.ci = ci + 1
+		if _st.ci >= pts.size():
+			_bump("races_won")
+			if mode == "swim":
+				_bump("swims_won")
+			main.ui.toast("You win!")
+			_next()
+			return
+		main.ui.toast("Checkpoint %d/%d" % [int(_st.ci), pts.size()])
+		_mark(pts[_st.ci], mode != "swim")
+
+
+func _drive_target(delta: float, chase: bool) -> void:
+	var car = _st.target
+	if not is_instance_valid(car):
+		_next()
+		return
+	if not car.ai:
+		# Rammed and stopped: caught.
+		if chase:
+			main.ui.toast("Got them!")
+			_next()
+		return
+	var route: PackedVector3Array = _st.route
+	var spd := 17.0 if chase else 11.0
+	var pp: Vector3 = main.player.global_position
+	var d: float = car.global_position.distance_to(pp)
+	if not chase and d < 18.0:
+		spd = 6.0          # don't get too close when tailing
+	_st.pos_i = float(_st.pos_i) + spd * delta
+	var a := _along(Array(route), _st.pos_i)
+	_place_mover(car, a[0] + Vector3(a[1].z, 0, -a[1].x) * -2.8, a[1])
+	_ring.visible = true
+	_ring.global_position = car.global_position + Vector3.UP * 3.0
+	if chase:
+		if d < 9.0:
+			_st.hold = float(_st.hold) + delta
+			if _st.hold > 3.0:
+				main.ui.toast("Got them!")
+				_next()
+				return
+		else:
+			_st.hold = 0.0
+		if float(_st.pos_i) >= _path_len(Array(route)):
+			fail("They got away.")
+	else:
+		if d > 140.0:
+			_st.lost = float(_st.lost) + delta
+			if _st.lost > 6.0:
+				fail("You lost them.")
+				return
+		else:
+			_st.lost = 0.0
+		if d < 6.0:
+			_st.close_t = float(_st.get("close_t", 0.0)) + delta
+			if _st.close_t > 4.0:
+				fail("They spotted you.")
+				return
+		if float(_st.pos_i) >= _path_len(Array(route)):
+			_next()
+
+
+# ---------------------------------------------------------------- offers (phone messages)
+
+func _send_offers() -> void:
+	if main.people == null:
+		return
+	for id in order:
+		if offered.has(id):
+			continue
+		var m: Dictionary = missions[id]
+		if m.get("kind", "main") in ["hidden", "date"]:
+			continue
+		if available(id):
+			offered[id] = true
+			var who: String = m.get("giver", "")
+			if who != "":
+				main.people.know(who, true)
+				main.people.message(who, m.get("msg", "I've got something for you. Check Missions."))
+			return      # one at a time
+
+
+# ---------------------------------------------------------------- dates
+
+const DATE_SPOTS := [
+	["cafe", "Coffee at the café", "cafe", -1, -1, "coffee"],
+	["cinema", "A movie at the mall", "mall", -1, -1, "movies"],
+	["sunset", "Sunset on the beach", "beach:Sunny Bay", 17, 20, "the beach"],
+	["picnic", "Picnic in the park", "park", 9, 18, "nature"],
+	["stars", "Stargazing at the observatory", "p:observatory", 20, 4, "the stars"],
+	["view", "Mountain view", "p:radio", 7, 19, "the mountains"],
+	["dance", "Dancing at the pub", "pub", 19, 2, "dancing"],
+	["lighthouse", "Walk to the lighthouse", "v:Lighthouse Point", 8, 20, "the beach"],
+]
+
+
+func date_menu(who: String) -> void:
+	var rows: Array = []
+	for ds in DATE_SPOTS:
+		var spot: Array = ds
+		var t := "any time" if spot[3] < 0 else "%d:00–%d:00" % [spot[3], spot[4]]
+		rows.append({"label": spot[1], "sub": t, "call": func():
+			main.dialog.close()
+			_start_date(who, spot)})
+	rows.append({"label": "Not now", "call": func(): main.dialog.close()})
+	main.dialog.open("Where to?", rows, "%s likes %s." % [main.people.name_of(who), main.people.rel[who].likes])
+
+
+func _start_date(who: String, spot: Array) -> void:
+	var id := "date_%s_%s" % [who, spot[0]]
+	var steps: Array = [["escort", who, spot[2], "Take %s to %s" % [main.people.name_of(who), spot[1].to_lower()]]]
+	if spot[3] >= 0:
+		steps.append(["hour", float(spot[3]), float(spot[4]), "Wait until %d:00 (sleep or pass time)" % spot[3]])
+	var liked: bool = main.people.rel[who].likes == spot[5]
+	steps.append(["talk", who, "This is perfect. %s" % ("I LOVE %s!" % spot[5] if liked else "Thanks for bringing me here.")])
+	steps.append(["close", who, 12 if liked else 6])
+	var together: bool = main.people.rel[who].partner
+	steps.append(["choice", "How do you end the date?", [["Hold hands for a while", "d_hold"], ["A hug", "d_hug"], ["A kiss", "d_kiss"]] if together else [["Walk them home", "d_hold"], ["A hug", "d_hug"]]])
+	steps.append(["if", "d_kiss", "kiss"])
+	steps.append(["if", "d_hug", "hug"])
+	steps.append(["moment", who, "slow_dance" if spot[0] == "dance" else "hug"])
+	steps.append(["jump", "end"])
+	steps.append(["label", "kiss"])
+	steps.append(["moment", who, "kiss"])
+	steps.append(["jump", "end"])
+	steps.append(["label", "hug"])
+	steps.append(["moment", who, "hug"])
+	steps.append(["label", "end"])
+	steps.append(["memory", "Date with %s: %s" % [main.people.name_of(who), spot[1].to_lower()]])
+	missions[id] = {"id": id, "title": "Date: %s" % spot[1], "kind": "date", "giver": who, "steps": steps, "repeat": true, "reward": {}}
+	flags.erase("d_hold")
+	flags.erase("d_hug")
+	flags.erase("d_kiss")
+	main.people.rel[who].dates = int(main.people.rel[who].get("dates", 0)) + 1
+	_bump("dates")
+	start(id)
+
+
+# ---------------------------------------------------------------- random mini stories
+
+func _mini_stories(dt: float) -> void:
+	if active != "" or main.interiors.inside() or main.npcs.wanted > 0:
+		return
+	_mini_t -= dt
+	if _mini_t > 0.0:
+		return
+	_mini_t = _rng.randf_range(300.0, 720.0)
+	if _rng.randf() < 0.35:
+		return
+	var m = DATA.mini_story(_rng, self)
+	if m == null:
+		return
+	missions[m.id] = m
+	main.people.message(m.giver, m.msg)
+	main.dialog.open(m.title, [
+		{"label": "I'll help", "color": Color("6a1b9a"), "call": func():
+			main.dialog.close()
+			start(m.id)},
+		{"label": "Not now", "call": func(): main.dialog.close()},
+	], _say(m.msg))
+
+
+# ---------------------------------------------------------------- outfits & trophies
+
+func unlock_outfit(id: String) -> void:
+	var o = DATA.OUTFITS.get(id, null)
+	if o == null:
+		return
+	var lk: Dictionary = o.get("f", o.look) if main.avatar.is_female() else o.look
+	main.life.store_outfit(lk)
+	main.ui.toast("New outfit: %s (in your wardrobe)" % o.name)
+	flags["outfit_" + id] = true
+
+
+func _bump(k: String, n := 1) -> void:
+	stats[k] = int(stats.get(k, 0)) + n
+
+
+func give_trophy(id: String) -> void:
+	if trophies.has(id) or not DATA.TROPHIES.has(id):
+		return
+	trophies[id] = true
+	var t: Array = DATA.TROPHIES[id]
+	main.money += int(t[2])
+	if t.size() > 3 and t[3] != "":
+		unlock_outfit(t[3])
+	main.ui.toast("🏆 Trophy: %s  +$%d" % [t[0], int(t[2])])
+
+
+func _check_trophies() -> void:
+	for id in DATA.TROPHIES:
+		if not trophies.has(id) and DATA.trophy_met(id, self):
+			give_trophy(id)
+
+
+var _tc := 0.0
+
+
+func _process(delta: float) -> void:
+	_tc -= delta
+	if _tc <= 0.0 and main != null and not main.in_menu:
+		_tc = 5.0
+		_check_trophies()

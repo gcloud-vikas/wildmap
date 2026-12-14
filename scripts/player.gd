@@ -254,6 +254,8 @@ func eat_meal() -> void:
 		return
 	main.money -= 5
 	_eat_t = 1.6
+	if main.story != null:
+		main.story.note("ate")
 	human.set_held("food")
 	human.play("eat", 1.6)
 

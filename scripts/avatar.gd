@@ -184,6 +184,8 @@ func _finish() -> void:
 			return
 		main.money -= _price
 		main.ui.toast(("New hairstyle" if _mode == "hair" else "New outfit") + "  -$%d" % _price)
+		if main.story != null:
+			main.story.note("bought_clothes" if _mode == "clothes" else "new_hair")
 		if _mode == "clothes" and main.life.has_method("store_outfit"):
 			main.life.store_outfit(to_save())
 	main.dialog.close()
