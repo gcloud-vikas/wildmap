@@ -114,13 +114,35 @@ plays differently; some have a choice with two outcomes; repeatable with variati
 - **Grandma in Millbrook** — the farm harvest; her old photo album → a trip to the places in the photos.
 - **Little sister visiting** — her school project, fair day, keeping her safe.
 
-**Girlfriends (several possible, NPC or real players)**
+**Partners — girlfriends or boyfriends (several possible, NPC or real players)**
 - First meeting → dates (café, cinema, beach sunset, mountain view, dancing).
 - Meeting her friends and family.
 - A jealous ex or a misunderstanding to sort out.
 - Anniversary surprise → moving in together.
 - Each has her own personality, favourite places and arc.
 - Romance on screen stays at holding hands, hugs, slow dance and kissing.
+- **Who you can date:** partners follow your character and your choice — a male character gets
+  girlfriends, a female character gets boyfriends by default; the profile has
+  "Interested in: Men / Women / Everyone" to change it. Same stories either way.
+
+**Extra relationship features**
+- Closeness meter (hearts) with mood; each partner has likes and dislikes (places, food, gifts,
+  music) and remembers what you did together.
+- Chat on the phone with reply choices; she/he calls or messages at random times; missed calls matter.
+- Gifts from the mall (flowers, chocolates, jewellery, perfume, a teddy); the right gift for the person.
+- Dress for the date: your partner notices your outfit; matching couple outfits.
+- Date spots with small activities: café, cinema, beach sunset walk, picnic in the park,
+  stargazing at Starview Observatory, slow dance (tap to the beat), fair rides, food court,
+  boat trip from the pier, mountain viewpoint.
+- Selfies and photos with the phone camera, saved in a Photos/Memories app.
+- Rides along: sits beside you in the car, behind you on the bike, in the helicopter.
+- Cheers for you at races and the Island Challenge; can back you up in fights.
+- Birthdays and anniversaries on the phone calendar — remember them, or else.
+- Jealousy if you're seen out with someone else; arguments, breaking up, making up.
+- Moving in: decorates the home with you; adopt a pet together (dog or cat).
+- Weekend trips to the villages, the snow lodge or the coast.
+- Family dinner with her/his parents.
+- Proposal and a wedding ceremony (story missions).
 
 **Profile and contacts:** set up on New game (name, country, avatar). Your in-game number is
 the country's real calling code plus 10 generated digits (e.g. +91 98765 43210) — in-game only,
