@@ -5,6 +5,8 @@
 extends Node
 
 const FLAG := "user://running.flag"
+const TRACE := "user://trace.txt"
+const TRACE_PREV := "user://trace_prev.txt"
 
 var main
 var crashed_last_time := false
@@ -14,6 +16,14 @@ var _t := 0.0
 func _ready() -> void:
 	crashed_last_time = FileAccess.file_exists(FLAG)
 	_set_flag(true)
+	# Our own small log, written straight to disk line by line, so the last
+	# moments before a crash survive even when the engine's log doesn't.
+	if FileAccess.file_exists(TRACE):
+		DirAccess.rename_absolute(TRACE, TRACE_PREV)
+	var f := FileAccess.open(TRACE, FileAccess.WRITE)
+	if f:
+		f.store_line("start v%s %s" % [main.menu.VERSION if main and main.menu else "?", Time.get_datetime_string_from_system()])
+		f.close()
 	print("[wildmap] start v%s  %s %s  cpu=%s  cores=%d  video=%s" % [main.menu.VERSION if main and main.menu else "?", OS.get_name(), OS.get_model_name(), OS.get_processor_name(), OS.get_processor_count(), RenderingServer.get_video_adapter_name()])
 
 
@@ -35,17 +45,35 @@ func _notification(what: int) -> void:
 			_set_flag(true)
 
 
+var _lines := 0
+
+
+func log_event(msg: String) -> void:
+	_lines += 1
+	if _lines > 3000:
+		return
+	var f := FileAccess.open(TRACE, FileAccess.READ_WRITE)
+	if f:
+		f.seek_end()
+		var tm := Time.get_ticks_msec() / 1000
+		f.store_line("%02d:%02d %s" % [tm / 60, tm % 60, msg])
+		f.close()
+
+
 func _process(delta: float) -> void:
 	_t += delta
-	if _t < 15.0:
+	if _t < 10.0:
 		return
 	_t = 0.0
-	print(heartbeat())
+	var hb := heartbeat()
+	print(hb)
+	log_event(hb)
 
 
 func heartbeat() -> String:
-	var s := "[wildmap] hb mem=%.0fMB vram=%.0fMB fps=%d objs=%d nodes=%d" % [
-		OS.get_static_memory_usage() / 1048576.0,
+	var mi: Dictionary = OS.get_memory_info()
+	var s := "[wildmap] hb free=%.0fMB vram=%.0fMB fps=%d objs=%d nodes=%d" % [
+		float(mi.get("available", mi.get("free", 0))) / 1048576.0,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.TIME_FPS),
 		Performance.get_monitor(Performance.OBJECT_COUNT),
@@ -78,7 +106,11 @@ func report() -> String:
 			for ln in lines:
 				if ln.find("ERROR") >= 0 or ln.find("[wildmap]") >= 0 or ln.find("at:") >= 0 or ln.find("WARNING") >= 0:
 					keep.append(ln)
-			out += "--- previous session (" + logs[-1] + ") ---\n" + "\n".join(keep.slice(maxi(0, keep.size() - 60)))
+			out += "--- engine log (" + logs[-1] + ") ---\n" + "\n".join(keep.slice(maxi(0, keep.size() - 30))) + "\n"
+	var tp := FileAccess.open(TRACE_PREV, FileAccess.READ)
+	if tp:
+		var tl := tp.get_as_text().strip_edges().split("\n")
+		out += "--- last session ---\n" + "\n".join(tl.slice(maxi(0, tl.size() - 40)))
 	return out
 
 

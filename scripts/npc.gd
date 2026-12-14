@@ -38,7 +38,11 @@ var _anim_acc := 0.0
 var _anim_n := 0
 
 
+var female := false
+
+
 func setup(look: Dictionary) -> void:
+	female = bool(look.get("female", false))
 	_rng.randomize()
 	add_to_group("damageable")
 	add_to_group("npcs")

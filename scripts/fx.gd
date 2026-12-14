@@ -38,9 +38,9 @@ func tracer(a: Vector3, b: Vector3) -> void:
 	if l < 0.1:
 		return
 	var basis := Basis.looking_at(d / l, Vector3.UP if absf(d.normalized().y) < 0.99 else Vector3.RIGHT)
-	basis = basis.scaled(Vector3(0.025, 0.025, l))
-	_spawn(Transform3D(basis, a + d * 0.5), _tracer_mat, 0.05)
-	_spawn(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.18), a), _flash_mat, 0.04)
+	basis = basis.scaled(Vector3(0.04, 0.04, l))
+	_spawn(Transform3D(basis, a + d * 0.5), _tracer_mat, 0.1)
+	_spawn(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.3), a), _flash_mat, 0.07)
 
 
 func blood(p: Vector3) -> void:

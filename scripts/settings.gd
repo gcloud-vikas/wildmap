@@ -17,6 +17,7 @@ var show_fps := false
 var drive_buttons := false
 var bg_loading := true          # terrain built on background threads
 var fuel := false               # vehicles need fuel (off by default)
+var sound := 2                  # 0 off .. 3 high
 var auto_swimwear := true       # change into swimwear in the water       # false = joystick steering, true = left/right + gas/brake buttons
 
 
@@ -34,6 +35,7 @@ func load_settings() -> void:
 	bg_loading = bool(cf.get_value("game", "bg_loading", bg_loading))
 	fuel = bool(cf.get_value("game", "fuel", fuel))
 	auto_swimwear = bool(cf.get_value("game", "auto_swimwear", auto_swimwear))
+	sound = int(cf.get_value("game", "sound", sound))
 
 
 func save_settings() -> void:
@@ -48,12 +50,15 @@ func save_settings() -> void:
 	cf.set_value("game", "bg_loading", bg_loading)
 	cf.set_value("game", "fuel", fuel)
 	cf.set_value("game", "auto_swimwear", auto_swimwear)
+	cf.set_value("game", "sound", sound)
 	cf.save(PATH)
 
 
 func apply() -> void:
 	if main == null:
 		return
+	if main.audio != null:
+		main.audio.volume = sound
 	main.sky.sun.directional_shadow_max_distance = [0.0, 50.0, 80.0][quality]
 	main.sky.shadows_allowed = quality > 0
 	main.terrain.VIEW = [4, 5, 6][quality]
@@ -71,6 +76,9 @@ func rows(reopen: Callable) -> Array:
 	var r: Array = []
 	r.append({"label": "Graphics", "sub": "Low is smoother on older phones", "value": QUALITY[quality], "call": func():
 		quality = (quality + 1) % 3
+		_changed(reopen)})
+	r.append({"label": "Sound", "value": ["Off", "Low", "Medium", "High"][sound], "call": func():
+		sound = (sound + 1) % 4
 		_changed(reopen)})
 	r.append({"label": "Camera sensitivity", "value": "%.1fx" % cam_sens, "call": func():
 		cam_sens = 0.5 if cam_sens >= 2.0 else snappedf(cam_sens + 0.25, 0.25)

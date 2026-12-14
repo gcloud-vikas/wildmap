@@ -277,8 +277,12 @@ func _contact(id: String) -> void:
 		var ok: bool = P._limit(id)
 		if ok:
 			P.add_close(id, 2)
-		main.player.human.play("phone", 3.0)
-		main.dialog.open(P.name_of(id), [{"label": "Bye", "call": func(): main.dialog.close()}], ["\"Hey! Good to hear from you.\"", "\"Hi! What's up?\"", "\"Oh hi, I was just thinking about you.\""][randi() % 3])})
+		main.player.human.play("phone", 5.0)
+		main.audio.ui("ringback", -4.0)
+		main.dialog.open(P.name_of(id), [], "Calling %s..." % P.number_of(id))
+		get_tree().create_timer(2.2).timeout.connect(func():
+			main.audio.talk(main.player.global_position + Vector3.UP * 1.6, P.is_female(id), -6.0)
+			main.dialog.open(P.name_of(id), [{"label": "Bye", "call": func(): main.dialog.close()}], ["\"Hey! Good to hear from you.\"", "\"Hi! What's up?\"", "\"Oh hi, I was just thinking about you.\""][randi() % 3]))})
 	rows.append({"label": "Meet up", "sub": "Ask them to come to you", "enabled": P.rel[id].close >= 20 and not P.is_following(id) and not main.interiors.inside(), "call": func():
 		main.dialog.close()
 		P.follow(id)
@@ -662,7 +666,7 @@ func _draw_nav(to_screen: Callable, area: Rect2) -> void:
 			draw_circle(dp - Vector2(0, 10) * _s(), 3 * _s(), Color.WHITE)
 	var pp: Vector2 = to_screen.call(main.player.global_position)
 	if area.has_point(pp):
-		var f: float = main.player.facing
+		var f: float = main.player.heading()
 		var fd := Vector2(-sin(f), -cos(f))
 		var sd := Vector2(-fd.y, fd.x)
 		var s := _s()

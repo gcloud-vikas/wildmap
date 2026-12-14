@@ -180,11 +180,28 @@ func _find_ledge(need_wall: bool, min_h: float, max_h: float):
 
 # ---------------------------------------------------------------- health
 
+var last_hit_from = null       # Vector3 where the last attacker was
+var last_hit_t := -100.0
+
+
+# Which way you're heading on the map (your vehicle's heading when driving).
+func heading() -> float:
+	if state == DRIVE and vehicle != null:
+		var f: Vector3 = vehicle.global_basis.z
+		if vehicle.vtype == "heli":
+			f = -vehicle.global_basis.z
+		return atan2(-f.x, -f.z)
+	return facing
+
+
 func take_damage(amount: float, _from = null) -> void:
 	if "--verbose" in OS.get_cmdline_user_args():
 		print("player hit %.0f from %s" % [amount, _from])
 	if state == DEAD or cheat("god"):
 		return
+	if _from is Node3D and is_instance_valid(_from):
+		last_hit_from = (_from as Node3D).global_position
+		last_hit_t = Time.get_ticks_msec() / 1000.0
 	if armor > 0.0:
 		var a := minf(armor, amount * 0.7)
 		armor -= a
@@ -205,6 +222,8 @@ func heal(amount: float) -> void:
 
 
 func _die() -> void:
+	if main != null and main.diag != null:
+		main.diag.log_event("died at %s" % str(global_position.snapped(Vector3.ONE)))
 	if state == DRIVE:
 		_exit_vehicle()
 	if state == SIT and _sit_bench:
@@ -522,6 +541,9 @@ func _update_swimwear(delta: float) -> void:
 
 func _start_swim() -> void:
 	state = SWIM
+	var au = get_tree().get_first_node_in_group("audio")
+	if au != null:
+		au.at("splash", global_position, 0.0)
 	human.clear()
 	_emote = ""
 	velocity.y = minf(velocity.y, 0.0) * 0.3
@@ -553,6 +575,18 @@ func _do_swim(delta: float) -> void:
 	if below != null and below.position.y > SEA - 1.25:
 		state = NORMAL
 		global_position.y = below.position.y + 0.05
+		return
+	# Swimming into a bank: pull yourself up onto it (river banks, quays, rocks).
+	if mag > 0.3:
+		var fdir := Vector3(-sin(facing), 0, -cos(facing))
+		for reach in [0.7, 1.2, 1.8]:
+			var top = _ray(global_position + fdir * reach + Vector3.UP * 4.0, global_position + fdir * reach + Vector3.DOWN * 1.5)
+			if top != null and top.position.y > SEA - 1.25 and top.position.y < global_position.y + 4.2 and top.normal.y > 0.35:
+				if _ray(top.position + Vector3.UP * 0.1, top.position + Vector3.UP * 1.8) == null:
+					state = NORMAL
+					velocity = Vector3.ZERO
+					global_position = top.position + Vector3.UP * 0.05
+					return
 
 
 func _try_step(hv: Vector3, delta: float) -> void:
@@ -680,6 +714,8 @@ func _try_enter_vehicle() -> bool:
 		main.traffic.carjack(car)
 	vehicle = car
 	car.driver = self
+	if main != null and main.diag != null:
+		main.diag.log_event("drive " + str(vehicle.vtype if vehicle != null else "?"))
 	state = DRIVE
 	_shape.disabled = true
 	human.visible = car.is_bike or car.get("is_open") == true
@@ -707,6 +743,8 @@ func _do_drive(_delta: float) -> void:
 
 
 func _exit_vehicle() -> void:
+	if main != null and main.diag != null:
+		main.diag.log_event("exit vehicle")
 	var car = vehicle
 	car.driver = null
 	car.throttle = 0.0

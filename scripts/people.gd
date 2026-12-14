@@ -151,12 +151,14 @@ func remember(text: String) -> void:
 		memories.pop_front()
 
 
-func message(from: String, text: String) -> void:
+func message(from: String, text: String, sound := "notify") -> void:
 	var t := Words.fill(text, main.profile.player_name, main.avatar.is_female(), is_female(from))
 	messages.append({"from": from, "text": t, "day": main.game_day, "hour": int(main.sky.hour), "read": false})
 	if messages.size() > 120:
 		messages.pop_front()
-	main.ui.toast("Message from %s" % name_of(from))
+	main.ui.toast(("%s is calling..." if sound == "ring" else "Message from %s") % name_of(from))
+	if main.audio != null:
+		main.audio.ui(sound, -2.0)
 
 
 func unread() -> int:
@@ -392,6 +394,9 @@ func _hearts(id: String) -> String:
 
 func talk_menu(id: String) -> void:
 	var r: Dictionary = rel[id]
+	var who = _nodes.get(id, null)
+	if main.audio != null and who != null and is_instance_valid(who):
+		main.audio.talk(who.global_position + Vector3.UP * 1.6, is_female(id), -2.0)
 	var rows: Array = []
 	var dateable: bool = CAST[id][5] and main.avatar.can_date(is_female(id))
 	if main.story != null:

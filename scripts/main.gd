@@ -40,6 +40,7 @@ var text_input
 var story
 var people
 var net
+var audio
 var party
 var jobs
 var logo_texture: Texture2D
@@ -168,6 +169,10 @@ func _ready() -> void:
 	traffic = preload("res://scripts/traffic.gd").new()
 	traffic.main = self
 	add_child(traffic)
+	audio = preload("res://scripts/audio.gd").new()
+	audio.name = "Audio"
+	audio.main = self
+	add_child(audio)
 	party = preload("res://scripts/beach_party.gd").new()
 	party.name = "BeachParty"
 	party.main = self
@@ -405,6 +410,7 @@ func start_from_save(d: Dictionary) -> void:
 
 
 func new_game() -> void:
+	diag.log_event("new game")
 	reset_state()
 	avatar.reset()
 	profile.reset()
@@ -494,6 +500,10 @@ func player_died() -> void:
 	money -= fee
 	npcs.reset_after_death()
 	player.revive_at(world.hospital_point)
+	# The hospital fed you: no waking up starving.
+	life.hunger = maxf(life.hunger, 70.0)
+	life.energy = maxf(life.energy, 60.0)
+	audio.ambulance()
 	cam_rig.set_target(player)
 	ui.toast("You woke up at the hospital  -$%d" % fee)
 

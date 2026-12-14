@@ -150,6 +150,36 @@ func set_destination(p: Vector3) -> void:
 		main.ui.toast("Destination set  %s" % distance_text())
 
 
+# Next turn along the route at a junction: ["Turn left", metres] or [] when it's straight on.
+func next_turn() -> Array:
+	if destination == null or route.size() < 3:
+		return []
+	var pp: Vector3 = main.player.global_position
+	var bi := 0
+	var bd := INF
+	for i in route.size() - 1:
+		var c := Geometry3D.get_closest_point_to_segment(pp, route[i], route[i + 1])
+		var d := Vector2(c.x - pp.x, c.z - pp.z).length()
+		if d < bd:
+			bd = d
+			bi = i
+	var dist := Vector2(route[bi + 1].x - pp.x, route[bi + 1].z - pp.z).length()
+	for k in range(bi + 1, route.size() - 1):
+		var a := Vector2(route[k].x - route[k - 1].x, route[k].z - route[k - 1].z)
+		var b := Vector2(route[k + 1].x - route[k].x, route[k + 1].z - route[k].z)
+		if a.length() > 0.5 and b.length() > 0.5:
+			var ang := rad_to_deg(a.angle_to(b))
+			var key := Vector2i(roundi(route[k].x), roundi(route[k].z))
+			var junction: bool = _key.has(key) and edges[_key[key]].size() > 2
+			if junction and absf(ang) > 35.0:
+				var side := "right" if ang > 0.0 else "left"
+				return ["Turn %s" % side if absf(ang) > 60.0 else "Keep %s" % side, dist]
+		dist += b.length()
+		if dist > 1500.0:
+			break
+	return ["Straight on", dist]
+
+
 func clear_destination() -> void:
 	destination = null
 	route = PackedVector3Array()

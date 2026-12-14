@@ -22,6 +22,9 @@ static func fire(shooter: Node3D, origin: Vector3, dir: Vector3, w: String, excl
 	var d: Dictionary = DATA[w]
 	var space := shooter.get_world_3d().direct_space_state
 	var ends := []
+	var au = shooter.get_tree().get_first_node_in_group("audio")
+	if au != null:
+		au.shot(w, origin)
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	for i in int(d.get("pellets", 1)):
@@ -59,4 +62,7 @@ static func melee(attacker: Node3D, fwd: Vector3, w: String):
 			best = n
 	if best != null:
 		best.take_damage(float(d.dmg), attacker)
+		var au = attacker.get_tree().get_first_node_in_group("audio")
+		if au != null:
+			au.at("punch", best.global_position + Vector3.UP * 1.2)
 	return best

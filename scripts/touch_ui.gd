@@ -83,6 +83,7 @@ func _layout() -> void:
 		_set_btn("gas", Vector2.ZERO, 0.0, "", false)
 		_set_btn("brake", Vector2.ZERO, 0.0, "", false)
 	_set_btn("run", Vector2(w - 110 * s, h - 275 * s), 44 * s, "RUN", alive and not driving)
+	_set_btn("horn", Vector2(w - 110 * s, h - 275 * s), 40 * s, "HORN", driving and not heli)
 	_set_btn("action", Vector2(w - 250 * s, h - 235 * s) if not heli else Vector2(w - 260 * s, h - 185 * s), 46 * s, ctx, ctx != "")
 	_set_btn("sit", Vector2(w - 390 * s, h - 80 * s), 38 * s, "STAND" if sitting else "SIT", alive and not driving)
 	_set_btn("save", Vector2(w - 60 * s, 60 * s), 36 * s, "MENU", true)
@@ -259,9 +260,21 @@ func _draw_hud(s: float) -> void:
 	draw_string(_font, r.position + Vector2(12 * s, 31 * s), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * s), Color.WHITE)
 	draw_string(_font, r.position + Vector2(r.size.x - 22 * s, 31 * s), ">", HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * s), Color(1, 1, 1, 0.6))
 	_draw_minimap(s)
+	# Red marker at the screen edge pointing to whoever just hit you.
+	var hit_age: float = Time.get_ticks_msec() / 1000.0 - player.last_hit_t
+	if player.last_hit_from != null and hit_age < 1.8:
+		var dv: Vector3 = player.last_hit_from - player.global_position
+		var sdir := Vector2(dv.x, dv.z).rotated(main.cam_rig.yaw).normalized()
+		var cc := size * 0.5
+		var rad := minf(size.x, size.y) * 0.36
+		var tipp := cc + sdir * (rad + 26 * s)
+		var sd3 := Vector2(-sdir.y, sdir.x)
+		var al := clampf(1.8 - hit_age, 0.0, 1.0)
+		draw_colored_polygon(PackedVector2Array([tipp, cc + sdir * rad + sd3 * 30 * s, cc + sdir * rad - sd3 * 30 * s]), Color(1, 0.1, 0.1, 0.8 * al))
 	var y2 := 400.0 * s
 	if main.settings != null and main.settings.needs:
-		for nd in [["Food", main.life.hunger, Color("f39c12")], ["Energy", main.life.energy, Color("9b59b6")]]:
+		var starving: bool = main.life.hunger <= 0.0 and int(Time.get_ticks_msec() / 400) % 2 == 0
+		for nd in [["Food" if not starving else "Food - EAT!", maxf(main.life.hunger, 4.0 if starving else 0.0), Color("ff1744") if starving else Color("f39c12")], ["Energy", main.life.energy, Color("9b59b6")]]:
 			draw_rect(Rect2(Vector2(20 * s, y2), Vector2(120 * s, 8 * s)), Color(0, 0, 0, 0.45))
 			draw_rect(Rect2(Vector2(20 * s, y2), Vector2(120 * s * nd[1] / 100.0, 8 * s)), nd[2])
 			draw_string(_font, Vector2(146 * s, y2 + 9 * s), nd[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s), Color(1, 1, 1, 0.8))
@@ -359,7 +372,16 @@ func _draw_minimap(s: float) -> void:
 	draw_circle(north, 9 * s, Color(0, 0, 0, 0.6))
 	draw_string(_font, north + Vector2(-5, 5) * s, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * s), Color.WHITE)
 	# Player arrow.
-	var f: float = player.facing
+	# Where the last shot at you came from (red, for a few seconds).
+	var now := Time.get_ticks_msec() / 1000.0
+	if player.last_hit_from != null and now - player.last_hit_t < 6.0:
+		var hp: Vector2 = to_s.call(player.last_hit_from)
+		if not rect.grow(-6 * s).has_point(hp):
+			var hd := (hp - c).normalized()
+			hp = c + hd * (rect.size.x * 0.5 - 8 * s) / maxf(absf(hd.x), absf(hd.y))
+		draw_circle(hp, 8 * s, Color(1, 0, 0, 0.6 + 0.4 * sin(now * 12.0)))
+		draw_circle(hp, 3 * s, Color.WHITE)
+	var f: float = player.heading()
 	var fd := Vector2(-sin(f), -cos(f)).rotated(yaw)
 	var side := Vector2(-fd.y, fd.x)
 	var tip := c + fd * 11 * s
@@ -367,6 +389,22 @@ func _draw_minimap(s: float) -> void:
 	draw_rect(rect, Color(1, 1, 1, 0.5), false, 2.0 * s)
 	if nav != null and nav.destination != null:
 		draw_string(_font, Vector2(rect.position.x, rect.end.y + 22 * s), "Destination  " + nav.distance_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * s), Color("ff9fe0"))
+		# Turn-by-turn, top centre of the screen.
+		var nt: Array = nav.next_turn()
+		if not nt.is_empty():
+			var txt: String = nt[0] if nt[0] == "Straight on" else "%s in %d m" % [nt[0], snappedi(int(nt[1]), 10)]
+			var tw := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * s)).x
+			var bx := Rect2(Vector2(size.x * 0.5 - tw * 0.5 - 50 * s, 18 * s), Vector2(tw + 70 * s, 46 * s))
+			draw_rect(bx, Color(0.1, 0.1, 0.1, 0.7))
+			var ac := Vector2(bx.position.x + 26 * s, bx.position.y + 23 * s)
+			var ad := Vector2(0, -1)
+			if nt[0].ends_with("right"):
+				ad = Vector2(1, 0) if nt[0].begins_with("Turn") else Vector2(0.7, -0.7)
+			elif nt[0].ends_with("left"):
+				ad = Vector2(-1, 0) if nt[0].begins_with("Turn") else Vector2(-0.7, -0.7)
+			var sd2 := Vector2(-ad.y, ad.x)
+			draw_colored_polygon(PackedVector2Array([ac + ad * 14 * s, ac + sd2 * 10 * s, ac - sd2 * 10 * s]), Color("ff3fbf"))
+			draw_string(_font, Vector2(bx.position.x + 48 * s, bx.position.y + 32 * s), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * s), Color.WHITE)
 
 
 func _star(c: Vector2, r: float, col: Color) -> void:

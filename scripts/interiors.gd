@@ -56,6 +56,8 @@ func inside() -> bool:
 # ---------------------------------------------------------------- enter / exit
 
 func enter(kind: String, door: Vector3, face: Vector3, info := {}) -> void:
+	if main.diag != null:
+		main.diag.log_event("enter " + kind)
 	if main.player.is_driving():
 		return
 	place = {"pos": door, "face": face, "kind": kind}

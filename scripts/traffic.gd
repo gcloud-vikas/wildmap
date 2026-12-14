@@ -390,6 +390,9 @@ func _physics_process(delta: float) -> void:
 				c.speed = 0.0
 		if c.speed < 0.3 and obst < INF:
 			c.stuck += delta
+			# Honk at whatever is blocking the road (once in a while).
+			if c.stuck > 2.0 and c.stuck - delta <= 2.0 and randf() < 0.6 and main.audio != null:
+				main.audio.at("horn", c.node.global_position, -4.0, randf_range(0.85, 1.1))
 		else:
 			c.stuck = maxf(0.0, c.stuck - delta * 2.0)
 		# Go round something parked in our lane (after waiting a moment).

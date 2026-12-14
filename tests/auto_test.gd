@@ -1190,6 +1190,48 @@ func _physics_process(delta: float) -> void:
 				main.people.dog = false
 				_next()
 		43:
+			if at(0.2):
+				# Sounds are generated and play.
+				_check("sounds are made", main.audio.ready_ok and main.audio.streams.size() >= 20, str(main.audio.streams.size()))
+				main.audio.at("shot_pistol", p.global_position)
+				main.audio.ui("notify")
+				# Starving no longer kills you, and you wake up fed.
+				main.settings.needs = true
+				main.life.hunger = 0.0
+				p.health = 22.0
+				main.life._starve_t = 6.0
+			if at(1.5):
+				_check("starving can't kill you", p.health >= 20.0 and not p.is_dead(), str(p.health))
+				main.life.hunger = 0.0
+				main.player_died()
+				_check("hospital wakes you up fed", main.life.hunger >= 70.0)
+				main.settings.needs = false
+				# Map arrow follows your car.
+				var car = main.story._make_vehicle("sedan", main.world.spawn_point + Vector3(0, 1, 8))
+				car.rotation.y = 1.0
+				p.global_position = car.global_position + Vector3(1.5, 0, 0)
+				p.facing = -2.0
+				p._try_enter_vehicle()
+				var f: Vector3 = car.global_basis.z
+				var h: float = p.heading()
+				_check("map arrow follows the vehicle", p.is_driving() and Vector2(-sin(h), -cos(h)).distance_to(Vector2(f.x, f.z).normalized()) < 0.05, "%s vs %s" % [h, f])
+				p._exit_vehicle()
+				car.queue_free()
+				# GPS gives turn-by-turn.
+				main.nav.set_destination(main.world.spawn_point + Vector3(260, 0, 180))
+				var nt: Array = main.nav.next_turn()
+				_check("GPS: next turn", nt.size() == 2 and (nt[0] as String).length() > 3, str(nt))
+				main.nav.clear_destination()
+				# Being shot marks the shooter.
+				var g = main.npcs.spawn("gang", p.global_position + Vector3(20, 0, 0), 0, "pistol")
+				p.take_damage(1.0, g)
+				_check("shooter is marked", p.last_hit_from != null and (p.last_hit_from as Vector3).distance_to(g.global_position) < 0.1)
+				g.queue_free()
+				p.health = 100.0
+				main.diag.log_event("test")
+				_check("crash trace is written", FileAccess.get_file_as_string("user://trace.txt").contains("test"))
+				_next()
+		44:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

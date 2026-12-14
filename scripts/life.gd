@@ -19,6 +19,7 @@ var _vendors := {}             # food index -> humanoid
 var _labels := {}              # key -> Label3D shown near the player
 var _signs := {}               # home id -> sign node
 var _starve_t := 0.0
+var _warn_t := 0.0
 var fridge := 0                # meals stored in your fridge at home
 var outfits: Array = []        # saved outfits (avatar index dicts)
 var furniture := {}            # home id -> furniture level (0..3)
@@ -318,10 +319,21 @@ func _process(delta: float) -> void:
 	var rest: bool = main.player.is_sitting()
 	energy = clampf(energy + delta * (100.0 / 300.0 if rest else -100.0 / 1800.0), 0.0, 100.0)
 	if hunger <= 0.0:
+		# Starving: you get weaker (never below 20 health) and get a clear warning.
 		_starve_t += delta
 		if _starve_t > 5.0:
 			_starve_t = 0.0
-			main.player.take_damage(1.0)
+			if main.player.health > 20.0:
+				main.player.health = maxf(20.0, main.player.health - 1.0)
+		_warn_t -= delta
+		if _warn_t <= 0.0:
+			_warn_t = 30.0
+			main.ui.toast("You're starving! Eat at a food stall, café or your fridge")
+	elif hunger < 15.0:
+		_warn_t -= delta
+		if _warn_t <= 0.0:
+			_warn_t = 60.0
+			main.ui.toast("You're getting hungry - find some food")
 
 
 func _label(key: String, want: bool, text: String, pos: Vector3, normal: Vector3, h: float, col: Color) -> void:

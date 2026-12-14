@@ -289,6 +289,8 @@ func busy_with(who: String) -> bool:
 # ---------------------------------------------------------------- running
 
 func start(id: String) -> void:
+	if main.diag != null:
+		main.diag.log_event("mission " + id)
 	if active != "":
 		main.ui.toast("Finish \"%s\" first" % missions[active].title)
 		return
@@ -920,7 +922,7 @@ func _send_offers() -> void:
 			var who: String = m.get("giver", "")
 			if who != "":
 				main.people.know(who, true)
-				main.people.message(who, m.get("msg", "I've got something for you. Check Missions."))
+				main.people.message(who, m.get("msg", "I've got something for you. Check Missions."), "ring")
 			return      # one at a time
 
 
