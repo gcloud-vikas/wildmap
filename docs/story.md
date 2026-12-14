@@ -1,0 +1,128 @@
+# Wildmap — Story Bible
+
+Everything story-related agreed with Vikas (December 2026). Stories are told in text and
+subtitles through the in-game phone (calls, messages, contacts); no voice acting. Nothing in
+the world is ever locked — stories add missions, people and rewards on top of free play.
+
+Pacing: chapters unlock after some in-game days and enough reputation, so normal life happens
+in between. Mission calls arrive at real times of day; some missions are night-only.
+
+---
+
+## 1. Main story (~70 missions, 8 chapters, ~40 hours)
+
+| # | Chapter | Where | Missions | Outline |
+|---|---------|-------|----------|---------|
+| 1 | Fresh off the ferry | City | 8 | You arrive with $100 and a phone. Cousin Sam gets you started: food, clothes, a taxi shift, your first cheap room. Ends meeting Marco at the garage. |
+| 2 | Garage days | City | 9 | Marco's crew: deliveries, getaway driving, night street races against rival racer Dex; the rare-car hunt begins. |
+| 3 | Turf war | City | 10 | Red Cobras vs Blue Wolves both pull you in; a betrayal; you choose Cobras, Wolves or neither — each choice has its own last 3 missions. |
+| 4 | Coastline | South coast, ports | 9 | Detective Asha recruits you against smugglers: Smugglers' Cove, Harbor Point, shipwreck dive, pier chase, lighthouse ambush. |
+| 5 | Dust and gold | Desert, dry west | 8 | A treasure map from Echo Cave, the Coyote bandits, shootout in the Old Silver Mine, dirt-track chases. |
+| 6 | Cold trail | Snowy north | 8 | A crashed plane's black box, surviving a blizzard at a campsite, coordinates found at Starview Observatory. |
+| 7 | Nova | Lab, military base | 9 | Break into Nova Research Lab, take back the stolen prototype, helicopter escape from Fort Granite, a double agent. |
+| 8 | The Palace | Finale, whole island | 7 | Unite your gang, Asha, Marco and your friends; expose the corrupt official at the Government Palace; island-wide chase. |
+
+**Epilogue:** you own a business (garage, café or club) that pays income; island events keep
+coming; the world never ends.
+
+**Side chains of the main story:** partner, friends gang, Sam's café dream, rare car collector
+(20 cars + 5 bikes), the hermit's legend (hidden places), racing league, farm life,
+volunteering (firefighting, hospital), gang truce.
+
+---
+
+## 2. Parallel story — "The Island Challenge" (alternate endings)
+
+A famous adventure league comes to the island. You enter and compete against a rival team
+across every region. Playable alongside the main story, in any order.
+
+**Events (one per region):**
+1. **Mountain trek** — group climb to Starview peak with your team; someone gets hurt: push on or turn back.
+2. **Swim race** — Sunny Bay out to the lighthouse.
+3. **Desert rally** — dirt tracks and dunes around Dune Rock.
+4. **Forest orienteering** — find checkpoints round the Temple Ruins using only the map.
+5. **Snow survival race** — reach Frostpeak, resting and eating at campsites.
+6. **Mudpit championship** — dirt-bike races at the offroad park.
+7. **Helicopter photo hunt** — fly to hidden places and photograph them.
+8. **Island triathlon** (finale) — swim, bike and run round the island.
+
+**Choices (~5):** help the rival when they crash or take the lead; team or solo; keep, share
+or return the hidden treasure; and others along the way.
+
+**Endings:**
+- **Legend** — win clean; the island celebrates you.
+- **Fortune** — rich but alone; your team leaves.
+- **Guardian** — the treasure goes to the villages; you're the island's hero.
+- **Disgraced** — caught cheating; win your name back.
+
+**Trophies app (~30 achievements)**, each with a reward (cash, vehicle or outfit) — e.g. reach
+every peak, swim round a bay, visit all 22 special places, finish a race without a scratch.
+
+**Event outfits** (kept in your wardrobe): trekking gear with backpack and boots, swimwear and
+wetsuit, racing suit and helmet, ski jacket and goggles, explorer hat, rally suit, marathon
+kit, champion jacket (for winning the league).
+
+---
+
+## 3. Random mini stories
+
+Short 1–3 step stories the life director starts at random times and places anywhere on the
+map. Built from templates filled with random people, places, vehicles and rewards, so each
+plays differently; some have a choice with two outcomes; repeatable with variations.
+
+- Lost dog in the forest — find it and walk it home.
+- Stranded hiker on a mountain — reach them and bring them down.
+- Broken-down tourist bus — drive the passengers to town.
+- Runaway horse at a farm.
+- Fisherman's boat adrift.
+- Wedding party needs a driver.
+- Film crew needs a stunt driver.
+- Street musician's stolen guitar — get it back.
+- Mystery letter → a buried box somewhere on the island.
+- An old man's last wish to see the lighthouse.
+- Kid's kite stuck on a roof.
+- Food stall rush hour — help out.
+- Snowed-in family at the igloo camp.
+- Water delivery to a desert village.
+- Ghost lights at the Temple Ruins (night only).
+- Rival street racer's challenge.
+- Lost wallet — find the owner.
+- Beach cleanup.
+- Birthday surprise for a friend.
+- Festival fireworks setup.
+
+---
+
+## 4. People stories (4–8 missions each, unlocked by meeting and closeness)
+
+**Best friend**
+- Road trip round the island.
+- Helping him start over after losing his job.
+- The big fight, and making up.
+- Standing by him at his wedding.
+
+**Friends gang (3–4 friends)**
+- Nights at the pub; cinema marathon.
+- Beach party.
+- Camping trip with a ghost story at the campsite.
+- A prank that goes wrong.
+- Group mountain trek.
+
+**Relatives**
+- **Cousin Sam** — her café dream; buying her first car.
+- **Uncle Dev** — fisherman at Harbor Point; the storm-night rescue at sea.
+- **Grandma in Millbrook** — the farm harvest; her old photo album → a trip to the places in the photos.
+- **Little sister visiting** — her school project, fair day, keeping her safe.
+
+**Girlfriends (several possible, NPC or real players)**
+- First meeting → dates (café, cinema, beach sunset, mountain view, dancing).
+- Meeting her friends and family.
+- A jealous ex or a misunderstanding to sort out.
+- Anniversary surprise → moving in together.
+- Each has her own personality, favourite places and arc.
+- Romance on screen stays at holding hands, hugs, slow dance and kissing.
+
+**Profile and contacts:** set up on New game (name, country, avatar). Your in-game number is
+the country's real calling code plus 10 generated digits (e.g. +91 98765 43210) — in-game only,
+never real contacts. Friends and partners join Contacts automatically; you can share your
+number; real players swap numbers over Wi-Fi/Bluetooth with multiplayer.
