@@ -4,6 +4,10 @@ Everything story-related agreed with Vikas (December 2026). Stories are told in 
 subtitles through the in-game phone (calls, messages, contacts); no voice acting. Nothing in
 the world is ever locked — stories add missions, people and rewards on top of free play.
 
+Playing as a woman or a man: every story is the same for both. Story texts use your name and
+the right words for your character (she/he, brother/sister, son/daughter, Mr/Ms), people react
+to you accordingly, and partners follow your "Interested in" choice.
+
 Pacing: chapters unlock after some in-game days and enough reputation, so normal life happens
 in between. Mission calls arrive at real times of day; some missions are night-only.
 
