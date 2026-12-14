@@ -240,6 +240,16 @@ Each phase ends with something playable.
    (Legend, Fortune, Guardian, Disgraced). Trophies app (~30 achievements with rewards) and
    event outfits (trekking gear + backpack, swimwear/wetsuit, racing suit + helmet, ski jacket
    + goggles, explorer hat, rally suit, champion jacket, marathon kit).
+   RANDOM MINI STORIES (Vikas, 2026-12-14): short 1-3 step stories the life director starts at
+   random times and places (any region), built from templates filled with random people,
+   places, vehicles and rewards, so they vary each time; some have a choice with 2 outcomes;
+   repeatable with variations. Ideas: lost dog in the forest, stranded hiker on a mountain,
+   broken-down bus of tourists, runaway horse at a farm, wedding party needs a driver,
+   fisherman's boat adrift, kid's kite on a roof, street musician's stolen guitar, mystery
+   letter → buried box, old man's last wish to see the lighthouse, food stall rush hour help,
+   snowed-in igloo family, desert water delivery, ghost lights at the ruins (night only),
+   rival street racer challenge, lost wallet owner search, beach cleanup, birthday surprise
+   for a friend, film crew needs a stunt driver, festival fireworks setup.
 10. **Activities** — fishing, beach, parties, dancing.
 11. **Multiplayer** — local rooms over hotspot / Bluetooth.
 
