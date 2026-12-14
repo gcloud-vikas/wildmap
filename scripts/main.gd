@@ -227,7 +227,7 @@ func _ready() -> void:
 
 	var args := OS.get_cmdline_user_args()
 	var testing := false
-	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join", "--perf", "--fix-shots"]:
+	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join", "--perf", "--fix-shots", "--hud-shot"]:
 		if a in args:
 			testing = true
 	if testing:
@@ -251,6 +251,10 @@ func _ready() -> void:
 		mp.role = "host" if "--mp-host" in args else "join"
 		profile.player_name = "Host" if mp.role == "host" else "Guest"
 		add_child(mp)
+	if "--hud-shot" in args:
+		var hs = load("res://tests/hud_shot.gd").new()
+		hs.main = self
+		add_child(hs)
 	if "--fix-shots" in args:
 		var fs = load("res://tests/fix_shots.gd").new()
 		fs.main = self

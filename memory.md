@@ -494,3 +494,20 @@ Next: Phase 6 (relationships + life director).
 - Dog (adopt on home laptop, follows you, saved), business income from biz_* flags daily,
   goodnight hug + breakfast together when sleeping at home with a live-in partner, partner shown inside home.
 - Tests: 197/197.
+
+
+## 0.10.0 (2026-12-14) — DONE
+- Sounds (scripts/audio.gd, all synthesised), music (scripts/music_gen.gd: original theme in A minor Am-F-C-G,
+  versions theme/dance/chill + sting; 16 kHz; generated on a worker thread after SFX), car radio (RADIO button,
+  3 stations), home-screen theme, venue music. TTS voices (scripts/voice.gd, DisplayServer.tts_*; project setting
+  audio/general/text_to_speech=true; spoken when a dialog title is a CAST name).
+- Multi action buttons: player.context_actions() / life.actions(); buttons action, action2, action3.
+- Lifts (traffic.lift_candidate/ask_lift/end_lift, player.board_lift/leave_lift, player.passenger) and
+  auto drive cheat (player.auto, _autopilot, car.speed_mul). Map Teleport is a cheat now.
+- Parking bays (city_gen PARK_OFF 4.85, painted lines), traffic LANE 2.6, narrower block check.
+- Phone perf: settings.apply sets VIEW [3,4,5], lamp lights [0,3,6], physics ticks [30,40,60] and
+  max 2 physics steps per frame on mobile (`--phone` arg simulates). Starvation floor 20 HP; hospital feeds you.
+- Crash trace: user://trace.txt (flushed per line), previous run in trace_prev.txt, included in the report.
+- Nearby Connections (Bluetooth + Wi-Fi Direct) NOT done: needs dl.google.com, maven.google.com,
+  repo1.maven.org allowed for this workspace (Android SDK + play-services-nearby + Gradle build).
+- Tests: 221/221 (normal and --phone).
