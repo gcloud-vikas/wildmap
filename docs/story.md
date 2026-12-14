@@ -159,6 +159,8 @@ plays differently; some have a choice with two outcomes; repeatable with variati
 - Slow dance and fun dance together; sharing an umbrella in the rain; sharing food.
 - Couple poses for selfies (heart hands, back-to-back, cheek to cheek).
 - Watching the sunset or stars together; a picnic; carving names on a tree at the ruins.
+- Bedtime once you live together: goodnight hug or kiss, the screen fades, morning starts with
+  breakfast together in the kitchen; a "good morning" message when you're apart.
 - Nothing beyond kissing on screen.
 
 **Profile and contacts:** set up on New game (name, country, avatar). Your in-game number is
