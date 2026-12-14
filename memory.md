@@ -481,3 +481,16 @@ Next: Phase 6 (relationships + life director).
 - 2026-12-13 — 0.6.1: phone-test fixes (pause freeze, NPC spawning on player while swimming,
   wanted decay, bike rider/hands, camera under water) + vendors, police station, name signs,
   map icons.
+
+
+## 0.9.0 (2026-12-14) — DONE
+- Stories/people system (story.gd, story_data.gd, people.gd, profile.gd) — see docs/story.md.
+- LAN multiplayer: scripts/net.gd (ENet port 47800, UDP broadcast discovery 47801, join by IP fallback,
+  10 Hz state sync, remote puppets + kinematic cars, host clock/weather, share numbers, player friends/partner
+  saved in save "net", moments together). Menu "Invite a friend" and phone app "Play together".
+  Android permissions INTERNET / network state / wifi state / multicast. Bluetooth: not possible without a
+  native plugin — not offered. Two-instance check: `godot --headless --path . -- --mp-host` and `-- --mp-join`.
+- Beach party (scripts/beach_party.gd) at Sunny Bay 20:00–02:00, DANCE at the bonfire.
+- Dog (adopt on home laptop, follows you, saved), business income from biz_* flags daily,
+  goodnight hug + breakfast together when sleeping at home with a live-in partner, partner shown inside home.
+- Tests: 197/197.

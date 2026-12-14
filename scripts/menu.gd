@@ -1,7 +1,7 @@
 # Home screen (over a slow camera flight around the city) and the pause menu.
 extends Node
 
-const VERSION := "0.8.0"
+const VERSION := "0.9.0"
 
 var main
 var _orbit := 0.0
@@ -26,7 +26,7 @@ func show_home() -> void:
 	rows.append({"label": "New game", "sub": "Create your character and start fresh", "call": _confirm_new})
 	rows.append({"label": "Load saved game", "sub": "Main save or backup", "call": _load_menu})
 	rows.append({"label": "Settings", "call": func(): _settings(show_home)})
-	rows.append({"label": "Invite a friend", "sub": "Play together over Wi-Fi, hotspot or Bluetooth", "call": _invite})
+	rows.append({"label": "Invite a friend", "sub": "Play together over Wi-Fi or a phone hotspot", "call": _invite})
 	rows.append({"label": "My collection", "sub": "%d / %d rare vehicles found" % [main.collection.found.size(), main.collection.RARE.size()], "call": _collection})
 	rows.append({"label": "About", "call": _about})
 	d.open("WILDMAP", rows, "", Callable())
@@ -87,11 +87,7 @@ func _invite() -> void:
 	var d = main.dialog
 	d.big_title = false
 	d.transparent = false
-	d.open("Invite a friend", [
-		{"label": "Host a room", "sub": "Coming with multiplayer (phase 8)", "enabled": false},
-		{"label": "Join a room", "sub": "Coming with multiplayer (phase 8)", "enabled": false},
-		{"label": "Back", "call": show_home},
-	], "Friends will join your room over Wi-Fi or a phone hotspot,\nwith Bluetooth as a backup. No internet needed.")
+	main.net.room_menu(show_home)
 
 
 func _collection() -> void:

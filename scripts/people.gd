@@ -48,6 +48,7 @@ var rel := {}               # id -> {known, close, partner, living, talks_day, t
 var gifts := {}             # gift id -> count you carry
 var memories: Array = []    # [{day, text}]
 var messages: Array = []    # [{from, text, day, hour, read}]
+var _home_guest := ""        # partner shown inside your home
 var followers: Array = []   # ids following you
 var _nodes := {}            # id -> Humanoid in the world
 var _t := 0.0
@@ -73,6 +74,9 @@ func reset() -> void:
 	for id in _nodes.keys():
 		_despawn(id)
 	followers.clear()
+	dog = false
+	if _dog_node != null and is_instance_valid(_dog_node):
+		_dog_node.queue_free()
 	gifts.clear()
 	memories.clear()
 	messages.clear()
@@ -81,7 +85,7 @@ func reset() -> void:
 
 
 func to_save() -> Dictionary:
-	return {"rel": rel, "gifts": gifts, "memories": memories, "messages": messages.slice(maxi(0, messages.size() - 80)), "followers": followers}
+	return {"rel": rel, "gifts": gifts, "memories": memories, "messages": messages.slice(maxi(0, messages.size() - 80)), "followers": followers, "dog": dog}
 
 
 func from_save(d) -> void:
@@ -101,6 +105,7 @@ func from_save(d) -> void:
 	var ms = d.get("messages", [])
 	if ms is Array:
 		messages = ms.duplicate(true)
+	dog = bool(d.get("dog", false))
 	var f = d.get("followers", [])
 	if f is Array:
 		for id in f:
@@ -290,6 +295,7 @@ func _process(delta: float) -> void:
 	if main == null or main.in_menu or main.player == null:
 		return
 	_update_followers(delta)
+	_update_dog(delta)
 	for id in _nodes:
 		var hm = _nodes[id]
 		if is_instance_valid(hm):
@@ -310,7 +316,7 @@ func _update_hangouts() -> void:
 	var pp: Vector3 = main.player.global_position
 	var awake: bool = main.sky.hour > 8.0 and main.sky.hour < 22.0
 	for id in CAST:
-		if id in followers:
+		if id in followers or id == _home_guest:
 			continue
 		if main.story != null and main.story.busy_with(id):
 			continue
@@ -525,6 +531,49 @@ func _doy() -> int:
 # ---------------------------------------------------------------- moments
 
 var _holding := ""
+var dog := false
+var _dog_node: Node3D
+
+
+func _make_dog() -> Node3D:
+	var mb = preload("res://scripts/mesh_builder.gd").new()
+	var c := Color("a1887f")
+	mb.add_box(Vector3(0, 0.38, 0), Vector3(0.28, 0.26, 0.7), c)
+	mb.add_box(Vector3(0, 0.55, -0.42), Vector3(0.22, 0.22, 0.26), c)
+	mb.add_box(Vector3(0, 0.5, -0.58), Vector3(0.12, 0.1, 0.12), c.darkened(0.3))
+	for e in [-0.08, 0.08]:
+		mb.add_box(Vector3(e, 0.7, -0.4), Vector3(0.06, 0.12, 0.06), c.darkened(0.4))
+	for lx in [-0.1, 0.1]:
+		for lz in [-0.25, 0.25]:
+			mb.add_box(Vector3(lx, 0.13, lz), Vector3(0.08, 0.26, 0.08), c.darkened(0.15))
+	mb.add_box(Vector3(0, 0.5, 0.4), Vector3(0.06, 0.06, 0.25), c, Basis(Vector3.RIGHT, 0.6))
+	var mi := MeshInstance3D.new()
+	mi.mesh = mb.build(preload("res://scripts/mesh_builder.gd").vc_material())
+	main.add_child(mi)
+	return mi
+
+
+func _update_dog(delta: float) -> void:
+	if not dog:
+		return
+	var p = main.player
+	if _dog_node == null or not is_instance_valid(_dog_node):
+		_dog_node = _make_dog()
+		_dog_node.global_position = _ground(p.global_position + Vector3(1, 0, 1))
+	_dog_node.visible = not p.is_driving()
+	if p.is_driving():
+		_dog_node.global_position = p.vehicle.global_position
+		return
+	var target: Vector3 = p.global_position + Vector3(-cos(p.facing), 0, sin(p.facing)) * 1.2 + p.global_basis.z * 0.6
+	var d := target - _dog_node.global_position
+	d.y = 0.0
+	if d.length() > 40.0:
+		_dog_node.global_position = _ground(target)
+	elif d.length() > 0.5:
+		var spd := 2.0 if d.length() < 3.0 else 7.5
+		_dog_node.global_position = _ground(_dog_node.global_position + d.normalized() * minf(d.length(), spd * delta))
+		_dog_node.rotation.y = atan2(-d.x, -d.z)
+		_dog_node.position.y += absf(sin(Time.get_ticks_msec() * 0.02)) * 0.05
 
 
 func moment(id: String, kind: String) -> void:
@@ -666,6 +715,12 @@ func bring_followers() -> void:
 # ---------------------------------------------------------------- daily life
 
 func _new_day() -> void:
+	# Your business pays a share every day.
+	var F: Dictionary = main.story.flags
+	for b in [["biz_garage", "Marco's garage", 400], ["biz_cafe", "Sam's café", 300], ["biz_club", "your club", 500]]:
+		if F.get(b[0], false):
+			main.money += int(b[2])
+			main.ui.toast("Income from %s: +$%d" % [b[1], b[2]])
 	var pid := partner_id()
 	var doy := _doy()
 	for id in rel:

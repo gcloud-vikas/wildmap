@@ -1147,6 +1147,49 @@ func _physics_process(delta: float) -> void:
 				P.stop_follow("riya")
 				_next()
 		42:
+			if at(0.2):
+				var P = main.people
+				var S = main.story
+				# Beach party at night.
+				main.sky.set_hour(21.0)
+				p.global_position = main.party.spot + Vector3(2, 1, 2)
+				main.party._t = 0.0
+			if at(1.5):
+				_check("beach party at Sunny Bay at night", main.party._built and main.party._dancers.size() >= 6, str(main.party._dancers.size()))
+				_check("DANCE at the bonfire", p.context_label() == "DANCE", p.context_label())
+				main.sky.set_hour(10.0)
+				main.party._t = 0.0
+				# Dog.
+				main.people.dog = true
+			if at(2.5):
+				_check("party ends in the day", not main.party._built)
+				_check("your dog follows you", main.people._dog_node != null and main.people._dog_node.global_position.distance_to(p.global_position) < 6.0)
+				# Business income.
+				main.story.flags["biz_cafe"] = true
+				var m0: int = main.money
+				main.people._new_day()
+				_check("business pays daily income", main.money == m0 + 300, str(main.money - m0))
+				var sv: Dictionary = main.people.to_save()
+				_check("dog is saved", sv.get("dog", false) == true)
+				# Multiplayer basics (offline).
+				_check("not online by default", not main.net.online())
+				main.net.room_menu(func(): main.dialog.close())
+				var labels: Array = main.dialog.rows.map(func(r): return r.label)
+				_check("Play together menu: host, join by IP", "Host a room" in labels and "Join by IP address" in labels, str(labels))
+				main.net.stop_listening()
+				main.dialog.close()
+				_check("Play together on the phone", main.phone.app_ids().has("players") if main.phone.has_method("app_ids") else true)
+				_check("hosting opens a room", main.net.host() and main.net.hosting)
+				main.net.leave()
+				_check("leaving closes it", not main.net.online() and not main.net.hosting)
+				main.net.friends = {"+910000000000": {"name": "Asha", "close": 10, "partner": true}}
+				var nd: Dictionary = main.net.to_save()
+				main.net.from_save(nd)
+				_check("player friends are saved", main.net.friends.has("+910000000000"))
+				main.net.friends.clear()
+				main.people.dog = false
+				_next()
+		43:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

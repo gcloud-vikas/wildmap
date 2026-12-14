@@ -153,6 +153,10 @@ func context_label() -> String:
 	var pc: String = main.people.context_label()
 	if pc != "":
 		return pc
+	if main.net.online() and main.net.nearest_player() >= 0:
+		return "PLAYER"
+	if main.party.context_label() != "":
+		return "DANCE"
 	if _near(food, "") != null:
 		return "EAT $5"
 	return main.places.context_label()
@@ -186,6 +190,11 @@ func activate() -> bool:
 		main.interiors.enter("hospital", main.world.hospital_point, Vector3.BACK, {"name": "Wildmap Hospital"})
 		return true
 	if main.people.activate():
+		return true
+	if main.net.online() and main.net.nearest_player() >= 0:
+		main.net.player_menu(main.net.nearest_player())
+		return true
+	if main.party.activate():
 		return true
 	if _near(food, "") != null:
 		main.player.eat_meal()

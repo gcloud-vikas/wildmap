@@ -116,6 +116,9 @@ func outside_pos() -> Vector3:
 
 
 func _clear() -> void:
+	if main != null and main.people != null and main.people._home_guest != "":
+		main.people._despawn(main.people._home_guest)
+		main.people._home_guest = ""
 	for n in _people:
 		if is_instance_valid(n):
 			n.queue_free()
@@ -321,6 +324,13 @@ func _build_home() -> void:
 	_box(Vector3(-6.0, 0.95, 5.55), Vector3(0.45, 0.3, 0.03), Color("263238"), false, Basis(Vector3.RIGHT, -0.3))
 	_station(Vector3(-6.0, 0, 4.4), 1.4, "LAPTOP", _laptop_menu)
 	_label(main.life.home_name(place.get("id", "")).to_upper(), Vector3(0, 2.6, 5.88), Vector3.FORWARD, 0.35, Color("5d4037"))
+	# Your partner lives here with you.
+	var pid: String = main.people.partner_id()
+	if pid != "" and main.people.rel[pid].living and not main.people.is_following(pid):
+		main.people._despawn(pid)
+		var g = main.people._spawn(pid, ORIGIN + Vector3(-3.0, 0.3, 1.0))
+		g.rotation.y = PI
+		main.people._home_guest = pid
 	_end()
 
 
@@ -328,7 +338,12 @@ func _sleep_menu() -> void:
 	main.dialog.open("Bed", [
 		{"label": "Sleep until morning", "sub": "Restores health and energy, then saves", "call": func():
 			main.dialog.close()
-			main.places.sleep_until_morning()},
+			var gn: String = main.people.bedtime_lines()
+			if gn != "":
+				main.people.moment(main.people.partner_id(), "hug")
+				main.ui.toast(gn)
+			main.places.sleep_until_morning()
+			main.people.good_morning_together()},
 		{"label": "Nap for 2 hours", "sub": "Some energy back", "call": func():
 			main.dialog.close()
 			main.sky.set_hour(fmod(main.sky.hour + 2.0, 24.0))
@@ -386,6 +401,13 @@ func _laptop_menu() -> void:
 				main.ui.toast("New %s furniture delivered!" % LEVELS[target].name.to_lower())
 				enter("home", place.pos, place.face, {"id": id, "name": place.get("name", "")})
 				main.save_now(false)})
+	if not main.people.dog:
+		rows.append({"label": "Adopt a dog", "value": "$200", "sub": "A best friend who follows you everywhere", "enabled": main.money >= 200, "call": func():
+			main.money -= 200
+			main.people.dog = true
+			main.people.remember("Adopted a dog")
+			main.dialog.close()
+			main.ui.toast("Meet your new dog!")})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open("Home upgrades", rows, "Now: %s. Each upgrade changes the whole place." % LEVELS[lv].name)
 

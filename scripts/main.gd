@@ -39,6 +39,8 @@ var profile
 var text_input
 var story
 var people
+var net
+var party
 var jobs
 var logo_texture: Texture2D
 var in_menu := false
@@ -166,6 +168,14 @@ func _ready() -> void:
 	traffic = preload("res://scripts/traffic.gd").new()
 	traffic.main = self
 	add_child(traffic)
+	party = preload("res://scripts/beach_party.gd").new()
+	party.name = "BeachParty"
+	party.main = self
+	add_child(party)
+	net = preload("res://scripts/net.gd").new()
+	net.name = "Net"
+	net.main = self
+	add_child(net)
 	people = preload("res://scripts/people.gd").new()
 	people.main = self
 	add_child(people)
@@ -199,6 +209,7 @@ func _ready() -> void:
 	places.setup()
 	people.setup()
 	story.setup()
+	party.setup()
 	traffic.setup()
 	lights.setup()
 	jobs.setup()
@@ -207,7 +218,7 @@ func _ready() -> void:
 
 	var args := OS.get_cmdline_user_args()
 	var testing := false
-	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak"]:
+	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join"]:
 		if a in args:
 			testing = true
 	if testing:
@@ -225,6 +236,12 @@ func _ready() -> void:
 		var ss = load("res://tests/splash_scene.gd").new()
 		ss.main = self
 		add_child(ss)
+	if "--mp-host" in args or "--mp-join" in args:
+		var mp = load("res://tests/mp_test.gd").new()
+		mp.main = self
+		mp.role = "host" if "--mp-host" in args else "join"
+		profile.player_name = "Host" if mp.role == "host" else "Guest"
+		add_child(mp)
 	if "--soak" in args:
 		var sk = load("res://tests/soak.gd").new()
 		sk.main = self
@@ -317,6 +334,7 @@ func apply_save(d: Dictionary) -> void:
 	life.from_save(d.get("life", null))
 	places.from_save(d.get("places", null))
 	people.from_save(d.get("people", null))
+	net.from_save(d.get("net", null))
 	story.from_save(d.get("story", null))
 
 
@@ -461,6 +479,7 @@ func save_now(show := true) -> bool:
 		"life": life.to_save(),
 		"places": places.to_save(),
 		"people": people.to_save(),
+		"net": net.to_save(),
 		"story": story.to_save(),
 	})
 	if show:

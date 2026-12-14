@@ -35,6 +35,7 @@ const HOME := [
 		{"id": "trophies", "label": "Trophies", "color": Color("ff8f00"), "icon": "T"},
 		{"id": "memories", "label": "Memories", "color": Color("d81b60"), "icon": "♥"},
 		{"id": "me", "label": "Me", "color": Color("00897b"), "icon": "Me"},
+		{"id": "players", "label": "Play together", "color": Color("00695c"), "icon": "MP"},
 	],
 ]
 # Only on the phone once "Cheat apps" is switched on in Developer options.
@@ -215,6 +216,9 @@ func open_app(app: Dictionary) -> void:
 		"trophies":
 			hide_phone()
 			_trophies()
+		"players":
+			hide_phone()
+			main.net.room_menu(func(): main.dialog.close())
 		"memories":
 			hide_phone()
 			_memories()
