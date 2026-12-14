@@ -250,6 +250,18 @@ Each phase ends with something playable.
    snowed-in igloo family, desert water delivery, ghost lights at the ruins (night only),
    rival street racer challenge, lost wallet owner search, beach cleanup, birthday surprise
    for a friend, film crew needs a stunt driver, festival fireworks setup.
+   PEOPLE STORIES (Vikas, 2026-12-14), each 4-8 missions, unlocked by meeting/closeness:
+   - Best friend: road trip round the island, helping him start over after losing his job,
+     the big fight and making up, standing by him at his wedding.
+   - Friends gang (3-4 friends): bro nights at the pub, cinema marathon, beach party, camping
+     trip with a ghost story at the campsite, a prank that goes wrong, group mountain trek.
+   - Relatives: cousin Sam (café dream, her first car), Uncle Dev (a fisherman at Harbor Point,
+     the storm night rescue), Grandma in Millbrook (farm harvest, her old photo album → a trip to
+     the places in the photos), little sister visiting (school project, fair day, keep her safe).
+   - Partners (several possible, NPC or player): first meeting → dates (café, cinema, beach
+     sunset, mountain view, dance) → meet her friends/family → a jealous ex or a misunderstanding
+     → anniversary surprise → moving in. Each partner has her own personality, favourite places
+     and arc. Romance on screen stays at holding hands, hugs, slow dance and kissing.
 10. **Activities** — fishing, beach, parties, dancing.
 11. **Multiplayer** — local rooms over hotspot / Bluetooth.
 
