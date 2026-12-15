@@ -26,6 +26,8 @@ var _pinch_d0 := 0.0
 var _span0 := 900.0
 var _map_dragged := false
 var garage_page := 0
+var gallery_page := 0
+var photo_i := 0
 var _map_tex: ImageTexture
 
 const HOME := [
@@ -44,6 +46,10 @@ const HOME := [
 		{"id": "memories", "label": "Memories", "color": Color("d81b60"), "icon": "♥"},
 		{"id": "me", "label": "Me", "color": Color("00897b"), "icon": "Me"},
 		{"id": "players", "label": "Play together", "color": Color("00695c"), "icon": "MP"},
+		{"id": "camera", "label": "Camera", "color": Color("37474f"), "icon": "◉"},
+		{"id": "gallery", "label": "Gallery", "color": Color("e65100"), "icon": "Ph"},
+		{"id": "calendar", "label": "Calendar", "color": Color("c62828"), "icon": "31"},
+		{"id": "health", "label": "Health", "color": Color("ec407a"), "icon": "♡"},
 	],
 ]
 # Only on the phone once "Cheat apps" is switched on in Developer options.
@@ -216,6 +222,13 @@ func _gesture(a: Vector2, b: Vector2) -> void:
 	if d.y > 110.0 * s and absf(d.x) < d.y:
 		hide_phone()
 		return
+	if view in ["gallery", "photo"] and absf(d.x) > 60.0 * s and absf(d.x) > absf(d.y):
+		if view == "gallery":
+			gallery_page = clampi(gallery_page + (1 if d.x < 0.0 else -1), 0, maxi(0, int((main.papps.photos.size() - 1) / 6)))
+		else:
+			photo_i = clampi(photo_i + (1 if d.x < 0.0 else -1), 0, main.papps.photos.size() - 1)
+		queue_redraw()
+		return
 	if view == "home" and absf(d.x) > 60.0 * s and absf(d.x) > absf(d.y):
 		page = clampi(page + (1 if d.x < 0.0 else -1), 0, home_pages().size() - 1)
 		queue_redraw()
@@ -250,7 +263,24 @@ func open_app(app: Dictionary) -> void:
 			_contacts()
 		"messages":
 			hide_phone()
-			_messages()
+			main.papps.messages_open()
+		"camera":
+			hide_phone()
+			var where: String = main.story.where_text(main.player.global_position)
+			main.player.human.play("photo", 1.2)
+			get_tree().create_timer(0.5).timeout.connect(func():
+				main.audio.ui("notify", -8.0)
+				main.papps.snap("Photo at %s, day %d" % [where, main.game_day])
+				main.ui.toast("📷 Saved to Gallery"))
+		"gallery":
+			view = "gallery"
+			gallery_page = maxi(0, int((main.papps.photos.size() - 1) / 6))
+		"calendar":
+			hide_phone()
+			main.papps.calendar_open()
+		"health":
+			hide_phone()
+			main.papps.health_open()
 		"missions":
 			hide_phone()
 			_missions()
@@ -259,7 +289,12 @@ func open_app(app: Dictionary) -> void:
 			_trophies()
 		"players":
 			hide_phone()
-			main.net.room_menu(func(): main.dialog.close())
+			if not main.papps.wifi:
+				main.dialog.open("Play together", [{"label": "Turn on Wi-Fi", "call": func():
+					main.papps.wifi = true
+					main.net.room_menu(func(): main.dialog.close())}, {"label": "Close", "call": func(): main.dialog.close()}], "Wi-Fi is off. Playing together needs Wi-Fi.")
+			else:
+				main.net.room_menu(func(): main.dialog.close())
 		"memories":
 			hide_phone()
 			_memories()
@@ -278,7 +313,8 @@ func open_app(app: Dictionary) -> void:
 			view = "garage"
 			garage_page = 0
 		"settings":
-			view = "psettings"
+			hide_phone()
+			settings_menu()
 		"jobs":
 			hide_phone()
 			main.dialog.open("Jobs & volunteering", main.jobs.rows(), "Reputation: %d   ·   Jobs done: %d" % [main.life.reputation, main.jobs.done_count])
@@ -316,16 +352,7 @@ func _contact(id: String) -> void:
 		rows.append({"label": "★ " + m.title, "sub": "Start mission", "color": Color("6a1b9a"), "call": func():
 			main.dialog.close()
 			main.story.start(mid)})
-	rows.append({"label": "Call", "sub": "A quick chat on the phone", "call": func():
-		var ok: bool = P._limit(id)
-		if ok:
-			P.add_close(id, 2)
-		main.player.human.play("phone", 5.0)
-		main.audio.ui("ringback", -4.0)
-		main.dialog.open(P.name_of(id), [], "Calling %s..." % P.number_of(id))
-		get_tree().create_timer(2.2).timeout.connect(func():
-			main.audio.talk(main.player.global_position + Vector3.UP * 1.6, P.is_female(id), -6.0)
-			main.dialog.open(P.name_of(id), [{"label": "Bye", "call": func(): main.dialog.close()}], ["\"Hey! Good to hear from you.\"", "\"Hi! What's up?\"", "\"Oh hi, I was just thinking about you.\""][randi() % 3]))})
+	rows.append({"label": "Call", "sub": "Talk on the phone", "call": func(): main.papps.call_out(id)})
 	rows.append({"label": "Meet up", "sub": "Ask them to come to you", "enabled": P.rel[id].close >= 20 and not P.is_following(id) and not main.interiors.inside(), "call": func():
 		main.dialog.close()
 		P.follow(id)
@@ -395,11 +422,13 @@ func _trophies() -> void:
 
 
 func _memories() -> void:
-	var rows: Array = []
+	var rows: Array = [{"label": "▶ Watch the intro again", "sub": "How you came to Wildmap", "color": Color("6a1b9a"), "call": func():
+		main.dialog.close()
+		main.story.play_intro(Callable())}]
 	var mem: Array = main.people.memories
 	for i in range(mem.size() - 1, -1, -1):
 		rows.append({"label": mem[i].text, "value": "Day %d" % mem[i].day, "enabled": true})
-	if rows.is_empty():
+	if mem.is_empty():
 		rows.append({"label": "No memories yet", "sub": "Selfies, dates and big moments show up here", "enabled": false})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open("Memories", rows, "")
@@ -464,7 +493,10 @@ func back() -> void:
 		"home":
 			hide_phone()
 		"about", "dev":
-			view = "psettings"
+			hide_phone()
+			settings_menu()
+		"photo":
+			view = "gallery"
 		"spawner":
 			view = "folder"
 		_:
@@ -487,7 +519,7 @@ func _draw() -> void:
 	var r := phone_rect()
 	_round_rect(r, 28 * s, Color("111317"))
 	var sc := _screen_rect()
-	_round_rect(sc, 12 * s, Color("1c2633"))
+	_round_rect(sc, 12 * s, main.papps.wall_color() if main.papps != null else Color("1c2633"))
 	# Status bar
 	var hour: float = main.sky.hour if main.sky else 12.0
 	_text_at(Vector2(sc.position.x + 12 * s, r.position.y + 30 * s), "%02d:%02d" % [int(hour), int(fmod(hour, 1.0) * 60.0)], 16, Color.WHITE)
@@ -572,15 +604,25 @@ func _draw() -> void:
 			_draw_list(sc, rows, _settings_row)
 		"about":
 			_title(sc, "About phone")
-			var y := sc.position.y + 70 * s
-			for line in ["Model: WildPhone X", "WildOS version 6.0", "Storage: 64 GB"]:
-				_text_at(Vector2(sc.position.x + 14 * s, y), line, 15, Color(1, 1, 1, 0.8))
-				y += 26 * s
+			var y := sc.position.y + 62 * s
+			var pa = main.papps
+			var used: float = 11.4 + pa.photos.size() * 0.06 + main.people.messages.size() * 0.001
+			for line in ["Phone name: %s's WildPhone" % main.profile.player_name, "Model: WildPhone X  ·  VI6 Mobile",
+					"Phone number: %s" % main.profile.number(), "IMEI: 35 %06d %06d" % [absi(main.profile.player_name.hash()) % 1000000, absi(main.profile.number().hash()) % 1000000],
+					"WildOS version 6.0  ·  Island 2026", "Processor: Palm 8-core 2.4 GHz", "RAM: 8 GB",
+					"Storage: %.1f GB used of 64 GB" % used, "Photos: %d  ·  Contacts: %d" % [pa.photos.size(), main.people.rel.values().filter(func(r): return r.known).size()],
+					"Battery health: 98%", "Game: Wildmap %s" % main.menu.VERSION]:
+				_text_at(Vector2(sc.position.x + 14 * s, y), line, 13, Color(1, 1, 1, 0.8))
+				y += 21 * s
 			var br := Rect2(Vector2(sc.position.x + 10 * s, y), Vector2(sc.size.x - 20 * s, 44 * s))
 			_round_rect(br, 8 * s, Color("2b3a4c"))
 			_text_at(br.position + Vector2(12, 19) * s, "Build number", 15, Color.WHITE)
 			_text_at(br.position + Vector2(12, 36) * s, "WMX.2026.12.13", 11, Color(1, 1, 1, 0.6))
 			_hits.append([br, _tap_build])
+		"gallery":
+			_draw_gallery(sc)
+		"photo":
+			_draw_photo(sc)
 		"dev":
 			_title(sc, "Developer options")
 			var on: bool = main.cheat_apps
@@ -880,3 +922,118 @@ func _round_rect_outline(r: Rect2, rad: float, col: Color) -> void:
 
 func _text_at(p: Vector2, t: String, fs: int, col: Color) -> void:
 	draw_string(_font, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fs * _s()), col)
+
+
+# ---------------------------------------------------------------- gallery
+
+func _draw_gallery(sc: Rect2) -> void:
+	var s := _s()
+	var ph: Array = main.papps.photos
+	_title(sc, "Gallery  ·  %d photo%s" % [ph.size(), "" if ph.size() == 1 else "s"])
+	if ph.is_empty():
+		_text_at(Vector2(sc.position.x + 14 * s, sc.position.y + 80 * s), "No photos yet.", 15, Color(1, 1, 1, 0.8))
+		_text_at(Vector2(sc.position.x + 14 * s, sc.position.y + 104 * s), "Take photos with the Camera app", 13, Color(1, 1, 1, 0.6))
+		_text_at(Vector2(sc.position.x + 14 * s, sc.position.y + 122 * s), "or a selfie with a friend.", 13, Color(1, 1, 1, 0.6))
+		return
+	var pages := int((ph.size() - 1) / 6) + 1
+	gallery_page = clampi(gallery_page, 0, pages - 1)
+	var cw := (sc.size.x - 30 * s) / 2.0
+	var chh := cw * 0.62
+	# Newest first.
+	for k in 6:
+		var i: int = ph.size() - 1 - (gallery_page * 6 + k)
+		if i < 0:
+			break
+		var x := sc.position.x + 10 * s + (k % 2) * (cw + 10 * s)
+		var y := sc.position.y + 46 * s + int(k / 2) * (chh + 30 * s)
+		var r := Rect2(Vector2(x, y), Vector2(cw, chh))
+		var t: Texture2D = main.papps.photo_tex(i)
+		if t != null:
+			draw_texture_rect(t, r, false)
+		else:
+			_round_rect(r, 6 * s, Color("37474f"))
+		var cap: String = ph[i].caption
+		_text_at(Vector2(x, r.end.y + 14 * s), cap.substr(0, 22) + ("…" if cap.length() > 22 else ""), 11, Color(1, 1, 1, 0.8))
+		var ii := i
+		_hits.append([r, func():
+			photo_i = ii
+			view = "photo"])
+	if pages > 1:
+		_text_at(Vector2(sc.position.x + 12 * s, sc.end.y - 14 * s), "page %d / %d  ·  swipe for more" % [gallery_page + 1, pages], 12, Color(1, 1, 1, 0.5))
+
+
+func _draw_photo(sc: Rect2) -> void:
+	var s := _s()
+	var ph: Array = main.papps.photos
+	if ph.is_empty():
+		view = "gallery"
+		return
+	photo_i = clampi(photo_i, 0, ph.size() - 1)
+	var p: Dictionary = ph[photo_i]
+	_title(sc, "Day %d" % int(p.day))
+	var t: Texture2D = main.papps.photo_tex(photo_i)
+	var w := sc.size.x - 16 * s
+	var r := Rect2(Vector2(sc.position.x + 8 * s, sc.position.y + 50 * s), Vector2(w, w * (float(t.get_height()) / t.get_width() if t != null else 0.56)))
+	if t != null:
+		draw_texture_rect(t, r, false)
+	var words: PackedStringArray = String(p.caption).split(" ")
+	var line := ""
+	var y := r.end.y + 24 * s
+	for wd in words:
+		if _font.get_string_size(line + " " + wd, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * s)).x > w and line != "":
+			_text_at(Vector2(sc.position.x + 12 * s, y), line, 15, Color.WHITE)
+			y += 22 * s
+			line = wd
+		else:
+			line = wd if line == "" else line + " " + wd
+	_text_at(Vector2(sc.position.x + 12 * s, y), line, 15, Color.WHITE)
+	_text_at(Vector2(sc.position.x + 12 * s, sc.end.y - 14 * s), "%d / %d  ·  swipe for next" % [ph.size() - photo_i, ph.size()], 12, Color(1, 1, 1, 0.5))
+
+
+# ---------------------------------------------------------------- settings
+
+func settings_menu() -> void:
+	var pa = main.papps
+	var net_name: String = "%s Home WiFi" % main.profile.player_name if main.interiors.inside() and main.interiors.current == "home" else "Island Free WiFi"
+	var rows: Array = [
+		{"label": "Wi-Fi", "value": "ON" if pa.wifi else "OFF", "sub": ("Connected: " + net_name) if pa.wifi and not pa.airplane else "Needed to play together", "call": func():
+			pa.wifi = not pa.wifi
+			settings_menu()},
+		{"label": "Bluetooth", "value": "ON" if pa.bluetooth else "OFF", "sub": "Hands-free calls in your car" if pa.bluetooth else "Off", "call": func():
+			pa.bluetooth = not pa.bluetooth
+			if pa.bluetooth and main.player.is_driving():
+				main.ui.toast("Connected to car")
+			settings_menu()},
+		{"label": "Airplane mode", "value": "ON" if pa.airplane else "OFF", "sub": "No calls or messages until you turn it off", "call": func():
+			pa.set_airplane(not pa.airplane)
+			if pa.airplane:
+				pa.wifi = false
+				pa.bluetooth = false
+			settings_menu()},
+		{"label": "Silent mode", "value": "ON" if pa.silent else "OFF", "sub": "Vibrate only", "call": func():
+			pa.silent = not pa.silent
+			settings_menu()},
+		{"label": "Ringtone", "value": pa.RINGTONES[pa.ringtone], "sub": "Tap to change", "call": func():
+			pa.ringtone = (pa.ringtone + 1) % pa.RINGTONES.size()
+			main.audio.ui("ring", 0.0)
+			settings_menu()},
+		{"label": "Message tone", "value": pa.MSG_TONES[pa.msg_tone], "sub": "Tap to change", "call": func():
+			pa.msg_tone = (pa.msg_tone + 1) % pa.MSG_TONES.size()
+			main.audio.ui("notify", 0.0)
+			settings_menu()},
+		{"label": "Wallpaper", "value": pa.WALLPAPERS[pa.wallpaper][0], "sub": "Tap to change", "call": func():
+			pa.wallpaper = (pa.wallpaper + 1) % pa.WALLPAPERS.size()
+			settings_menu()},
+		{"label": "Game settings", "sub": "Sound, music, voices, graphics, controls", "call": func(): main.menu._settings(func(): main.dialog.close())},
+	]
+	if main.dev_unlocked:
+		rows.append({"label": "Developer options", "call": func():
+			main.dialog.close()
+			show_phone()
+			view = "dev"})
+	rows.append({"label": "About phone", "call": func():
+		main.dialog.close()
+		show_phone()
+		view = "about"})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Settings", rows, "")

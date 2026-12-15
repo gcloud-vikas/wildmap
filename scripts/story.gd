@@ -117,6 +117,24 @@ func reset() -> void:
 
 func on_new_game() -> void:
 	_t = 2.0
+	play_intro(Callable())
+
+
+# The opening film: the grey mainland, Sam's call, the ferry to the island.
+# Tap to skip skips the whole intro. Watch it again from the Memories app.
+func play_intro(done: Callable) -> void:
+	var P = main.people
+	var steps := ["intro_city", "intro_call", "intro_ferry"]
+	_t = 9999.0
+	var run: Array = []
+	run.append(func(i: int):
+		if i >= steps.size() or (i > 0 and main.cutscene.was_skipped):
+			_t = 2.0
+			if done.is_valid():
+				done.call()
+			return
+		P.scene(steps[i], "", [], func(): run[0].call(i + 1)))
+	run[0].call(0)
 
 
 # ---------------------------------------------------------------- places by name
@@ -171,6 +189,8 @@ func anchor(a: String):
 			p = Vector3(-(w.city_half() + 220.0), 0, -8)
 		"fuel":
 			p = t.fuel_stations[0] if not t.fuel_stations.is_empty() else w.spawn_point
+		"tourist", "marina", "airport":
+			p = main.landmarks.anchor(a)
 		_:
 			if a.begins_with("v:"):
 				for v in t.villages:
@@ -609,7 +629,7 @@ func _begin_step() -> void:
 			for ln in s[3]:
 				lines.append([ln[0], _say(ln[1])])
 			var extra: Array = main.people.parents_of(s[2]) if s[1] == "parents" else []
-			main.people.scene(s[1], s[2], lines, func(): _next(), extra)
+			main.people.scene(s[1], s[2], lines, func(): _next(), extra, (s[4] as Dictionary).duplicate() if s.size() > 4 else {})
 		"choice":
 			var rows: Array = []
 			for opt in s[2]:
@@ -674,6 +694,11 @@ func _begin_step() -> void:
 			_next()
 		"sleep":
 			main.places.sleep_until_morning()
+			_next()
+		"days":
+			# Time away from the island: skip ahead, arrive back in the evening.
+			main.sky.day += int(s[1])
+			main.sky.set_hour(18.0)
 			_next()
 		_:
 			_next()
@@ -1008,7 +1033,20 @@ func _send_offers() -> void:
 			var who: String = m.get("giver", "")
 			if who != "":
 				main.people.know(who, true)
-				main.people.message(who, m.get("msg", "I've got something for you. Check Missions."), "ring")
+				var mmsg: String = m.get("msg", "I've got something for you. Check Missions.")
+				var mid: String = id
+				if main.papps != null and not main.dialog.is_open and not main.cutscene.playing and active == "":
+					# They ring you about it: pick up to hear the plan and start right away.
+					main.people.message(who, mmsg, "notify")
+					main.papps.incoming_call(who, _say(mmsg, who), [
+						{"label": "I'm on it", "color": Color("6a1b9a"), "call": func():
+							main.dialog.close()
+							if active == "":
+								start(mid)},
+						{"label": "Later (it's in Missions)", "call": func(): main.dialog.close()},
+					])
+				else:
+					main.people.message(who, mmsg, "ring")
 			return      # one at a time
 
 
@@ -1105,16 +1143,25 @@ func _partner_invites(dt: float) -> void:
 		return
 	missions[m.id] = m
 	var call: bool = _rng.randf() < 0.5
-	main.people.message(who, m.msg, "ring" if call else "notify")
-	main.dialog.open(("%s is calling" if call else "Message from %s") % main.people.name_of(who), [
-		{"label": "Yes!", "color": Color("ad1457"), "call": func():
-			main.dialog.close()
-			main.people.rel[who]["skips"] = 0
-			main.people.add_close(who, 1)
-			start(m.id)},
-		{"label": "Not now", "call": func():
-			main.dialog.close()
-			_skipped_invite(who)},
+	var yes := func():
+		main.dialog.close()
+		main.people.rel[who]["skips"] = 0
+		main.people.add_close(who, 1)
+		start(m.id)
+	var no := func():
+		main.dialog.close()
+		_skipped_invite(who)
+	if call:
+		# A real phone call: answer it and talk, or let it ring out.
+		main.papps.incoming_call(who, _say(m.msg, who), [
+			{"label": "Yes! Let's do it", "color": Color("ad1457"), "call": yes},
+			{"label": "Not now, sorry", "call": no},
+		], func(): _skipped_invite(who))
+		return
+	main.people.message(who, m.msg, "notify")
+	main.dialog.open("Message from %s" % main.people.name_of(who), [
+		{"label": "Yes!", "color": Color("ad1457"), "call": yes},
+		{"label": "Not now", "call": no},
 	], _say(m.msg))
 
 

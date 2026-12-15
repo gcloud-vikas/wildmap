@@ -284,7 +284,10 @@ func _draw_hud(s: float) -> void:
 	var y2 := 400.0 * s
 	if main.settings != null and main.settings.needs:
 		var starving: bool = main.life.hunger <= 0.0 and int(Time.get_ticks_msec() / 400) % 2 == 0
-		for nd in [["Food" if not starving else "Food - EAT!", maxf(main.life.hunger, 4.0 if starving else 0.0), Color("ff1744") if starving else Color("f39c12")], ["Energy", main.life.energy, Color("9b59b6")]]:
+		var needs: Array = [["Food" if not starving else "Food - EAT!", maxf(main.life.hunger, 4.0 if starving else 0.0), Color("ff1744") if starving else Color("f39c12")], ["Energy", main.life.energy, Color("9b59b6")]]
+		if main.life.bladder >= 60.0:
+			needs.append(["Toilet!" if main.life.bladder >= 95.0 else "Toilet", main.life.bladder, Color("29b6f6")])
+		for nd in needs:
 			draw_rect(Rect2(Vector2(20 * s, y2), Vector2(120 * s, 8 * s)), Color(0, 0, 0, 0.45))
 			draw_rect(Rect2(Vector2(20 * s, y2), Vector2(120 * s * nd[1] / 100.0, 8 * s)), nd[2])
 			draw_string(_font, Vector2(146 * s, y2 + 9 * s), nd[0], HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s), Color(1, 1, 1, 0.8))

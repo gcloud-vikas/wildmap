@@ -54,6 +54,7 @@ func play(k: String, cast: Array, lines: Array, done: Callable = Callable()) -> 
 		return
 	if playing:
 		_finish()
+	was_skipped = false
 	kind = k
 	_cast = cast
 	_lines = lines
@@ -139,7 +140,11 @@ func _input(e: InputEvent) -> void:
 		return
 	if (e is InputEventScreenTouch and e.pressed) or (e is InputEventMouseButton and e.pressed) or (e is InputEventKey and e.pressed):
 		get_viewport().set_input_as_handled()
+		was_skipped = true
 		_finish()
+
+
+var was_skipped := false
 
 
 func _process(delta: float) -> void:
@@ -729,6 +734,27 @@ func _prop(name: String, pos: Vector3) -> void:
 		"flag":
 			mb.add_box(Vector3(0, 1.0, 0), Vector3(0.05, 2.0, 0.05), Color("9e9e9e"))
 			mb.add_box(Vector3(0.35, 1.75, 0), Vector3(0.7, 0.45, 0.02), Color("e53935"))
+		"ball":
+			mb.add_box(Vector3.ZERO, Vector3(0.24, 0.24, 0.24), Color("fafafa"))
+			mb.add_box(Vector3.ZERO, Vector3(0.25, 0.08, 0.25), Color("1e88e5"))
+		"mic":
+			mb.add_box(Vector3(0, 0.0, 0), Vector3(0.04, 1.3, 0.04), Color("212121"))
+			mb.add_box(Vector3(0, 0.7, 0), Vector3(0.08, 0.12, 0.08), Color("9e9e9e"))
+		"suitcase":
+			mb.add_box(Vector3(0, 0.3, 0), Vector3(0.45, 0.6, 0.22), Color("6d4c41"))
+			mb.add_box(Vector3(0, 0.66, 0), Vector3(0.18, 0.05, 0.04), Color("212121"))
+		"jet":
+			mb.add_box(Vector3(0, 2.2, 0), Vector3(3.2, 3.0, 26.0), Color("fafafa"))
+			mb.add_box(Vector3(0, 2.0, -13.6), Vector3(2.6, 2.4, 1.6), Color("eceff1"))
+			mb.add_box(Vector3(0, 1.6, 0), Vector3(28.0, 0.3, 4.0), Color("eceff1"))
+			mb.add_box(Vector3(0, 5.6, 11.5), Vector3(0.3, 4.0, 3.0), Color("1565c0"))
+			mb.add_box(Vector3(0, 3.2, 11.8), Vector3(9.0, 0.25, 2.0), Color("eceff1"))
+			for x in [-6.0, 6.0]:
+				mb.add_box(Vector3(x, 0.9, -1.0), Vector3(1.4, 1.4, 3.0), Color("90a4ae"))
+			for z in range(-10, 10, 2):
+				mb.add_box(Vector3(1.62, 2.8, z), Vector3(0.04, 0.35, 0.35), Color("263238"))
+				mb.add_box(Vector3(-1.62, 2.8, z), Vector3(0.04, 0.35, 0.35), Color("263238"))
+			mb.add_box(Vector3(0, 2.6, 0), Vector3(3.25, 0.25, 26.0), Color("1565c0"))
 		"fish":
 			mb.add_box(Vector3.ZERO, Vector3(0.18, 0.3, 0.7), Color("90a4ae"))
 			mb.add_box(Vector3(0, 0, 0.4), Vector3(0.05, 0.3, 0.18), Color("78909c"))
@@ -1076,6 +1102,171 @@ func _build_set(set_name: String, time: String) -> void:
 			for z in [1.6, 2.8]:
 				for x in [-1.6, -0.6, 0.6, 1.6]:
 					_box(Vector3(x, 0.45, z), Vector3(0.45, 0.06, 0.45), Color("fafafa"))
+		"beach", "beach_court":
+			# Sand, the sea in front, palms; a volleyball net for the court.
+			_ground(Color("e3cf9a"), 80.0)
+			_sea(-0.05)
+			_box(Vector3(0, -0.02, -9.0), Vector3(120, 0.04, 3.0), Color("cdb98a"))
+			var rp := RandomNumberGenerator.new()
+			rp.seed = 5
+			for i in 7:
+				var px := -14.0 + i * 4.7
+				var pz := rp.randf_range(7.0, 12.0)
+				_box(Vector3(px, 2.2, pz), Vector3(0.3, 4.4, 0.3), Color("8d6e63"), Basis(Vector3.FORWARD, rp.randf_range(-0.15, 0.15)))
+				for k in 4:
+					_box(Vector3(px, 4.5, pz), Vector3(2.6, 0.12, 0.5), Color("43a047"), Basis(Vector3.UP, k * PI / 4.0) * Basis(Vector3.RIGHT, 0.25))
+			for i in 4:
+				var ux := -9.0 + i * 5.5
+				_box(Vector3(ux, 1.1, 4.5), Vector3(0.06, 2.2, 0.06), Color("eeeeee"))
+				_box(Vector3(ux, 2.2, 4.5), Vector3(2.2, 0.12, 2.2), [Color("e53935"), Color("fdd835"), Color("1e88e5"), Color("43a047")][i])
+				_box(Vector3(ux + 0.6, 0.02, 5.4), Vector3(0.8, 0.02, 1.8), [Color("f8bbd0"), Color("b3e5fc"), Color("fff59d"), Color("c8e6c9")][i])
+			if set_name == "beach_court":
+				for x in [-3.2, 3.2]:
+					_box(Vector3(x, 1.2, 0), Vector3(0.1, 2.4, 0.1), Color("eceff1"))
+				_box(Vector3(0, 2.1, 0), Vector3(6.4, 0.7, 0.03), Color(1, 1, 1, 0.7))
+				_box(Vector3(0, 0.01, 0), Vector3(8.0, 0.01, 0.06), Color("ffffff"))
+			if night:
+				_fire(Vector3(0, 0, 0) if set_name == "beach" else Vector3(5, 0, 3))
+		"garage":
+			_walls(Vector3(12, 4.0, 10), Color("90a4ae"), Color("616161"))
+			_box(Vector3(0, 0.01, -1.0), Vector3(4.0, 0.01, 6.0), Color("ffca28"))
+			_box(Vector3(-2.2, 0.55, -2.0), Vector3(1.9, 0.6, 4.2), Color("1e88e5"))
+			_box(Vector3(-2.2, 1.1, -2.2), Vector3(1.7, 0.5, 2.0), Color("1565c0"))
+			for i in 4:
+				_box(Vector3(5.6, 0.5 + i * 0.7, -2.0), Vector3(0.6, 0.06, 3.0), Color("6d4c41"))
+				for k in 4:
+					_box(Vector3(5.6, 0.62 + i * 0.7, -3.2 + k * 0.8), Vector3(0.3, 0.2, 0.3), Color.from_hsv(k * 0.2 + i * 0.1, 0.6, 0.8))
+			_box(Vector3(0, 2.2, -4.88), Vector3(5.0, 1.2, 0.05), Color("37474f"))
+			_main_light = _light(Vector3(0, 3.6, 0), Color("fff3e0"), 1.3 if not night else 0.9, 12.0)
+			if night:
+				_light(Vector3(2, 2.5, 2), Color("e040fb"), 1.2, 6.0)
+		"park":
+			_ground(Color("6aa84f"), 70.0)
+			var rk := RandomNumberGenerator.new()
+			rk.seed = 9
+			for i in 12:
+				var a := TAU * i / 12.0
+				var d := rk.randf_range(13.0, 20.0)
+				_box(Vector3(cos(a) * d, 1.3, sin(a) * d), Vector3(0.4, 2.6, 0.4), Color("5d4037"))
+				_box(Vector3(cos(a) * d, 3.4, sin(a) * d), Vector3(2.6, 2.4, 2.6), Color("2e7d32"))
+			# A small football pitch.
+			_box(Vector3(0, 0.005, 0), Vector3(12.0, 0.01, 0.08), Color("ffffff"))
+			for gx in [-6.5, 6.5]:
+				_box(Vector3(gx, 0.6, -1.0), Vector3(0.08, 1.2, 0.08), Color("ffffff"))
+				_box(Vector3(gx, 0.6, 1.0), Vector3(0.08, 1.2, 0.08), Color("ffffff"))
+				_box(Vector3(gx, 1.2, 0), Vector3(0.08, 0.08, 2.0), Color("ffffff"))
+			_box(Vector3(-2.5, 0.02, 4.5), Vector3(2.0, 0.02, 1.5), Color("e57373"))
+			_box(Vector3(-2.5, 0.15, 4.5), Vector3(0.5, 0.3, 0.35), Color("a1887f"))
+		"pub":
+			_walls(Vector3(10, 3.2, 9), Color("5d4037"), Color("3e2723"))
+			_box(Vector3(-3.0, 0.55, -3.6), Vector3(3.6, 1.1, 0.8), Color("4e342e"))
+			for i in 8:
+				_box(Vector3(-4.4 + i * 0.4, 1.9, -4.3), Vector3(0.12, 0.3, 0.12), Color.from_hsv(i * 0.12, 0.6, 0.8))
+			_box(Vector3(2.5, 0.2, -3.0), Vector3(3.5, 0.4, 2.5), Color("212121"))
+			_box(Vector3(2.5, 1.6, -4.4), Vector3(2.2, 1.2, 0.05), Color("1a237e"))
+			_box(Vector3(2.5, 1.4, -2.6), Vector3(0.05, 1.4, 0.05), Color("9e9e9e"))
+			_light(Vector3(2.5, 2.8, -3.0), Color("e040fb"), 1.6, 6.0)
+			_light(Vector3(-3, 2.6, -2.0), Color("ffcc80"), 0.9, 7.0)
+			for t in [Vector3(-2, 0, 1.5), Vector3(1.5, 0, 2.0)]:
+				_box(t + Vector3(0, 0.75, 0), Vector3(1.0, 0.06, 1.0), Color("6d4c41"))
+		"games":
+			_walls(Vector3(8, 3.0, 8), Color("efe6d8"), Color("a1887f"))
+			_box(Vector3(0, 0.45, 0), Vector3(1.6, 0.06, 1.6), Color("6d4c41"))
+			_box(Vector3(0, 0.49, 0), Vector3(0.8, 0.02, 0.8), Color("fff8e1"))
+			for i in 6:
+				_box(Vector3(-0.3 + (i % 3) * 0.3, 0.52, -0.2 + int(i / 3) * 0.4), Vector3(0.08, 0.06, 0.08), [Color("e53935"), Color("1e88e5"), Color("43a047")][i % 3])
+			_box(Vector3(0.6, 0.5, 0.6), Vector3(0.3, 0.04, 0.4), Color("ffffff"))
+			for c in [Vector3(-1.2, 0, 0), Vector3(1.2, 0, 0), Vector3(0, 0, -1.2), Vector3(0, 0, 1.2)]:
+				_box(c + Vector3(0, 0.2, 0), Vector3(0.6, 0.4, 0.6), Color("8e24aa"))
+			_main_light = _light(Vector3(0, 2.4, 0), Color("ffe0b2"), 1.2, 8.0)
+		"gym":
+			_walls(Vector3(12, 3.6, 10), Color("cfd8dc"), Color("37474f"))
+			_box(Vector3(0, 2.0, -4.88), Vector3(10.0, 2.4, 0.05), Color("b3e5fc"))
+			for i in 3:
+				var tx := -4.0 + i * 1.6
+				_box(Vector3(tx, 0.3, -3.2), Vector3(0.8, 0.12, 1.8), Color("212121"))
+				_box(Vector3(tx, 1.0, -4.0), Vector3(0.7, 0.9, 0.1), Color("424242"))
+			_box(Vector3(3.0, 0.35, -2.5), Vector3(0.5, 0.1, 1.4), Color("212121"))
+			_box(Vector3(3.0, 1.2, -2.5), Vector3(1.8, 0.05, 0.05), Color("9e9e9e"))
+			for x in [2.15, 3.85]:
+				_box(Vector3(x, 1.2, -2.5), Vector3(0.12, 0.45, 0.45), Color("212121"))
+			for i in 6:
+				_box(Vector3(-4.5 + i * 0.35, 0.3, 4.4), Vector3(0.2, 0.2, 0.3), Color("616161"))
+			for i in 5:
+				_box(Vector3(-2.0 + i * 1.0, 0.01, 2.0), Vector3(0.7, 0.02, 1.8), [Color("ef5350"), Color("42a5f5"), Color("66bb6a"), Color("ffca28"), Color("ab47bc")][i])
+			_main_light = _light(Vector3(0, 3.2, 0), Color.WHITE, 1.4, 12.0)
+		"grey_city":
+			# The mainland: rain, grey towers, a bus stop.
+			_ground(Color("4a4f55"), 80.0)
+			_box(Vector3(0, 0.0, -2.0), Vector3(80, 0.02, 7.0), Color("2f3236"))
+			var rg := RandomNumberGenerator.new()
+			rg.seed = 21
+			for i in 12:
+				var h := rg.randf_range(14.0, 34.0)
+				_box(Vector3(-28.0 + i * 5.2, h / 2.0, 9.0), Vector3(4.8, h, 4.0), Color.from_hsv(0.6, 0.06, rg.randf_range(0.35, 0.5)))
+				_box(Vector3(-28.0 + i * 5.2, h / 2.0, -12.0), Vector3(4.8, h * 0.9, 4.0), Color.from_hsv(0.6, 0.05, rg.randf_range(0.3, 0.42)))
+			_box(Vector3(2.5, 1.3, 2.4), Vector3(3.0, 0.08, 1.2), Color("37474f"))
+			for x in [1.1, 3.9]:
+				_box(Vector3(x, 0.65, 2.9), Vector3(0.08, 1.3, 0.08), Color("263238"))
+			_box(Vector3(2.5, 0.45, 2.8), Vector3(2.4, 0.08, 0.4), Color("546e7a"))
+			_rain = CPUParticles3D.new()
+			_rain.amount = 700
+			_rain.lifetime = 0.8
+			_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			_rain.emission_box_extents = Vector3(14, 1, 14)
+			_rain.position = Vector3(0, 9, 0)
+			_rain.direction = Vector3(0.1, -1, 0)
+			_rain.initial_velocity_min = 18.0
+			_rain.initial_velocity_max = 22.0
+			var rq2 := QuadMesh.new()
+			rq2.size = Vector2(0.03, 0.6)
+			var rm2 := StandardMaterial3D.new()
+			rm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			rm2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			rm2.albedo_color = Color(0.8, 0.85, 0.95, 0.45)
+			rm2.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+			rq2.material = rm2
+			_rain.mesh = rq2
+			add_child(_rain)
+		"ferry":
+			_sea(-1.0)
+			_box(Vector3(0, -0.4, 0), Vector3(7.0, 1.2, 18.0), Color("eceff1"))
+			_box(Vector3(0, 0.22, 0), Vector3(6.6, 0.04, 17.6), Color("90a4ae"))
+			for z in range(-8, 9, 2):
+				for x in [-3.3, 3.3]:
+					_box(Vector3(x, 0.75, z), Vector3(0.06, 1.0, 0.06), Color("eceff1"))
+			for x in [-3.3, 3.3]:
+				_box(Vector3(x, 1.2, 0), Vector3(0.06, 0.06, 17.6), Color("eceff1"))
+			_box(Vector3(0, 1.8, 5.0), Vector3(5.0, 3.2, 5.0), Color("fafafa"))
+			_box(Vector3(0, 2.4, 2.48), Vector3(4.0, 1.0, 0.05), Color("4fc3f7"))
+			_box(Vector3(0, 4.0, 6.0), Vector3(1.0, 1.4, 1.0), Color("c62828"))
+			# The island ahead: green hills, a lighthouse and the town.
+			for i in 7:
+				_box(Vector3(-40.0 + i * 13.0, 3.0 + (i % 3) * 3.0, -70.0), Vector3(16.0, 8.0 + (i % 3) * 6.0, 10.0), Color("4f7f3a"))
+			_box(Vector3(0, 0.5, -64.0), Vector3(90.0, 1.4, 6.0), Color("e3cf9a"))
+			_box(Vector3(18.0, 7.0, -62.0), Vector3(1.2, 12.0, 1.2), Color("fafafa"))
+			_box(Vector3(18.0, 13.5, -62.0), Vector3(1.6, 1.4, 1.6), Color("e53935"))
+			for i in 6:
+				_box(Vector3(-12.0 + i * 3.0, 3.0 + (i % 2) * 2.0, -66.0), Vector3(2.4, 6.0 + (i % 2) * 4.0, 2.4), Color.from_hsv(i * 0.15, 0.3, 0.9))
+		"plane":
+			_walls(Vector3(4.0, 2.4, 14.0), Color("eceff1"), Color("546e7a"))
+			for z in range(-5, 6, 1):
+				for x in [-1.2, -0.7, 0.7, 1.2]:
+					_box(Vector3(x, 0.3, z), Vector3(0.45, 0.6, 0.45), Color("1565c0"))
+					_box(Vector3(x, 0.8, z + 0.22), Vector3(0.45, 0.8, 0.08), Color("0d47a1"))
+			for z in range(-5, 6, 2):
+				_box(Vector3(-1.98, 1.4, z), Vector3(0.05, 0.35, 0.28), Color("90caf9"))
+				_box(Vector3(1.98, 1.4, z), Vector3(0.05, 0.35, 0.28), Color("90caf9"))
+			_main_light = _light(Vector3(0, 2.1, 0), Color("fff8e1"), 1.1, 10.0)
+		"airport":
+			_ground(Color("8d9a6e"), 120.0)
+			_box(Vector3(0, 0.01, -6.0), Vector3(120.0, 0.02, 12.0), Color("37474f"))
+			for x in range(-50, 51, 8):
+				_box(Vector3(x, 0.03, -6.0), Vector3(4.0, 0.02, 0.3), Color("ffffff"))
+			_box(Vector3(0, 3.0, 14.0), Vector3(30.0, 6.0, 8.0), Color("cfd8dc"))
+			_box(Vector3(0, 3.4, 9.95), Vector3(28.0, 3.0, 0.1), Color("4fc3f7"))
+			_box(Vector3(12.0, 9.0, 12.0), Vector3(2.4, 12.0, 2.4), Color("eceff1"))
+			_box(Vector3(12.0, 15.5, 12.0), Vector3(4.0, 2.0, 4.0), Color("4fc3f7"))
 		_:
 			_walls(Vector3(8, 3.0, 8), Color("e8e0d0"), Color("a1887f"))
 			_main_light = _light(Vector3(0, 2.6, 0), Color.WHITE, 1.2, 9.0)

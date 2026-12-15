@@ -737,6 +737,17 @@ static func people_stories() -> Array:
 	# Partner arcs, for whoever you date.
 	for id in ["riya", "zoe", "nisha", "elena", "aarav", "leo", "daniel", "vikram"]:
 		L.append_array(_partner_arc(id))
+	# The one trip off the island: a family party on the mainland, by plane.
+	L.append(_m("flight_home", "Family Calling", "sam", ["c2_9"], 10, "{name}! Auntie's turning 60 on the mainland this weekend and she wants us BOTH there. I got you a plane ticket. Meet me at the airport!", [
+		["goto", "airport", "Go to Wildmap Airport and check in"],
+		["scene", "airport_depart", "", []],
+		["scene", "plane_flight", "", []],
+		["scene", "mainland_visit", "", []],
+		["days", 2],
+		["scene", "plane_flight", "", [[-1, "Sunday evening. The flight back."], [-1, "Below the wing, the island glows green and gold."], [0, "Home."]]],
+		["flag", "flight_done"],
+		["memory", "Flew to the mainland for Auntie's 60th, then came home"],
+	], 300, 2, {"kind": "people"}))
 	return L
 
 

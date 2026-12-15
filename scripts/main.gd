@@ -44,6 +44,10 @@ var audio
 var voice
 var cutscene
 var party
+var papps
+var weekend
+var landmarks
+var wildlife
 var jobs
 var logo_texture: Texture2D
 var in_menu := false
@@ -186,6 +190,22 @@ func _ready() -> void:
 	party.name = "BeachParty"
 	party.main = self
 	add_child(party)
+	landmarks = preload("res://scripts/landmarks.gd").new()
+	landmarks.name = "Landmarks"
+	landmarks.main = self
+	add_child(landmarks)
+	wildlife = preload("res://scripts/wildlife.gd").new()
+	wildlife.name = "Wildlife"
+	wildlife.main = self
+	add_child(wildlife)
+	papps = preload("res://scripts/phone_apps.gd").new()
+	papps.name = "PhoneApps"
+	papps.main = self
+	add_child(papps)
+	weekend = preload("res://scripts/weekend.gd").new()
+	weekend.name = "Weekend"
+	weekend.main = self
+	add_child(weekend)
 	net = preload("res://scripts/net.gd").new()
 	net.name = "Net"
 	net.main = self
@@ -224,6 +244,7 @@ func _ready() -> void:
 	people.setup()
 	story.setup()
 	party.setup()
+	landmarks.setup()
 	traffic.setup()
 	lights.setup()
 	jobs.setup()
@@ -387,6 +408,8 @@ func apply_save(d: Dictionary) -> void:
 	life.from_save(d.get("life", null))
 	places.from_save(d.get("places", null))
 	people.from_save(d.get("people", null))
+	papps.from_save(d.get("phone", null))
+	weekend.from_save(d.get("weekend", null))
 	net.from_save(d.get("net", null))
 	story.from_save(d.get("story", null))
 
@@ -411,6 +434,8 @@ func reset_state() -> void:
 	life.reset()
 	places.reset()
 	people.reset()
+	papps.reset()
+	weekend.reset()
 	story.reset()
 	if interiors.inside():
 		interiors._clear()
@@ -553,6 +578,8 @@ func save_now(show := true) -> bool:
 		"life": life.to_save(),
 		"places": places.to_save(),
 		"people": people.to_save(),
+		"phone": papps.to_save(),
+		"weekend": weekend.to_save(),
 		"net": net.to_save(),
 		"story": story.to_save(),
 	})

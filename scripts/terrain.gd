@@ -780,6 +780,33 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 		"bleachers":
 			for l in 4:
 				B.call(Vector3(0, 0.5 + l * 0.9, l * 1.2 - 1.8), Vector3(sz.x, 1.0, 1.2), col.darkened(l * 0.05))
+		"umbrella":
+			B.call(Vector3(0, sz.y / 2.0, 0), Vector3(0.08, sz.y, 0.08), Color("eceff1"), false)
+			if mb != null:
+				for q in 4:
+					var bq := bas * Basis(Vector3.UP, q * PI / 4.0)
+					mb.add_box(base + Vector3(0, sz.y, 0), Vector3(sz.x, 0.1, sz.x * 0.42), col if q % 2 == 0 else col.lightened(0.5), bq)
+		"towel":
+			B.call(Vector3(0, 0.02, 0), sz, col, false)
+		"runway":
+			B.call(Vector3(0, 0.04, 0), sz, col, false)
+			var nn := int(sz.x / 24.0)
+			for k in nn:
+				B.call(Vector3(-sz.x / 2.0 + 12.0 + k * 24.0, 0.1, 0), Vector3(10.0, 0.02, 0.6), Color("fafafa"), false)
+			for e in [-1.0, 1.0]:
+				for k in 6:
+					B.call(Vector3(e * (sz.x / 2.0 - 8.0), 0.1, -sz.z * 0.4 + k * sz.z * 0.16), Vector3(12.0, 0.02, 1.2), Color("fafafa"), false)
+		"jet":
+			B.call(Vector3(0, 2.4, 0), Vector3(sz.x, sz.y, sz.z), col)
+			B.call(Vector3(0, 2.2, -sz.z * 0.5 - 0.6), Vector3(sz.x * 0.8, sz.y * 0.8, 1.4), col.darkened(0.05), false)
+			B.call(Vector3(0, 1.8, 0.5), Vector3(sz.z * 1.05, 0.3, 4.0), col.darkened(0.08))
+			B.call(Vector3(0, 6.0, sz.z * 0.44), Vector3(0.3, 4.0, 3.0), Color("1565c0"), false)
+			B.call(Vector3(0, 3.6, sz.z * 0.45), Vector3(sz.z * 0.34, 0.25, 2.0), col.darkened(0.08), false)
+			B.call(Vector3(0, 2.8, 0), Vector3(sz.x + 0.04, 0.3, sz.z), Color("1565c0"), false)
+			for x in [-sz.z * 0.24, sz.z * 0.24]:
+				B.call(Vector3(x, 1.1, -0.6), Vector3(1.4, 1.4, 3.0), Color("90a4ae"))
+			for z in [-sz.z * 0.36, sz.z * 0.2]:
+				B.call(Vector3(0, 0.45, z), Vector3(0.6, 0.9, 0.6), Color("212121"), false)
 		"tent":
 			var lb := bas * Basis(Vector3.BACK, 0.75)
 			var rb2 := bas * Basis(Vector3.BACK, -0.75)
@@ -1568,6 +1595,9 @@ const PLACE_SPOTS := [
 	["camp6", "Meadow View Campsite", "camp", Vector2(1150, 2250), 12.0, null, false],
 	["camp7", "Wolf Ridge Campsite", "camp", Vector2(-3500, -2350), 12.0, null, false],
 	["camp8", "Harvest Campsite", "camp", Vector2(2750, -350), 12.0, null, false],
+	["paradise", "Paradise Beach", "tourist", Vector2(1500, 3550), 44.0, Vector2(0, 1), false],
+	["marina", "Island Marina", "marina", Vector2(560, 3650), 22.0, Vector2(0, 1), false],
+	["airport", "Wildmap Airport", "airport", Vector2(2350, 650), 95.0, null, false],
 ]
 
 
@@ -1628,8 +1658,18 @@ func _build_places(lines: Array) -> void:
 		if to_road.length() < 0.5:
 			to_road = Vector2(0, -1)
 		var yaw := atan2(-to_road.x, -to_road.y)
+		if sp[2] in ["tourist", "marina"] and sp[5] != null:
+			# Beach landmarks: local +z always points out to sea.
+			var sd: Vector2 = (sp[5] as Vector2).normalized()
+			yaw = atan2(sd.x, sd.y)
 		var pad_r := r if not (sp[2] in ["cave", "mine", "observatory", "radio"]) else r * 0.8
 		_add_pad(c, pad_r, ph)
+		if sp[2] == "airport":
+			# The runway runs alongside the road, across the front of the terminal.
+			var side := Vector2(-to_road.y, to_road.x)
+			for k in [-1.0, 1.0]:
+				for dd in [110.0, 170.0, 230.0]:
+					_add_pad(c + to_road * 40.0 + side * dd * k, 42.0, ph)
 		var pl := {"id": sp[0], "name": sp[1], "kind": sp[2], "pos": Vector3(c.x, ph, c.y), "yaw": yaw, "r": r,
 			"front": Vector3(to_road.x, 0, to_road.y)}
 		places.append(pl)
@@ -1840,6 +1880,59 @@ func _place_parts(pl: Dictionary) -> void:
 			_part(pl, Vector3(3, 0, 0), 0.0, "campfire", Color("e67e22"), Vector3(1.6, 0.6, 1.6))
 			_part(pl, Vector3(5.5, 0, 2), 1.2, "logs", Color("8b5a2b"), Vector3(2.6, 1.0, 1.2))
 			_part(pl, Vector3(0, 0, -5), 0.0, "box", Color("1e88e5"), Vector3(0.9, 0.6, 0.6))
+		"tourist":
+			# Paradise Beach: umbrellas and towels in rows down to the sea, palms,
+			# a snack bar, restrooms, lifeguard towers and a car park.
+			var ucols := [Color("e53935"), Color("fdd835"), Color("1e88e5"), Color("43a047"), Color("ff7043"), Color("ab47bc")]
+			for ix in range(-4, 5):
+				for iz in 3:
+					var ux := ix * 8.0 + (iz % 2) * 4.0
+					var uz := 8.0 + iz * 9.0
+					_part(pl, Vector3(ux, 0, uz), 0.0, "umbrella", ucols[(ix + 4 + iz) % ucols.size()], Vector3(3.0, 2.6, 3.0))
+					_part(pl, Vector3(ux + 1.6, 0, uz + 1.0), 0.2, "towel", ucols[(ix + 6 + iz * 2) % ucols.size()].lightened(0.35), Vector3(1.0, 0.03, 2.0))
+			for k in 10:
+				_part(pl, Vector3(-40.0 + k * 9.0, 0, -8.0 + (k % 2) * 3.0), 0.0, "palm", Color("2e7d32"), Vector3(1, 6, 1))
+			_part(pl, Vector3(-22, 0, -14), 0.0, "kiosk", Color("ff7043"), Vector3(6, 3, 4))
+			_part(pl, Vector3(-22, 2.9, -14), 0.0, "deco", Color("fff59d"), Vector3(7, 0.3, 5))
+			_part(pl, Vector3(22, 0, -14), 0.0, "box", Color("4fc3f7"), Vector3(7, 3, 4))
+			_part(pl, Vector3(22, 0, -11.95), 0.0, "deco", Color("1565c0"), Vector3(1.2, 2.2, 0.1))
+			for tx in [-30.0, 30.0]:
+				_part(pl, Vector3(tx, 0, 30), 0.0, "watchtower", Color("e53935"), Vector3(3, 5, 3))
+			_part(pl, Vector3(0, 0, -30), 0.0, "deco", Color("616161"), Vector3(40, 0.06, 12))
+			for k in 6:
+				_part(pl, Vector3(-17.5 + k * 7.0, 0.06, -30), 0.0, "deco", Color("f5f5f5"), Vector3(0.2, 0.02, 10))
+			for x in [-4.0, 4.0]:
+				_part(pl, Vector3(x, 0, 2), 0.0, "deco", Color("eceff1"), Vector3(0.12, 2.4, 0.12))
+			_part(pl, Vector3(0, 2.0, 2), 0.0, "deco", Color("fafafa"), Vector3(8.0, 0.7, 0.05))
+			pl["snack"] = _pp(pl, Vector3(-22, 0, -11.2))
+			pl["restroom"] = _pp(pl, Vector3(22, 0, -11.2))
+			stash = Vector3(0, 0, -24)
+		"marina":
+			_part(pl, Vector3(0, 0, 6), PI, "pier", Color("8d6e63"), Vector3(4, 1, 46))
+			_part(pl, Vector3(9, 0, 18), PI, "pier", Color("8d6e63"), Vector3(3, 1, 30))
+			_part(pl, Vector3(-8, 0, -8), 0.0, "shack", Color("4fc3f7"), Vector3(7, 3.4, 5))
+			_part(pl, Vector3(-8, 0, -5.4), 0.0, "deco", Color("01579b"), Vector3(6, 0.6, 0.1))
+			for k in 3:
+				_part(pl, Vector3(-9.0 - k * 5.0, 0, 26.0 + k * 4.0), 0.3, "boat", [Color("eceff1"), Color("ffca28"), Color("ef5350")][k], Vector3(2.6, 2, 7))
+			pl["desk"] = _pp(pl, Vector3(-8, 0, -4.4))
+			pl["launch"] = _pp(pl, Vector3(4.5, 0, 46))
+			stash = Vector3(-12, 0, -10)
+		"airport":
+			# Terminal, control tower, hangar, a parked jet and the runway.
+			_part(pl, Vector3(0, 0, -22), 0.0, "box", Color("cfd8dc"), Vector3(60, 9, 18))
+			_part(pl, Vector3(0, 3.2, -12.95), 0.0, "deco", Color("4fc3f7"), Vector3(56, 3.6, 0.1))
+			_part(pl, Vector3(0, 0, -12.9), 0.0, "deco", Color("37474f"), Vector3(4, 3, 0.1))
+			_part(pl, Vector3(0, 7.6, -12.9), 0.0, "deco", Color("1565c0"), Vector3(26, 1.4, 0.12))
+			_part(pl, Vector3(40, 0, -26), 0.0, "box", Color("eceff1"), Vector3(5, 26, 5))
+			_part(pl, Vector3(40, 26, -26), 0.0, "deco", Color("4fc3f7"), Vector3(8, 3.4, 8))
+			_part(pl, Vector3(-48, 0, -14), 0.0, "warehouse", Color("90a4ae"), Vector3(26, 11, 22))
+			_part(pl, Vector3(0, 0, -45), 0.0, "deco", Color("616161"), Vector3(60, 0.06, 14))
+			_part(pl, Vector3(0, 0, 12), 0.0, "deco", Color("546e7a"), Vector3(70, 0.08, 28))
+			_part(pl, Vector3(12, 0, 10), PI / 2.0, "jet", Color("fafafa"), Vector3(3, 3, 26))
+			_part(pl, Vector3(-20, 0, 12), PI / 2.0, "jet", Color("fafafa"), Vector3(3, 3, 22))
+			_part(pl, Vector3(0, 0, 40), 0.0, "runway", Color("37474f"), Vector3(520, 0.1, 30))
+			pl["checkin"] = _pp(pl, Vector3(0, 0, -11.5))
+			stash = Vector3(-30, 0, -40)
 	pl["stash"] = _pp(pl, stash) if pl.kind != "camp" else null
 	pl["fire"] = _pp(pl, Vector3(3, 0, 0)) if pl.kind == "camp" else null
 	pl["tent"] = _pp(pl, Vector3(-3, 0, 1.0)) if pl.kind == "camp" else null

@@ -152,7 +152,7 @@ func context_actions() -> Array:
 		if passenger:
 			return [["GET OUT", func(): main.traffic.end_lift(false)]]
 		out.append(["EXIT", _exit_vehicle])
-		if cheat("autodrive") and main.nav.destination != null and vehicle.vtype != "heli":
+		if cheat("autodrive") and main.nav.destination != null and not (vehicle.vtype in ["heli", "jetski", "speedboat"]):
 			out.append(["STOP AUTO" if auto else "AUTO", func(): set_auto(not auto)])
 		return out
 	if state != NORMAL or main == null:
@@ -523,8 +523,12 @@ func _do_normal(delta: float) -> void:
 			human.set_held(weapon)
 
 	var run_speed := RUN * (1.6 if cheat("fast_run") else 1.0)
+	if main and main.papps != null:
+		run_speed *= main.papps.run_speed_bonus()     # fitter = faster
 	if main and main.settings.needs and main.life.energy <= 0.0:
 		run_speed = WALK      # too tired to run
+	elif main and main.life.too_full():
+		run_speed = WALK * 1.15   # bursting for the toilet: no sprinting
 	var speed := (run_speed if ui.is_held("run") else WALK) * mag
 	# Trekking: uphill on steep ground is slower, like a real climb on foot.
 	if is_on_floor() and mag > 0.05:

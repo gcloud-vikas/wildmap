@@ -10,6 +10,10 @@ const Humanoid = preload("res://scripts/humanoid.gd")
 var main
 var hunger := 100.0
 var energy := 100.0
+var bladder := 0.0             # 0 empty .. 100 really need to go
+var gym_member := false
+var _gym_day := -1
+var _pee_warn_t := 0.0
 var reputation := 0
 var homes: Array = []          # {id, name, price, door: Vector3, owned}
 var shops: Array = []          # {type, name, door: Vector3}
@@ -171,6 +175,7 @@ func actions() -> Array:
 		out.append([pc, func(): main.people.activate()])
 	if main.net.online() and main.net.nearest_player() >= 0:
 		out.append(["PLAYER", func(): main.net.player_menu(main.net.nearest_player())])
+	out.append_array(main.landmarks.actions())
 	if main.party.context_label() != "":
 		out.append(["DANCE", func(): main.party.activate()])
 	if _near(food, "") != null:
@@ -373,6 +378,13 @@ func _process(delta: float) -> void:
 	if not main.settings.needs or main.player.is_dead():
 		return
 	hunger = maxf(0.0, hunger - delta * 100.0 / 1200.0)
+	# About every 10 game hours (sooner after drinks).
+	bladder = minf(100.0, bladder + delta * 100.0 / 600.0)
+	if bladder >= 80.0 and not main.cutscene.playing:
+		_pee_warn_t -= delta
+		if _pee_warn_t <= 0.0:
+			_pee_warn_t = 45.0
+			main.ui.toast("You need the toilet! Try home, the mall, a café, the pub, the gym or Paradise Beach" if bladder >= 95.0 else "You'll need a toilet soon")
 	var rest: bool = main.player.is_sitting()
 	energy = clampf(energy + delta * (100.0 / 300.0 if rest else -100.0 / 1800.0), 0.0, 100.0)
 	if hunger <= 0.0:
@@ -485,6 +497,85 @@ func _commas(v: int) -> String:
 
 func on_ate() -> void:
 	hunger = minf(100.0, hunger + 40.0)
+	bladder = minf(100.0, bladder + 8.0)
+
+
+func on_drink() -> void:
+	bladder = minf(100.0, bladder + 15.0)
+
+
+# A toilet visit: the door closes, a moment of black, a flush. That's all.
+func use_toilet() -> void:
+	main.dialog.close()
+	if bladder < 15.0:
+		main.ui.toast("You don't need to go right now")
+		return
+	main.interiors.fade(func():
+		bladder = 0.0
+		main.audio.ui("flush", -2.0)
+		main.ui.toast("Much better"))
+
+
+func toilet_row() -> Dictionary:
+	return {"label": "Use the restroom", "sub": "Bladder %d%%" % int(bladder), "call": use_toilet}
+
+
+# Bladder too full: no sprinting until you find a toilet.
+func too_full() -> bool:
+	return main.settings.needs and bladder >= 100.0
+
+
+# ---------------------------------------------------------------- gym
+
+const GYM_FEE := 250
+
+
+func gym_menu() -> void:
+	var rows: Array = []
+	if not gym_member:
+		rows.append({"label": "Join Iron Gym", "value": "$%d" % GYM_FEE, "sub": "Lifetime membership: workouts, classes, showers", "enabled": main.money >= GYM_FEE, "call": func():
+			main.money -= GYM_FEE
+			gym_member = true
+			main.people.remember("Joined Iron Gym")
+			main.ui.toast("Welcome to Iron Gym! Classes Tuesday and Thursday at 18:00")
+			gym_menu()})
+		rows.append({"label": "Day pass workout", "value": "$15", "enabled": main.money >= 15, "call": func():
+			main.money -= 15
+			_workout("solo")})
+	else:
+		var cls: bool = (main.game_day - 1) % 7 in [1, 3] and main.sky.hour >= 17.5 and main.sky.hour < 20.0
+		rows.append({"label": "Weights", "sub": "Strength  ·  1 hour", "call": func(): _workout("weights")})
+		rows.append({"label": "Treadmill", "sub": "Cardio  ·  1 hour", "call": func(): _workout("run")})
+		rows.append({"label": "Group class" + (" (on now!)" if cls else ""), "sub": "Tue & Thu 18:00  ·  extra fitness, meet people", "enabled": cls, "call": func(): _workout("class")})
+	rows.append({"label": "Showers", "sub": "Freshen up", "call": func():
+		main.dialog.close()
+		main.people.scene("shower", "", [], func():
+			main.life.energy = minf(100.0, main.life.energy + 10.0))})
+	rows.append(toilet_row())
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	var pa = main.papps
+	main.dialog.open("Iron Gym", rows, "Fitness %d / 100   ·   Workouts %d" % [int(pa.fitness), pa.workouts] + ("   ·   Member" if gym_member else ""))
+
+
+func _workout(kind: String) -> void:
+	main.dialog.close()
+	if energy < 15.0:
+		main.ui.toast("Too tired to work out. Eat or rest first")
+		return
+	var pa = main.papps
+	var first_today: bool = _gym_day != main.game_day
+	_gym_day = main.game_day
+	main.people.scene("gym_" + ("class" if kind == "class" else "weights" if kind == "weights" else "run"), "", [], func():
+		main.sky.set_hour(fmod(main.sky.hour + 1.0, 24.0))
+		var gain: float = (6.0 if kind == "class" else 4.0) * (1.0 if first_today else 0.35)
+		pa.fitness = minf(100.0, pa.fitness + gain)
+		pa.workouts += 1
+		energy = maxf(0.0, energy - 20.0)
+		hunger = maxf(0.0, hunger - 12.0)
+		main.player.health = minf(100.0, main.player.health + 10.0)
+		if pa.workouts == 1:
+			main.people.remember("First workout at Iron Gym")
+		main.ui.toast("Workout done! Fitness %d" % int(pa.fitness) + ("" if first_today else "  (less gain: you already trained today)")))
 
 
 func to_save() -> Dictionary:
@@ -492,7 +583,7 @@ func to_save() -> Dictionary:
 	for h in homes:
 		if h.owned:
 			owned.append(h.id)
-	return {"homes": owned, "rep": reputation, "hunger": hunger, "energy": energy,
+	return {"homes": owned, "rep": reputation, "hunger": hunger, "energy": energy, "bladder": bladder, "gym": gym_member, "gym_day": _gym_day,
 		"fridge": fridge, "outfits": outfits, "furniture": furniture}
 
 
@@ -503,6 +594,9 @@ func from_save(d) -> void:
 	reputation = int(d.get("rep", 0))
 	hunger = float(d.get("hunger", 100.0))
 	energy = float(d.get("energy", 100.0))
+	bladder = float(d.get("bladder", 0.0))
+	gym_member = bool(d.get("gym", false))
+	_gym_day = int(d.get("gym_day", -1))
 	fridge = int(d.get("fridge", 0))
 	var of = d.get("outfits", [])
 	if of is Array:
@@ -618,6 +712,9 @@ func reset() -> void:
 	reputation = 0
 	hunger = 100.0
 	energy = 100.0
+	bladder = 0.0
+	gym_member = false
+	_gym_day = -1
 	for h in homes:
 		h.owned = false
 	for h in homes:

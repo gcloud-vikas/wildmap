@@ -131,12 +131,18 @@ func at(name: String, pos: Vector3, db := 0.0, pitch := 1.0) -> void:
 	p.play()
 
 
-func ui(name: String, db := 0.0) -> void:
+func ui(name: String, db := 0.0, pitch := 1.0) -> void:
 	if not ready_ok or volume == 0 or not streams.has(name):
 		return
+	# Phone on silent: no ringtone or message tone (you still see the alert).
+	if name in ["ring", "notify"] and main != null and main.get("papps") != null and main.papps.silent:
+		return
+	if name in ["ring", "notify"] and main != null and main.get("papps") != null:
+		pitch *= main.papps.tone_pitch(name)
 	var p := _ui if not _ui.playing else _ui2
 	p.stream = streams[name]
 	p.volume_db = _db() + db
+	p.pitch_scale = pitch
 	p.play()
 
 
@@ -369,6 +375,9 @@ func _generate_all() -> void:
 	g.splash = _wav(_splash(r))
 	g.bird = _wav(_bird(r))
 	g.waves = _wav(_waves_loop(r), true)
+	g.flush = _wav(_flush(r))
+	g.bark = _wav(_bark())
+	g.jet = _wav(_jet(r))
 	for i in 3:
 		g["talk_m%d" % i] = _wav(_babble(r, 115.0 + i * 12.0))
 		g["talk_f%d" % i] = _wav(_babble(r, 205.0 + i * 15.0))
@@ -499,6 +508,41 @@ func _rotor(r: RandomNumberGenerator) -> PackedFloat32Array:
 		lp += (r.randf_range(-1, 1) - lp) * 0.08
 		var chop := pow(0.5 + 0.5 * sin(TAU * 17.0 * t), 8.0)
 		s[i] = (lp * 2.0 * (0.3 + chop) + sin(TAU * 34.0 * t) * 0.2) * 0.6
+	return s
+
+
+func _flush(r: RandomNumberGenerator) -> PackedFloat32Array:
+	var s := _buf(1.8)
+	var lp := 0.0
+	for i in s.size():
+		var t := float(i) / RATE
+		var env := smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.9, 1.8, t))
+		lp += (r.randf_range(-1, 1) - lp) * (0.12 + 0.08 * sin(t * 9.0))
+		s[i] = lp * env * 1.6 + sin(TAU * (180.0 - t * 60.0) * t) * 0.04 * env
+	return s
+
+
+func _bark() -> PackedFloat32Array:
+	var s := _buf(0.5)
+	for i in s.size():
+		var t := float(i) / RATE
+		var k := t if t < 0.18 else t - 0.26
+		if k < 0.0:
+			continue
+		var env := exp(-k * 18.0) * smoothstep(0.0, 0.01, k)
+		var f := 520.0 - k * 900.0
+		s[i] = (sin(TAU * f * k) * 0.6 + sin(TAU * f * 2.02 * k) * 0.25 + signf(sin(TAU * f * 0.5 * k)) * 0.15) * env
+	return s
+
+
+func _jet(r: RandomNumberGenerator) -> PackedFloat32Array:
+	var s := _buf(4.0)
+	var lp := 0.0
+	for i in s.size():
+		var t := float(i) / RATE
+		var env := smoothstep(0.0, 1.5, t) * (1.0 - smoothstep(2.5, 4.0, t))
+		lp += (r.randf_range(-1, 1) - lp) * 0.25
+		s[i] = (lp * 0.9 + sin(TAU * 2400.0 * t) * 0.05) * env
 	return s
 
 

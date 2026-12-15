@@ -238,6 +238,18 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 					if pid == "":
 						pid = "riya"
 					cast.append({"look": look_of(pid), "female": is_female(pid), "name": name_of(pid), "id": pid})
+				"f1", "f2", "f3":
+					# Friends picked for this outing (weekend plans), or a stranger.
+					var fl: Array = vars.get("friends", [])
+					var fi: int = int(tok.substr(1)) - 1
+					if fi < fl.size() and rel.has(fl[fi]):
+						var fid: String = fl[fi]
+						cast.append({"look": look_of(fid), "female": is_female(fid), "name": name_of(fid), "id": fid})
+						vars[tok] = name_of(fid)
+					else:
+						var lk2: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
+						cast.append({"look": lk2, "female": bool(lk2.get("female", false)), "name": "", "id": ""})
+						vars[tok] = "Alex"
 				"x", "xf", "xm", "kid":
 					var lk: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
 					if tok == "xf":
@@ -261,6 +273,10 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 		if lines.is_empty() and spec.has("lines"):
 			lines = spec.lines.duplicate()
 	main.cutscene.play(kind, cast, lines, done)
+
+
+func SD_has(kind: String) -> bool:
+	return preload("res://scripts/scenes_data.gd").SCENES.has(kind)
 
 
 # Two older relatives of a partner, for "meet the parents".
@@ -723,6 +739,7 @@ func _ask_out(id: String) -> void:
 	var yes: bool = rel[id].close >= 70 and others == 0 or (others > 0 and others < 3 and rel[id].close >= 85)
 	if yes:
 		rel[id].partner = true
+		rel[id]["since"] = main.game_day
 		know(id, true)
 		remember("You and %s became a couple" % name_of(id))
 		_play_both(id, "hug", 2.0)
@@ -828,7 +845,9 @@ func moment(id: String, kind: String) -> void:
 		hm.play(["heart_hands", "wave", "point"][randi() % 3], 2.0)
 		var where: String = main.story.where_text(pp) if main.story != null else "the island"
 		remember("Selfie with %s at %s" % [name_of(id), where])
-		main.ui.toast("Selfie saved to Memories")
+		var cap := "Selfie with %s at %s" % [name_of(id), where]
+		get_tree().create_timer(0.7).timeout.connect(func(): main.papps.snap(cap))
+		main.ui.toast("Selfie saved to Gallery")
 		add_close(id, 2)
 		return
 	hm.global_position = _ground(pp + to * gap)

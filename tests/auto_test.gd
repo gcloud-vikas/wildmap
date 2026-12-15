@@ -1069,7 +1069,7 @@ func _physics_process(delta: float) -> void:
 				var S = main.story
 				var P = main.people
 				var bad: Array = []
-				var known_steps := ["talk", "goto", "drive", "car", "getin", "deliver", "fight", "wanted", "escape", "chase", "follow", "race", "collect", "photo", "swim", "escort", "bye", "survive", "hour", "choice", "if", "label", "jump", "know", "close", "money", "rep", "flag", "gift", "outfit", "trophy", "memory", "moment", "toast", "sleep", "note", "end"]
+				var known_steps := ["talk", "goto", "drive", "car", "getin", "deliver", "fight", "wanted", "escape", "chase", "follow", "race", "collect", "photo", "swim", "escort", "bye", "survive", "hour", "choice", "if", "label", "jump", "know", "close", "money", "rep", "flag", "gift", "outfit", "trophy", "memory", "moment", "toast", "sleep", "note", "end", "scene", "days"]
 				var anchored := {"goto": 1, "drive": 1, "swim": 1, "photo": 1, "car": 2, "deliver": 1, "fight": 4, "chase": 2, "follow": 2, "collect": 1, "escort": 2}
 				for id in S.order:
 					var m: Dictionary = S.missions[id]
@@ -1318,7 +1318,8 @@ func _physics_process(delta: float) -> void:
 			if at(11.4):
 				_check("touching the controls takes over", not p.auto)
 				ui.test_move = Vector2.ZERO
-				p._exit_vehicle()
+				if p.is_driving():
+					p._exit_vehicle()
 				_car.queue_free()
 				main.cheats["autodrive"] = false
 				# Lifts.
@@ -1473,6 +1474,10 @@ func _physics_process(delta: float) -> void:
 		46:
 			# Auto drive stops and parks at the marker (doesn't overshoot).
 			if at(0.2):
+				# No random calls, plans or mini stories may change the marker mid-test.
+				main.story._t = 9999.0
+				main.papps._chat_t = 9999.0
+				main.weekend._t = 9999.0
 				main.cheats["autodrive"] = true
 				main.traffic.count = 0
 				for c2 in main.traffic.cars:
@@ -1491,12 +1496,116 @@ func _physics_process(delta: float) -> void:
 				p.set_auto(true)
 			if at(30.0):
 				var dd: float = Vector2(_car.global_position.x - _target.dest.x, _car.global_position.z - _target.dest.z).length()
-				_check("auto drive brakes and parks at the marker", not p.auto and _car.linear_velocity.length() < 1.0 and dd < 25.0, "dist %.0f m, speed %.1f, auto %s" % [dd, _car.linear_velocity.length(), p.auto])
-				p._exit_vehicle()
+				_check("auto drive brakes and parks at the marker", not p.auto and _car.linear_velocity.length() < 1.0 and dd < 25.0, "dist %.0f m, speed %.1f, auto %s, story %s, dlg %s, drv %s, pos %s" % [dd, _car.linear_velocity.length(), p.auto, main.story.active, main.dialog.title if main.dialog.is_open else "-", p.is_driving(), _car.global_position])
+				if p.is_driving():
+					p._exit_vehicle()
 				_car.queue_free()
 				main.cheats["autodrive"] = false
+				main.story._t = 2.0
 				_next()
 		47:
+			# Phone apps, toilet, gym, weekend plans, landmarks, boats, wildlife.
+			if at(0.2):
+				var P = main.people
+				var A = main.papps
+				P.know("sam", true)
+				P.know("riya", true)
+				P.messages.clear()
+				P.message("sam", "one")
+				P.message("riya", "two")
+				P.message("riya", "three")
+				A.thread_open("sam")
+				var unread: int = P.unread()
+				_check("opening one chat only reads that chat", unread == 2, "unread %d" % unread)
+				A.messages_open()
+				main.dialog.close()
+				var cb := [false]
+				A.ringing = false
+				A.airplane = false
+				A.incoming_call("riya", "Hi!", [{"label": "Hey", "call": func(): cb[0] = true}])
+				_check("incoming call rings with answer / decline", A.ringing and main.dialog.is_open)
+				A._answer()
+				_check("answering shows what they say and your replies", main.dialog.is_open and not A.ringing and main.dialog.rows.size() >= 1)
+				main.dialog.rows[0].call.call()
+				_check("your reply on the call works", cb[0])
+				main.dialog.close()
+				A.set_airplane(true)
+				A.incoming_call("sam", "Yo", [])
+				_check("airplane mode holds calls", not A.ringing and A._held.size() == 1)
+				A.set_airplane(false)
+				_check("held calls become missed calls", A._held.is_empty())
+				P.rel.riya.birthday = ((main.game_day) % 60) + 1
+				var ev: Array = A.events_on(main.game_day + 1)
+				_check("calendar shows a birthday", ev.any(func(e): return e.kind == "bday"), str(ev))
+				A.add_plan(main.game_day + 2, 18.0, "Test plan")
+				_check("calendar keeps plans", A.events_on(main.game_day + 2).any(func(e): return e.kind == "plan"))
+				A.health_open()
+				_check("health app opens", main.dialog.is_open and main.dialog.title == "Health")
+				main.dialog.close()
+				A.calendar_open()
+				main.dialog.close()
+				main.phone.settings_menu()
+				_check("phone settings list wifi, bluetooth, airplane, sounds", main.dialog.rows.size() >= 9)
+				main.dialog.close()
+				# Toilet.
+				main.life.bladder = 90.0
+				main.life.use_toilet()
+			if at(2.6):
+				_check("the toilet empties your bladder", main.life.bladder < 1.0, "%.0f" % main.life.bladder)
+				main.money = 1000
+				main.life.gym_member = false
+				main.life.gym_menu()
+				main.dialog.rows[0].call.call()
+				_check("you can join the gym", main.life.gym_member and main.money == 1000 - main.life.GYM_FEE)
+				main.dialog.close()
+				var f0: float = main.papps.fitness
+				main.life.energy = 100.0
+				main.life._workout("weights")
+				_check("a workout raises fitness", main.papps.fitness > f0, "%.1f -> %.1f" % [f0, main.papps.fitness])
+				# Weekend plans.
+				main.people.rel.sam.close = 60
+				var plan: Array = main.weekend.PLANS[1]
+				if main.story.active != "":
+					main.story.cancel()
+				main.weekend.accept("sam", plan)
+				_check("weekend plan becomes an outing", main.story.active.begins_with("wk_football"), main.story.active)
+				main.story.cancel()
+				# Landmarks.
+				var L = main.landmarks
+				_check("Paradise Beach, the marina and the airport exist", L.paradise != null and L.marina != null and L.airport != null)
+				_check("story can find them", main.story.anchor("tourist") != null and main.story.anchor("airport") != null and main.story.anchor("marina") != null)
+				_check("the flight mission exists", main.story.missions.has("flight_home"))
+				_target = {"boat": L.launch("jetski")}
+			if at(3.4):
+				var bt = _target.boat
+				p.global_position = bt.global_position + Vector3(1.5, 0, 0)
+				_check("rented boat floats at the marina", is_instance_valid(bt) and absf(bt.global_position.y - main.terrain.SEA) < 1.0, str(bt.global_position))
+				p._try_enter_vehicle()
+				_check("you can ride the jet ski", p.is_driving() and p.vehicle == bt)
+				p._exit_vehicle()
+				bt.driver = p
+				bt.throttle = 1.0
+				_target["start"] = bt.global_position
+			if at(5.4):
+				var bt2 = _target.boat
+				bt2.throttle = 0.0
+				_check("the jet ski moves on the water", bt2.global_position.distance_to(_target.start) > 3.0, "%.1f m" % bt2.global_position.distance_to(_target.start))
+				bt2.driver = null
+				bt2.queue_free()
+				# Wildlife: a forest spot should get animals, the sky birds.
+				var W = main.wildlife
+				main.sky.set_hour(10.0)
+				W._spawn_birds(p.global_position)
+				var tries := 0
+				while W.birds.is_empty() and tries < 60:
+					W._spawn_birds(p.global_position)
+					tries += 1
+				_check("birds fly over", not W.birds.is_empty())
+				var deer: Dictionary = W._add("deer", p.global_position + Vector3(20, 0, 0))
+				_check("animals spawn", is_instance_valid(deer.node))
+				_check("intro film scenes exist", main.people.SD_has("intro_city") and main.people.SD_has("intro_ferry"))
+				_next()
+		48:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

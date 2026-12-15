@@ -133,6 +133,15 @@ func _clear() -> void:
 	stations.clear()
 
 
+# Black out for a moment (a toilet visit, a quick nap), run cb in the dark.
+func fade(cb: Callable, hold := 1.2) -> void:
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, 0.35)
+	tw.tween_callback(cb)
+	tw.tween_interval(hold)
+	tw.tween_property(_fade, "color:a", 0.0, 0.45)
+
+
 func _flash() -> void:
 	_fade.color.a = 1.0
 	var tw := create_tween()
@@ -445,6 +454,7 @@ func _washroom_menu() -> void:
 			main.people.scene("shower", "", [], func():
 				main.life.energy = minf(100.0, main.life.energy + 15.0)
 				main.ui.toast("Fresh and clean"))},
+		main.life.toilet_row(),
 		{"label": "Bubble bath", "sub": "Relax: energy back", "call": func():
 			main.dialog.close()
 			main.people.scene("bath", "", [], func():
@@ -690,6 +700,7 @@ func _cafe_menu() -> void:
 		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
 			main.money -= int(item[1])
 			main.dialog.close()
+			main.life.on_drink()
 			if item[0] == "Coffee":
 				main.life.energy = minf(100.0, main.life.energy + 30.0)
 				main.ui.toast("Ahh, coffee")
@@ -700,6 +711,7 @@ func _cafe_menu() -> void:
 		main.money -= 5
 		main.life.fridge += 1
 		main.ui.toast("Meal packed for your fridge")})
+	rows.append(main.life.toilet_row())
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open(place.get("name", "Café"), rows, "")
 
@@ -740,12 +752,14 @@ func _pub_menu() -> void:
 		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
 			main.money -= int(item[1])
 			main.dialog.close()
+			main.life.on_drink()
 			if String(item[0]).begins_with("Burger"):
 				main.money += 5
 				main.player.eat_meal()
 			else:
 				main.life.energy = minf(100.0, main.life.energy + (10.0 if item[0] == "Soda" else 15.0))
 				main.ui.toast("Cheers!")})
+	rows.append(main.life.toilet_row())
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open(place.get("name", "Pub"), rows, "")
 
@@ -794,6 +808,8 @@ func _build_mall() -> void:
 		["BEAN CAFE", Color("5d4037"), Vector3(-12, 0, 16.9), Vector3.FORWARD, _cafe_menu],
 		["GIFT SHOP", Color("ad1457"), Vector3(0, 0, 16.9), Vector3.FORWARD, _gift_menu],
 		["STARLIGHT CINEMA", Color("1a237e"), Vector3(12, 0, 16.9), Vector3.FORWARD, _cinema_menu],
+		["IRON GYM", Color("37474f"), Vector3(13, 0, -16.9), Vector3.BACK, func(): main.life.gym_menu()],
+		["RESTROOMS", Color("0277bd"), Vector3(-13, 0, -16.9), Vector3.BACK, func(): main.dialog.open("Restrooms", [main.life.toilet_row(), {"label": "Close", "call": func(): main.dialog.close()}], "")],
 	]
 	for f in fronts:
 		var c: Vector3 = f[2]

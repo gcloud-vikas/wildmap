@@ -75,8 +75,12 @@ func _fix(t: String, pos: Vector3, yaw: float) -> void:
 	main._fixed.append({"type": t, "pos": pos, "yaw": yaw, "node": null})
 
 
+const LANDMARKS := ["tourist", "marina", "airport"]
+
+
+# Places to explore (the beach resort, marina and airport are public landmarks).
 func places() -> Array:
-	return main.terrain.places
+	return main.terrain.places.filter(func(p): return not (p.kind in LANDMARKS))
 
 
 func info(id: String):
