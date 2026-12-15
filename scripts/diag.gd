@@ -51,9 +51,13 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST, NOTIFICATION_PREDELETE:
 			print("[wildmap] closing / paused (clean)")
+			log_event("paused / left the game")
 			_set_flag(false)
 		NOTIFICATION_APPLICATION_RESUMED:
+			log_event("back in the game")
 			_set_flag(true)
+		NOTIFICATION_OS_MEMORY_WARNING:
+			log_event("ANDROID LOW MEMORY WARNING")
 
 
 var _lines := 0
@@ -91,25 +95,41 @@ var exit_info := ""
 var _debug_cls = null
 
 
+var exit_debug := ""
+
+
 func _android_ctx():
-	if OS.get_name() != "Android" or not Engine.has_singleton("AndroidRuntime"):
+	if OS.get_name() != "Android":
 		return null
-	var rt = Engine.get_singleton("AndroidRuntime")
-	if rt == null or not rt.has_method("getApplicationContext"):
-		return null
-	return rt.getApplicationContext()
+	var ctx = null
+	if Engine.has_singleton("AndroidRuntime"):
+		var rt = Engine.get_singleton("AndroidRuntime")
+		if rt != null:
+			ctx = rt.getApplicationContext()
+		exit_debug += "runtime=%s ctx=%s; " % [rt != null, ctx != null]
+	else:
+		exit_debug += "no AndroidRuntime; "
+	if ctx == null:
+		# Fallback: the current Application through plain Java.
+		var at = JavaClassWrapper.wrap("android.app.ActivityThread")
+		if at != null:
+			ctx = at.currentApplication()
+		exit_debug += "activitythread ctx=%s; " % [ctx != null]
+	return ctx
 
 
 func read_exit_reasons() -> String:
 	var ctx = _android_ctx()
 	if ctx == null:
-		return ""
+		return "exit check: " + exit_debug + "\n" if OS.get_name() == "Android" else ""
 	var am = ctx.getSystemService("activity")
+	exit_debug += "am=%s; " % [am != null]
 	if am == null:
-		return ""
+		return "exit check: " + exit_debug + "\n"
 	var lst = am.getHistoricalProcessExitReasons(ctx.getPackageName(), 0, 3)
+	exit_debug += "list=%s; " % [lst != null]
 	if lst == null:
-		return ""
+		return "exit check: " + exit_debug + "\n"
 	var items: Array = []
 	if lst is Array:
 		items = lst

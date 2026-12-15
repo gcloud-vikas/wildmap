@@ -9,13 +9,22 @@ var _ok := false
 var _checked := false
 
 
+var _next_try := 3000
+
+
 func _check() -> void:
-	_checked = true
+	# Android starts its speech engine in the background: ask again a bit later
+	# if it isn't ready yet, instead of giving up for the whole session.
+	if Time.get_ticks_msec() < _next_try:
+		return
+	_next_try = Time.get_ticks_msec() + 4000
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		_checked = true
 		return
 	var vs: PackedStringArray = DisplayServer.tts_get_voices_for_language("en")
 	if vs.is_empty():
 		return
+	_checked = true
 	_voice = vs[0]
 	# Prefer an Indian English voice, then any local English one.
 	for v in DisplayServer.tts_get_voices():
