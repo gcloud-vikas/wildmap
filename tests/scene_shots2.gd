@@ -1,7 +1,7 @@
 extends Node
 var main
 var f := 0
-var kinds := ["harvest", "keys", "briefing"]
+var kinds := ["intro_city", "intro_call"]
 var ki := 0
 var st := 0
 func _ready() -> void:

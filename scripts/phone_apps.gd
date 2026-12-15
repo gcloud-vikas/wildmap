@@ -510,3 +510,122 @@ func chat_calls(delta: float) -> void:
 		{"label": "Can I call you back?", "call": func():
 			main.dialog.open(P.name_of(who), [{"label": "Bye", "call": func(): main.dialog.close()}], "\"Sure, no worries!\"")},
 	])
+
+
+# ---------------------------------------------------------------- rides (cab / bus)
+
+var _ride: Dictionary = {}
+
+
+func _ride_places() -> Array:
+	var out: Array = []
+	var S = main.story
+	if main.nav.destination != null:
+		out.append(["📍 Your map pin", main.nav.destination])
+	for h in main.life.owned_homes():
+		out.append(["🏠 " + main.life.home_name(h.id), h.door])
+	for a in [["mall", "Wildmap Mall"], ["cafe", "Bean & Brew Café"], ["pub", "The Rusty Anchor"], ["clothes", "Threads Clothing"], ["hospital", "Hospital"],
+			["tourist", "Paradise Beach"], ["marina", "Island Marina"], ["airport", "Wildmap Airport"]]:
+		var p = S.anchor(a[0])
+		if p != null:
+			out.append([a[1], p])
+	for v in main.terrain.villages:
+		out.append([v.name, Vector3(v.pos.x, 0, v.pos.y)])
+	return out
+
+
+func rides_open() -> void:
+	if not _ride.is_empty():
+		main.dialog.open("Rides", [{"label": "Cancel my ride", "call": func():
+			_ride.clear()
+			main.dialog.close()
+			main.ui.toast("Ride cancelled")}, {"label": "Close", "call": func(): main.dialog.close()}], "Your ride is on the way.")
+		return
+	var rows: Array = []
+	var pp: Vector3 = main.player.global_position
+	for pl in _ride_places():
+		var dest: Vector3 = pl[1]
+		var km: float = Vector2(dest.x - pp.x, dest.z - pp.z).length() / 1000.0
+		if km < 0.15:
+			continue
+		var nm: String = pl[0]
+		rows.append({"label": nm, "value": "%.1f km" % km, "call": func(): _ride_choose(nm, dest)})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Rides", rows, "Where to? A cab picks you up where you are. The bus is cheaper but slower.")
+
+
+func _ride_choose(nm: String, dest: Vector3) -> void:
+	var pp: Vector3 = main.player.global_position
+	var km: float = Vector2(dest.x - pp.x, dest.z - pp.z).length() / 1000.0
+	var cab := 6 + int(km * 3.0)
+	var bus := 2 if km < 1.5 else 4
+	var cab_min := int(ceil(km * 1000.0 / 14.0 / 60.0 * 60.0))       # game minutes at ~50 km/h
+	var bus_min := int(cab_min * 1.7) + 10
+	main.dialog.open("Rides · " + nm, [
+		{"label": "🚕 Cab", "value": "$%d" % cab, "sub": "Arrives in a minute  ·  about %d min ride" % cab_min, "enabled": main.money >= cab, "call": func(): _book("cab", nm, dest, cab, cab_min)},
+		{"label": "🚌 Bus", "value": "$%d" % bus, "sub": "Next bus soon  ·  about %d min, a few stops" % bus_min, "enabled": main.money >= bus, "call": func(): _book("bus", nm, dest, bus, bus_min)},
+		{"label": "Back", "call": rides_open},
+	], "%.1f km to %s" % [km, nm])
+
+
+func _book(kind: String, nm: String, dest: Vector3, fare: int, minutes: int) -> void:
+	main.dialog.close()
+	if main.player.is_driving() or main.interiors.inside():
+		main.ui.toast("Step outside first - the %s picks you up on the street" % kind)
+		return
+	main.money -= fare
+	_ride = {"kind": kind, "name": nm, "dest": dest, "min": minutes}
+	main.nav.set_destination(dest)
+	main.ui.toast(("🚕 Cab booked: arriving in a moment" if kind == "cab" else "🚌 Bus booked: it stops for you shortly") + "  ($%d)" % fare)
+	get_tree().create_timer(4.0).timeout.connect(_ride_arrives)
+
+
+# The cab (or bus) pulls up beside you; get in and the trip passes in a fade.
+func _ride_arrives() -> void:
+	if _ride.is_empty() or main.player.is_dead() or main.player.is_driving() or main.interiors.inside():
+		_ride.clear()
+		return
+	var pp: Vector3 = main.player.global_position
+	var f: Vector3 = main.cam_rig.forward_flat()
+	var side := Vector3(f.z, 0, -f.x)
+	var at: Vector3 = pp + side * 4.0 + Vector3.UP * 0.6
+	at.y = maxf(at.y, main.terrain.ground_height(at.x, at.z) + 0.6)
+	var car = main.story._make_vehicle("bus" if _ride.kind == "bus" else "taxi", at)
+	car.body_color = Color("fdd835") if _ride.kind == "cab" else Color("1e88e5")
+	car.global_transform = Transform3D(Basis.looking_at(-f, Vector3.UP), at)
+	car.freeze = true
+	_ride["car"] = car
+	main.audio.at("horn", at, -6.0)
+	main.player.board_lift(car)
+	main.ui.toast("Hop in! Off to %s" % _ride.name)
+	get_tree().create_timer(2.2).timeout.connect(_ride_go)
+
+
+func _ride_go() -> void:
+	if _ride.is_empty():
+		return
+	var car = _ride.get("car")
+	if not main.player.passenger:
+		# You got out: the driver leaves.
+		if is_instance_valid(car):
+			car.queue_free()
+		_ride.clear()
+		main.ui.toast("Ride cancelled")
+		return
+	var dest: Vector3 = _ride.dest
+	var minutes: int = _ride.min
+	var nm: String = _ride.name
+	var kind: String = _ride.kind
+	main.interiors.fade(func():
+		if main.player.passenger:
+			main.player.leave_lift()
+		if is_instance_valid(car):
+			car.queue_free()
+		# Drop-off on the nearest road to the destination.
+		var n: int = main.nav.nearest_node(dest)
+		var drop: Vector3 = main.nav.nodes[n] if Vector2(main.nav.nodes[n].x - dest.x, main.nav.nodes[n].z - dest.z).length() < 120.0 else dest
+		main.teleport(drop)
+		main.sky.set_hour(fmod(main.sky.hour + minutes / 60.0, 24.0))
+		main.nav.clear_destination()
+		_ride.clear()
+		main.ui.toast(("\"Here you are!\" " if kind == "cab" else "Your stop! ") + nm), 1.4)

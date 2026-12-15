@@ -1603,7 +1603,20 @@ func _physics_process(delta: float) -> void:
 				_check("birds fly over", not W.birds.is_empty())
 				var deer: Dictionary = W._add("deer", p.global_position + Vector3(20, 0, 0))
 				_check("animals spawn", is_instance_valid(deer.node))
+				main.papps.rides_open()
+				_check("rides app lists places to go", main.dialog.rows.size() > 10)
+				main.dialog.close()
+				main.money = 500
+				_target["ride_from"] = p.global_position
+				var dst: Vector3 = main.story.anchor("mall")
+				_target["ride_to"] = dst
+				main.papps._book("cab", "Mall", dst, 10, 12)
 				_check("intro film scenes exist", main.people.SD_has("intro_city") and main.people.SD_has("intro_ferry"))
+			if at(10.4):
+				_check("the booked cab picks you up", p.passenger, "passenger %s" % p.passenger)
+			if at(15.0):
+				var dd2: float = Vector2(p.global_position.x - _target.ride_to.x, p.global_position.z - _target.ride_to.z).length()
+				_check("the cab drops you at the destination", dd2 < 130.0 and not p.passenger, "%.0f m away" % dd2)
 				_next()
 		48:
 			var fails := 0

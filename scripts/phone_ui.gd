@@ -46,10 +46,11 @@ const HOME := [
 		{"id": "memories", "label": "Memories", "color": Color("d81b60"), "icon": "♥"},
 		{"id": "me", "label": "Me", "color": Color("00897b"), "icon": "Me"},
 		{"id": "players", "label": "Play together", "color": Color("00695c"), "icon": "MP"},
-		{"id": "camera", "label": "Camera", "color": Color("37474f"), "icon": "◉"},
+		{"id": "rides", "label": "Rides", "color": Color("fbc02d"), "icon": "Rd"},
+		{"id": "camera", "label": "Camera", "color": Color("37474f"), "icon": "Ca"},
 		{"id": "gallery", "label": "Gallery", "color": Color("e65100"), "icon": "Ph"},
 		{"id": "calendar", "label": "Calendar", "color": Color("c62828"), "icon": "31"},
-		{"id": "health", "label": "Health", "color": Color("ec407a"), "icon": "♡"},
+		{"id": "health", "label": "Health", "color": Color("ec407a"), "icon": "♥+"},
 	],
 ]
 # Only on the phone once "Cheat apps" is switched on in Developer options.
@@ -264,6 +265,9 @@ func open_app(app: Dictionary) -> void:
 		"messages":
 			hide_phone()
 			main.papps.messages_open()
+		"rides":
+			hide_phone()
+			main.papps.rides_open()
 		"camera":
 			hide_phone()
 			var where: String = main.story.where_text(main.player.global_position)

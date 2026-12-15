@@ -248,8 +248,9 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 						vars[tok] = name_of(fid)
 					else:
 						var lk2: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
-						cast.append({"look": lk2, "female": bool(lk2.get("female", false)), "name": "", "id": ""})
-						vars[tok] = "Alex"
+						var nm2: String = (["Mia", "Ravi", "Jo"] if lk2.get("female", false) else ["Alex", "Ravi", "Tom"])[fi % 3]
+						cast.append({"look": lk2, "female": bool(lk2.get("female", false)), "name": nm2, "id": ""})
+						vars[tok] = nm2
 				"x", "xf", "xm", "kid":
 					var lk: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
 					if tok == "xf":

@@ -520,6 +520,7 @@ func _environment(time: String) -> Environment:
 		"sunset": [Color("2c2f6b"), Color("ff9a5c"), Color("3a2a2a"), 0.45],
 		"night": [Color("04060f"), Color("13203a"), Color("05070a"), 0.22],
 		"storm": [Color("1c2129"), Color("3b4350"), Color("111418"), 0.25],
+		"overcast": [Color("6b7480"), Color("a3abb5"), Color("4a4f55"), 0.6],
 	}.get(time, [Color("3a78d6"), Color("b5d3ef"), Color("8fa77a"), 0.6])
 	m.sky_top_color = preset[0]
 	m.sky_horizon_color = preset[1]
@@ -546,6 +547,10 @@ func _sun_setup(time: String) -> void:
 			_sun.light_energy = 0.15
 			_sun.light_color = Color("9fb4ff")
 			_sun.rotation = Vector3(deg_to_rad(-50), deg_to_rad(-40), 0)
+		"overcast":
+			_sun.light_energy = 0.85
+			_sun.light_color = Color("d8dee6")
+			_sun.rotation = Vector3(deg_to_rad(-45), deg_to_rad(200), 0)
 		"storm":
 			_sun.light_energy = 0.25
 			_sun.light_color = Color("aab4c8")
@@ -1104,9 +1109,9 @@ func _build_set(set_name: String, time: String) -> void:
 					_box(Vector3(x, 0.45, z), Vector3(0.45, 0.06, 0.45), Color("fafafa"))
 		"beach", "beach_court":
 			# Sand, the sea in front, palms; a volleyball net for the court.
-			_ground(Color("e3cf9a"), 80.0)
-			_sea(-0.05)
-			_box(Vector3(0, -0.02, -9.0), Vector3(120, 0.04, 3.0), Color("cdb98a"))
+			_sea(-0.3)
+			_box(Vector3(0, -0.05, 16.0), Vector3(90, 0.1, 50.0), Color("e3cf9a"))
+			_box(Vector3(0, -0.12, -10.5), Vector3(120, 0.1, 3.0), Color("cdb98a"))
 			var rp := RandomNumberGenerator.new()
 			rp.seed = 5
 			for i in 7:
@@ -1123,7 +1128,10 @@ func _build_set(set_name: String, time: String) -> void:
 			if set_name == "beach_court":
 				for x in [-3.2, 3.2]:
 					_box(Vector3(x, 1.2, 0), Vector3(0.1, 2.4, 0.1), Color("eceff1"))
-				_box(Vector3(0, 2.1, 0), Vector3(6.4, 0.7, 0.03), Color(1, 1, 1, 0.7))
+				_box(Vector3(0, 2.4, 0), Vector3(6.4, 0.08, 0.03), Color("fafafa"))
+				_box(Vector3(0, 1.8, 0), Vector3(6.4, 0.04, 0.03), Color("eeeeee"))
+				for nx in range(-3, 4):
+					_box(Vector3(nx, 2.1, 0), Vector3(0.03, 0.6, 0.03), Color("e0e0e0"))
 				_box(Vector3(0, 0.01, 0), Vector3(8.0, 0.01, 0.06), Color("ffffff"))
 			if night:
 				_fire(Vector3(0, 0, 0) if set_name == "beach" else Vector3(5, 0, 3))
@@ -1165,8 +1173,10 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(2.5, 0.2, -3.0), Vector3(3.5, 0.4, 2.5), Color("212121"))
 			_box(Vector3(2.5, 1.6, -4.4), Vector3(2.2, 1.2, 0.05), Color("1a237e"))
 			_box(Vector3(2.5, 1.4, -2.6), Vector3(0.05, 1.4, 0.05), Color("9e9e9e"))
-			_light(Vector3(2.5, 2.8, -3.0), Color("e040fb"), 1.6, 6.0)
-			_light(Vector3(-3, 2.6, -2.0), Color("ffcc80"), 0.9, 7.0)
+			_light(Vector3(2.5, 2.8, -3.0), Color("e040fb"), 2.2, 7.0)
+			_light(Vector3(2.5, 2.4, -1.0), Color("fff3e0"), 1.6, 6.0)
+			_light(Vector3(-3, 2.6, -2.0), Color("ffcc80"), 1.2, 8.0)
+			_main_light = _light(Vector3(0, 2.8, 2.0), Color("ffe0b2"), 1.0, 9.0)
 			for t in [Vector3(-2, 0, 1.5), Vector3(1.5, 0, 2.0)]:
 				_box(t + Vector3(0, 0.75, 0), Vector3(1.0, 0.06, 1.0), Color("6d4c41"))
 		"games":
@@ -1197,17 +1207,20 @@ func _build_set(set_name: String, time: String) -> void:
 			_main_light = _light(Vector3(0, 3.2, 0), Color.WHITE, 1.4, 12.0)
 		"grey_city":
 			# The mainland: rain, grey towers, a bus stop.
-			_ground(Color("4a4f55"), 80.0)
-			_box(Vector3(0, 0.0, -2.0), Vector3(80, 0.02, 7.0), Color("2f3236"))
+			_ground(Color("8a9098"), 80.0)
+			_box(Vector3(0, 0.0, -2.0), Vector3(80, 0.02, 7.0), Color("5c6168"))
 			var rg := RandomNumberGenerator.new()
 			rg.seed = 21
 			for i in 12:
 				var h := rg.randf_range(14.0, 34.0)
-				_box(Vector3(-28.0 + i * 5.2, h / 2.0, 9.0), Vector3(4.8, h, 4.0), Color.from_hsv(0.6, 0.06, rg.randf_range(0.35, 0.5)))
-				_box(Vector3(-28.0 + i * 5.2, h / 2.0, -12.0), Vector3(4.8, h * 0.9, 4.0), Color.from_hsv(0.6, 0.05, rg.randf_range(0.3, 0.42)))
-			_box(Vector3(2.5, 1.3, 2.4), Vector3(3.0, 0.08, 1.2), Color("37474f"))
-			for x in [1.1, 3.9]:
-				_box(Vector3(x, 0.65, 2.9), Vector3(0.08, 1.3, 0.08), Color("263238"))
+				_box(Vector3(-28.0 + i * 5.2, h / 2.0, 9.0), Vector3(4.8, h, 4.0), Color.from_hsv(0.6, 0.06, rg.randf_range(0.7, 0.85)))
+				_box(Vector3(-28.0 + i * 5.2, h / 2.0, -12.0), Vector3(4.8, h * 0.9, 4.0), Color.from_hsv(0.6, 0.05, rg.randf_range(0.62, 0.75)))
+			_box(Vector3(2.5, 2.4, 3.0), Vector3(3.2, 0.08, 1.4), Color("37474f"))
+			_box(Vector3(2.5, 1.3, 3.65), Vector3(3.2, 2.2, 0.05), Color(0.7, 0.8, 0.9))
+			for x in [1.0, 4.0]:
+				_box(Vector3(x, 1.2, 3.6), Vector3(0.08, 2.4, 0.08), Color("263238"))
+			_main_light = _light(Vector3(2.5, 2.2, 2.2), Color("e3ecf5"), 1.6, 9.0)
+			_light(Vector3(-4.0, 4.0, 0.0), Color("ffe0a0"), 1.2, 14.0)
 			_box(Vector3(2.5, 0.45, 2.8), Vector3(2.4, 0.08, 0.4), Color("546e7a"))
 			_rain = CPUParticles3D.new()
 			_rain.amount = 700

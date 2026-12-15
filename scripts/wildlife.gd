@@ -254,12 +254,21 @@ func _ground_y(p: Vector3) -> float:
 	return main.terrain.height(p.x, p.z)
 
 
-func _update_animals(delta: float, pp: Vector3) -> void:
+func _update_animals(frame_dt: float, pp: Vector3) -> void:
+	var delta := frame_dt
 	var T = main.terrain
 	for a in animals:
 		var n: MeshInstance3D = a.node
 		if not is_instance_valid(n):
 			continue
+		# Far animals think less often (terrain lookups aren't free on phones).
+		var dpl: float = n.global_position.distance_squared_to(pp)
+		a["acc"] = float(a.get("acc", 0.0)) + frame_dt
+		if dpl > 1600.0 and a.acc < 0.1:
+			continue
+		var dt: float = a.acc
+		a.acc = 0.0
+		delta = dt
 		var k: Array = KINDS[a.kind]
 		var p: Vector3 = n.global_position
 		a.t -= delta
