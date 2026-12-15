@@ -511,3 +511,17 @@ Next: Phase 6 (relationships + life director).
 - Nearby Connections (Bluetooth + Wi-Fi Direct) NOT done: needs dl.google.com, maven.google.com,
   repo1.maven.org allowed for this workspace (Android SDK + play-services-nearby + Gradle build).
 - Tests: 221/221 (normal and --phone).
+
+
+## 0.11.0 (2026-12-15) — DONE
+- Cutscenes (scripts/cutscene.gd): kinds cook, tv, cinema, parents, dinner_date, night, dress. Built at SET
+  (-7000,2,7000), own camera + shots, letterbox, captions, TTS, tap to skip; pauses the tree (cutscene runs
+  PROCESS_MODE_ALWAYS). Sitting actors: y = seat top + SIT (-0.88). Lying: rotation.x = +PI/2, feet at foot end.
+- people.scene(), together(id, kind, done), partners(), home_partners(home_id), parents_of(); up to 3 partners
+  (2nd/3rd need close >= 85); rel.home = home id. Story steps: "scene", "together", "life"; anchor "home:<id>".
+  story.invite(who, kind) + _partner_invites (every 4–10 min). Home: partners posed by hour.
+- Declined (keep declining): bathing help, love-making/sexual content. Sleepover is fade-to-black, non-sexual.
+- Crash work: diag.read_exit_reasons() via AndroidRuntime/ApplicationExitInfo (guarded by user://exit_check.flag),
+  heartbeat mem = android.os.Debug.getPss. MSAA off on phones Low/Medium; autosave 40 s.
+  Crash cause still unknown at this point: wait for a 0.11 report with the "exit:" line.
+- Tests: 241/241.

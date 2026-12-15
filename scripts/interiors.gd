@@ -118,8 +118,10 @@ func outside_pos() -> Vector3:
 
 
 func _clear() -> void:
-	if main != null and main.people != null and main.people._home_guest != "":
-		main.people._despawn(main.people._home_guest)
+	if main != null and main.people != null:
+		for gid in main.people._home_guests:
+			main.people._despawn(gid)
+		main.people._home_guests.clear()
 		main.people._home_guest = ""
 	for n in _people:
 		if is_instance_valid(n):
@@ -347,13 +349,45 @@ func _build_home() -> void:
 	_box(Vector3(-6.0, 0.95, 5.55), Vector3(0.45, 0.3, 0.03), Color("263238"), false, Basis(Vector3.RIGHT, -0.3))
 	_station(Vector3(-6.0, 0, 4.4), 1.4, "LAPTOP", _laptop_menu)
 	_label(main.life.home_name(place.get("id", "")).to_upper(), Vector3(0, 2.6, 5.88), Vector3.FORWARD, 0.35, Color("5d4037"))
-	# Your partner lives here with you.
-	var pid: String = main.people.partner_id()
-	if pid != "" and main.people.rel[pid].living and not main.people.is_following(pid):
+	# Partners who live here, doing their own thing depending on the time.
+	var spot := 0
+	for pid in main.people.home_partners(place.get("id", "")):
+		if main.people.is_following(pid):
+			continue
 		main.people._despawn(pid)
-		var g = main.people._spawn(pid, ORIGIN + Vector3(-3.0, 0.3, 1.0))
-		g.rotation.y = PI
+		var h: float = main.sky.hour
+		var pos := ORIGIN + Vector3(-3.0 - spot * 1.0, 0.3, 1.0)
+		var yaw := -PI * 0.5
+		var mode := "idle"
+		var ov := ""
+		if h >= 6.0 and h < 10.0:
+			pos = ORIGIN + Vector3(W - 1.25 - spot * 0.9, 0.0, -2.6)
+			yaw = -PI * 0.5
+			ov = "cook"
+		elif h >= 10.0 and h < 17.0:
+			pos = ORIGIN + Vector3(-4.15, -0.38, 0.4 + spot * 0.9)
+			yaw = PI * 0.5
+			mode = "sit_bench"
+			ov = "phone"
+		elif h >= 17.0 and h < 22.5:
+			pos = ORIGIN + Vector3(-4.15, -0.38, 0.6 + spot * 0.9)
+			yaw = PI * 0.5
+			mode = "sit_bench"
+		else:
+			pos = ORIGIN + Vector3(3.0 - bed_w * 0.25 + spot * 0.5, 0.72, 3.75)
+			mode = "sleeping"
+		var g = main.people._spawn(pid, pos)
+		g.rotation.y = yaw
+		if mode == "sleeping":
+			g.rotation = Vector3(PI * 0.5, 0, 0)
+		else:
+			g.mode = mode
+		g.set_meta("pose", mode)
+		if ov != "":
+			g.hold(ov)
 		main.people._home_guest = pid
+		main.people._home_guests.append(pid)
+		spot += 1
 	_end()
 
 
@@ -361,12 +395,12 @@ func _sleep_menu() -> void:
 	main.dialog.open("Bed", [
 		{"label": "Sleep until morning", "sub": "Restores health and energy, then saves", "call": func():
 			main.dialog.close()
-			var gn: String = main.people.bedtime_lines()
-			if gn != "":
-				main.people.moment(main.people.partner_id(), "hug")
-				main.ui.toast(gn)
-			main.places.sleep_until_morning()
-			main.people.good_morning_together()},
+			# With a partner at home: goodnight scene, then morning.
+			var hp: Array = main.people.home_partners(place.get("id", ""))
+			if not hp.is_empty():
+				main.people.together(hp[0], "night")
+			else:
+				main.places.sleep_until_morning()},
 		{"label": "Nap for 2 hours", "sub": "Some energy back", "call": func():
 			main.dialog.close()
 			main.sky.set_hour(fmod(main.sky.hour + 2.0, 24.0))

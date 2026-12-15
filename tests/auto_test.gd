@@ -15,6 +15,10 @@ var _yaw0 := 0.0
 var _target := {}
 
 
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
 func _check(name: String, ok: bool, info := "") -> void:
 	results.append([name, ok, info])
 
@@ -923,6 +927,8 @@ func _physics_process(delta: float) -> void:
 				if best != null:
 					_car = best.node
 					p.global_position = _car.global_position + _car.global_basis.x * 2.2 + Vector3.UP * 0.5
+					if p.nearest_vehicle() != _car:
+						p.global_position = _car.global_position - _car.global_basis.x * 2.2 + Vector3.UP * 0.5
 					p._try_enter_vehicle()
 					_check("you can take a car from traffic", p.is_driving() and not _car.ai, "driving=%s" % p.is_driving())
 			if at(30.0):
@@ -1339,6 +1345,68 @@ func _physics_process(delta: float) -> void:
 				main.dialog.close()
 				_next()
 		45:
+			var P = main.people
+			var S = main.story
+			if at(0.2):
+				# Partner life: scenes ("videos"), invites, home, several partners.
+				P.know("riya", true)
+				P.rel.riya.close = 95
+				P.rel.riya.partner = true
+				P.rel.riya.living = false
+				for k in ["cook", "tv", "cinema", "parents", "dinner_date", "night", "dress"]:
+					var extra: Array = P.parents_of("riya") if k == "parents" else []
+					P.scene(k, "riya", [[1, "Hello"], [0, "Hi"]], Callable(), extra)
+					_check("scene '%s' plays" % k, main.cutscene.playing and get_tree().paused and main.cutscene._actors.size() >= 2)
+					main.cutscene._process(1.0)
+					main.cutscene._finish()
+				_check("after a scene the game runs again", not get_tree().paused and main.ui.visible and not main.cutscene.playing)
+				for k in ["cook", "tv", "sleepover", "movie", "dinner", "dress", "parents"]:
+					if k in ["cook", "tv"]:
+						P.rel.riya.living = true
+					var m = S.invite("riya", k)
+					var ok: bool = m != null
+					if ok:
+						for st in m.steps:
+							for a in st:
+								if a is String and (a.begins_with("v:") or a.begins_with("home") or a in ["mall", "cafe", "clothes"]):
+									ok = ok and S.anchor(a) != null
+					_check("invite '%s' is a valid mission" % k, ok)
+				# Several partners.
+				P.know("zoe", true)
+				P.rel.zoe.close = 90
+				P._ask_out("zoe")
+				main.dialog.close()
+				_check("you can have more than one partner", P.partners().size() == 2, str(P.partners()))
+				# A cooking-together mission start to finish.
+				main.money = 1000
+				var hs: Array = main.life.homes
+				hs[0].owned = true
+				P.rel.riya.living = true
+				P.rel.riya["home"] = hs[0].id
+				_check("partner lives in your home", P.home_partners(hs[0].id) == ["riya"])
+				main.life.hunger = 10.0
+				var inv = S.invite("riya", "cook")
+				S.missions[inv.id] = inv
+				S.start(inv.id)
+				main.teleport(hs[0].door + Vector3(0, 0, 1.5))
+			if at(1.5):
+				_check("cook invite: you go home and the scene plays", main.cutscene.playing and main.cutscene.kind == "cook", "%s %s" % [main.cutscene.kind, S.objective])
+				main.cutscene._finish()
+			if at(1.8):
+				_check("cooking together feeds you", main.life.hunger >= 99.0 and S.active == "", "%d %s" % [main.life.hunger, S.active])
+				# Home: partner is there doing something.
+				main.sky.set_hour(19.0)
+				main.interiors.enter("home", main.life.homes[0].door, Vector3.BACK, {"id": main.life.homes[0].id, "name": "Home"})
+			if at(2.2):
+				var g = P._nodes.get("riya", null)
+				_check("partner is at home on the sofa in the evening", g != null and g.get_meta("pose", "") == "sit_bench")
+				main.interiors.leave()
+				P.rel.riya.partner = false
+				P.rel.riya.living = false
+				P.rel.zoe.partner = false
+				main.life.homes[0].owned = false
+				_next()
+		46:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

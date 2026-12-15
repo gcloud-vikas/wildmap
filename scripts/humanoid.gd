@@ -589,6 +589,31 @@ func _target_pose() -> Array:
 				p["ua_r"] = Vector3(0.6, 0, 0.1)
 				p["la_r"] = Vector3(1.9, 0, 0)
 				p["head"] = Vector3(0.4, 0, 0)
+			"cook":
+				var st := sin(overlay_t * 6.0)
+				p["ua_r"] = Vector3(0.9, 0, 0.15 + st * 0.15)
+				p["la_r"] = Vector3(0.9 + st * 0.2, 0, 0)
+				p["ua_l"] = Vector3(0.8, 0, -0.2)
+				p["la_l"] = Vector3(1.0, 0, 0)
+				p["spine"] = Vector3(0.12, 0, 0)
+				p["head"] = Vector3(0.45, 0, 0)
+			"eat":
+				var bite := maxf(0.0, sin(overlay_t * 2.2))
+				p["ua_r"] = Vector3(0.5 + bite * 0.6, 0, 0.2)
+				p["la_r"] = Vector3(1.2 + bite * 1.0, 0, 0)
+				p["ua_l"] = Vector3(0.5, 0, -0.1)
+				p["la_l"] = Vector3(1.0, 0, 0)
+			"clap":
+				var cl := absf(sin(overlay_t * 9.0))
+				p["ua_l"] = Vector3(1.1, 0, -0.3 + cl * 0.35)
+				p["ua_r"] = Vector3(1.1, 0, 0.3 - cl * 0.35)
+				p["la_l"] = Vector3(0.8, 0, 0)
+				p["la_r"] = Vector3(0.8, 0, 0)
+			"laugh":
+				p["spine"] = Vector3(0.15 + absf(sin(overlay_t * 10.0)) * 0.12, 0, 0)
+				p["head"] = Vector3(-0.3, 0, 0)
+				p["ua_l"] = Vector3(0.4, 0, -0.1)
+				p["la_l"] = Vector3(1.6, 0, 0)
 			"hit":
 				p["spine"] = Vector3(0.35 * (1.0 - k), 0, 0.1)
 				p["head"] = Vector3(-0.3 * (1.0 - k), 0, 0)

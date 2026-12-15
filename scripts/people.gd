@@ -49,6 +49,7 @@ var gifts := {}             # gift id -> count you carry
 var memories: Array = []    # [{day, text}]
 var messages: Array = []    # [{from, text, day, hour, read}]
 var _home_guest := ""
+var _home_guests: Array = []
 var _busy_until := {}        # id -> msec: doing a moment with you, don't follow        # partner shown inside your home
 var followers: Array = []   # ids following you
 var _nodes := {}            # id -> Humanoid in the world
@@ -183,6 +184,53 @@ func partner_id() -> String:
 		if rel[id].partner:
 			return id
 	return ""
+
+
+# Everyone you're seeing (you can have up to three).
+func partners() -> Array:
+	var out: Array = []
+	for id in rel:
+		if rel[id].partner:
+			out.append(id)
+	return out
+
+
+# Partners living in one of your homes ("" home id = your first home).
+func home_partners(home_id: String) -> Array:
+	var hs: Array = main.life.owned_homes()
+	var first: String = hs[0].id if not hs.is_empty() else ""
+	var out: Array = []
+	for id in partners():
+		if rel[id].living:
+			var hid: String = rel[id].get("home", "")
+			if hid == home_id or (hid == "" and home_id == first):
+				out.append(id)
+	return out
+
+
+# A short scene ("video") with someone. extra: more cast entries.
+func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), extra: Array = []) -> void:
+	var cast: Array = [{"look": main.avatar.current_look(), "female": main.avatar.is_female(), "name": main.profile.player_name, "id": ""}]
+	if id != "":
+		cast.append({"look": look_of(id), "female": is_female(id), "name": name_of(id), "id": id})
+	cast.append_array(extra)
+	main.cutscene.play(kind, cast, lines, done)
+
+
+# Two older relatives of a partner, for "meet the parents".
+func parents_of(id: String) -> Array:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(id + "parents")
+	var out: Array = []
+	for f in [true, false]:
+		var lk: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
+		lk["female"] = f
+		lk["hair_color"] = Color("8a8a8a")
+		lk["top"] = 5 if f else 1
+		if not f:
+			lk["facial"] = 2
+		out.append({"look": lk, "female": f, "name": ("%s's mum" if f else "%s's dad") % name_of(id), "id": ""})
+	return out
 
 
 func number_of(id: String) -> String:
@@ -327,7 +375,7 @@ func _update_hangouts() -> void:
 	var pp: Vector3 = main.player.global_position
 	var awake: bool = main.sky.hour > 8.0 and main.sky.hour < 22.0
 	for id in CAST:
-		if id in followers or id == _home_guest:
+		if id in followers or id == _home_guest or id in _home_guests:
 			continue
 		if main.story != null and main.story.busy_with(id):
 			continue
@@ -449,6 +497,22 @@ func talk_menu(id: String) -> void:
 			moment(id, "kiss")})
 		if not r.living:
 			rows.append({"label": "Move in together", "sub": "You need a home of your own", "enabled": r.close >= 85 and main.life.owned_homes().size() > 0, "call": func(): _move_in(id)})
+	# At home together.
+	if r.partner and main.interiors.current == "home":
+		rows.append({"label": "Cook together", "sub": "A meal for two", "call": func():
+			main.dialog.close()
+			together(id, "cook")})
+		rows.append({"label": "Watch TV together", "call": func():
+			main.dialog.close()
+			together(id, "tv")})
+		if main.sky.hour >= 20.0 or main.sky.hour < 5.0:
+			rows.append({"label": "Goodnight", "sub": "Sleep until morning", "call": func():
+				main.dialog.close()
+				together(id, "night")})
+	if r.partner:
+		rows.append({"label": "Dress me up", "sub": "Let %s pick your outfit" % name_of(id), "call": func():
+			main.dialog.close()
+			together(id, "dress")})
 	if dateable or r.partner:
 		rows.append({"label": "Ask on a date", "enabled": r.close >= 25, "call": func():
 			main.dialog.close()
@@ -519,20 +583,38 @@ func _give(id: String, gid: String) -> void:
 
 
 func _ask_out(id: String) -> void:
-	var yes: bool = rel[id].close >= 70 and partner_id() == ""
+	var others: int = partners().size()
+	# Already seeing someone: they need to be really close, and three is the limit.
+	var yes: bool = rel[id].close >= 70 and others == 0 or (others > 0 and others < 3 and rel[id].close >= 85)
 	if yes:
 		rel[id].partner = true
 		know(id, true)
 		remember("You and %s became a couple" % name_of(id))
 		_play_both(id, "hug", 2.0)
 		main.dialog.open(name_of(id), [{"label": "♥", "call": func(): main.dialog.close()}], "\"Yes! I was hoping you'd ask.\"")
-	elif partner_id() != "":
-		main.dialog.open(name_of(id), [{"label": "OK", "call": func(): main.dialog.close()}], "\"Aren't you already seeing someone?\"")
+	elif others > 0:
+		main.dialog.open(name_of(id), [{"label": "OK", "call": func(): main.dialog.close()}], "\"Aren't you already seeing someone? Ask me again when we're closer.\"" if others < 3 else "\"You're seeing three people already!\"")
 	else:
 		main.dialog.open(name_of(id), [{"label": "OK", "call": func(): main.dialog.close()}], "\"Let's get to know each other a bit more first.\"")
 
 
 func _move_in(id: String) -> void:
+	var hs: Array = main.life.owned_homes()
+	if hs.size() > 1 and not rel[id].has("home_pick"):
+		var rows: Array = []
+		for h in hs:
+			var hh: Dictionary = h
+			var who: Array = home_partners(hh.id).map(func(x): return name_of(x))
+			rows.append({"label": hh.name, "sub": ("Lives here: " + ", ".join(who)) if not who.is_empty() else "Empty", "call": func():
+				rel[id]["home"] = hh.id
+				rel[id]["home_pick"] = true
+				main.dialog.close()
+				_move_in(id)})
+		main.dialog.open("Which home?", rows, "Where will %s live?" % name_of(id))
+		return
+	rel[id].erase("home_pick")
+	if not rel[id].has("home") and not hs.is_empty():
+		rel[id]["home"] = hs[0].id
 	rel[id].living = true
 	remember("%s moved in with you" % name_of(id))
 	main.dialog.open(name_of(id), [{"label": "♥", "call": func(): main.dialog.close()}], "\"Our own place together. I'll bring my plants.\"")
@@ -786,6 +868,45 @@ func _hourly() -> void:
 
 
 # Bedtime at home with your partner.
+# Things you do together (each plays a short scene).
+func together(id: String, kind: String, done: Callable = Callable()) -> void:
+	var n := name_of(id)
+	match kind:
+		"cook":
+			scene("cook", id, [[1, "You chop, I'll stir. Deal?"], [0, "Deal. What are we making?"], [1, "My famous curry. Taste this!"], [-1, "Dinner for two."]], func():
+				main.life.hunger = 100.0
+				add_close(id, 6)
+				remember("Cooked dinner with %s" % n)
+				if done.is_valid():
+					done.call())
+		"tv":
+			scene("tv", id, [[1, "Okay, one episode. Just one."], [-1, "Three episodes later..."], [1, "Okay ONE more."]], func():
+				main.sky.set_hour(fmod(main.sky.hour + 2.0, 24.0))
+				main.life.energy = minf(100.0, main.life.energy + 15.0)
+				add_close(id, 5)
+				remember("TV night with %s" % n)
+				if done.is_valid():
+					done.call())
+		"night":
+			scene("night", id, [[1, "Today was a good day."], [0, "Every day's good with you."], [1, "Goodnight."], [-1, "..."]], func():
+				main.places.sleep_until_morning()
+				add_close(id, 4)
+				main.life.hunger = minf(100.0, main.life.hunger + 40.0)
+				main.people.message(id, "Morning! Breakfast is on the table ☕")
+				remember("Spent the night together with %s" % n)
+				if done.is_valid():
+					done.call())
+		"dress":
+			var f: bool = main.avatar.is_female()
+			var pick: Dictionary = {"top": [7, 8, 4][randi() % 3], "bottom": 2, "shoe": 3, "necklace": 1, "earrings": 1, "hat": 0} if f else {"top": [4, 5, 1][randi() % 3], "bottom": 0, "shoe": 4, "watch": 1, "hat": 0}
+			main.avatar.wear(pick)
+			scene("dress", id, [[1, "Turn around... slowly."], [1, "Hmm. Now the other way."], [1, "Perfect. You look amazing!"]], func():
+				add_close(id, 3)
+				remember("%s picked your outfit" % n)
+				if done.is_valid():
+					done.call())
+
+
 func bedtime_lines() -> String:
 	var pid := partner_id()
 	if pid == "" or not rel[pid].living:

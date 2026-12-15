@@ -77,6 +77,8 @@ func apply() -> void:
 	Engine.max_physics_steps_per_frame = 2 if phone else 4
 	Engine.physics_ticks_per_second = ([30, 40, 60] if phone else [60, 60, 60])[quality]
 	Engine.max_fps = 60
+	# Phones: no multisampling on Low/Medium (less GPU work, fewer driver problems).
+	main.get_viewport().msaa_3d = Viewport.MSAA_DISABLED if phone and quality < 2 else Viewport.MSAA_2X
 	main.terrain._last_center = Vector2i(99999, 99999)
 	main.npcs.civ_count = [7, 11, 14][quality]
 	main.traffic.count = [6, 9, 14][quality]

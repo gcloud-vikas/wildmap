@@ -131,6 +131,12 @@ func anchor(a: String):
 	var w = main.world
 	var t = main.terrain
 	var p = null
+	# home:<id> = a particular home of yours.
+	if a.begins_with("home:"):
+		for h in main.life.homes:
+			if h.id == a.substr(5):
+				return h.door + off
+		a = "home"
 	match a:
 		"spawn", "park":
 			p = w.spawn_point
@@ -531,6 +537,19 @@ func _begin_step() -> void:
 			_st.h0 = float(s[1])
 			_st.h1 = float(s[2])
 			objective = _say(s[3])
+		"together":
+			# ["together", kind, who] — cook / tv / night / dress at home.
+			main.people.together(s[2], s[1], func(): _next())
+		"life":
+			main.life.set(s[1], maxf(float(main.life.get(s[1])), float(s[2])))
+			_next()
+		"scene":
+			# ["scene", kind, who, [[speaker, text], ...]] — a short "video".
+			var lines: Array = []
+			for ln in s[3]:
+				lines.append([ln[0], _say(ln[1])])
+			var extra: Array = main.people.parents_of(s[2]) if s[1] == "parents" else []
+			main.people.scene(s[1], s[2], lines, func(): _next(), extra)
 		"choice":
 			var rows: Array = []
 			for opt in s[2]:
@@ -557,7 +576,7 @@ func _begin_step() -> void:
 			_next()
 		"money":
 			main.money += int(s[1])
-			main.ui.toast("+$%d" % int(s[1]))
+			main.ui.toast(("+$%d" if int(s[1]) >= 0 else "-$%d") % absi(int(s[1])))
 			_next()
 		"rep":
 			main.life.reputation += int(s[1])
@@ -604,6 +623,7 @@ func _physics_process(delta: float) -> void:
 		_t = 2.0
 		_send_offers()
 		_mini_stories(2.0)
+		_partner_invites(2.0)
 	if active == "":
 		return
 	if main.player.is_dead():
@@ -985,6 +1005,103 @@ func _start_date(who: String, spot: Array) -> void:
 
 
 # ---------------------------------------------------------------- random mini stories
+
+var _inv_t := 300.0
+
+
+# Your partners call or text with plans: cook at home, TV night, the cinema,
+# dinner out, a sleepover, meeting their parents, a shopping trip.
+func _partner_invites(dt: float) -> void:
+	if active != "" or main.npcs.wanted > 0 or main.cutscene.playing:
+		return
+	_inv_t -= dt
+	if _inv_t > 0.0:
+		return
+	_inv_t = _rng.randf_range(240.0, 600.0)
+	var ps: Array = main.people.partners()
+	if ps.is_empty():
+		return
+	var who: String = ps[_rng.randi() % ps.size()]
+	var m = invite(who)
+	if m == null:
+		return
+	missions[m.id] = m
+	var call: bool = _rng.randf() < 0.5
+	main.people.message(who, m.msg, "ring" if call else "notify")
+	main.dialog.open(("%s is calling" if call else "Message from %s") % main.people.name_of(who), [
+		{"label": "Yes!", "color": Color("ad1457"), "call": func():
+			main.dialog.close()
+			start(m.id)},
+		{"label": "Not now", "call": func(): main.dialog.close()},
+	], _say(m.msg))
+
+
+func invite(who: String, kind := "") -> Variant:
+	var P = main.people
+	var r: Dictionary = P.rel[who]
+	var n: String = P.name_of(who)
+	var h: float = main.sky.hour
+	var hid: String = r.get("home", "")
+	var home := "home:" + hid if hid != "" else "home"
+	if kind == "":
+		var opts: Array = ["movie", "dinner", "dress"]
+		if r.living:
+			opts.append("cook")
+			opts.append("cook")
+			if h >= 16.0 or h < 1.0:
+				opts.append("tv")
+				opts.append("tv")
+		elif h >= 18.0 or h < 2.0:
+			opts.append("sleepover")
+		if not flags.get("met_parents_" + who, false) and r.close >= 75:
+			opts.append("parents")
+			opts.append("parents")
+		kind = opts[_rng.randi() % opts.size()]
+	var steps: Array = []
+	var msg := ""
+	var title := ""
+	match kind:
+		"cook":
+			title = "Dinner at home"
+			msg = "I'm cooking tonight! Come home and help me? 🍲"
+			steps = [["goto", home, "Go home to %s" % n], ["together", "cook", who]]
+		"tv":
+			title = "TV night"
+			msg = "Movie marathon on the sofa tonight? I've got snacks."
+			steps = [["hour", 18.0, 23.9, "Wait for the evening"], ["goto", home, "Go home to %s" % n], ["together", "tv", who]]
+		"sleepover":
+			title = "Sleepover"
+			msg = "Stay over tonight? I'll make breakfast in the morning ❤️"
+			steps = [["escort", who, home, "Bring %s home" % n], ["hour", 20.0, 2.0, "Wait for the night"], ["together", "night", who]]
+		"movie":
+			title = "Movie date"
+			msg = "There's a new film at Starlight Cinema. Take me? 🎬"
+			steps = [["escort", who, "mall", "Take %s to the cinema at the mall" % n], ["money", -24],
+				["scene", "cinema", who, [[1, "Popcorn, check. Your hand, check."], [-1, "The lights go down..."], [1, "Did you just jump?"], [0, "No. Maybe."]]],
+				["close", who, 6], ["memory", "Went to the cinema with %s" % n]]
+		"dinner":
+			title = "Dinner date"
+			msg = "Dinner tonight? Somewhere nice. Dress up 😉"
+			steps = [["escort", who, "cafe", "Take %s to dinner at the café" % n], ["money", -40],
+				["scene", "dinner_date", who, [[1, "You actually dressed up!"], [0, "Only for you."], [1, "So... what's your dream?"], [0, "This. Right here."]]],
+				["close", who, 6], ["memory", "Dinner date with %s" % n]]
+		"dress":
+			title = "Shopping trip"
+			msg = "Let me pick your outfit for once. Meet me at the clothes shop?"
+			steps = [["escort", who, "clothes", "Go to the clothes shop with %s" % n], ["together", "dress", who]]
+		"parents":
+			var vs: Array = main.terrain.villages
+			var v: Dictionary = vs[abs(who.hash()) % vs.size()]
+			title = "Meet the parents"
+			msg = "My parents want to meet you! Sunday lunch at their house in %s. Please be nice 😅" % v.name
+			steps = [["escort", who, "v:" + v.name, "Take %s to the parents' house in %s" % [n, v.name]],
+				["scene", "parents", who, [[2, "So YOU'RE the one we keep hearing about!"], [3, "What do you do for a living, then?"], [0, "A bit of everything, sir."], [2, "Have more food, you're too thin!"], [1, "They like you. I can tell."]]],
+				["flag", "met_parents_" + who], ["close", who, 10], ["memory", "Met %s's parents in %s" % [n, v.name]]]
+		_:
+			return null
+	return {"id": "inv_%s_%s_%d" % [who, kind, _rng.randi() % 100000], "title": title, "giver": who, "msg": msg,
+		"steps": steps, "kind": "date", "reward": {}, "repeat": false}
+
 
 func _mini_stories(dt: float) -> void:
 	if active != "" or main.interiors.inside() or main.npcs.wanted > 0:

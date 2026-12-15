@@ -3,7 +3,7 @@
 extends Node3D
 
 const WORLD_SEED := 20261213
-const AUTOSAVE_SEC := 60.0
+const AUTOSAVE_SEC := 40.0
 const CAR_SCRIPT = preload("res://scripts/car.gd")
 const W = preload("res://scripts/weapons.gd")
 const CAR_COLORS := [
@@ -42,6 +42,7 @@ var people
 var net
 var audio
 var voice
+var cutscene
 var party
 var jobs
 var logo_texture: Texture2D
@@ -170,6 +171,10 @@ func _ready() -> void:
 	traffic = preload("res://scripts/traffic.gd").new()
 	traffic.main = self
 	add_child(traffic)
+	cutscene = preload("res://scripts/cutscene.gd").new()
+	cutscene.name = "Cutscene"
+	cutscene.main = self
+	add_child(cutscene)
 	voice = preload("res://scripts/voice.gd").new()
 	voice.main = self
 	add_child(voice)
@@ -227,7 +232,7 @@ func _ready() -> void:
 
 	var args := OS.get_cmdline_user_args()
 	var testing := false
-	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join", "--perf", "--fix-shots", "--hud-shot"]:
+	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join", "--perf", "--fix-shots", "--hud-shot", "--scene-shots"]:
 		if a in args:
 			testing = true
 	if testing:
@@ -251,6 +256,10 @@ func _ready() -> void:
 		mp.role = "host" if "--mp-host" in args else "join"
 		profile.player_name = "Host" if mp.role == "host" else "Guest"
 		add_child(mp)
+	if "--scene-shots" in args:
+		var ss = load("res://tests/scene_shots.gd").new()
+		ss.main = self
+		add_child(ss)
 	if "--hud-shot" in args:
 		var hs = load("res://tests/hud_shot.gd").new()
 		hs.main = self

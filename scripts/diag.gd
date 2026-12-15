@@ -6,6 +6,7 @@ extends Node
 
 const FLAG := "user://running.flag"
 const TRACE := "user://trace.txt"
+const EXIT_GUARD := "user://exit_check.flag"
 const TRACE_PREV := "user://trace_prev.txt"
 
 var main
@@ -20,11 +21,21 @@ func _ready() -> void:
 	# moments before a crash survive even when the engine's log doesn't.
 	if FileAccess.file_exists(TRACE):
 		DirAccess.rename_absolute(TRACE, TRACE_PREV)
+	# Why did Android close us last time? (Guarded: if asking ever crashed,
+	# we never ask again.)
+	if crashed_last_time and not FileAccess.file_exists(EXIT_GUARD):
+		var g := FileAccess.open(EXIT_GUARD, FileAccess.WRITE)
+		if g:
+			g.close()
+		exit_info = read_exit_reasons()
+		DirAccess.remove_absolute(EXIT_GUARD)
 	var f := FileAccess.open(TRACE, FileAccess.WRITE)
 	if f:
-		f.store_line("start v%s %s" % [main.menu.VERSION if main and main.menu else "?", Time.get_datetime_string_from_system()])
+		f.store_line("start v%s %s" % [preload("res://scripts/menu.gd").VERSION, Time.get_datetime_string_from_system()])
+		if exit_info != "":
+			f.store_string(exit_info)
 		f.close()
-	print("[wildmap] start v%s  %s %s  cpu=%s  cores=%d  video=%s" % [main.menu.VERSION if main and main.menu else "?", OS.get_name(), OS.get_model_name(), OS.get_processor_name(), OS.get_processor_count(), RenderingServer.get_video_adapter_name()])
+	print("[wildmap] start v%s  %s %s  cpu=%s  cores=%d  video=%s" % [preload("res://scripts/menu.gd").VERSION, OS.get_name(), OS.get_model_name(), OS.get_processor_name(), OS.get_processor_count(), RenderingServer.get_video_adapter_name()])
 
 
 func _set_flag(on: bool) -> void:
@@ -70,10 +81,71 @@ func _process(delta: float) -> void:
 	log_event(hb)
 
 
+# ---- Android: ask the system why the game closed last time (Android 11+).
+# Reasons from ApplicationExitInfo.
+const EXIT_REASONS := {0: "unknown", 1: "closed itself", 2: "killed by a signal", 3: "low memory",
+	4: "crash (Java)", 5: "crash (native)", 6: "not responding (ANR)", 7: "start-up failed",
+	8: "permission change", 9: "too much resource use", 10: "user request", 11: "user stopped",
+	12: "dependency died", 13: "other", 14: "frozen", 15: "package state", 16: "app updated"}
+var exit_info := ""
+var _debug_cls = null
+
+
+func _android_ctx():
+	if OS.get_name() != "Android" or not Engine.has_singleton("AndroidRuntime"):
+		return null
+	var rt = Engine.get_singleton("AndroidRuntime")
+	if rt == null or not rt.has_method("getApplicationContext"):
+		return null
+	return rt.getApplicationContext()
+
+
+func read_exit_reasons() -> String:
+	var ctx = _android_ctx()
+	if ctx == null:
+		return ""
+	var am = ctx.getSystemService("activity")
+	if am == null:
+		return ""
+	var lst = am.getHistoricalProcessExitReasons(ctx.getPackageName(), 0, 3)
+	if lst == null:
+		return ""
+	var items: Array = []
+	if lst is Array:
+		items = lst
+	else:
+		var n: int = int(lst.size())
+		for i in n:
+			items.append(lst.get(i))
+	var out := ""
+	for e in items:
+		if e == null:
+			continue
+		var r: int = int(e.getReason())
+		var when: int = int(e.getTimestamp()) / 1000
+		var desc = e.getDescription()
+		out += "exit: %s (reason %d, status %d) at %s, memory pss=%dMB rss=%dMB %s\n" % [
+			EXIT_REASONS.get(r, "?"), r, int(e.getStatus()),
+			Time.get_datetime_string_from_unix_time(when),
+			int(e.getPss()) / 1024, int(e.getRss()) / 1024,
+			str(desc) if desc != null else ""]
+	return out
+
+
+# Real memory use of the game on Android (MB), or -1.
+func used_mb() -> int:
+	if OS.get_name() != "Android":
+		return int(OS.get_static_memory_usage() / 1048576)
+	if _debug_cls == null:
+		_debug_cls = JavaClassWrapper.wrap("android.os.Debug")
+	if _debug_cls == null:
+		return -1
+	return int(_debug_cls.getPss()) / 1024
+
+
 func heartbeat() -> String:
-	var mi: Dictionary = OS.get_memory_info()
-	var s := "[wildmap] hb free=%.0fMB vram=%.0fMB fps=%d objs=%d nodes=%d" % [
-		float(mi.get("available", mi.get("free", 0))) / 1048576.0,
+	var s := "[wildmap] hb mem=%dMB vram=%.0fMB fps=%d objs=%d nodes=%d" % [
+		used_mb(),
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.TIME_FPS),
 		Performance.get_monitor(Performance.OBJECT_COUNT),
@@ -90,6 +162,8 @@ func report() -> String:
 	var out := "Wildmap %s problem report\n" % main.menu.VERSION
 	out += "Device: %s %s, %s, %d cores, GPU %s\n" % [OS.get_name(), OS.get_model_name(), OS.get_processor_name(), OS.get_processor_count(), RenderingServer.get_video_adapter_name()]
 	out += "Closed unexpectedly last time: %s\n" % ("yes" if crashed_last_time else "no")
+	if exit_info != "":
+		out += exit_info
 	out += heartbeat() + "\n"
 	var logs: Array = []
 	var d := DirAccess.open("user://logs")
