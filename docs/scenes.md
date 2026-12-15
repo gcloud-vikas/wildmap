@@ -1,0 +1,98 @@
+# Wildmap — scenes ("videos") plan
+
+Short in-game scenes acted out by the real characters in their real outfits:
+moving camera, black bars, captions, voices, tap to skip. Engine: `scripts/cutscene.gd`
+(`main.people.scene(kind, who, lines, done, extra_cast)`; story step `["scene", kind, who, lines]`).
+
+Content rule (agreed with Vikas, 2026-12-15): romance stays non-explicit.
+- Bath / shower together: foam (bath) or frosted glass + steam (shower) covers everything below the
+  shoulders, and both wear swimwear underneath. Washing hair, splashing, laughing, a kiss, fade.
+- Love: under the blanket, lights down, cuddle and a kiss, fade to black, morning. Bodies stay still;
+  nothing that shows or suggests sex on screen.
+
+## Done (0.11.0)
+| Scene | Where it plays |
+|---|---|
+| cook | Cook together at home; "dinner at home" invite |
+| tv | Watch TV together; "TV night" invite |
+| cinema | Movie-date invite (mall cinema) |
+| dinner_date | Dinner-out invite (café) |
+| parents | Meet-the-parents invite (village house), with mum and dad |
+| night | Goodnight at home; sleepover invite; sleeping at home with a partner |
+| dress | "Dress me up" (partner picks your outfit); shopping invite |
+
+## Next build (agreed)
+| Scene | Where |
+|---|---|
+| washroom | Every home gets a bathroom: walk-in shower (frosted glass door), bathtub, sink, mirror |
+| shower (alone) | Washroom: refresh energy |
+| bath (alone) | Washroom: bubble bath, restore energy |
+| shower_together | Washroom with partner; partner invite "Shower's free... join me?" |
+| bath_together | Washroom with partner; "Bubble bath tonight?" invite |
+| love | Bedroom with partner: blanket, lights down, kiss, fade, morning (see rule above) |
+| gift | Every gift: hold out the wrapped box, they unwrap it, react (favourite = big smile), hug. Talk menu + birthdays + anniversary |
+
+## Candidates — main story
+| Mission | Scene idea |
+|---|---|
+| c1_1 Welcome to Wildmap | Ferry arriving, Sam waving on the pier |
+| c1_4 A Roof Over Your Head | Getting the keys, first look round the flat |
+| c1_8 Settling In | First night: noodles on the floor, city lights |
+| c2_3 Meet Dex | Dex under a car, rolls out, sizes you up |
+| c2_9 Garage Party | Music, dancing, Marco's toast |
+| c3_6 Choose a Side | Both gang bosses, the handshake you choose |
+| c3_9a/b/c Crown / Pack Leader / Peacemaker | Your chapter-3 ending, crowd cheering |
+| c4_2 Uncle Dev | Dev at the docks, old photo of your family |
+| c4_6 Storm Night | Boat in the storm, lightning |
+| c5_7 Oasis Night | Campfire under the stars in the desert |
+| c6_2 The Hermit | Cabin, the hermit's story by the fire |
+| c6_5 Starview | Observatory, looking through the telescope |
+| c7_6 Fort Granite | Briefing at the table with Captain Raj |
+| c8_4 The Palace | The big walk-in before the finale |
+| c8_6 Headlines | TV news report about what you did |
+| c8_7 A New Life | Ending: sunset with your people |
+
+## Candidates — Island Challenge
+| Mission | Scene idea |
+|---|---|
+| ic_0 The Island Challenge | Opening ceremony, rivals lined up |
+| ic_1 … ic_8 events | Start line before each event; podium after a win |
+| ic_end_* (4 endings) | Each ending: Legend (trophy, crowd), Fortune (cash), Guardian (giving the prize away), Disgraced (booed off) |
+
+## Candidates — people stories
+| Mission | Scene idea |
+|---|---|
+| bf_1 Old Friend | Rohan runs up, big bear hug |
+| bf_2 Road Trip | Both in the car singing to the radio |
+| bf_4 The Big Fight | Argument, then making up |
+| bf_5 Best Man | Wedding speech |
+| fg_2 Movie Marathon | Friends on the sofa with popcorn |
+| fg_3 Beach Party | Bonfire, dancing |
+| fg_4 Ghost Story | Torch under the chin, everyone screams |
+| fg_6 Peak Bagging | Group photo on the summit |
+| sam_2 Sam's First Car | Handing over the keys |
+| meera_1 Harvest | Grandma in the field, sharing lunch |
+| meera_2 The Photo Album | Turning pages together |
+| anya_2 School Project | Building the volcano, it erupts |
+| anya_3 Fair Day | Ferris wheel, candy floss |
+| dev_1 Gone Fishing | Both on the pier, the big catch |
+
+## Candidates — partner arcs (each partner)
+| Mission | Scene idea |
+|---|---|
+| p1 Meet the Family | (use the parents scene at the café) |
+| p2 The Ex | Standing up to the ex, partner holds your hand |
+| p3 Anniversary | Candlelit dinner, gift exchange |
+| p4 The Proposal | Down on one knee at the lighthouse at sunset, ring box |
+| p5 The Wedding | Aisle, vows, kiss, confetti |
+| moving in | Carrying boxes in, first night in |
+| pet | Bringing the dog home |
+
+## Candidates — random mini stories
+Lost Dog (reunion), Stranded Hiker (rescue at the top), Runaway Horse (calming it), Wedding Driver
+(couple in the back), Boat Adrift (towing it in), Kite on the Roof (kid's face), Stolen Guitar (thief
+caught, busker plays), Mystery Letter (opening it), Last Wish (old man at the viewpoint), Rush Hour.
+
+## Candidates — everyday life
+Buying a home (keys), hospital wake-up (doctor at the bed), birthday party (cake), fishing (big catch),
+beach party arrival, business opening, new car delivery, getting arrested (cell), level-up/rep moments.

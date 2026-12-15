@@ -525,3 +525,7 @@ Next: Phase 6 (relationships + life director).
   heartbeat mem = android.os.Debug.getPss. MSAA off on phones Low/Medium; autosave 40 s.
   Crash cause still unknown at this point: wait for a 0.11 report with the "exit:" line.
 - Tests: 241/241.
+
+## Next (agreed 2026-12-15, not built yet)
+- Scene plan and the bath/shower/love content rule: docs/scenes.md. Build: washroom in homes (shower + bathtub),
+  shower/bath alone and together, love (blanket, fade), gift scene for every gift. Then candidates from docs/scenes.md.
