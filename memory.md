@@ -542,9 +542,11 @@ Next: Phase 6 (relationships + life director).
   bed menu with partner (Goodnight / Cuddle up -> "love"). cutscene.skip_all for tests.
 - Tests: 243/243.
 
-## Next build — breakups (agreed 2026-12-15, not built)
+## Next build — breakups (BUILT in code 2026-12-15, not in an APK yet)
 - You can break up (talk menu, confirm) and a partner can break up with you, but it must be rare and low-key:
   partner only leaves after long neglect (about a week of game days with no contact, closeness very low) and after
   2-3 warning messages; a single missed birthday never causes it. Breakup = short calm scene or message, they move
   out, awkward line when met, can win them back later. p2 (jealous ex) uses your real ex if any.
-- Phone map zoom (agreed 2026-12-15, not built): pinch zoom + drag pan + / - buttons + "me" recenter; tap places pin, long-press/hold to adjust, pin snaps to nearest road; more detail (street/shop names) when zoomed in.
+- Phone map zoom (BUILT in code, phone_ui._draw_zoom_map, not in an APK yet): pinch zoom + drag pan + / - buttons + "me" recenter; tap places pin, long-press/hold to adjust, pin snaps to nearest road; more detail (street/shop names) when zoomed in.
+- Breakup code: people._check_neglect (daily), ignored_invite, break_up(id, by_you); rel keys last_contact, pending, ignored, warned, ex, ex_until. Warn at neglect 4 and 6, leave at 9 (neglect = ignored messages/invites + days without contact - 2). Tests 251/251.
+- HOLD: Vikas said no APK build until he says (2026-12-15).

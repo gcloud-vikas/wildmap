@@ -1057,8 +1057,11 @@ func _partner_invites(dt: float) -> void:
 	main.dialog.open(("%s is calling" if call else "Message from %s") % main.people.name_of(who), [
 		{"label": "Yes!", "color": Color("ad1457"), "call": func():
 			main.dialog.close()
+			main.people.add_close(who, 1)
 			start(m.id)},
-		{"label": "Not now", "call": func(): main.dialog.close()},
+		{"label": "Not now", "call": func():
+			main.people.ignored_invite(who)
+			main.dialog.close()},
 	], _say(m.msg))
 
 

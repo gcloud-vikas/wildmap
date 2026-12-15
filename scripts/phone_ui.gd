@@ -16,7 +16,15 @@ var _press_index := -1
 var _font: Font
 var _hits: Array = []         # [Rect2, callable] rebuilt each draw
 var _last_tap := Vector2.ZERO
-var map_mode := "island"      # island | city
+var map_mode := "island"      # island | city (kept for old callers)
+# Zoomable map: centre (world x, z) and how many metres fit across the map.
+var map_center := Vector2.ZERO
+var map_span := 900.0
+var _map_area := Rect2()
+var _touches := {}            # finger index -> position
+var _pinch_d0 := 0.0
+var _span0 := 900.0
+var _map_dragged := false
 var garage_page := 0
 var _map_tex: ImageTexture
 
@@ -156,14 +164,45 @@ func _input(event: InputEvent) -> void:
 	if not open:
 		return
 	if event is InputEventScreenTouch:
+		if event.pressed:
+			_touches[event.index] = event.position
+		else:
+			_touches.erase(event.index)
+		if _touches.size() == 2:
+			var ps: Array = _touches.values()
+			_pinch_d0 = (ps[0] as Vector2).distance_to(ps[1])
+			_span0 = map_span
+			_map_dragged = true
 		if event.pressed and _press_index == -1:
 			_press_index = event.index
 			_press_pos = event.position
+			_map_dragged = false
 		elif not event.pressed and event.index == _press_index:
 			_press_index = -1
-			_gesture(_press_pos, event.position)
+			if not (_map_dragged and view == "map"):
+				_gesture(_press_pos, event.position)
+			_map_dragged = false
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
+		_touches[event.index] = event.position
+		if view == "map" and _map_area.size.x > 0.0:
+			if _touches.size() >= 2 and _pinch_d0 > 1.0:
+				# Pinch to zoom.
+				var ps2: Array = _touches.values()
+				var d: float = (ps2[0] as Vector2).distance_to(ps2[1])
+				if d > 1.0:
+					_set_span(_span0 * _pinch_d0 / d)
+			elif _touches.size() == 1 and _map_area.has_point(_press_pos):
+				# Drag to move the map.
+				if event.position.distance_to(_press_pos) > 12.0 * _s():
+					_map_dragged = true
+				if _map_dragged:
+					map_center -= event.relative * map_span / _map_area.size.x
+					_clamp_center()
+					queue_redraw()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and view == "map" and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		_set_span(map_span * (0.8 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.25))
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_P or event.physical_keycode == KEY_ESCAPE:
@@ -233,6 +272,8 @@ func open_app(app: Dictionary) -> void:
 			view = "map"
 			map_mode = "island"
 			_map_tex = ImageTexture.create_from_image(main.terrain.map_image)
+			map_center = Vector2(main.player.global_position.x, main.player.global_position.z)
+			_set_span(map_span)
 		"garage":
 			view = "garage"
 			garage_page = 0
@@ -488,18 +529,28 @@ func _draw() -> void:
 		"map":
 			_title(sc, "Map  ·  tap to set destination")
 			var area := Rect2(sc.position + Vector2(8, 44) * s, Vector2(sc.size.x - 16 * s, sc.size.x - 16 * s))
-			if map_mode == "city":
-				_draw_map(area)
-			else:
-				_draw_island(area)
+			_draw_zoom_map(area)
 			var bw := (sc.size.x - 30 * s) / 2.0
 			var y0 := area.end.y + 8 * s
 			var b1 := Rect2(Vector2(sc.position.x + 10 * s, y0), Vector2(bw, 34 * s))
 			var b2 := Rect2(Vector2(b1.end.x + 10 * s, y0), Vector2(bw, 34 * s))
 			var b3 := Rect2(Vector2(sc.position.x + 10 * s, y0 + 42 * s), Vector2(bw, 34 * s))
 			var b4 := Rect2(Vector2(b1.end.x + 10 * s, y0 + 42 * s), Vector2(bw, 34 * s))
-			_button(b1, "City view" if map_mode == "island" else "Island view", func(): map_mode = "city" if map_mode == "island" else "island")
-			_button(b2, "Find me", func(): map_mode = "city" if absf(main.player.global_position.x) < 260.0 and absf(main.player.global_position.z) < 260.0 else "island")
+			# Zoom buttons and "me" on the map itself.
+			var zb := 34 * s
+			var zp := Rect2(Vector2(area.end.x - zb - 6 * s, area.position.y + 6 * s), Vector2(zb, zb))
+			var zm := Rect2(zp.position + Vector2(0, zb + 6 * s), Vector2(zb, zb))
+			var zme := Rect2(zm.position + Vector2(0, zb + 6 * s), Vector2(zb, zb))
+			for zz in [[zp, "+", func(): _set_span(map_span * 0.6)], [zm, "−", func(): _set_span(map_span / 0.6)], [zme, "◎", func():
+					map_center = Vector2(main.player.global_position.x, main.player.global_position.z)
+					_clamp_center()]]:
+				_round_rect(zz[0], 8 * s, Color(0.1, 0.12, 0.16, 0.85))
+				_text_at((zz[0] as Rect2).position + Vector2(10, 24) * s, zz[1], 18, Color.WHITE)
+				_hits.push_front([zz[0], zz[2]])
+			_button(b1, "Zoom to city", func():
+				map_center = Vector2.ZERO
+				_set_span(main.world.city_half() * 2.4))
+			_button(b2, "Whole island", func(): _set_span(main.terrain.HALF * 2.0))
 			var nav = main.nav
 			if nav.destination != null:
 				_button(b3, "Clear marker", func(): nav.clear_destination())
@@ -597,6 +648,87 @@ func _draw_list(sc: Rect2, rows: Array, on_tap: Callable) -> void:
 		y += 38 * s
 
 
+func _set_span(v: float) -> void:
+	map_span = clampf(v, 60.0, main.terrain.HALF * 2.0)
+	_clamp_center()
+	queue_redraw()
+
+
+func _clamp_center() -> void:
+	var h: float = main.terrain.HALF
+	var lim: float = maxf(0.0, h - map_span / 2.0)
+	map_center = map_center.clamp(Vector2(-lim, -lim), Vector2(lim, lim))
+
+
+# One map for everything: pinch / + − to zoom, drag to move, tap to drop a
+# pin (it snaps onto the nearest road), streets and shop names when close.
+func _draw_zoom_map(area: Rect2) -> void:
+	_map_area = area
+	var t = main.terrain
+	var w = main.world
+	var half: float = t.HALF
+	var k: float = area.size.x / map_span
+	var c0 := map_center
+	var to_screen := func(p: Vector3) -> Vector2:
+		return area.get_center() + (Vector2(p.x, p.z) - c0) * k
+	if _map_tex == null or not t.map_ready():
+		_map_tex = ImageTexture.create_from_image(t.map_image)
+	var tw: float = _map_tex.get_width()
+	var src := Rect2((c0 - Vector2(map_span, map_span) / 2.0 + Vector2(half, half)) / (2.0 * half) * tw, Vector2(map_span, map_span) / (2.0 * half) * tw)
+	draw_texture_rect_region(_map_tex, area, src)
+	# The city in detail when zoomed in.
+	if map_span < 1600.0:
+		var bs: float = w.BLOCK * k
+		for idx in w.blocks:
+			var b: Dictionary = w.blocks[idx]
+			var c: Vector2 = to_screen.call(b.center)
+			if not area.grow(bs).has_point(c):
+				continue
+			var col := Color("6fae55") if b.park else Color("c9c3b6")
+			if b.gang >= 0:
+				col = (w.GANGS[b.gang].color as Color).lerp(Color.WHITE, 0.35)
+			if idx == w.HOSPITAL_BLOCK:
+				col = Color("f2f2f2")
+			var r := Rect2(c - Vector2(bs, bs) / 2.0, Vector2(bs, bs)).intersection(area)
+			if r.size.x > 0.0 and r.size.y > 0.0:
+				draw_rect(r, col)
+	# Village names when zoomed out, shop names when zoomed right in.
+	if map_span > 700.0:
+		for v in t.villages:
+			var vp: Vector2 = to_screen.call(Vector3(v.pos.x, 0, v.pos.y))
+			if area.has_point(vp):
+				draw_circle(vp, 3.0 * _s(), Color.WHITE)
+				_text_at(vp + Vector2(5, 4) * _s(), v.name, 10, Color(1, 1, 1, 0.9))
+	elif map_span < 260.0:
+		for sh in main.life.shops:
+			var sp: Vector2 = to_screen.call(sh.door)
+			if area.grow(-10).has_point(sp):
+				_text_at(sp + Vector2(10, -6) * _s(), sh.name, 10, Color(1, 1, 1, 0.95))
+	_draw_nav(to_screen, area)
+	# Scale bar.
+	var metres: float = [50.0, 100.0, 250.0, 500.0, 1000.0, 2000.0][clampi(int(log(map_span / 120.0) / log(2.2)), 0, 5)]
+	var bar: float = metres * k
+	var by := area.end.y - 10 * _s()
+	draw_line(Vector2(area.position.x + 8 * _s(), by), Vector2(area.position.x + 8 * _s() + bar, by), Color.WHITE, 2.0)
+	_text_at(Vector2(area.position.x + 10 * _s() + bar, by + 4 * _s()), ("%d m" % metres) if metres < 1000 else ("%d km" % int(metres / 1000)), 10, Color.WHITE)
+	_hits.append([area, func():
+		var m := _last_tap
+		var wp: Vector2 = c0 + (m - area.get_center()) / k
+		var p := Vector3(wp.x, 0, wp.y)
+		# Snap the pin onto the nearest road if one is close.
+		var nav = main.nav
+		var ni: int = nav.nearest_node(p)
+		if ni >= 0:
+			var best: Vector3 = nav.nodes[ni]
+			for e in nav.edges[ni]:
+				var q: Vector3 = Geometry3D.get_closest_point_to_segment(Vector3(p.x, 0, p.z), nav.nodes[ni] * Vector3(1, 0, 1), nav.nodes[e[0]] * Vector3(1, 0, 1))
+				if Vector2(q.x - p.x, q.z - p.z).length() < Vector2(best.x - p.x, best.z - p.z).length():
+					best = q
+			if Vector2(best.x - p.x, best.z - p.z).length() < maxf(25.0, map_span * 0.03):
+				p = best
+		nav.set_destination(p)])
+
+
 func _draw_map(area: Rect2) -> void:
 	var w = main.world
 	var half: float = w.city_half() + 60.0
@@ -653,7 +785,7 @@ func _draw_markers(to_screen: Callable, area: Rect2, small: bool) -> void:
 
 # Draws the player's arrow, the destination pin and the route on a map.
 func _draw_nav(to_screen: Callable, area: Rect2) -> void:
-	_draw_markers(to_screen, area, map_mode == "island")
+	_draw_markers(to_screen, area, map_span > 1500.0)
 	var nav = main.nav
 	if nav.destination != null:
 		var pts := PackedVector2Array()

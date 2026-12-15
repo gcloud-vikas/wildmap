@@ -151,6 +151,12 @@ func add_close(id: String, n: int) -> void:
 		return
 	var before: int = rel[id].close
 	rel[id].close = clampi(before + n, 0, 100)
+	# Any time together (a chat, a reply, a date, a gift) counts as keeping in touch.
+	if n > 0:
+		rel[id]["last_contact"] = main.game_day
+		rel[id]["pending"] = 0
+		rel[id]["ignored"] = 0
+		rel[id]["warned"] = 0
 	if n > 0 and before < 40 and rel[id].close >= 40:
 		remember("You and %s became close friends" % name_of(id))
 
@@ -164,6 +170,8 @@ func remember(text: String) -> void:
 func message(from: String, text: String, sound := "notify") -> void:
 	var t := Words.fill(text, main.profile.player_name, main.avatar.is_female(), is_female(from))
 	messages.append({"from": from, "text": t, "day": main.game_day, "hour": int(main.sky.hour), "read": false})
+	if rel.has(from) and rel[from].partner:
+		rel[from]["pending"] = int(rel[from].get("pending", 0)) + 1
 	if messages.size() > 120:
 		messages.pop_front()
 	main.ui.toast(("%s is calling..." if sound == "ring" else "Message from %s") % name_of(from))
@@ -562,6 +570,11 @@ func talk_menu(id: String) -> void:
 				main.dialog.close()
 				together(id, "night")})
 	if r.partner:
+		rows.append({"label": "Break up", "sub": "End it, calmly", "color": Color("5d4037"), "call": func():
+			main.dialog.open("Break up with %s?" % name_of(id), [
+				{"label": "Yes, end it", "color": Color("6d4c41"), "call": func(): break_up(id, true)},
+				{"label": "No", "call": func(): talk_menu(id)},
+			], "They'll move out and you'll be friends. You can try again later.")})
 		rows.append({"label": "Dress me up", "sub": "Let %s pick your outfit" % name_of(id), "call": func():
 			main.dialog.close()
 			together(id, "dress")})
@@ -573,7 +586,10 @@ func talk_menu(id: String) -> void:
 		rows.append({"label": "Be my %s?" % ("girlfriend" if is_female(id) else "boyfriend"), "enabled": r.close >= 70, "call": func(): _ask_out(id)})
 	rows.append({"label": "Bye", "call": func(): main.dialog.close()})
 	var role: String = CAST[id][2]
-	main.dialog.open(name_of(id), rows, "%s%s   %s   ·   %s" % [role, " · " if role != "" else "", _hearts(id), number_of(id)])
+	var hello := ""
+	if r.get("ex", false) and not r.partner:
+		hello = "\"Oh... hi.\"\n"
+	main.dialog.open(name_of(id), rows, hello + "%s%s   %s   ·   %s" % [role, " · " if role != "" else "", _hearts(id), number_of(id)])
 
 
 func _limit(id: String) -> bool:
@@ -645,7 +661,57 @@ func _give(id: String, gid: String) -> void:
 			[1, ("%s! How did you know? I love these!" if fav else "%s! That's so sweet, thank you!") % gname]], after)
 
 
+# ---------------------------------------------------------------- breakups
+# Rare and low-key: a partner only leaves after you ignore their messages and
+# calls for a long while, and they warn you twice first. Any chat, reply, date
+# or gift resets it.
+
+func ignored_invite(id: String) -> void:
+	if rel.has(id) and rel[id].partner:
+		rel[id]["ignored"] = int(rel[id].get("ignored", 0)) + 1
+
+
+func _check_neglect() -> void:
+	for id in partners():
+		var r: Dictionary = rel[id]
+		r["ignored"] = int(r.get("ignored", 0)) + int(r.get("pending", 0))
+		r["pending"] = 0
+		var days: int = main.game_day - int(r.get("last_contact", main.game_day))
+		var neglect: int = int(r.ignored) + maxi(0, days - 2)
+		var warned: int = int(r.get("warned", 0))
+		if neglect >= 9 and warned >= 2:
+			break_up(id, false)
+		elif neglect >= 6 and warned == 1:
+			r.warned = 2
+			message(id, ["Are we still a thing? You never answer anymore.", "I feel like I'm the only one trying here...", "Call me when you remember I exist."][randi() % 3])
+		elif neglect >= 4 and warned == 0:
+			r.warned = 1
+			message(id, ["Hey, we haven't seen each other in ages. Miss you.", "Busy week? You didn't reply...", "Everything okay with us?"][randi() % 3])
+
+
+func break_up(id: String, by_you: bool) -> void:
+	var r: Dictionary = rel[id]
+	r.partner = false
+	r.living = false
+	r.erase("home")
+	r.close = mini(int(r.close), 45)
+	r["ex"] = true
+	r["ex_until"] = main.game_day + 5
+	r["warned"] = 0
+	r["ignored"] = 0
+	if id in followers:
+		stop_follow(id)
+	remember("You and %s broke up" % name_of(id))
+	if by_you:
+		main.dialog.open(name_of(id), [{"label": "Bye", "call": func(): main.dialog.close()}], ["\"Okay... I get it. Take care of yourself.\"", "\"Oh. Right. Well... no hard feelings.\"", "\"I kind of saw it coming. Friends?\""][randi() % 3])
+	else:
+		message(id, ["Hey. I think we want different things. Let's just be friends. Take care x", "I'm done waiting. We're over, but no hard feelings.", "This isn't working. Let's stay friends, okay?"][randi() % 3])
+
+
 func _ask_out(id: String) -> void:
+	if rel[id].get("ex", false) and main.game_day < int(rel[id].get("ex_until", 0)):
+		main.dialog.open(name_of(id), [{"label": "OK", "call": func(): main.dialog.close()}], "\"It's too soon. Give it some time.\"")
+		return
 	var others: int = partners().size()
 	# Already seeing someone: they need to be really close, and three is the limit.
 	var yes: bool = rel[id].close >= 70 and others == 0 or (others > 0 and others < 3 and rel[id].close >= 85)
@@ -897,6 +963,7 @@ func _new_day() -> void:
 			message(id, "Tomorrow's my birthday, just saying 😉")
 		if r.birthday == doy and id == pid:
 			r["bday_wait"] = true
+	_check_neglect()
 	if pid != "" and rel[pid].get("bday_wait", false) and rel[pid].birthday != doy:
 		rel[pid]["bday_wait"] = false
 		add_close(pid, -10)

@@ -1428,6 +1428,34 @@ func _physics_process(delta: float) -> void:
 				var g = P._nodes.get("riya", null)
 				_check("partner is at home on the sofa in the evening", g != null and g.get_meta("pose", "") == "sit_bench")
 				main.interiors.leave()
+				# Breakups: rare, after warnings, any contact resets.
+				P.rel.riya.partner = true
+				P.rel.riya["last_contact"] = main.game_day - 12
+				P.rel.riya["warned"] = 0
+				P.rel.riya["ignored"] = 0
+				P._check_neglect()
+				_check("ignored partner warns first", P.rel.riya.partner and P.rel.riya.warned == 1)
+				P.add_close("riya", 1)
+				_check("a reply resets the warnings", P.rel.riya.warned == 0 and P.rel.riya.last_contact == main.game_day)
+				P.rel.riya["last_contact"] = main.game_day - 12
+				P._check_neglect()
+				P._check_neglect()
+				_check("second warning before anything happens", P.rel.riya.partner and P.rel.riya.warned == 2)
+				P._check_neglect()
+				_check("ignored long enough: they break up", not P.rel.riya.partner and P.rel.riya.get("ex", false))
+				P._ask_out("riya")
+				_check("too soon to ask an ex out again", not P.rel.riya.partner)
+				main.dialog.close()
+				P.rel.riya.partner = true
+				P.break_up("riya", true)
+				main.dialog.close()
+				_check("you can break up calmly", not P.rel.riya.partner and not P.rel.riya.living)
+				# Phone map zoom.
+				var ph = main.phone
+				ph._set_span(100.0)
+				_check("map zooms in", is_equal_approx(ph.map_span, 100.0))
+				ph._set_span(1e9)
+				_check("map zooms out to the whole island", is_equal_approx(ph.map_span, main.terrain.HALF * 2.0) and ph.map_center == Vector2.ZERO)
 				P.rel.riya.partner = false
 				P.rel.riya.living = false
 				P.rel.zoe.partner = false
