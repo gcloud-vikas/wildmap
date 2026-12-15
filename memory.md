@@ -541,3 +541,9 @@ Next: Phase 6 (relationships + life director).
   hospital, cell (died with 2+ stars), swordfish. Washroom in home (interiors._washroom_menu, _frosted),
   bed menu with partner (Goodnight / Cuddle up -> "love"). cutscene.skip_all for tests.
 - Tests: 243/243.
+
+## Next build — breakups (agreed 2026-12-15, not built)
+- You can break up (talk menu, confirm) and a partner can break up with you, but it must be rare and low-key:
+  partner only leaves after long neglect (about a week of game days with no contact, closeness very low) and after
+  2-3 warning messages; a single missed birthday never causes it. Breakup = short calm scene or message, they move
+  out, awkward line when met, can win them back later. p2 (jealous ex) uses your real ex if any.
