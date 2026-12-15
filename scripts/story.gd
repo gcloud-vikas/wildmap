@@ -308,7 +308,11 @@ func start(id: String) -> void:
 	main.jobs.stop("")
 	var m: Dictionary = missions[id]
 	main.ui.toast("Mission: %s" % m.title)
-	_begin_step()
+	var sc: String = SD.scene_for(id, "start")
+	if sc != "":
+		main.people.scene(sc, _scene_who(m), [], func(): _begin_step())
+	else:
+		_begin_step()
 
 
 func fail(why: String) -> void:
@@ -333,7 +337,24 @@ func cancel() -> void:
 	objective = ""
 
 
+const SD = preload("res://scripts/scenes_data.gd")
+
+
+# Who plays "partner" in a mission scene: the mission giver if they're someone you date.
+func _scene_who(m: Dictionary) -> String:
+	var g: String = m.get("giver", "")
+	if g != "" and main.people.rel.has(g) and main.people.rel[g].partner:
+		return g
+	return ""
+
+
 func _complete() -> void:
+	var sc: String = SD.scene_for(active, "end")
+	if sc != "" and not _scene_done:
+		_scene_done = true
+		main.people.scene(sc, _scene_who(missions[active]), [], func(): _complete())
+		return
+	_scene_done = false
 	if main.audio != null:
 		main.audio.sting()
 	var id := active
@@ -582,8 +603,12 @@ func _begin_step() -> void:
 			main.life.reputation += int(s[1])
 			_next()
 		"flag":
+			var first: bool = not flags.get(s[1], false)
 			flags[s[1]] = true
-			_next()
+			if first and String(s[1]).begins_with("biz_"):
+				main.people.scene("business", "", [], func(): _next())
+			else:
+				_next()
 		"gift":
 			main.people.gifts[s[1]] = int(main.people.gifts.get(s[1], 0)) + int(s[2])
 			_next()
@@ -1007,6 +1032,7 @@ func _start_date(who: String, spot: Array) -> void:
 # ---------------------------------------------------------------- random mini stories
 
 var _inv_t := 300.0
+var _scene_done := false
 
 
 # Your partners call or text with plans: cook at home, TV night, the cinema,

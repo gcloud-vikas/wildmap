@@ -305,7 +305,43 @@ func forward_speed() -> float:
 	return linear_velocity.dot(global_basis.z)
 
 
+# Traffic and other script-driven (frozen) vehicles: their wheels are
+# plain meshes. Physics wheels on a frozen body divide by zero mass and
+# turn NaN every frame (invisible wheels, and thousands of engine errors).
+var _puppet_wheels: Array = []
+
+
+func _puppet_check() -> void:
+	var want: bool = freeze
+	if want and _puppet_wheels.is_empty():
+		for w in get_children():
+			if w is VehicleWheel3D:
+				var h := Node3D.new()
+				add_child(h)
+				h.position = Vector3(w.position.x, w.wheel_radius - (0.03 if is_bike else 0.08), w.position.z)
+				for m in w.get_children():
+					m.reparent(h, false)
+				remove_child(w)
+				_puppet_wheels.append([w, h])
+	elif not want and not _puppet_wheels.is_empty():
+		for pair in _puppet_wheels:
+			var w: VehicleWheel3D = pair[0]
+			var h: Node3D = pair[1]
+			add_child(w)
+			for m in h.get_children():
+				m.reparent(w, false)
+			h.queue_free()
+		_puppet_wheels.clear()
+
+
+func _exit_tree() -> void:
+	for pair in _puppet_wheels:
+		if is_instance_valid(pair[0]) and pair[0].get_parent() == null:
+			pair[0].queue_free()
+
+
 func _physics_process(delta: float) -> void:
+	_puppet_check()
 	if ai:
 		return
 	var fwd := forward_speed()

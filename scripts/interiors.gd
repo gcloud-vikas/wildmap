@@ -305,6 +305,21 @@ func _build_home() -> void:
 	_box(Vector3(W - 0.55, 1.0, -5.0), Vector3(0.9, 2.0, 0.9), Color("eceff1") if lv < 2 else Color("90a4ae"))
 	_box(Vector3(W - 1.02, 1.3, -4.75), Vector3(0.04, 0.5, 0.05), Color("9e9e9e"), false)
 	_station(Vector3(W - 1.4, 0, -4.8), 1.4, "FRIDGE", _fridge_menu)
+	# Washroom in the front-left corner: shower behind frosted glass, bathtub, sink.
+	var tile := Color("e0f2f1") if lv < 3 else Color("f5f5f5")
+	_box(Vector3(-4.6, 1.6, -4.3), Vector3(0.15, 3.2, 3.4), tile)
+	_box(Vector3(-6.8, 1.6, -2.6), Vector3(2.4, 3.2, 0.15), tile)
+	_box(Vector3(-6.3, 0.012, -4.3), Vector3(3.3, 0.02, 3.3), Color("b0bec5"), false)
+	_box(Vector3(-7.3, 0.04, -5.25), Vector3(1.2, 0.06, 1.2), Color("eceff1"), false)
+	_box(Vector3(-7.8, 1.2, -5.8), Vector3(0.05, 2.0, 0.05), Color("9e9e9e"), false)
+	_box(Vector3(-7.5, 2.15, -5.6), Vector3(0.3, 0.05, 0.3), Color("bdbdbd"), false)
+	_frosted(Vector3(-7.3, 1.0, -4.62), Vector3(1.2, 2.0, 0.04))
+	_frosted(Vector3(-6.68, 1.0, -5.25), Vector3(0.04, 2.0, 1.2))
+	_box(Vector3(-5.5, 0.3, -5.45), Vector3(1.7, 0.6, 0.9), Color("fafafa"))
+	_box(Vector3(-5.5, 0.56, -5.45), Vector3(1.5, 0.04, 0.72), Color("81d4fa"), false)
+	_box(Vector3(-4.78, 0.85, -3.4), Vector3(0.2, 0.15, 0.6), Color("fafafa"))
+	_box(Vector3(-4.69, 1.6, -3.4), Vector3(0.03, 0.8, 0.5), Color("b3e5fc"), false)
+	_station(Vector3(-5.6, 0, -3.6), 1.3, "WASHROOM", _washroom_menu)
 	# Living area on the left: sofa facing the TV.
 	var sofa: Color = [Color("6d4c41"), Color("1e88e5"), Color("78909c"), Color("f5f5f5")][lv]
 	_box(Vector3(-4.0, 0.25, 1.0), Vector3(1.0, 0.5, 2.6 if lv < 2 else 3.4), sofa)
@@ -315,7 +330,7 @@ func _build_home() -> void:
 	_station(Vector3(-4.6, 0, 1.0), 1.4, "WATCH TV", _watch_tv)
 	if lv >= 1:
 		_box(Vector3(-5.6, 0.01, 1.0), Vector3(3.2, 0.02, 3.6), Color("8e24aa") if lv == 1 else Color("b0bec5"), false)
-		for pz in [-4.5, 5.2]:
+		for pz in [-1.6, 5.2]:
 			_box(Vector3(-W + 0.5, 0.35, pz), Vector3(0.5, 0.7, 0.5), Color("795548"))
 			_box(Vector3(-W + 0.5, 1.0, pz), Vector3(0.7, 0.7, 0.7), Color("43a047"), false)
 	if lv >= 2:
@@ -391,7 +406,84 @@ func _build_home() -> void:
 	_end()
 
 
+func _frosted(c: Vector3, s: Vector3) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.9, 0.95, 1.0, 0.75)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var b := BoxMesh.new()
+	b.size = s
+	var mi := MeshInstance3D.new()
+	mi.mesh = b
+	mi.material_override = m
+	mi.position = c
+	_root.add_child(mi)
+	var sb := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = s
+	cs.shape = bs
+	sb.add_child(cs)
+	sb.position = c
+	_root.add_child(sb)
+
+
+func _washroom_menu() -> void:
+	var hp: Array = main.people.home_partners(place.get("id", ""))
+	var rows: Array = [
+		{"label": "Take a shower", "sub": "Fresh and clean, some energy back", "call": func():
+			main.dialog.close()
+			main.people.scene("shower", "", [], func():
+				main.life.energy = minf(100.0, main.life.energy + 15.0)
+				main.ui.toast("Fresh and clean"))},
+		{"label": "Bubble bath", "sub": "Relax: energy back", "call": func():
+			main.dialog.close()
+			main.people.scene("bath", "", [], func():
+				main.sky.set_hour(fmod(main.sky.hour + 1.0, 24.0))
+				main.life.energy = minf(100.0, main.life.energy + 30.0)
+				main.ui.toast("So relaxed"))},
+	]
+	for pid in hp:
+		var p2: String = pid
+		var n: String = main.people.name_of(p2)
+		rows.append({"label": "Shower together", "sub": "With %s" % n, "call": func():
+			main.dialog.close()
+			main.people.scene("shower_together", p2, [], func():
+				main.life.energy = minf(100.0, main.life.energy + 15.0)
+				main.people.add_close(p2, 4)
+				main.people.remember("Shower together with %s" % n))})
+		rows.append({"label": "Bath together", "sub": "Bubbles for two, with %s" % n, "call": func():
+			main.dialog.close()
+			main.people.scene("bath_together", p2, [], func():
+				main.sky.set_hour(fmod(main.sky.hour + 1.0, 24.0))
+				main.life.energy = minf(100.0, main.life.energy + 30.0)
+				main.people.add_close(p2, 5)
+				main.people.remember("Bubble bath with %s" % n))})
+	rows.append({"label": "Not now", "call": func(): main.dialog.close()})
+	main.dialog.open("Washroom", rows, "")
+
+
 func _sleep_menu() -> void:
+	var hp2: Array = main.people.home_partners(place.get("id", ""))
+	if not hp2.is_empty():
+		var pid2: String = hp2[0]
+		main.dialog.open("Bed", [
+			{"label": "Goodnight", "sub": "Sleep until morning with %s" % main.people.name_of(pid2), "call": func():
+				main.dialog.close()
+				main.people.together(pid2, "night")},
+			{"label": "Cuddle up", "sub": "Lights off, just the two of you", "call": func():
+				main.dialog.close()
+				main.people.together(pid2, "love")},
+			{"label": "Nap for 2 hours", "sub": "Some energy back", "call": func():
+				main.dialog.close()
+				main.sky.set_hour(fmod(main.sky.hour + 2.0, 24.0))
+				main.life.energy = minf(100.0, main.life.energy + 30.0)
+				main.ui.toast("Feeling rested")},
+			{"label": "Save game", "call": func():
+				main.dialog.close()
+				main.save_now(true)},
+			{"label": "Not now", "call": func(): main.dialog.close()},
+		], "")
+		return
 	main.dialog.open("Bed", [
 		{"label": "Sleep until morning", "sub": "Restores health and energy, then saves", "call": func():
 			main.dialog.close()
@@ -464,7 +556,8 @@ func _laptop_menu() -> void:
 			main.people.dog = true
 			main.people.remember("Adopted a dog")
 			main.dialog.close()
-			main.ui.toast("Meet your new dog!")})
+			main.ui.toast("Meet your new dog!")
+			main.people.scene("new_dog", "", [])})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open("Home upgrades", rows, "Now: %s. Each upgrade changes the whole place." % LEVELS[lv].name)
 

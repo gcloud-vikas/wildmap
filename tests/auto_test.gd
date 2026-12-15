@@ -17,6 +17,8 @@ var _target := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if main != null and main.cutscene != null:
+		main.cutscene.skip_all = true
 
 
 func _check(name: String, ok: bool, info := "") -> void:
@@ -43,7 +45,12 @@ func at(x: float) -> bool:
 	return _pt < x and t >= x
 
 
+var _scenes_live := false
+
+
 func _physics_process(delta: float) -> void:
+	if main != null and main.cutscene != null:
+		main.cutscene.skip_all = not _scenes_live
 	_pt = t
 	t += delta
 	if "--verbose" in OS.get_cmdline_user_args() and _car != null and is_instance_valid(_car) and step >= 10 and step <= 12:
@@ -1347,6 +1354,7 @@ func _physics_process(delta: float) -> void:
 		45:
 			var P = main.people
 			var S = main.story
+			_scenes_live = true
 			if at(0.2):
 				# Partner life: scenes ("videos"), invites, home, several partners.
 				P.know("riya", true)
@@ -1360,6 +1368,25 @@ func _physics_process(delta: float) -> void:
 					main.cutscene._process(1.0)
 					main.cutscene._finish()
 				_check("after a scene the game runs again", not get_tree().paused and main.ui.visible and not main.cutscene.playing)
+				var SDD = preload("res://scripts/scenes_data.gd")
+				var bad: Array = []
+				for k in SDD.SCENES:
+					P.scene(k, "riya", [], Callable(), [], {"gift": "Flowers"})
+					if not (main.cutscene.playing and main.cutscene._actors.size() >= 1 and main.cutscene._lines.size() >= 1):
+						bad.append(k)
+					main.cutscene._process(0.5)
+					main.cutscene._process(3.0)
+					main.cutscene._process(3.0)
+					main.cutscene._finish()
+				_check("all %d library scenes play" % SDD.SCENES.size(), bad.is_empty(), str(bad))
+				var bad2: Array = []
+				for mid in SDD.MISSION_SCENES:
+					var sc: String = SDD.MISSION_SCENES[mid][1]
+					if not (SDD.SCENES.has(sc) or sc in ["parents_cafe"]):
+						bad2.append(sc)
+					if not mid.begins_with("_") and not S.missions.has(mid):
+						bad2.append(mid)
+				_check("every mission scene exists", bad2.is_empty(), str(bad2))
 				for k in ["cook", "tv", "sleepover", "movie", "dinner", "dress", "parents"]:
 					if k in ["cook", "tv"]:
 						P.rel.riya.living = true
@@ -1405,6 +1432,7 @@ func _physics_process(delta: float) -> void:
 				P.rel.riya.living = false
 				P.rel.zoe.partner = false
 				main.life.homes[0].owned = false
+				_scenes_live = false
 				_next()
 		46:
 			var fails := 0

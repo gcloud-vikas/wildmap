@@ -460,6 +460,17 @@ func _target_pose() -> Array:
 			p["la_r"] = Vector3(0.9, 0, 0)
 			p["spine"] = Vector3(0.06, 0, 0)
 			p["head"] = Vector3(sin(t * 0.3) * 0.1, sin(t * 0.25 + _seed) * 0.5, 0)
+		"kneel":
+			# On one knee (a proposal).
+			off.y = -0.42
+			p["th_l"] = Vector3(1.5, 0, -0.08)
+			p["sh_l"] = Vector3(-1.5, 0, 0)
+			p["ft_l"] = Vector3(0.0, 0, 0)
+			p["th_r"] = Vector3(-0.15, 0, 0.08)
+			p["sh_r"] = Vector3(-1.4, 0, 0)
+			p["ft_r"] = Vector3(-0.2, 0, 0)
+			p["spine"] = Vector3(0.05, 0, 0)
+			p["head"] = Vector3(-0.2, 0, 0)
 		"sit_ground":
 			off.y = -0.8
 			p["th_l"] = Vector3(1.35, 0, -0.15)
@@ -589,6 +600,21 @@ func _target_pose() -> Array:
 				p["ua_r"] = Vector3(0.6, 0, 0.1)
 				p["la_r"] = Vector3(1.9, 0, 0)
 				p["head"] = Vector3(0.4, 0, 0)
+			"give":
+				# Holding something out with both hands.
+				p["ua_l"] = Vector3(1.1, 0, -0.1)
+				p["ua_r"] = Vector3(1.1, 0, 0.1)
+				p["la_l"] = Vector3(0.35, 0, 0)
+				p["la_r"] = Vector3(0.35, 0, 0)
+			"carry":
+				p["ua_l"] = Vector3(0.75, 0, -0.35)
+				p["ua_r"] = Vector3(0.75, 0, 0.35)
+				p["la_l"] = Vector3(0.9, 0, 0)
+				p["la_r"] = Vector3(0.9, 0, 0)
+				p["spine"] = Vector3(-0.08, 0, 0)
+			"toast":
+				p["ua_r"] = Vector3(2.4, 0, 0.2)
+				p["la_r"] = Vector3(0.6, 0, 0)
 			"cook":
 				var st := sin(overlay_t * 6.0)
 				p["ua_r"] = Vector3(0.9, 0, 0.15 + st * 0.15)

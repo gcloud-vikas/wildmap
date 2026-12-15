@@ -267,7 +267,8 @@ func _buy_menu(h: Dictionary) -> void:
 			_update_sign(h)
 			main.dialog.close()
 			main.ui.toast("You bought %s!" % h.name)
-			main.save_now(false)},
+			main.save_now(false)
+			main.people.scene("keys", "", [[1, "Here are your keys. %s is all yours." % h.name], [0, "My own place!"]])},
 		{"label": "Not now", "call": func(): main.dialog.close()},
 	], "Your own place: sleep here, change outfits, save.\nYou have $%d." % main.money)
 
@@ -569,6 +570,8 @@ func _fish() -> void:
 				if randf() < 0.3:
 					fridge += 1
 				main.ui.toast("Caught a %s! +$%d" % [f[0], f[1]])
+				if f[1] >= 160:
+					main.people.scene("big_catch", "", [[1, "Pull! PULL!"], [-1, "A swordfish! The biggest catch the pier has seen."]])
 			if main.story != null:
 				main.story.note("fish")
 				main.story._bump("fish")

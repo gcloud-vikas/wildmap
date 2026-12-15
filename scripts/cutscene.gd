@@ -6,6 +6,7 @@
 extends Node3D
 
 const MB = preload("res://scripts/mesh_builder.gd")
+const SD = preload("res://scripts/scenes_data.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
 const SET := Vector3(-7000, 2, 7000)
 const SIT := -0.88            # sitting pose: hips sit this far above the seat top
@@ -43,7 +44,14 @@ static func face(dir: Vector3) -> float:
 
 # cast: [{look, female, name, id}] — cast[0] is you, cast[1] usually your partner.
 # lines: [[speaker index or -1, text], ...]
+var skip_all := false          # tests: scenes finish at once
+
+
 func play(k: String, cast: Array, lines: Array, done: Callable = Callable()) -> void:
+	if skip_all:
+		if done.is_valid():
+			done.call()
+		return
 	if playing:
 		_finish()
 	kind = k
@@ -58,14 +66,32 @@ func play(k: String, cast: Array, lines: Array, done: Callable = Callable()) -> 
 	_len = maxf(8.0, lines.size() * 2.8 + 1.5)
 	playing = true
 	global_position = SET
-	_build_room()
-	_stage()
+	_props.clear()
+	_spec = SD.SCENES.get(k, {})
+	var time := "indoor"
+	if not _spec.is_empty() and not _spec.has("bespoke"):
+		time = _spec.get("time", "day")
+		_generic()
+	else:
+		if _spec.has("bespoke"):
+			kind = _spec.bespoke
+		_build_room()
+		_stage()
 	_ui()
 	_prev_cam = get_viewport().get_camera_3d()
 	_cam = Camera3D.new()
 	_cam.fov = 55.0
+	_cam.environment = _environment(time)
 	add_child(_cam)
 	_cam.current = true
+	_sun_was = main.sky.sun.visible if main != null else true
+	if main != null:
+		main.sky.sun.visible = false
+	_sun = DirectionalLight3D.new()
+	_sun_setup(time)
+	add_child(_sun)
+	if _spec.get("music", false) and main != null and main.audio != null:
+		main.audio.scene_music(true)
 	if main != null:
 		main.ui.visible = false
 		get_tree().paused = true
@@ -161,6 +187,23 @@ func _process(delta: float) -> void:
 	for a in _actors:
 		if is_instance_valid(a):
 			a.animate(delta)
+	# Actors walking to a spot.
+	for a in _moving.keys():
+		if not is_instance_valid(a):
+			_moving.erase(a)
+			continue
+		var tgt: Vector3 = _moving[a]
+		var d: Vector3 = tgt - a.position
+		d.y = 0.0
+		if d.length() < 0.05:
+			a.mode = "idle"
+			_moving.erase(a)
+		else:
+			a.mode = "walk"
+			a.rotation.y = lerp_angle(a.rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-10.0 * delta))
+			a.position += d.normalized() * minf(d.length(), 1.3 * delta)
+	if _rain != null:
+		_rain.global_position = _cam.global_position + Vector3(0, 6, 0)
 	if _flicker != null:
 		var m: StandardMaterial3D = _flicker.material_override
 		var c := Color.from_hsv(fmod(_t * 0.07, 1.0), 0.35, 0.75 + 0.25 * sin(_t * 9.0))
@@ -183,6 +226,12 @@ func _finish() -> void:
 			main.voice.stop()
 	if _prev_cam != null and is_instance_valid(_prev_cam):
 		_prev_cam.current = true
+	if main != null:
+		main.sky.sun.visible = _sun_was
+		if main.audio != null:
+			main.audio.scene_music(false)
+	_props.clear()
+	_moving.clear()
 	for c in get_children():
 		c.queue_free()
 	_actors.clear()
@@ -246,6 +295,9 @@ func _actor(i: int, pos: Vector3, yaw: float, mode := "idle", overlay := "") -> 
 	add_child(hm)
 	var look: Dictionary = _cast[i].look if i < _cast.size() else {}
 	hm.build(look)
+	hm.set_meta("cast_i", i)
+	if i < _cast.size() and _cast[i].get("kid", false):
+		hm.scale = Vector3.ONE * 0.68
 	hm.position = pos
 	hm.rotation.y = yaw
 	hm.mode = mode
@@ -432,3 +484,598 @@ func _stage() -> void:
 			_actor(you, Vector3(-0.5, 0, 0), PI)
 			_actor(them, Vector3(0.5, 0, 0), PI)
 			_shots = [[0.0, Vector3(0, 1.7, -3.2), Vector3(0, 1.6, -2.6), Vector3(0, 1.3, 0)]]
+
+
+# ---------------------------------------------------------------- generic scenes (scenes_data.gd)
+
+var _spec: Dictionary = {}
+var _props: Array = []
+var _moving := {}
+var _sun: DirectionalLight3D
+var _sun_was := true
+var _rain: CPUParticles3D
+var _main_light: OmniLight3D
+var _flash_light: OmniLight3D
+
+
+func _environment(time: String) -> Environment:
+	var e := Environment.new()
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	if time == "indoor":
+		e.background_mode = Environment.BG_COLOR
+		e.background_color = Color("101014")
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.ambient_light_color = Color("fff1e0")
+		e.ambient_light_energy = 0.45
+		return e
+	var sky := Sky.new()
+	var m := ProceduralSkyMaterial.new()
+	var preset: Array = {
+		"day": [Color("3a78d6"), Color("b5d3ef"), Color("8fa77a"), 0.6],
+		"sunset": [Color("2c2f6b"), Color("ff9a5c"), Color("3a2a2a"), 0.45],
+		"night": [Color("04060f"), Color("13203a"), Color("05070a"), 0.22],
+		"storm": [Color("1c2129"), Color("3b4350"), Color("111418"), 0.25],
+	}.get(time, [Color("3a78d6"), Color("b5d3ef"), Color("8fa77a"), 0.6])
+	m.sky_top_color = preset[0]
+	m.sky_horizon_color = preset[1]
+	m.ground_horizon_color = preset[1]
+	m.ground_bottom_color = preset[2]
+	sky.sky_material = m
+	e.background_mode = Environment.BG_SKY
+	e.sky = sky
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = preset[3] * 1.6
+	return e
+
+
+func _sun_setup(time: String) -> void:
+	match time:
+		"day":
+			_sun.light_energy = 1.1
+			_sun.rotation = Vector3(deg_to_rad(-55), deg_to_rad(30), 0)
+		"sunset":
+			_sun.light_energy = 0.9
+			_sun.light_color = Color("ffb37a")
+			_sun.rotation = Vector3(deg_to_rad(-12), deg_to_rad(160), 0)
+		"night":
+			_sun.light_energy = 0.15
+			_sun.light_color = Color("9fb4ff")
+			_sun.rotation = Vector3(deg_to_rad(-50), deg_to_rad(-40), 0)
+		"storm":
+			_sun.light_energy = 0.25
+			_sun.light_color = Color("aab4c8")
+			_sun.rotation = Vector3(deg_to_rad(-60), 0, 0)
+		_:
+			_sun.light_energy = 0.0
+			_sun.visible = false
+
+
+# cast tokens are resolved by people.scene(); here cast[i] is ready to use.
+func _generic() -> void:
+	var sp := _spec
+	_mb = MB.new()
+	_build_set(String(sp.set), String(sp.time))
+	for pr in sp.get("props", []):
+		_prop(pr[0], pr[1])
+	var mi := MeshInstance3D.new()
+	mi.mesh = _mb.build(MB.vc_material())
+	add_child(mi)
+	# Swimwear for the washroom.
+	for i in sp.get("swim", []):
+		if i < _cast.size():
+			var lk: Dictionary = _cast[i].look.duplicate()
+			lk["top"] = 9
+			lk["bottom"] = 5
+			lk["hat"] = 0
+			lk["glasses"] = 0
+			_cast[i] = {"look": lk, "female": _cast[i].female, "name": _cast[i].name, "id": _cast[i].get("id", "")}
+	for a in sp.get("actors", []):
+		var idx: int = a[0]
+		var pos: Vector3 = a[1]
+		var mode: String = a[3]
+		var hm := _actor(idx, pos, deg_to_rad(float(a[2])), "idle", a[4])
+		_set_mode(hm, mode, pos)
+	for sh in sp.get("shots", []):
+		_shots.append(sh)
+	if _shots.is_empty():
+		_shots = [[0.0, Vector3(0, 1.6, 3.0), Vector3(0, 1.5, 2.4), Vector3(0, 1.2, 0)]]
+	for b in sp.get("beats", []):
+		var who: int = b[1]
+		var act: String = b[2]
+		var arg = b[3]
+		_beats.append([float(b[0]), func(): _beat(who, act, arg)])
+	_beats.sort_custom(func(x, y): return x[0] < y[0])
+	if sp.get("confetti", false):
+		pass
+
+
+func _set_mode(hm: Node3D, mode: String, pos: Vector3) -> void:
+	match mode:
+		"sit":
+			hm.mode = "sit_bench"
+			hm.position = pos + Vector3(0, 0.48 + SIT, 0)
+		"sit_low":
+			hm.mode = "sit_ground"
+		"bath":
+			hm.mode = "sit_ground"
+			hm.position = pos + Vector3(0, 0.12, 0)
+		"lie":
+			hm.mode = "idle"
+			hm.rotation = Vector3(PI * 0.5, 0, 0)
+		"walk":
+			hm.mode = "walk"
+		_:
+			hm.mode = mode
+
+
+func _beat(who: int, act: String, arg) -> void:
+	var hm: Node3D = null
+	if who >= 0:
+		for a in _actors:
+			if a.get_meta("cast_i", -1) == who:
+				hm = a
+				break
+		if hm == null:
+			return
+	match act:
+		"play":
+			hm.play(arg, 1.6)
+		"hold":
+			hm.hold(arg)
+		"clear":
+			hm.clear()
+		"move":
+			hm.position += arg
+		"move_to":
+			_moving[hm] = arg
+		"turn":
+			hm.rotation.y = deg_to_rad(float(arg))
+		"turn_lie":
+			hm.rotation.z = deg_to_rad(float(arg))
+		"mode":
+			hm.mode = arg
+			if arg == "idle":
+				hm.position.y = 0.0 if hm.position.y < 0.3 else hm.position.y
+		"prop_to":
+			if not _props.is_empty():
+				var tw := create_tween()
+				tw.tween_property(_props[0], "position", arg, 0.6)
+		"prop_hide":
+			if not _props.is_empty():
+				_props[0].visible = false
+		"prop_hop":
+			if not _props.is_empty():
+				var tw2 := create_tween().set_loops(4)
+				var p0: Vector3 = _props[0].position
+				tw2.tween_property(_props[0], "position", p0 + Vector3(0, 0.25, 0), 0.15)
+				tw2.tween_property(_props[0], "position", p0, 0.15)
+		"dim":
+			if _main_light != null:
+				_main_light.light_energy = float(arg)
+			for l in _lights:
+				if l != _main_light and not l.get_meta("tv", false):
+					l.light_energy *= 0.4
+		"flash":
+			if _flash_light == null:
+				_flash_light = _light(Vector3(0, 12, 0), Color("dfe8ff"), 0.0, 60.0)
+			var tw3 := create_tween()
+			tw3.tween_property(_flash_light, "light_energy", 6.0, 0.05)
+			tw3.tween_property(_flash_light, "light_energy", 0.0, 0.35)
+		"confetti", "erupt":
+			var pt := CPUParticles3D.new()
+			pt.amount = 120 if act == "confetti" else 60
+			pt.lifetime = 2.5 if act == "confetti" else 1.6
+			pt.one_shot = true
+			pt.explosiveness = 0.9
+			pt.direction = Vector3(0, 1, 0)
+			pt.spread = 60.0 if act == "confetti" else 25.0
+			pt.initial_velocity_min = 3.0
+			pt.initial_velocity_max = 6.0
+			pt.gravity = Vector3(0, -3.0 if act == "confetti" else -8.0, 0)
+			var q := BoxMesh.new()
+			q.size = Vector3(0.06, 0.06, 0.01) if act == "confetti" else Vector3(0.08, 0.08, 0.08)
+			var m := StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.vertex_color_use_as_albedo = true
+			q.material = m
+			pt.mesh = q
+			if act == "confetti":
+				var g := Gradient.new()
+				g.colors = PackedColorArray([Color("ff4081"), Color("ffeb3b"), Color("40c4ff"), Color("69f0ae")])
+				g.offsets = PackedFloat32Array([0.0, 0.33, 0.66, 1.0])
+				pt.color_initial_ramp = g
+				pt.position = Vector3(0, 2.6, -1.2)
+			else:
+				pt.color = Color("fff3e0")
+				pt.position = (_props[0].position if not _props.is_empty() else Vector3.ZERO) + Vector3(0, 0.25, 0)
+			add_child(pt)
+			pt.emitting = true
+		"candles_out":
+			for l in _lights:
+				if l.get_meta("candle", false):
+					l.light_energy = 0.0
+
+
+# A thing in the scene (first prop can be moved / hidden by beats).
+func _prop(name: String, pos: Vector3) -> void:
+	var mb := MB.new()
+	match name:
+		"gift_box":
+			mb.add_box(Vector3.ZERO, Vector3(0.3, 0.22, 0.3), Color("e91e63"))
+			mb.add_box(Vector3(0, 0.0, 0), Vector3(0.31, 0.23, 0.06), Color("ffd54f"))
+			mb.add_box(Vector3(0, 0.0, 0), Vector3(0.06, 0.23, 0.31), Color("ffd54f"))
+			mb.add_box(Vector3(0, 0.14, 0), Vector3(0.14, 0.06, 0.14), Color("ffd54f"))
+		"ring_box":
+			mb.add_box(Vector3.ZERO, Vector3(0.12, 0.08, 0.1), Color("880e4f"))
+			mb.add_box(Vector3(0, 0.07, -0.03), Vector3(0.06, 0.06, 0.02), Color("ffd700"))
+		"car":
+			mb.add_box(Vector3(0, 0.55, 0), Vector3(1.9, 0.6, 4.2), Color("d32f2f"))
+			mb.add_box(Vector3(0, 1.05, -0.2), Vector3(1.6, 0.5, 2.0), Color("b71c1c"))
+			mb.add_box(Vector3(0, 1.08, 0.82), Vector3(1.5, 0.42, 0.05), Color("90caf9"))
+			for wx in [-0.95, 0.95]:
+				for wz in [-1.35, 1.35]:
+					mb.add_box(Vector3(wx, 0.35, wz), Vector3(0.3, 0.7, 0.7), Color("212121"))
+		"podium":
+			mb.add_box(Vector3(0, 0.45, 0), Vector3(1.0, 0.9, 1.0), Color("ffd54f"))
+			mb.add_box(Vector3(-1.1, 0.3, 0), Vector3(1.0, 0.6, 1.0), Color("cfd8dc"))
+			mb.add_box(Vector3(1.1, 0.2, 0), Vector3(1.0, 0.4, 1.0), Color("bc8f6a"))
+		"trophy":
+			mb.add_box(Vector3(0, 0.0, 0), Vector3(0.18, 0.05, 0.18), Color("5d4037"))
+			mb.add_box(Vector3(0, 0.15, 0), Vector3(0.06, 0.25, 0.06), Color("ffd700"))
+			mb.add_box(Vector3(0, 0.36, 0), Vector3(0.24, 0.2, 0.24), Color("ffd700"))
+		"cheque":
+			mb.add_box(Vector3.ZERO, Vector3(1.2, 0.5, 0.03), Color("fffde7"))
+			mb.add_box(Vector3(0, 0.1, 0.02), Vector3(0.9, 0.06, 0.01), Color("2e7d32"))
+		"flag":
+			mb.add_box(Vector3(0, 1.0, 0), Vector3(0.05, 2.0, 0.05), Color("9e9e9e"))
+			mb.add_box(Vector3(0.35, 1.75, 0), Vector3(0.7, 0.45, 0.02), Color("e53935"))
+		"fish":
+			mb.add_box(Vector3.ZERO, Vector3(0.18, 0.3, 0.7), Color("90a4ae"))
+			mb.add_box(Vector3(0, 0, 0.4), Vector3(0.05, 0.3, 0.18), Color("78909c"))
+		"boxes":
+			for i in 4:
+				mb.add_box(Vector3((i % 2) * 0.6 - 0.3, 0.25 + (i / 2) * 0.5, 0), Vector3(0.55, 0.48, 0.5), Color("c8a165"))
+		"dog":
+			var c := Color("a1887f")
+			mb.add_box(Vector3(0, 0.38, 0), Vector3(0.28, 0.26, 0.7), c)
+			mb.add_box(Vector3(0, 0.55, -0.42), Vector3(0.22, 0.22, 0.26), c)
+			for lx in [-0.1, 0.1]:
+				for lz in [-0.25, 0.25]:
+					mb.add_box(Vector3(lx, 0.13, lz), Vector3(0.08, 0.26, 0.08), c.darkened(0.15))
+		"cake":
+			mb.add_box(Vector3(0, -0.05, 0), Vector3(1.2, 0.06, 0.8), Color("6d4c41"))
+			mb.add_box(Vector3(0, 0.12, 0), Vector3(0.4, 0.25, 0.4), Color("f8bbd0"))
+			for cx in [-0.1, 0.0, 0.1]:
+				mb.add_box(Vector3(cx, 0.3, 0), Vector3(0.02, 0.1, 0.02), Color("fff9c4"))
+			var cl := _light(pos + Vector3(0, 0.45, 0), Color("ffb74d"), 0.9, 3.0)
+			cl.set_meta("candle", true)
+		"ribbon":
+			mb.add_box(Vector3.ZERO, Vector3(3.0, 0.08, 0.02), Color("e53935"))
+			mb.add_box(Vector3(0, 0, 0.02), Vector3(0.25, 0.25, 0.04), Color("c62828"))
+		"volcano":
+			mb.add_box(Vector3(0, -0.05, 0), Vector3(1.2, 0.06, 0.8), Color("8d6e63"))
+			mb.add_box(Vector3(0, 0.1, 0), Vector3(0.4, 0.25, 0.4), Color("6d4c41"))
+			mb.add_box(Vector3(0, 0.25, 0), Vector3(0.2, 0.1, 0.2), Color("4e342e"))
+		"palace_gate":
+			mb.add_box(Vector3(-3, 2.5, 0), Vector3(1.0, 5.0, 1.0), Color("eeeeee"))
+			mb.add_box(Vector3(3, 2.5, 0), Vector3(1.0, 5.0, 1.0), Color("eeeeee"))
+			mb.add_box(Vector3(0, 5.3, 0), Vector3(7.0, 0.8, 1.2), Color("e0e0e0"))
+			mb.add_box(Vector3(0, 2.2, 0.0), Vector3(5.0, 4.4, 0.1), Color("212121"))
+		"box_stage":
+			mb.add_box(Vector3.ZERO, Vector3(2.0, 0.4, 1.6), Color("616161"))
+	var mi := MeshInstance3D.new()
+	mi.mesh = mb.build(MB.vc_material())
+	mi.position = pos
+	add_child(mi)
+	_props.append(mi)
+
+
+func _ground(c: Color, size := 40.0) -> void:
+	_box(Vector3(0, -0.05, 0), Vector3(size, 0.1, size), c)
+
+
+func _sea(y := -0.6) -> void:
+	_box(Vector3(0, y, -20), Vector3(120, 0.1, 80), Color("1e6fa8"))
+
+
+func _fire(p: Vector3) -> void:
+	_box(p + Vector3(0, 0.08, 0), Vector3(0.9, 0.12, 0.12), Color("4e342e"), Basis(Vector3.UP, 0.6))
+	_box(p + Vector3(0, 0.08, 0), Vector3(0.9, 0.12, 0.12), Color("4e342e"), Basis(Vector3.UP, -0.6))
+	var fm := MB.new()
+	fm.add_box(Vector3(0, 0.4, 0), Vector3(0.4, 0.55, 0.4), Color("ff9800"))
+	fm.add_box(Vector3(0, 0.6, 0), Vector3(0.22, 0.6, 0.22), Color("ffeb3b"), Basis(Vector3.UP, 0.7))
+	var mat := MB.vc_material()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var mi := MeshInstance3D.new()
+	mi.mesh = fm.build(mat)
+	mi.position = p
+	add_child(mi)
+	var l := _light(p + Vector3(0, 1.0, 0), Color("ffa040"), 2.2, 10.0)
+	l.set_meta("tv", true)
+
+
+func _glass(c: Vector3, s: Vector3, col: Color) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.2
+	var b := BoxMesh.new()
+	b.size = s
+	var mi := MeshInstance3D.new()
+	mi.mesh = b
+	mi.material_override = m
+	mi.position = c
+	add_child(mi)
+
+
+func _walls(size: Vector3, wall: Color, floor_c: Color, ceiling := true) -> void:
+	var hx := size.x / 2.0
+	var hz := size.z / 2.0
+	_box(Vector3(0, -0.05, 0), Vector3(size.x, 0.1, size.z), floor_c)
+	if ceiling:
+		_box(Vector3(0, size.y, 0), Vector3(size.x, 0.1, size.z), wall.darkened(0.12))
+	_box(Vector3(0, size.y / 2.0, -hz), Vector3(size.x, size.y, 0.2), wall)
+	_box(Vector3(0, size.y / 2.0, hz), Vector3(size.x, size.y, 0.2), wall)
+	_box(Vector3(-hx, size.y / 2.0, 0), Vector3(0.2, size.y, size.z), wall)
+	_box(Vector3(hx, size.y / 2.0, 0), Vector3(0.2, size.y, size.z), wall)
+
+
+func _build_set(set_name: String, time: String) -> void:
+	var night := time == "night" or time == "storm"
+	match set_name:
+		"washroom":
+			_walls(Vector3(6, 2.8, 5), Color("e0f2f1"), Color("b0bec5"))
+			for i in 12:
+				_box(Vector3(-2.5 + (i % 6) * 1.0, 1.2, -2.38), Vector3(0.96, 0.02, 0.02), Color("b2dfdb"))
+			# Shower: tray, pipe, head, frosted glass (front and side), steam.
+			_box(Vector3(-1.0, 0.03, -0.75), Vector3(1.2, 0.06, 1.2), Color("eceff1"))
+			_box(Vector3(-1.5, 1.2, -1.3), Vector3(0.05, 2.0, 0.05), Color("9e9e9e"))
+			_box(Vector3(-1.2, 2.15, -1.25), Vector3(0.3, 0.05, 0.3), Color("bdbdbd"))
+			_glass(Vector3(-1.0, 0.75, -0.13), Vector3(1.2, 1.5, 0.04), Color(0.92, 0.96, 1.0, 0.93))
+			_glass(Vector3(-0.38, 0.75, -0.75), Vector3(0.04, 1.5, 1.2), Color(0.92, 0.96, 1.0, 0.93))
+			_glass(Vector3(-1.0, 1.85, -0.13), Vector3(1.2, 0.7, 0.04), Color(0.9, 0.95, 1.0, 0.25))
+			var st := CPUParticles3D.new()
+			st.amount = 40
+			st.lifetime = 2.5
+			st.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			st.emission_box_extents = Vector3(0.5, 0.3, 0.5)
+			st.direction = Vector3(0, 1, 0)
+			st.initial_velocity_min = 0.2
+			st.initial_velocity_max = 0.5
+			st.gravity = Vector3.ZERO
+			st.scale_amount_min = 2.0
+			st.scale_amount_max = 4.0
+			var sq := QuadMesh.new()
+			sq.size = Vector2(0.25, 0.25)
+			var sm := StandardMaterial3D.new()
+			sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			sm.albedo_color = Color(1, 1, 1, 0.25)
+			sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			sq.material = sm
+			st.mesh = sq
+			st.position = Vector3(-1.0, 1.3, -0.75)
+			add_child(st)
+			# Bathtub full of foam.
+			_box(Vector3(1.1, 0.3, -0.9), Vector3(1.9, 0.6, 0.95), Color("fafafa"))
+			_box(Vector3(1.1, 0.55, -0.9), Vector3(1.75, 0.04, 0.8), Color("81d4fa"))
+			var r := RandomNumberGenerator.new()
+			r.seed = 7
+			for i in 26:
+				var fx := r.randf_range(0.35, 1.85)
+				var fz := r.randf_range(-1.25, -0.55)
+				_box(Vector3(fx, 0.62 + r.randf() * 0.12, fz), Vector3(0.22, 0.14, 0.22) * r.randf_range(0.8, 1.5), Color("ffffff"))
+			# Sink and mirror.
+			_box(Vector3(2.85, 0.85, 1.0), Vector3(0.5, 0.15, 0.7), Color("fafafa"))
+			_box(Vector3(2.88, 1.6, 1.0), Vector3(0.03, 0.8, 0.6), Color("b3e5fc"))
+			_main_light = _light(Vector3(0, 2.5, 0), Color("fff8e1"), 1.4, 9.0)
+		"bedroom":
+			_walls(Vector3(7, 3.0, 7), Color("cfd8dc"), Color("8d6e63"))
+			_box(Vector3(0, 0.3, 1.5), Vector3(2.0, 0.6, 2.3), Color("5d4037"))
+			_box(Vector3(0, 0.62, 1.4), Vector3(1.94, 0.08, 2.0), Color("f48fb1"))
+			_box(Vector3(0, 0.68, 2.45), Vector3(1.6, 0.12, 0.4), Color("ffffff"))
+			_box(Vector3(0, 0.9, 2.75), Vector3(2.1, 1.2, 0.1), Color("4e342e"))
+			_box(Vector3(0, 0.95, 1.05), Vector3(1.9, 0.14, 1.3), Color("ec407a"))
+			_box(Vector3(1.4, 0.3, 2.5), Vector3(0.5, 0.6, 0.5), Color("6d4c41"))
+			_main_light = _light(Vector3(0, 2.6, 0), Color("fff3e0"), 0.8, 8.0)
+			var lamp := _light(Vector3(1.4, 0.9, 2.4), Color("ffcc80"), 1.2, 5.0)
+			lamp.set_meta("candle", true)
+		"street":
+			_ground(Color("6d6d6d"), 60.0)
+			_box(Vector3(0, 0.0, -2.2), Vector3(60, 0.02, 7.0), Color("424242"))
+			for x in range(-24, 25, 4):
+				_box(Vector3(x, 0.02, -2.2), Vector3(2.0, 0.02, 0.15), Color("f5f5f5"))
+			_box(Vector3(0, 0.07, 3.0), Vector3(60, 0.14, 4.0), Color("9e9e9e"))
+			var r2 := RandomNumberGenerator.new()
+			r2.seed = 3
+			for i in 9:
+				var h := r2.randf_range(8.0, 22.0)
+				var bx := -20.0 + i * 5.0
+				var bc := Color.from_hsv(r2.randf(), 0.25, 0.75)
+				_box(Vector3(bx, h / 2.0, 8.5), Vector3(4.6, h, 4.0), bc)
+				_box(Vector3(bx, h / 2.0, -11.0), Vector3(4.6, h * 0.8, 4.0), bc.darkened(0.15))
+				if night:
+					for wy in range(2, int(h) - 1, 3):
+						_box(Vector3(bx, wy, 6.45), Vector3(3.6, 0.8, 0.05), Color("ffe082") if r2.randf() < 0.6 else Color("37474f"))
+			for lx in [-6.0, 6.0]:
+				_box(Vector3(lx, 2.0, 1.4), Vector3(0.12, 4.0, 0.12), Color("263238"))
+				if night or time == "sunset":
+					_light(Vector3(lx, 3.8, 0.8), Color("ffe0a0"), 1.6, 12.0)
+		"pier":
+			_sea()
+			_box(Vector3(0, 0.45, 0), Vector3(3.0, 0.1, 14.0), Color("8d6e63"))
+			for z in range(-6, 7, 2):
+				for x in [-1.4, 1.4]:
+					_box(Vector3(x, -0.1, z), Vector3(0.2, 1.2, 0.2), Color("5d4037"))
+			_box(Vector3(3.6, -0.2, -2.0), Vector3(2.2, 0.8, 6.0), Color("eeeeee"))
+			_box(Vector3(3.6, 0.6, -2.6), Vector3(1.6, 1.0, 2.0), Color("1565c0"))
+			_box(Vector3(0, 0.0, 9.0), Vector3(16, 1.0, 4.0), Color("d7c49e"))
+		"boat":
+			_sea(-0.2)
+			_box(Vector3(0, 0.3, 0), Vector3(2.6, 0.6, 6.0), Color("eeeeee"))
+			_box(Vector3(0, 0.62, 0), Vector3(2.4, 0.04, 5.8), Color("8d6e63"))
+			_box(Vector3(0, 1.4, -1.6), Vector3(1.8, 1.6, 1.6), Color("1565c0"))
+			_rain = CPUParticles3D.new()
+			_rain.amount = 500
+			_rain.lifetime = 0.8
+			_rain.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+			_rain.emission_box_extents = Vector3(10, 1, 10)
+			_rain.direction = Vector3(0.2, -1, 0)
+			_rain.initial_velocity_min = 20.0
+			_rain.initial_velocity_max = 24.0
+			var rq := QuadMesh.new()
+			rq.size = Vector2(0.03, 0.6)
+			var rm := StandardMaterial3D.new()
+			rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			rm.albedo_color = Color(0.8, 0.85, 0.95, 0.5)
+			rm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+			rq.material = rm
+			_rain.mesh = rq
+			add_child(_rain)
+			_light(Vector3(0, 2.6, -0.6), Color("ffe0b2"), 1.0, 6.0)
+		"campfire_desert", "campfire_forest":
+			var desert := set_name == "campfire_desert"
+			_ground(Color("d8b46a") if desert else Color("3b5e2b"), 60.0)
+			_fire(Vector3.ZERO)
+			var r3 := RandomNumberGenerator.new()
+			r3.seed = 11
+			for i in 14:
+				var a := TAU * i / 14.0
+				var d := r3.randf_range(9.0, 16.0)
+				if desert:
+					_box(Vector3(cos(a) * d, 0.8, sin(a) * d), Vector3(5, 1.6 + r3.randf() * 2.0, 4), Color("c9a35a"))
+				else:
+					_box(Vector3(cos(a) * d, 1.4, sin(a) * d), Vector3(0.4, 2.8, 0.4), Color("4e342e"))
+					_box(Vector3(cos(a) * d, 3.6, sin(a) * d), Vector3(2.2, 2.4, 2.2), Color("1b5e20"))
+			_box(Vector3(-2.4, 0.6, -2.0), Vector3(1.6, 1.2, 1.8), Color("ff7043"), Basis(Vector3.UP, 0.4))
+		"cabin":
+			_walls(Vector3(7, 3.0, 7), Color("8d6e63"), Color("5d4037"))
+			_box(Vector3(0, 0.75, -3.2), Vector3(1.8, 1.5, 0.5), Color("757575"))
+			_fire(Vector3(0, 0.1, -2.9))
+			_box(Vector3(0, 0.7, 0.6), Vector3(1.2, 0.06, 0.8), Color("6d4c41"))
+			for x in [-0.8, 0.8]:
+				_box(Vector3(x, 0.45, 0.6), Vector3(0.45, 0.06, 0.45), Color("4e342e"))
+			_main_light = _light(Vector3(0, 2.4, 1.0), Color("ffcc80"), 0.6, 7.0)
+		"observatory":
+			_walls(Vector3(8, 3.6, 8), Color("37474f"), Color("455a64"), false)
+			_box(Vector3(0, 0.9, -0.5), Vector3(0.25, 1.8, 0.25), Color("616161"))
+			_box(Vector3(0, 1.9, -1.2), Vector3(0.35, 0.35, 2.0), Color("eceff1"), Basis(Vector3.RIGHT, -0.6))
+			_main_light = _light(Vector3(2.5, 2.0, 2.5), Color("ff8a65"), 0.5, 6.0)
+		"office":
+			_walls(Vector3(8, 3.0, 7), Color("cfd8dc"), Color("607d8b"))
+			_box(Vector3(0, 0.75, 0.4), Vector3(2.4, 0.06, 1.4), Color("455a64"))
+			for p in [Vector3(-1.0, 0.45, 0.6), Vector3(1.0, 0.45, 0.6), Vector3(0, 0.45, 1.4)]:
+				_box(p, Vector3(0.45, 0.06, 0.45), Color("263238"))
+			_box(Vector3(0, 1.6, -3.38), Vector3(3.0, 1.6, 0.05), Color("f5f5f5"))
+			_box(Vector3(0, 1.6, -3.35), Vector3(2.6, 1.2, 0.02), Color("a5d6a7"))
+			_main_light = _light(Vector3(0, 2.7, 0), Color("ffffff"), 1.4, 9.0)
+		"newsroom":
+			_walls(Vector3(9, 3.0, 9), Color("263238"), Color("37474f"))
+			_box(Vector3(0, 0.45, -2.1), Vector3(2.4, 0.9, 0.7), Color("1565c0"))
+			_screen(Vector3(0, 1.7, -4.3), Vector2(4.0, 1.6), 1.0, 8.0)
+			_box(Vector3(0, 0.25, 2.2), Vector3(2.6, 0.5, 1.0), Color("6d4c41"))
+			_main_light = _light(Vector3(0, 2.6, -1.2), Color("ffffff"), 1.6, 8.0)
+		"lighthouse":
+			_sea(-4.0)
+			_box(Vector3(0, -2.0, 6.0), Vector3(40, 4.0, 18.0), Color("5b7f3a"))
+			_box(Vector3(0, -2.0, -6.0), Vector3(40, 4.0, 6.0), Color("6d6a64"))
+			for i in 8:
+				_box(Vector3(-5.0, 0.6 + i * 1.2, -2.0), Vector3(2.0 - i * 0.08, 1.2, 2.0 - i * 0.08), Color("e53935") if i % 2 == 0 else Color("fafafa"))
+			_box(Vector3(-5.0, 10.4, -2.0), Vector3(1.4, 1.0, 1.4), Color("fff59d"))
+			_light(Vector3(-5.0, 10.4, -2.0), Color("fff59d"), 2.0, 20.0)
+			_box(Vector3(2.0, 0.25, 1.4), Vector3(1.6, 0.08, 0.5), Color("6d4c41"))
+		"stage":
+			_ground(Color("7cb342"), 60.0)
+			_box(Vector3(0, 0.4, -1.0), Vector3(6.0, 0.8, 2.6), Color("455a64"))
+			_box(Vector3(0, 3.2, -2.4), Vector3(6.4, 1.4, 0.1), Color("ff7043"))
+			for x in [-3.0, 3.0]:
+				_box(Vector3(x, 2.0, -2.4), Vector3(0.15, 4.0, 0.15), Color("37474f"))
+			for i in 6:
+				_box(Vector3(-2.5 + i, 4.3, -2.4), Vector3(0.5, 0.35, 0.02), Color.from_hsv(i / 6.0, 0.7, 0.95))
+		"summit":
+			_ground(Color("8d8d8d"), 50.0)
+			var r4 := RandomNumberGenerator.new()
+			r4.seed = 5
+			for i in 10:
+				var a2 := TAU * i / 10.0
+				var dd := r4.randf_range(18.0, 30.0)
+				var hh := r4.randf_range(4.0, 12.0)
+				_box(Vector3(cos(a2) * dd, -hh * 0.6, sin(a2) * dd), Vector3(10, hh, 10), Color("b0bec5") if hh > 9 else Color("78909c"))
+			for i in 6:
+				_box(Vector3(r4.randf_range(-3, 3), 0.15, r4.randf_range(-3, 3)), Vector3(0.6, 0.3, 0.5), Color("757575"))
+		"car":
+			_ground(Color("6b8f47"), 80.0)
+			_box(Vector3(0, 0.01, 0), Vector3(7.0, 0.02, 80.0), Color("424242"))
+			_box(Vector3(0, 0.45, 0), Vector3(1.9, 0.5, 4.2), Color("ffb300"))
+			_box(Vector3(0, 0.75, -0.9), Vector3(1.7, 0.4, 0.15), Color("212121"))
+			_box(Vector3(0, 1.0, -1.0), Vector3(1.5, 0.35, 0.05), Color("b3e5fc"))
+			for x in [-0.42, 0.42]:
+				_box(Vector3(x, 0.55, 0.15), Vector3(0.55, 0.12, 0.55), Color("4e342e"))
+				_box(Vector3(x, 0.9, 0.45), Vector3(0.55, 0.6, 0.1), Color("4e342e"))
+		"fair":
+			_ground(Color("8bc34a"), 60.0)
+			for i in 12:
+				var a3 := TAU * i / 12.0
+				_box(Vector3(cos(a3) * 4.0, 4.5 + sin(a3) * 4.0, -0.6), Vector3(0.12, 0.12, 0.12), Color("eeeeee"))
+				_box(Vector3(cos(a3) * 2.0, 4.5 + sin(a3) * 2.0, -0.6), Vector3(0.08, 4.0, 0.08), Color("e0e0e0"), Basis(Vector3.BACK, a3 + PI * 0.5))
+				_box(Vector3(cos(a3) * 4.0, 4.0 + sin(a3) * 4.0, -0.6), Vector3(0.9, 0.6, 0.9), Color.from_hsv(i / 12.0, 0.7, 0.9))
+			_box(Vector3(0, 3.5, -0.3), Vector3(1.4, 0.5, 1.0), Color("e91e63"))
+			_box(Vector3(-1.5, 2.2, -0.6), Vector3(0.2, 4.6, 0.2), Color("bdbdbd"), Basis(Vector3.BACK, -0.35))
+			_box(Vector3(1.5, 2.2, -0.6), Vector3(0.2, 4.6, 0.2), Color("bdbdbd"), Basis(Vector3.BACK, 0.35))
+			for i in 4:
+				_box(Vector3(-9 + i * 6, 1.2, 6), Vector3(3, 2.4, 2), Color.from_hsv(i / 4.0, 0.5, 0.95))
+		"field":
+			_ground(Color("c0a040"), 60.0)
+			for z in range(-10, 11, 2):
+				_box(Vector3(-6, 0.4, z), Vector3(8, 0.8, 0.6), Color("d4b44a"))
+			_box(Vector3(4, 1.6, -3), Vector3(0.5, 3.2, 0.5), Color("5d4037"))
+			_box(Vector3(4, 4.0, -3), Vector3(3.5, 3.0, 3.5), Color("43a047"))
+			_box(Vector3(0, 0.03, 0), Vector3(1.4, 0.02, 1.2), Color("e57373"))
+			_box(Vector3(0, 0.15, 0.2), Vector3(0.4, 0.25, 0.3), Color("a1887f"))
+		"sofa":
+			_walls(Vector3(9, 3.0, 9), Color("efe6d8"), Color("b08968"))
+			_box(Vector3(0, 0.25, 1.5), Vector3(2.8, 0.5, 1.0), Color("1e88e5"))
+			_box(Vector3(0, 0.7, 2.0), Vector3(2.8, 0.6, 0.25), Color("1565c0"))
+			_box(Vector3(0, 0.3, -2.6), Vector3(2.0, 0.6, 0.6), Color("4e342e"))
+			_box(Vector3(0, 1.35, -2.85), Vector3(2.0, 1.15, 0.08), Color("111111"))
+			_screen(Vector3(0, 1.35, -2.8), Vector2(1.85, 1.0), 1.2, 6.0)
+			_main_light = _light(Vector3(2.5, 2.4, 2.5), Color("ffcc80"), 0.6 if night else 1.2, 8.0)
+		"flat":
+			_walls(Vector3(8, 3.0, 8), Color("e8e0d0"), Color("a1887f"))
+			_box(Vector3(0, 1.6, 3.9), Vector3(3.0, 1.6, 0.05), Color("1a237e") if night else Color("90caf9"))
+			if night:
+				for i in 10:
+					_box(Vector3(-1.3 + i * 0.29, 1.2 + (i % 3) * 0.25, 3.86), Vector3(0.1, 0.1, 0.02), Color("ffe082"))
+			_box(Vector3(-2.6, 0.15, -2.4), Vector3(1.6, 0.3, 2.0), Color("90caf9"))
+			_box(Vector3(2.8, 0.25, -2.8), Vector3(0.6, 0.5, 0.6), Color("c8a165"))
+			_box(Vector3(0, 0.72, 0), Vector3(1.4, 0.06, 0.9), Color("6d4c41"))
+			_main_light = _light(Vector3(0, 2.6, 0), Color("fff3e0"), 0.7 if night else 1.4, 9.0)
+		"hospital":
+			_walls(Vector3(6, 3.0, 6), Color("e3f2fd"), Color("cfd8dc"))
+			_box(Vector3(0, 0.3, 0.6), Vector3(1.1, 0.6, 2.2), Color("eceff1"))
+			_box(Vector3(0, 0.62, 1.4), Vector3(0.9, 0.1, 0.4), Color("ffffff"))
+			_box(Vector3(1.0, 1.2, 1.6), Vector3(0.3, 0.3, 0.2), Color("263238"))
+			_box(Vector3(-1.6, 1.4, 0), Vector3(0.05, 2.4, 3.0), Color("80cbc4"))
+			_main_light = _light(Vector3(0, 2.6, 0), Color("ffffff"), 1.4, 8.0)
+		"cell":
+			_walls(Vector3(4, 3.0, 4), Color("9e9e9e"), Color("757575"))
+			for x in range(-9, 10, 2):
+				_box(Vector3(x * 0.18, 1.5, 0.9), Vector3(0.05, 3.0, 0.05), Color("424242"))
+			_box(Vector3(0, 0.45, -1.2), Vector3(2.0, 0.06, 0.5), Color("616161"))
+			_main_light = _light(Vector3(0, 2.6, 1.6), Color("e0e0e0"), 0.6, 6.0)
+		"wedding":
+			_ground(Color("7cb342"), 60.0)
+			_sea(-3.0)
+			_box(Vector3(0, 0.02, 1.0), Vector3(1.2, 0.02, 7.0), Color("fafafa"))
+			for x in [-1.1, 1.1]:
+				_box(Vector3(x, 1.3, -1.8), Vector3(0.15, 2.6, 0.15), Color("fafafa"))
+			_box(Vector3(0, 2.6, -1.8), Vector3(2.4, 0.2, 0.2), Color("fafafa"))
+			for i in 10:
+				_box(Vector3(-1.1 + i * 0.25, 2.7 + sin(i) * 0.1, -1.75), Vector3(0.18, 0.18, 0.18), Color("f48fb1") if i % 2 == 0 else Color("ffffff"))
+			for z in [1.6, 2.8]:
+				for x in [-1.6, -0.6, 0.6, 1.6]:
+					_box(Vector3(x, 0.45, z), Vector3(0.45, 0.06, 0.45), Color("fafafa"))
+		_:
+			_walls(Vector3(8, 3.0, 8), Color("e8e0d0"), Color("a1887f"))
+			_main_light = _light(Vector3(0, 2.6, 0), Color.WHITE, 1.2, 9.0)

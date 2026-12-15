@@ -1,7 +1,7 @@
 extends Node
 var main
 var f := 0
-var kinds := ["cook", "tv", "cinema", "parents", "dinner_date", "night", "dress"]
+var kinds := ["shower_together", "bath_together", "love", "gift", "proposal", "wedding", "arrival", "podium"]
 var ki := 0
 var st := 0
 func _ready() -> void:
@@ -21,7 +21,7 @@ func _process(_d: float) -> void:
 	var cs = main.cutscene
 	if not cs.playing and st == 0:
 		var k: String = kinds[ki]
-		P.scene(k, "riya", [[1, "This is a test line for the caption."], [0, "And a reply."]], Callable(), P.parents_of("riya") if k == "parents" else [])
+		P.scene(k, "riya", [], Callable(), [], {"gift": "Flowers"})
 		st = 1
 		return
 	if st >= 1:

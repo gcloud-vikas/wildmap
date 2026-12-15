@@ -21,7 +21,7 @@ Content rule (agreed with Vikas, 2026-12-15): romance stays non-explicit.
 | night | Goodnight at home; sleepover invite; sleeping at home with a partner |
 | dress | "Dress me up" (partner picks your outfit); shopping invite |
 
-## Next build (agreed)
+## Built in 0.12.0 (plus every candidate below)
 | Scene | Where |
 |---|---|
 | washroom | Every home gets a bathroom: walk-in shower (frosted glass door), bathtub, sink, mirror |

@@ -232,7 +232,7 @@ func _ready() -> void:
 
 	var args := OS.get_cmdline_user_args()
 	var testing := false
-	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join", "--perf", "--fix-shots", "--hud-shot", "--scene-shots"]:
+	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join", "--perf", "--fix-shots", "--hud-shot", "--scene-shots", "--nanscan"]:
 		if a in args:
 			testing = true
 	if testing:
@@ -268,6 +268,11 @@ func _ready() -> void:
 		var fs = load("res://tests/fix_shots.gd").new()
 		fs.main = self
 		add_child(fs)
+	if "--nanscan" in args:
+		var ns = load("res://tests/nan_scan.gd").new()
+		ns.main = self
+		ns.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(ns)
 	if "--perf" in args:
 		var pf = load("res://tests/perf.gd").new()
 		pf.main = self
@@ -525,12 +530,24 @@ func save_now(show := true) -> bool:
 func player_died() -> void:
 	var fee := mini(money, 50 + int(money * 0.05))
 	money -= fee
+	# Taken down by the police with 2+ stars: a night in the cell first.
+	var busted: bool = npcs.wanted >= 2
 	npcs.reset_after_death()
+	if busted:
+		var fine := mini(money, 100)
+		money -= fine
+		player.revive_at(world.police_point)
+		life.hunger = maxf(life.hunger, 60.0)
+		people.scene("cell", "", [])
+		cam_rig.set_target(player)
+		ui.toast("Busted! A night in the cell  -$%d" % (fee + fine))
+		return
 	player.revive_at(world.hospital_point)
 	# The hospital fed you: no waking up starving.
 	life.hunger = maxf(life.hunger, 70.0)
 	life.energy = maxf(life.energy, 60.0)
 	audio.ambulance()
+	people.scene("hospital", "", [])
 	cam_rig.set_target(player)
 	ui.toast("You woke up at the hospital  -$%d" % fee)
 

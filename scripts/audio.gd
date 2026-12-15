@@ -89,6 +89,23 @@ func next_station() -> void:
 		main.ui.toast("Radio off" if radio < 0 else "Radio: %s" % STATIONS[radio][0])
 
 
+var _scene_mp: AudioStreamPlayer
+
+
+# Music under a party scene (plays while the game is paused for the scene).
+func scene_music(on: bool) -> void:
+	if _scene_mp == null:
+		_scene_mp = AudioStreamPlayer.new()
+		_scene_mp.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_scene_mp)
+	if on and music_ok and music_volume > 0:
+		_scene_mp.stream = streams.dance
+		_scene_mp.volume_db = _mdb()
+		_scene_mp.play(randf() * 10.0)
+	else:
+		_scene_mp.stop()
+
+
 func sting() -> void:
 	if music_ok and music_volume > 0:
 		_ui2.stream = streams.sting

@@ -209,11 +209,49 @@ func home_partners(home_id: String) -> Array:
 
 
 # A short scene ("video") with someone. extra: more cast entries.
-func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), extra: Array = []) -> void:
-	var cast: Array = [{"look": main.avatar.current_look(), "female": main.avatar.is_female(), "name": main.profile.player_name, "id": ""}]
-	if id != "":
-		cast.append({"look": look_of(id), "female": is_female(id), "name": name_of(id), "id": id})
-	cast.append_array(extra)
+func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), extra: Array = [], vars := {}) -> void:
+	if kind == "parents_cafe":
+		kind = "parents"
+		extra = parents_of(id)
+	var you := {"look": main.avatar.current_look(), "female": main.avatar.is_female(), "name": main.profile.player_name, "id": ""}
+	var cast: Array = [you]
+	var spec: Dictionary = preload("res://scripts/scenes_data.gd").SCENES.get(kind, {})
+	if spec.has("cast") and not spec.has("bespoke"):
+		# Library scene: cast tokens -> people.
+		cast = []
+		var r := RandomNumberGenerator.new()
+		r.seed = hash(kind) + Time.get_ticks_msec()
+		for tok in spec.cast:
+			match tok:
+				"you":
+					cast.append(you)
+				"partner":
+					var pid: String = id if id != "" else partner_id()
+					if pid == "":
+						pid = "riya"
+					cast.append({"look": look_of(pid), "female": is_female(pid), "name": name_of(pid), "id": pid})
+				"x", "xf", "xm", "kid":
+					var lk: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
+					if tok == "xf":
+						lk["female"] = true
+					elif tok == "xm":
+						lk["female"] = false
+					cast.append({"look": lk, "female": bool(lk.get("female", false)), "name": "", "id": "", "kid": tok == "kid"})
+				_:
+					cast.append({"look": look_of(tok), "female": is_female(tok), "name": name_of(tok), "id": tok})
+		if lines.is_empty():
+			for ln in spec.get("lines", []):
+				var t: String = ln[1]
+				t = t.replace("{name}", main.profile.player_name)
+				for k in vars:
+					t = t.replace("{%s}" % k, str(vars[k]))
+				lines.append([ln[0], t])
+	else:
+		if id != "":
+			cast.append({"look": look_of(id), "female": is_female(id), "name": name_of(id), "id": id})
+		cast.append_array(extra)
+		if lines.is_empty() and spec.has("lines"):
+			lines = spec.lines.duplicate()
 	main.cutscene.play(kind, cast, lines, done)
 
 
@@ -225,7 +263,7 @@ func parents_of(id: String) -> Array:
 	for f in [true, false]:
 		var lk: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
 		lk["female"] = f
-		lk["hair_color"] = Color("8a8a8a")
+		lk["hair"] = Color("8a8a8a")
 		lk["top"] = 5 if f else 1
 		if not f:
 			lk["facial"] = 2
@@ -570,16 +608,27 @@ func _give(id: String, gid: String) -> void:
 		gifts.erase(gid)
 	var bonus := 8
 	var line := "\"Thank you, that's lovely!\""
-	if gid == rel[id].gift_like:
+	var gname := gid
+	for g in GIFTS:
+		if g[0] == gid:
+			gname = g[1]
+	var fav: bool = gid == rel[id].gift_like
+	if fav:
 		bonus = 18
 		line = "\"How did you know? I love these!\""
-	if rel[id].birthday == _doy():
+	var bday: bool = rel[id].birthday == _doy()
+	if bday:
 		bonus += 15
 		line += "\n\"And you remembered my birthday!\""
 		remember("Gave %s a birthday present" % name_of(id))
 	add_close(id, bonus)
-	_play_both(id, "hug", 1.6)
-	main.dialog.open(name_of(id), [{"label": "OK", "call": func(): talk_menu(id)}], line)
+	var after := func(): main.dialog.open(name_of(id), [{"label": "OK", "call": func(): talk_menu(id)}], line)
+	main.dialog.close()
+	if bday:
+		scene("birthday", id, [[0, "Happy birthday, %s!" % name_of(id)], [-1, "Make a wish."], [1, "A %s too? Best birthday ever!" % gname.to_lower()]], after)
+	else:
+		scene("gift", id, [[0, "This is for you."], [1, "For me? What is it?"],
+			[1, ("%s! How did you know? I love these!" if fav else "%s! That's so sweet, thank you!") % gname]], after)
 
 
 func _ask_out(id: String) -> void:
@@ -617,7 +666,8 @@ func _move_in(id: String) -> void:
 		rel[id]["home"] = hs[0].id
 	rel[id].living = true
 	remember("%s moved in with you" % name_of(id))
-	main.dialog.open(name_of(id), [{"label": "♥", "call": func(): main.dialog.close()}], "\"Our own place together. I'll bring my plants.\"")
+	main.dialog.close()
+	scene("moving_in", id, [])
 
 
 func _doy() -> int:
@@ -894,6 +944,15 @@ func together(id: String, kind: String, done: Callable = Callable()) -> void:
 				main.life.hunger = minf(100.0, main.life.hunger + 40.0)
 				main.people.message(id, "Morning! Breakfast is on the table ☕")
 				remember("Spent the night together with %s" % n)
+				if done.is_valid():
+					done.call())
+		"love":
+			scene("love", id, [], func():
+				main.places.sleep_until_morning()
+				add_close(id, 6)
+				main.life.energy = 100.0
+				main.people.message(id, "Morning, sleepyhead ❤️")
+				remember("A night with %s" % n)
 				if done.is_valid():
 					done.call())
 		"dress":

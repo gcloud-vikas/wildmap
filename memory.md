@@ -529,3 +529,15 @@ Next: Phase 6 (relationships + life director).
 ## Next (agreed 2026-12-15, not built yet)
 - Scene plan and the bath/shower/love content rule: docs/scenes.md. Build: washroom in homes (shower + bathtub),
   shower/bath alone and together, love (blanket, fade), gift scene for every gift. Then candidates from docs/scenes.md.
+
+## 0.12.0 (2026-12-15) — DONE
+- ROOT CAUSE FOUND for log spam/likely crashes: frozen (kinematic) VehicleBody3D traffic cars made their
+  VehicleWheel3D transforms NaN every physics frame -> "Condition !v.is_finite()" errors (thousands/sec) and
+  invisible wheels ("bike with no wheels"). Fix: car._puppet_check() swaps physics wheels for plain mesh holders
+  while frozen and restores them when unfrozen. Test runs now have 0 NaN errors (`--nanscan` finds any).
+- Scene library: scripts/scenes_data.gd (SCENES, MISSION_SCENES, scene_for), generic sets/props/beats in
+  cutscene.gd (_generic, _build_set, _prop, _beat), camera Environment per time, own sun (main sun hidden).
+  Story: start/end scenes via SD.scene_for; flag biz_* -> business; gift -> gift/birthday; move-in, dog, buy home,
+  hospital, cell (died with 2+ stars), swordfish. Washroom in home (interiors._washroom_menu, _frosted),
+  bed menu with partner (Goodnight / Cuddle up -> "love"). cutscene.skip_all for tests.
+- Tests: 243/243.
