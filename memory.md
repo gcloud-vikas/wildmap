@@ -577,3 +577,9 @@ Next: Phase 6 (relationships + life director).
 - Still open: APK build when Vikas says; crash cause to confirm from the next build's report; Nearby play needs
   dl.google.com, maven.google.com, repo1.maven.org allowed; GitHub release needs keystore secrets + Run workflow;
   ideas not started: gang truce/join, separate premium boutique, stripped engine for a smaller APK.
+- 2026-12-16 mission verification: tests/mission_check.gd (`-- --tscript=mission_check`, every mission spot: 1087 OK)
+  and tests/mission_play.gd (`-- --tscript=mission_play [--only=id]`, plays all 206 missions; 0 stuck).
+  Spots now snap: story.vehicle_spot (clear road lane) / foot_spot (open ground, pavement in the city).
+  CRASH FOUND + FIXED: story._cleanup freed mission vehicles even with the player inside -> player used a freed
+  vehicle -> engine signal 11. Now kept as parked cars; player._vehicle_gone() exits safely if any vehicle vanishes;
+  is_driving() checks the vehicle is valid. Likely the phone crash while driving; confirm with the next build.
