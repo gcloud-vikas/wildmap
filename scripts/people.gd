@@ -39,6 +39,7 @@ const CAST := {
 	"leo": ["Leo", false, "", "beach:Lighthouse Point", 26, true],
 	"daniel": ["Daniel", false, "", "clothes", 27, true],
 	"vikram": ["Vikram", false, "", "v:Millbrook", 28, true],
+	"meena": ["Meena", true, "Rohan's wife", "v:Lighthouse Point", 35, false],
 	"sofia": ["Sofia", true, "Model", "tourist", 29, true],
 	"jade": ["Jade", true, "DJ", "v:Sunny Bay", 30, true],
 	"luna": ["Luna", true, "Fitness coach", "v:Oakfield", 31, true],
@@ -257,6 +258,15 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 						var nm2: String = (["Mia", "Ravi", "Jo"] if lk2.get("female", false) else ["Alex", "Ravi", "Tom"])[fi % 3]
 						cast.append({"look": lk2, "female": bool(lk2.get("female", false)), "name": nm2, "id": ""})
 						vars[tok] = nm2
+				"doc":
+					# The hospital's doctor: white coat, glasses.
+					var dl: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
+					dl.merge({"female": true, "top": 1, "shirt": Color("fafafa"), "pants": Color("546e7a"), "glasses": 2, "hair_style": 3, "pregnant": false}, true)
+					cast.append({"look": dl, "female": true, "name": "Dr Kapoor", "id": ""})
+				"nurse":
+					var nl: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
+					nl.merge({"female": true, "top": 0, "shirt": Color("4db6ac"), "pants": Color("4db6ac"), "hair_style": 4, "pregnant": false}, true)
+					cast.append({"look": nl, "female": true, "name": "Nurse Joy", "id": ""})
 				"x", "xf", "xm", "kid":
 					var lk: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
 					if tok == "xf":
@@ -367,6 +377,13 @@ func look_of(id: String) -> Dictionary:
 	if design.has(id):
 		for k in design[id]:
 			l[k] = design[id][k]
+	if id == "meena":
+		l.merge({"skin": Color("b07a52"), "hair": Color("1a120b"), "hair_style": 1, "top": 5, "shirt": Color("ffb300"), "pants": Color("f8f1e5"), "shoe": 2, "acc": {"earrings": true, "necklace": true}}, true)
+		var F: Dictionary = main.story.flags if main != null and main.story != null else {}
+		if F.get("meena_pregnant", false) and not F.get("baby_born", false):
+			l["pregnant"] = true
+			l["top"] = 7
+			l["shirt"] = Color("f48fb1")
 	match id:
 		"meera":
 			l.hair = Color("cfcfcf")

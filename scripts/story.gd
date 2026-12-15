@@ -361,6 +361,50 @@ func busy_with(who: String) -> bool:
 
 # ---------------------------------------------------------------- running
 
+# Cheat: play any mission again, as many times as you like, as either body.
+func debug_menu(filter := "") -> void:
+	var rows: Array = []
+	var fem: bool = main.avatar.is_female()
+	rows.append({"label": "Body: %s" % ("Female" if fem else "Male"), "sub": "Tap to switch, then pick a mission", "color": Color("6a1b9a"), "call": func():
+		main.avatar._idx.female = 0 if fem else 1
+		if main.avatar._idx.female == 1 and main.avatar._idx.style in [0, 2, 6]:
+			main.avatar._idx.style = 1
+		main.avatar._apply()
+		debug_menu(filter)})
+	if active != "":
+		rows.append({"label": "Stop current: " + missions[active].title, "color": Color("b71c1c"), "call": func():
+			cancel()
+			debug_menu(filter)})
+	var groups := [["main", "Story"], ["people", "Friends, family & partners"], ["challenge", "Island Challenge"], ["date", "Dates & plans"]]
+	if filter == "":
+		for g in groups:
+			var gk: String = g[0]
+			var n := 0
+			for id in order:
+				if missions[id].get("kind", "main") == gk:
+					n += 1
+			rows.append({"label": g[1], "value": "%d" % n, "call": func(): debug_menu(gk)})
+		rows.append({"label": "Close", "call": func(): main.dialog.close()})
+		main.dialog.open("Mission picker", rows, "Replay any mission. Your story progress isn't changed.")
+		return
+	for id in order:
+		var m: Dictionary = missions[id]
+		if m.get("kind", "main") != filter:
+			continue
+		var mid: String = id
+		rows.append({"label": m.title, "sub": "%s  ·  from %s%s" % [id, main.people.name_of(m.giver), "  ·  done" if is_done(id) else ""], "call": func():
+			main.dialog.close()
+			if active != "":
+				cancel()
+			if m.giver != "" and main.people.rel.has(m.giver):
+				main.people.know(m.giver, true)
+				if m.get("partner", false):
+					main.people.rel[m.giver].partner = true
+			start(mid)})
+	rows.append({"label": "Back", "call": func(): debug_menu("")})
+	main.dialog.open("Mission picker", rows, "")
+
+
 func start(id: String) -> void:
 	if main.diag != null:
 		main.diag.log_event("mission " + id)

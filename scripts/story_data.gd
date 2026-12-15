@@ -621,6 +621,70 @@ static func people_stories() -> Array:
 		["memory", "Stood by Rohan at his wedding"],
 		["bye", "rohan"],
 	], 500, 5, ex))
+	# Rohan and Meena's baby: you're the godparent.
+	var home := "v:Lighthouse Point"
+	L.append(_m("rb_1", "Big News", "rohan", ["bf_5"], 17, "Pub tonight? Meena and I have something to tell you!", [
+		["goto", "pub", "Meet Rohan and Meena at the pub"],
+		["know", "meena"],
+		["scene", "baby_news", "rohan", []],
+		["flag", "meena_pregnant"],
+		["close", "rohan", 5], ["close", "meena", 10],
+		["memory", "Rohan and Meena are having a baby - and asked me to be godparent"],
+	], 0, 1, ex))
+	L.append(_m("rb_2", "First Scan", "meena", ["rb_1"], 18, "Our first scan is today! Rohan's nervous. Come hold his hand?", [
+		["goto", "hospital", "Meet Rohan and Meena at the hospital"],
+		["scene", "baby_scan", "meena", []],
+		["memory", "Heard the baby's heartbeat at the first scan"],
+	], 0, 1, ex))
+	L.append(_m("rb_3", "Maternity Shopping", "meena", ["rb_2"], 19, "Nothing fits any more! Shopping trip? Rohan says everything looks 'fine'.", [
+		["goto", "clothes", "Meet Meena at Threads Clothing"],
+		["scene", "baby_shop", "meena", []],
+		["close", "meena", 5],
+		["memory", "Helped Meena pick maternity clothes"],
+	], 0, 1, ex))
+	L.append(_m("rb_4", "The Nursery", "rohan", ["rb_3"], 20, "Crib arrived. Two hundred screws. Help!", [
+		["goto", home, "Go to Rohan and Meena's at Lighthouse Point"],
+		["scene", "baby_nursery", "rohan", []],
+		["close", "rohan", 5],
+		["memory", "Built the nursery crib with Rohan"],
+	], 50, 1, ex))
+	L.append(_m("rb_5", "Cravings", "meena", ["rb_4"], 21, "Rohan's at work and I NEED pickles and ice cream. Please?", [
+		["money", -12],
+		["goto", home, "Take snacks to Meena at Lighthouse Point"],
+		["scene", "baby_care", "meena", []],
+		["close", "meena", 6],
+		["memory", "Pickles and ice cream for Meena"],
+	], 0, 1, ex))
+	L.append(_m("rb_6", "It's Time!", "rohan", ["rb_5"], 23, "IT'S TIME! My car won't start! Get Meena to the hospital, I'll meet you there!", [
+		["escort", "meena", "hospital", "Rush Meena to the hospital"],
+		["scene", "baby_birth", "meena", []],
+		["flag", "baby_born"],
+		["close", "rohan", 10], ["close", "meena", 10],
+		["memory", "Baby Asha was born - and I drove Meena to the hospital"],
+	], 200, 3, ex))
+	L.append(_m("rb_7", "Nappy School", "meena", ["rb_6"], 24, "Lesson one for the godparent: nappies. Come over!", [
+		["goto", home, "Go to Lighthouse Point"],
+		["scene", "baby_nappy", "meena", []],
+		["memory", "Nappy lesson with baby Asha"],
+	], 0, 1, ex))
+	L.append(_m("rb_8", "Bath Time", "meena", ["rb_7"], 25, "Asha's first proper bath! Bring a towel, it gets splashy.", [
+		["goto", home, "Go to Lighthouse Point"],
+		["scene", "baby_bath", "meena", []],
+		["memory", "Asha's first bath - everyone got wet"],
+	], 0, 1, ex))
+	L.append(_m("rb_9", "Night Shift", "rohan", ["rb_8"], 26, "We haven't slept in days. Keep me awake while Meena feeds her?", [
+		["hour", 20.0, 2.0, "Wait for the evening"],
+		["goto", home, "Go to Lighthouse Point"],
+		["scene", "baby_feed", "rohan", []],
+		["close", "rohan", 5],
+		["memory", "A night shift with Rohan, new dad"],
+	], 0, 1, ex))
+	L.append(_m("rb_10", "Godparent", "rohan", ["rb_9"], 27, "Naming day at the lighthouse, sunset. You're holding her!", [
+		["goto", home, "Go to the lighthouse at sunset"],
+		["scene", "godparent", "rohan", []],
+		["close", "rohan", 10], ["close", "meena", 10],
+		["memory", "Became Asha's godparent"],
+	], 300, 3, ex))
 	# Friends gang: Priya, Kabir, Tara
 	L.append(_m("fg_1", "The Gang", "rohan", ["bf_1"], 3, "Meet my friends! Beach tonight.", [
 		["goto", "beach:Sunny Bay", "Go to the beach at Sunny Bay"],

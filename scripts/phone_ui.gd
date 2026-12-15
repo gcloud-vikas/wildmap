@@ -92,6 +92,7 @@ const FOLDERS := {
 		{"id": "fast_run", "label": "Fast Run", "kind": "toggle", "icon": "FR"},
 	],
 	"World": [
+		{"id": "mission_pick", "label": "Missions", "kind": "open", "icon": "Ms"},
 		{"id": "time_morning", "label": "Morning", "kind": "once", "icon": "6"},
 		{"id": "time_noon", "label": "Noon", "kind": "once", "icon": "12"},
 		{"id": "time_evening", "label": "Evening", "kind": "once", "icon": "18"},
@@ -443,6 +444,9 @@ func run_cheat(c: Dictionary) -> void:
 		"open":
 			if c.id == "spawner":
 				view = "spawner"
+			elif c.id == "mission_pick":
+				hide_phone()
+				main.story.debug_menu()
 		"toggle":
 			var on: bool = not main.cheats.get(c.id, false)
 			main.set_cheat(c.id, on)

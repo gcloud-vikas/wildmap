@@ -167,6 +167,11 @@ func _look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 			if r < 0.15:
 				l["hat"] = 1
 				l["hat_color"] = SHIRTS[_rng.randi() % SHIRTS.size()]
+	# Now and then a mum-to-be, in a comfy maternity dress.
+	if female and kind == "civ" and _rng.randf() < 0.05:
+		l["pregnant"] = true
+		l["top"] = 7
+		l["shoe"] = 2
 	return l
 
 

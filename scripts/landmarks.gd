@@ -199,10 +199,102 @@ func _checkin() -> void:
 		"Departures: Mainland - FULL\nThere are only a few flights a year. When your family calls, you'll get a seat.")
 
 
+# ---------------------------------------------------------------- families
+
+# Parents out with their kids in villages, the city park and the beach.
+# Pure scenery: no physics, nothing can hit or hurt them, and they head off
+# as soon as there's trouble (a wanted level) or you drive close.
+var families: Array = []       # {parent, kid, dir, t}
+var _fam_t := 0.0
+
+
+func _update_families(delta: float) -> void:
+	for f in families:
+		var pa: Node3D = f.parent
+		var kd: Node3D = f.kid
+		if not is_instance_valid(pa) or not is_instance_valid(kd):
+			continue
+		f.t -= delta
+		if f.t <= 0.0:
+			f.t = randf_range(4.0, 9.0)
+			f.dir = f.dir.rotated(Vector3.UP, randf_range(-1.2, 1.2))
+		var np: Vector3 = pa.global_position + f.dir * 1.0 * delta
+		if main.terrain.is_water(np.x, np.z):
+			f.dir = -f.dir
+			continue
+		np.y = main.people._ground(np).y
+		pa.global_position = np
+		pa.rotation.y = atan2(-f.dir.x, -f.dir.z)
+		var side := Vector3(f.dir.z, 0, -f.dir.x)
+		var kp: Vector3 = np + side * 0.6 - f.dir * 0.2
+		kp.y = np.y
+		kd.global_position = kp
+		kd.rotation.y = pa.rotation.y
+		pa.mode = "walk"
+		pa.speed = 1.0
+		kd.mode = "walk"
+		kd.speed = 1.6
+		pa.animate(delta)
+		kd.animate(delta)
+	_fam_t -= delta
+	if _fam_t > 0.0:
+		return
+	_fam_t = 2.0
+	var pp: Vector3 = main.player.global_position
+	var danger: bool = main.npcs.wanted > 0
+	for i in range(families.size() - 1, -1, -1):
+		var f2: Dictionary = families[i]
+		var far: bool = not is_instance_valid(f2.parent) or f2.parent.global_position.distance_to(pp) > 120.0
+		if far or danger:
+			for n in [f2.parent, f2.kid]:
+				if is_instance_valid(n):
+					n.queue_free()
+			families.remove_at(i)
+	var h: float = main.sky.hour
+	if danger or h < 8.0 or h > 19.0 or main.interiors.inside() or families.size() >= 2 or main.player.is_driving():
+		return
+	var T = main.terrain
+	var ch: float = main.world.city_half()
+	var in_city: bool = absf(pp.x) < ch and absf(pp.z) < ch
+	var park: bool = in_city and pp.distance_to(main.world.spawn_point) < 90.0
+	var beach: bool = paradise != null and pp.distance_to(paradise.pos) < 120.0
+	var village: bool = not in_city and T.near_settlement(pp.x, pp.z, 120.0)
+	if not (park or beach or village) or randf() > 0.4:
+		return
+	var a := randf() * TAU
+	var at: Vector3 = pp + Vector3(cos(a), 0, sin(a)) * randf_range(18.0, 35.0)
+	if T.is_water(at.x, at.z) or (not in_city and T.on_road(at.x, at.z)):
+		return
+	at = main.people._ground(at)
+	var plook: Dictionary = main.npcs._look("civ", -1, at)
+	var klook: Dictionary = main.npcs._look("civ", -1, at)
+	klook["pregnant"] = false
+	klook["width"] = 0.9
+	klook["facial"] = 0
+	klook["acc"] = {}
+	klook["shoe"] = 0
+	klook["top"] = [0, 6, 2][randi() % 3]
+	klook["bottom"] = [1, 0][randi() % 2]
+	var parent = Humanoid.new()
+	add_child(parent)
+	parent.build(plook)
+	parent.global_position = at
+	var kid = Humanoid.new()
+	add_child(kid)
+	kid.build(klook)
+	kid.scale = Vector3.ONE * 0.62
+	kid.global_position = at + Vector3(0.6, 0, 0)
+	parent.hold("hold_hand")
+	families.append({"parent": parent, "kid": kid, "dir": Vector3(cos(a + PI * 0.6), 0, sin(a + PI * 0.6)), "t": 5.0})
+
+
 # ---------------------------------------------------------------- tourists
 
 func _process(delta: float) -> void:
-	if main == null or main.in_menu or paradise == null or main.player == null:
+	if main == null or main.in_menu or main.player == null:
+		return
+	_update_families(delta)
+	if paradise == null:
 		return
 	for hm in _tourists:
 		if is_instance_valid(hm):

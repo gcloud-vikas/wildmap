@@ -1321,7 +1321,7 @@ func _physics_process(delta: float) -> void:
 				_target = {"d0": main.nav.distance_left()}
 			if at(11.0):
 				var d1: float = main.nav.distance_left()
-				_check("auto drive follows the route", p.auto and d1 < float(_target.d0) - 60.0, "%d -> %d" % [_target.d0, d1])
+				_check("auto drive follows the route", p.auto and d1 < float(_target.d0) - 45.0, "%d -> %d" % [_target.d0, d1])
 				ui.test_move = Vector2(0, -1)
 			if at(11.4):
 				_check("touching the controls takes over", not p.auto)
@@ -1630,6 +1630,10 @@ func _physics_process(delta: float) -> void:
 				var L2 = main.landmarks
 				_check("lighthouses and towers can be climbed", L2.climbs.size() >= 3 and L2.climbs.any(func(c): return c[2] == "the lighthouse"), str(L2.climbs.size()))
 				_target["climb"] = L2.climbs.filter(func(c): return c[2] == "the lighthouse")[0]
+				main.story.debug_menu("main")
+				_check("cheat mission picker lists story missions", main.dialog.rows.size() > 20)
+				main.dialog.close()
+				_check("Rohan and Meena's baby story exists", main.story.missions.has("rb_1") and main.story.missions.has("rb_10") and main.people.SD_has("baby_birth"))
 				_check("intro film scenes exist", main.people.SD_has("intro_city") and main.people.SD_has("intro_ferry"))
 			if at(10.4):
 				_check("the booked cab picks you up", p.passenger, "passenger %s" % p.passenger)

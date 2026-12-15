@@ -586,6 +586,14 @@ func _generic() -> void:
 			lk["hat"] = 0
 			lk["glasses"] = 0
 			_cast[i] = {"look": lk, "female": _cast[i].female, "name": _cast[i].name, "id": _cast[i].get("id", "")}
+	# Per-scene clothing changes, e.g. top lifted for a scan.
+	var lo: Dictionary = sp.get("look_over", {})
+	for ci in lo:
+		var ii: int = int(ci)
+		if ii < _cast.size():
+			var lk2: Dictionary = _cast[ii].look.duplicate()
+			lk2.merge(lo[ci], true)
+			_cast[ii] = {"look": lk2, "female": _cast[ii].female, "name": _cast[ii].name, "id": _cast[ii].get("id", "")}
 	for a in sp.get("actors", []):
 		var idx: int = a[0]
 		var pos: Vector3 = a[1]
@@ -746,6 +754,63 @@ func _prop(name: String, pos: Vector3) -> void:
 		"flag":
 			mb.add_box(Vector3(0, 1.0, 0), Vector3(0.05, 2.0, 0.05), Color("9e9e9e"))
 			mb.add_box(Vector3(0.35, 1.75, 0), Vector3(0.7, 0.45, 0.02), Color("e53935"))
+		"baby":
+			# A newborn, always wrapped up in a blanket.
+			mb.add_box(Vector3(0, 0, 0), Vector3(0.22, 0.16, 0.42), Color("fff9c4"))
+			mb.add_box(Vector3(0, 0.03, 0.2), Vector3(0.24, 0.18, 0.1), Color("fff59d"))
+			mb.add_box(Vector3(0, 0.06, 0.24), Vector3(0.12, 0.11, 0.1), Color("f1c7a5"))
+		"tub_bath":
+			# Baby bath: a little tub full of bubbles, only the head and a hand peek out.
+			mb.add_box(Vector3(0, 0.45, 0), Vector3(0.7, 0.25, 0.45), Color("81d4fa"))
+			mb.add_box(Vector3(0, 0.16, 0), Vector3(0.6, 0.32, 0.4), Color("eceff1"))
+			for k in 9:
+				mb.add_box(Vector3(-0.24 + (k % 3) * 0.24, 0.6 + (k % 2) * 0.03, -0.12 + int(k / 3) * 0.12), Vector3(0.2, 0.1, 0.14), Color("fafafa"))
+			mb.add_box(Vector3(0.12, 0.7, 0.0), Vector3(0.12, 0.11, 0.11), Color("f1c7a5"))
+			mb.add_box(Vector3(-0.12, 0.66, 0.08), Vector3(0.05, 0.05, 0.05), Color("f1c7a5"))
+		"changing":
+			# Changing table with the baby lying on the mat in a onesie.
+			mb.add_box(Vector3(0, 0.45, 0), Vector3(1.0, 0.9, 0.6), Color("fafafa"))
+			mb.add_box(Vector3(0, 0.93, 0), Vector3(0.8, 0.06, 0.5), Color("b2dfdb"))
+			mb.add_box(Vector3(0, 1.02, 0.02), Vector3(0.34, 0.1, 0.16), Color("ffe082"))
+			mb.add_box(Vector3(0.22, 1.02, 0.02), Vector3(0.11, 0.1, 0.11), Color("f1c7a5"))
+			mb.add_box(Vector3(-0.22, 1.0, -0.04), Vector3(0.1, 0.06, 0.05), Color("ffe082"))
+			mb.add_box(Vector3(-0.22, 1.0, 0.08), Vector3(0.1, 0.06, 0.05), Color("ffe082"))
+			mb.add_box(Vector3(-0.38, 0.98, -0.2), Vector3(0.12, 0.06, 0.12), Color("ffffff"))
+		"newborn":
+			# Just born: rosy-red face, wrapped straight away in a soft towel.
+			mb.add_box(Vector3(0, 0, 0), Vector3(0.22, 0.16, 0.4), Color("fafafa"))
+			mb.add_box(Vector3(0, 0.03, 0.19), Vector3(0.24, 0.18, 0.1), Color("eeeeee"))
+			mb.add_box(Vector3(0, 0.06, 0.23), Vector3(0.12, 0.11, 0.1), Color("e8907a"))
+		"birth_set":
+			# A sheet draped over her raised knees (nothing shown), a side table with
+			# a basin and towels, and a little warming cot.
+			mb.add_box(Vector3(0, 1.0, 0.25), Vector3(1.0, 0.05, 0.5), Color("b3e5fc"), Basis(Vector3.RIGHT, -0.5))
+			mb.add_box(Vector3(0, 0.98, -0.15), Vector3(1.0, 0.05, 0.45), Color("b3e5fc"), Basis(Vector3.RIGHT, 0.55))
+			mb.add_box(Vector3(0, 0.82, -0.42), Vector3(1.0, 0.4, 0.04), Color("b3e5fc"))
+			mb.add_box(Vector3(1.35, 0.45, -0.35), Vector3(0.6, 0.9, 0.5), Color("eceff1"))
+			mb.add_box(Vector3(1.35, 0.94, -0.25), Vector3(0.36, 0.08, 0.26), Color("90caf9"))
+			mb.add_box(Vector3(1.2, 0.93, -0.5), Vector3(0.2, 0.05, 0.16), Color("ffffff"))
+		"wrap":
+			# A light feeding blanket over her shoulder and the baby.
+			mb.add_box(Vector3(0, 0, 0), Vector3(0.5, 0.42, 0.06), Color("e1bee7"))
+			mb.add_box(Vector3(0.18, 0.22, 0.08), Vector3(0.14, 0.06, 0.2), Color("e1bee7"))
+		"crib":
+			mb.add_box(Vector3(0, 0.45, 0), Vector3(1.2, 0.06, 0.7), Color("fafafa"))
+			for cx in [-0.58, 0.58]:
+				mb.add_box(Vector3(cx, 0.55, 0), Vector3(0.05, 1.1, 0.7), Color("fafafa"))
+			for k in 9:
+				mb.add_box(Vector3(-0.5 + k * 0.125, 0.75, -0.33), Vector3(0.03, 0.5, 0.03), Color("fafafa"))
+				mb.add_box(Vector3(-0.5 + k * 0.125, 0.75, 0.33), Vector3(0.03, 0.5, 0.03), Color("fafafa"))
+			mb.add_box(Vector3(0, 0.52, 0), Vector3(1.1, 0.08, 0.6), Color("b3e5fc"))
+		"scan":
+			mb.add_box(Vector3(0, 0.6, 0), Vector3(0.5, 1.2, 0.5), Color("eceff1"))
+			mb.add_box(Vector3(0, 1.45, 0), Vector3(0.6, 0.45, 0.06), Color("263238"))
+			mb.add_box(Vector3(0, 1.45, -0.035), Vector3(0.5, 0.36, 0.01), Color("4dd0e1"))
+			mb.add_box(Vector3(0.02, 1.43, -0.04), Vector3(0.16, 0.12, 0.01), Color("e0f7fa"))
+		"tub":
+			mb.add_box(Vector3(0, 0.45, 0), Vector3(0.7, 0.25, 0.45), Color("81d4fa"))
+			mb.add_box(Vector3(0, 0.6, 0), Vector3(0.62, 0.06, 0.38), Color("fafafa"))
+			mb.add_box(Vector3(0, 0.16, 0), Vector3(0.6, 0.32, 0.4), Color("eceff1"))
 		"ball":
 			mb.add_box(Vector3.ZERO, Vector3(0.24, 0.24, 0.24), Color("fafafa"))
 			mb.add_box(Vector3.ZERO, Vector3(0.25, 0.08, 0.25), Color("1e88e5"))

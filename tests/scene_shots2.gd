@@ -1,7 +1,7 @@
 extends Node
 var main
 var f := 0
-var kinds := ["intro_city", "intro_call"]
+var kinds := ["baby_scan", "baby_birth"]
 var ki := 0
 var st := 0
 func _ready() -> void:
@@ -11,7 +11,10 @@ func _process(_d: float) -> void:
 	if f < 30:
 		return
 	var P = main.people
+	if f == 5:
+		main.story._t = 9999.0
 	if f == 30:
+		main.dialog.close()
 		P.know("riya", true)
 		P.rel.riya.partner = true
 		DirAccess.make_dir_recursive_absolute("/tmp/sshots")
@@ -21,7 +24,9 @@ func _process(_d: float) -> void:
 	var cs = main.cutscene
 	if not cs.playing and st == 0:
 		var k: String = kinds[ki]
-		P.scene(k, "riya", [], Callable(), [], {"gift": "Flowers"})
+		main.story.flags["meena_pregnant"] = k in ["baby_scan", "baby_care", "baby_nursery"]
+		main.story.flags["baby_born"] = not (k in ["baby_scan", "baby_care", "baby_nursery"])
+		P.scene(k, "rohan", [], Callable(), [], {})
 		st = 1
 		return
 	if st >= 1:
