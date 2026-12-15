@@ -94,8 +94,15 @@ func build(look: Dictionary) -> void:
 	# 22 backless evening dress, 23 leather jacket, 24 silk blouse, 25 satin slip
 	# dress, 26 open-collar tux, 27 knit polo, 28 linen shirt, 29 gym tank,
 	# 30 high-waist bikini. Bottoms 10 pencil skirt, 11 leather mini skirt.
-	if top in [19, 20, 21, 22, 24, 25, 30, 32] and not female:
-		top = {19: 6, 20: 4, 21: 4, 22: 4, 24: 1, 25: 1, 30: 9, 32: 31}[top]
+	if top in [19, 20, 21, 22, 24, 25, 30, 32, 35, 36] and not female:
+		top = {19: 6, 20: 4, 21: 4, 22: 4, 24: 1, 25: 1, 30: 9, 32: 31, 35: 37, 36: 37}[top]
+	# Summer sleepwear: 35 cami + short shorts, 36 short nightie, 37 tee + sleep shorts.
+	if top == 35:
+		bottom = 6
+		pants = shirt.darkened(0.15)
+	elif top == 37:
+		bottom = 1
+		pants = shirt.darkened(0.3)
 	# Sleepwear: 31 pyjamas, 32 nightgown, 33 sleep tank + shorts, 34 big sleep tee.
 	if top == 31:
 		bottom = 0
@@ -128,11 +135,11 @@ func build(look: Dictionary) -> void:
 	var hip_w := (0.46 if female else 0.42) * w * (0.94 if toned and not female else 1.0)
 	var bare_chest := top == 9 and not female
 	var bikini := top == 9 and female           # two-piece swimsuit
-	var long_top := top in [5, 7, 8, 15, 19, 20, 21, 22, 25, 32, 34]            # covers the hips / legs
+	var long_top := top in [5, 7, 8, 15, 19, 20, 21, 22, 25, 32, 34, 36]            # covers the hips / legs
 	var top_col: Color = Color("111418") if top == 10 else shirt
 	var torso_col: Color = skin if bare_chest or bikini else top_col
-	var sleeve_short := top in [0, 6, 7, 9, 12, 13, 14, 15, 18, 19, 20, 21, 22, 24, 25, 27, 28, 29, 32, 33, 34]
-	var sleeveless := top in [6, 9, 14, 15, 18, 19, 20, 21, 22, 25, 29, 32, 33] or (top == 7 and female)
+	var sleeve_short := top in [0, 6, 7, 9, 12, 13, 14, 15, 18, 19, 20, 21, 22, 24, 25, 27, 28, 29, 32, 33, 34, 35, 36, 37]
+	var sleeveless := top in [6, 9, 14, 15, 18, 19, 20, 21, 22, 25, 29, 32, 33, 35, 36] or (top == 7 and female)
 	var hip_col: Color = pants
 	if top in [10, 16, 18]:
 		hip_col = top_col
@@ -287,6 +294,17 @@ func build(look: Dictionary) -> void:
 			box.call("chest", Vector3(0, 0.25, -0.146), Vector3(0.08, 0.03, 0.01), shirt.lightened(0.4))
 		33:     # sleep tank and shorts
 			box.call("chest", Vector3(0, 0.3, -0.13), Vector3(0.12, 0.04, 0.03), skin)
+		35:     # cami top with thin straps
+			box.call("chest", Vector3(0, 0.29, 0), Vector3(chest_w - 0.04, 0.08, 0.27), skin)
+			for sx5 in [-0.1, 0.1]:
+				box.call("chest", Vector3(sx5, 0.29, -0.137), Vector3(0.015, 0.08, 0.01), shirt)
+			box.call("chest", Vector3(0, 0.2, -0.146), Vector3(0.1, 0.02, 0.01), shirt.lightened(0.4))
+		36:     # short nightie, mid-thigh, thin straps
+			box.call("hips", Vector3(0, -0.1, 0), Vector3(hip_w + 0.1, 0.32, 0.32), shirt)
+			box.call("chest", Vector3(0, 0.29, 0), Vector3(chest_w - 0.04, 0.08, 0.27), skin)
+			box.call("hips", Vector3(0, -0.25, 0), Vector3(hip_w + 0.12, 0.03, 0.34), shirt.lightened(0.4))
+		37:     # tee and sleep shorts
+			box.call("chest", Vector3(0, 0.3, -0.13), Vector3(0.12, 0.04, 0.03), shirt.lightened(0.2))
 		34:     # big sleep tee, down to mid-thigh
 			box.call("hips", Vector3(0, -0.1, 0), Vector3(hip_w + 0.06, 0.32, 0.29), shirt)
 			box.call("chest", Vector3(0, 0.14, -0.146), Vector3(0.14, 0.08, 0.01), shirt.lightened(0.4))
@@ -417,7 +435,7 @@ func build(look: Dictionary) -> void:
 	if acc.get("earrings", false):
 		box.call("head", Vector3(-0.145, 0.15, 0), Vector3(0.02, 0.04, 0.02), Color("ffd54f"))
 		box.call("head", Vector3(0.145, 0.15, 0), Vector3(0.02, 0.04, 0.02), Color("ffd54f"))
-	var legs_bare := bottom in [1, 5, 6, 8, 9, 10, 11] or (bottom in [2, 7] and not long_top) or (top in [9, 18] and female) or top in [7, 15, 19, 20, 25, 32, 34]
+	var legs_bare := bottom in [1, 5, 6, 8, 9, 10, 11] or (bottom in [2, 7] and not long_top) or (top in [9, 18] and female) or top in [7, 15, 19, 20, 25, 32, 34, 36]
 	if top in [21, 22]:
 		legs_bare = false
 	if top == 16:

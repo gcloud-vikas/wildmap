@@ -206,10 +206,15 @@ func anchor(a: String):
 						elif bits.size() > 1 and bits[1] == "front":
 							p = pl.pos + pl.front * (pl.r * 0.75 + 3.0)
 			elif a.begins_with("beach:") or a.begins_with("sea:"):
-				var vn := a.split(":")[1]
-				for v in t.villages:
-					if v.name == vn:
-						p = _shore(v.pos, a.begins_with("sea:"))
+				# The coast never moves: work each one out once.
+				if _shore_cache.has(a):
+					p = _shore_cache[a]
+				else:
+					var vn := a.split(":")[1]
+					for v in t.villages:
+						if v.name == vn:
+							p = _shore(v.pos, a.begins_with("sea:"))
+					_shore_cache[a] = p
 			elif a.begins_with("x:"):
 				var xz := a.substr(2).split(",")
 				p = Vector3(float(xz[0]), 0, float(xz[1]))
@@ -219,6 +224,9 @@ func anchor(a: String):
 	if not a.begins_with("sea:"):
 		p.y = t.ground_height(p.x, p.z) if absf(p.x) > w.city_half() or absf(p.z) > w.city_half() else maxf(p.y, 0.1)
 	return p
+
+
+var _shore_cache := {}
 
 
 func _shore(c: Vector2, out: bool) -> Vector3:

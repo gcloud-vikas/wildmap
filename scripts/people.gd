@@ -287,7 +287,8 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 func sleep_look(look: Dictionary, id := "") -> Dictionary:
 	var l := look.duplicate(true)
 	var female: bool = l.get("female", false)
-	var opts: Array = [31, 32, 33, 34] if female else [31, 33, 34]
+	# Mostly light summer sets (it's a tropical island), pyjamas now and then.
+	var opts: Array = [35, 36, 33, 34, 35, 36, 31, 32] if female else [37, 33, 37, 34, 31]
 	var h: int = absi(hash(id if id != "" else "you"))
 	l["top"] = opts[h % opts.size()]
 	var cols: Array = [Color("f8bbd0"), Color("b3e5fc"), Color("c5e1a5"), Color("fff9c4"), Color("d1c4e9"), Color("90a4ae"), Color("ffccbc"), Color("80cbc4")] if female else [Color("90a4ae"), Color("1a237e"), Color("546e7a"), Color("8d6e63"), Color("37474f"), Color("b3e5fc")]

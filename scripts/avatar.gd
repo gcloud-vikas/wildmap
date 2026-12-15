@@ -10,7 +10,7 @@ const TOPS := ["T-shirt", "Shirt", "Hoodie", "Jacket", "Suit", "Kurta", "Tank to
 	"Open shirt", "Hawaiian shirt", "Crop top", "Party dress", "Jumpsuit", "Blazer", "One-piece swimsuit",
 	"Bodycon mini dress", "Little black dress", "One-shoulder gown", "Backless evening dress", "Leather jacket", "Silk blouse", "Satin slip dress",
 	"Open-collar tux", "Knit polo", "Linen shirt", "Gym tank", "High-waist bikini",
-	"Pyjamas", "Nightgown", "Sleep tank & shorts", "Big sleep tee"]
+	"Pyjamas", "Nightgown", "Sleep tank & shorts", "Big sleep tee", "Cami & shorts", "Short nightie", "Tee & sleep shorts"]
 const PATTERNS := ["Plain", "Stripes", "Flowers"]
 const FACIAL := ["Clean shaven", "Stubble", "Moustache", "Goatee", "Short beard", "Full beard"]
 const GLASSES := ["None", "Sunglasses", "Glasses"]

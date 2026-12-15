@@ -348,10 +348,56 @@ func _on_ground() -> bool:
 	return false
 
 
+var _safe_v := Vector3.ZERO
+var _safe_p := Vector3.ZERO
+var _rescue_t := 0.0
+
+
+# A physics glitch (a hard overlap with something) can fling a car at hundreds
+# of m/s or push it under the ground. Catch both and put the car back.
+func _sanity(delta: float) -> void:
+	if freeze:
+		return
+	var v := linear_velocity
+	if not v.is_finite() or v.length() > 110.0:
+		linear_velocity = _safe_v * 0.5
+		angular_velocity = Vector3.ZERO
+		global_position = _safe_p
+		if main_ref() != null and main_ref().diag != null:
+			main_ref().diag.log_event("car fling caught")
+		return
+	var m = main_ref()
+	if m != null and m.terrain != null:
+		var g: float = m.terrain.ground_height(global_position.x, global_position.z)
+		if global_position.y < g - 6.0:
+			_rescue_t += delta
+			if _rescue_t > 0.3:
+				_rescue_t = 0.0
+				global_position = Vector3(global_position.x, g + 1.5, global_position.z)
+				linear_velocity = Vector3.ZERO
+				angular_velocity = Vector3.ZERO
+				rotation = Vector3(0, rotation.y, 0)
+				if m.diag != null:
+					m.diag.log_event("car under the ground: lifted back up")
+				return
+		else:
+			_rescue_t = 0.0
+	_safe_v = v
+	_safe_p = global_position
+
+
+func main_ref():
+	var t := get_tree()
+	if t == null or t.current_scene == null:
+		return null
+	return t.current_scene if t.current_scene.get("terrain") != null else null
+
+
 func _physics_process(delta: float) -> void:
 	_puppet_check()
 	if ai:
 		return
+	_sanity(delta)
 	var fwd := forward_speed()
 	var spd := linear_velocity.length()
 	# Steering gets gentler with speed (in m/s, the same for every vehicle), so a

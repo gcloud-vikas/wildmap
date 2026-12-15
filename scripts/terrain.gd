@@ -716,6 +716,10 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 			B.call(Vector3(0, sz.y, 0), Vector3(sz.x + 0.6, 0.3, sz.z + 0.6), col)
 			B.call(Vector3(0, sz.y + 1.6, 0), Vector3(sz.x, 0.2, sz.z), col.darkened(0.2), false)
 			B.call(Vector3(0, sz.y + 0.7, -sz.z / 2.0), Vector3(sz.x, 1.1, 0.15), col, false)
+			for lx in [-0.25, 0.25]:
+				B.call(Vector3(lx, sz.y / 2.0, sz.z / 2.0 + 0.35), Vector3(0.06, sz.y, 0.06), col.lightened(0.2), false)
+			for k in int(sz.y / 0.4):
+				B.call(Vector3(0, 0.3 + k * 0.4, sz.z / 2.0 + 0.35), Vector3(0.5, 0.05, 0.05), col.lightened(0.2), false)
 		"hull":
 			var roll := bas * Basis(Vector3.BACK, 0.35)
 			if mb != null:
@@ -757,6 +761,12 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 						B.call(Vector3(sx * sz.x * 0.5 * f, lvl + 3.0, sz2 * sz.z * 0.5 * f), Vector3(0.22, 6.0, 0.22), col if int(lvl / 6.0) % 2 == 0 else Color("f2f2f2"), lvl < 6.0)
 				B.call(Vector3(0, lvl + 6.0, 0), Vector3(sz.x * f, 0.15, sz.z * f), Color("9e9e9e"), false)
 				lvl += 6.0
+			# A standing platform at the top and a ladder up the front.
+			B.call(Vector3(0, hh - 0.1, 0), Vector3(2.6, 0.2, 2.6), Color("9e9e9e"))
+			B.call(Vector3(0, hh + 0.6, -1.3), Vector3(2.6, 0.08, 0.06), Color("9e9e9e"), false)
+			B.call(Vector3(0, hh + 0.6, 1.3), Vector3(2.6, 0.08, 0.06), Color("9e9e9e"), false)
+			for lx in [-0.25, 0.25]:
+				B.call(Vector3(lx, hh / 2.0, -sz.z * 0.5 - 0.15), Vector3(0.06, hh, 0.06), Color("bdbdbd"), false)
 			B.call(Vector3(0, hh + 2.0, 0), Vector3(0.3, 4.0, 0.3), Color("9e9e9e"), false)
 			B.call(Vector3(0, hh + 4.2, 0), Vector3(0.6, 0.6, 0.6), Color("ff1744"), false)
 		"mudtrack":
@@ -1093,9 +1103,13 @@ func _process(_delta: float) -> void:
 			continue
 		_inflight[key] = job
 		_tasks[key] = WorkerThreadPool.add_task(_job.bind(job[0], job[1], job[2]))
+	# Add at most one finished chunk per frame: building its mesh and collision
+	# on the main thread is the expensive part, so spreading it out stops the
+	# stutter when you drive fast.
 	_mutex.lock()
-	var done := _done.duplicate()
-	_done.clear()
+	var done: Array = []
+	if not _done.is_empty():
+		done.append(_done.pop_front())
 	_mutex.unlock()
 	for d in done:
 		_inflight.erase(d.key)

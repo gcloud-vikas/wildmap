@@ -93,7 +93,7 @@ func _process(_d: float) -> void:
 		_setup(cs, "pier", lk, nm)
 	if f == 40:
 		get_viewport().get_texture().get_image().save_png("/home/claude/deliver/Wildmap-new-characters.png")
-		var ids2 := ["riya", "zoe", "nisha", "elena", "aarav", "leo", "daniel"]
+		var ids2 := ["riya", "zoe", "nisha", "elena", "sofia", "jade", "aarav", "leo"]
 		var lk2: Array = []
 		var nm2: Array = []
 		for id in ids2:

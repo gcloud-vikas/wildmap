@@ -458,7 +458,10 @@ func _physics_process(delta: float) -> void:
 				# Real frame-to-frame time (the Performance monitor only refreshes once a second).
 				var now: int = Time.get_ticks_usec()
 				if _target.has("last"):
-					_target.max_ms = maxf(_target.max_ms, (now - int(_target.last)) / 1000.0)
+					var fr: float = (now - int(_target.last)) / 1000.0
+					if fr > 30.0:
+						print("HITCH %.1f ms at t=%.2f chunks=%d jobs=%d an=%d" % [fr, t, main.terrain.loaded_chunks(), main.terrain.pending_jobs(), main.wildlife.animals.size()])
+					_target.max_ms = maxf(_target.max_ms, fr)
 				_target["last"] = now
 			if at(6.0):
 				ui.test_move = Vector2.ZERO
@@ -1501,6 +1504,8 @@ func _physics_process(delta: float) -> void:
 				p.set_auto(true)
 			if at(5.0) or at(10.0) or at(15.0) or at(20.0) or at(25.0):
 				print("AUTODBG t car=%s dest=%s auto=%s drv=%s spd=%.1f route=%d" % [_car.global_position, main.nav.destination, p.auto, p.is_driving(), _car.linear_velocity.length(), main.nav.route.size()])
+			if t > 1.0 and t < 40.0 and int(t * 4.0) != int((t - 0.016) * 4.0):
+				print("AUTODBG %.2f car=%s dest=%s auto=%s drv=%s spd=%.1f up=%.2f" % [t, _car.global_position, main.nav.destination, p.auto, p.is_driving(), _car.linear_velocity.length(), _car.global_basis.y.y])
 			if at(40.0):
 				var dd: float = Vector2(_car.global_position.x - _target.dest.x, _car.global_position.z - _target.dest.z).length()
 				_check("auto drive brakes and parks at the marker", not p.auto and _car.linear_velocity.length() < 1.0 and dd < 25.0, "dist %.0f m, speed %.1f, auto %s, story %s, dlg %s, drv %s, pos %s" % [dd, _car.linear_velocity.length(), p.auto, main.story.active, main.dialog.title if main.dialog.is_open else "-", p.is_driving(), _car.global_position])
@@ -1622,12 +1627,28 @@ func _physics_process(delta: float) -> void:
 				var p2: String = main.saves.main_path()
 				main.saves.slot = 1
 				_check("a second player gets their own save file", p2 != main.saves.main_path() and main.saves.main_path() == main.saves.MAIN_PATH)
+				var L2 = main.landmarks
+				_check("lighthouses and towers can be climbed", L2.climbs.size() >= 3 and L2.climbs.any(func(c): return c[2] == "the lighthouse"), str(L2.climbs.size()))
+				_target["climb"] = L2.climbs.filter(func(c): return c[2] == "the lighthouse")[0]
 				_check("intro film scenes exist", main.people.SD_has("intro_city") and main.people.SD_has("intro_ferry"))
 			if at(10.4):
 				_check("the booked cab picks you up", p.passenger, "passenger %s" % p.passenger)
+			if at(16.0):
+				var cl: Array = _target.climb
+				main.teleport(cl[0])
+				p.global_position = cl[0] + Vector3.UP * 0.3
+			if at(16.5):
+				var acts: Array = main.landmarks._climb_actions()
+				_check("CLIMB UP at the lighthouse door", not acts.is_empty() and acts[0][0] == "CLIMB UP")
+				if not acts.is_empty():
+					acts[0][1].call()
+			if at(19.0):
+				var cl2: Array = _target.climb
+				_check("you reach the top of the lighthouse and stay there", p.global_position.y > cl2[0].y + 20.0, "y %.1f vs base %.1f" % [p.global_position.y, cl2[0].y])
 			if at(15.0):
 				var dd2: float = Vector2(p.global_position.x - _target.ride_to.x, p.global_position.z - _target.ride_to.z).length()
 				_check("the cab drops you at the destination", dd2 < 130.0 and not p.passenger, "%.0f m away" % dd2)
+			if at(19.5):
 				_next()
 		48:
 			var fails := 0

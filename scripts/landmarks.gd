@@ -25,6 +25,7 @@ func setup() -> void:
 				marina = pl
 			"airport":
 				airport = pl
+	_find_climbs()
 	var B = main.boards
 	if B == null:
 		return
@@ -38,6 +39,56 @@ func setup() -> void:
 	if airport != null:
 		var b3 := Basis(Vector3.UP, airport.yaw)
 		B.add("lm_airport", airport.pos + b3 * Vector3(0, 0, -60), b3 * Vector3(0, 0, -1), "WILDMAP AIRPORT", "Departures", 7.0, 1.6, 2.0, Color("1565c0"))
+
+
+# ---------------------------------------------------------------- climbing
+
+# Things you can climb: lighthouses (stairs inside), the radio tower, watch
+# towers (ladders) and the airport control tower. [base, top, name]
+var climbs: Array = []
+
+
+func _find_climbs() -> void:
+	climbs.clear()
+	for hd in main.terrain.houses:
+		var p: Vector3 = hd[0]
+		var sz: Vector3 = hd[3]
+		var b := Basis(Vector3.UP, hd[1])
+		match String(hd[4]):
+			"lighthouse":
+				climbs.append([p + b * Vector3(0, 0, -sz.z * 0.5 - 1.2), p + Vector3(0, 24.4, 0), "the lighthouse", 3.0])
+			"radiotower":
+				climbs.append([p + b * Vector3(0, 0, -sz.z * 0.5 - 1.0), p + Vector3(0, sz.y + 0.1, 0), "the radio tower", 2.6])
+			"watchtower":
+				climbs.append([p + b * Vector3(0, 0, sz.z * 0.5 + 1.0), p + Vector3(0, sz.y + 0.25, 0), "the watchtower", 2.2])
+			"box":
+				if absf(sz.y - 26.0) < 0.1 and absf(sz.x - 5.0) < 0.1:
+					climbs.append([p + b * Vector3(0, 0, -sz.z * 0.5 - 1.0), p + Vector3(0, 26.1, 0), "the control tower", 2.0])
+
+
+func _climb_actions() -> Array:
+	var pp: Vector3 = main.player.global_position
+	for c in climbs:
+		var base: Vector3 = c[0]
+		var top: Vector3 = c[1]
+		if Vector2(pp.x - base.x, pp.z - base.z).length() < 2.6 and absf(pp.y - base.y) < 3.0:
+			var cc: Array = c
+			return [["CLIMB UP", func(): _climb(cc, true)]]
+		if Vector2(pp.x - top.x, pp.z - top.z).length() < float(c[3]) and absf(pp.y - top.y) < 2.0:
+			var cc2: Array = c
+			return [["CLIMB DOWN", func(): _climb(cc2, false)]]
+	return []
+
+
+func _climb(c: Array, up: bool) -> void:
+	var p = main.player
+	p.human.play("raise_hand", 0.6)
+	main.interiors.fade(func():
+		var to: Vector3 = c[1] if up else c[0]
+		p.global_position = to + Vector3.UP * 0.3
+		p.velocity = Vector3.ZERO
+		main.terrain.ensure_loaded(to)
+		main.ui.toast(("Top of %s. What a view!" % c[2]) if up else "Back down"), 0.8)
 
 
 # Story anchors: "tourist", "marina", "airport".
@@ -66,7 +117,7 @@ func _near(p, r := 2.6) -> bool:
 # ---------------------------------------------------------------- context buttons
 
 func actions() -> Array:
-	var out: Array = []
+	var out: Array = _climb_actions()
 	if paradise != null:
 		if _near(paradise.get("snack")):
 			out.append(["SNACKS", _snack_menu])
