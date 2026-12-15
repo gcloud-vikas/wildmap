@@ -566,3 +566,14 @@ Next: Phase 6 (relationships + life director).
 - World: Paradise Beach (tourists, snack bar, restrooms), Island Marina (rent jet ski / speedboat), Wildmap Airport + "Family Calling" (only flight off the island), wildlife everywhere, intro film on new game (rewatch from Memories).
 - Characters: new outfits (open/Hawaiian shirt, crop top, party dress, jumpsuit, blazer, one-piece, denim shorts, sparkly skirt, board shorts, sarong, patterns), eyes/brows/ears, baked shading on all boxes.
 - Up to 3 players per phone (Switch player on the home screen).
+- Later on 2026-12-15/16 (code only): glam outfits + Toned build + new hair; sleepwear incl. summer sets (bed and bedtime
+  scenes, partners under the blanket); 6 new dateables (sofia, jade, luna, kai, marcus, adrian); climbing (lighthouse,
+  radio tower, watchtowers, airport tower: landmarks.climbs); Rohan & Meena baby arc rb_1..rb_10 (covered scenes:
+  scan with bare bump, birth under a sheet, baby always wrapped / onesie / bubbles); background pregnant women and
+  families with kids (scenery only, never harmable); cheat Mission picker (World folder) with body switch;
+  car fling / under-ground rescue (car._sanity), one terrain chunk per frame, coast anchors cached. Tests 284/284.
+- Content line (kept): no nudity for adults (towels, foam, swimwear, blankets, sheets), never any child nudity,
+  nothing sexual.
+- Still open: APK build when Vikas says; crash cause to confirm from the next build's report; Nearby play needs
+  dl.google.com, maven.google.com, repo1.maven.org allowed; GitHub release needs keystore secrets + Run workflow;
+  ideas not started: gang truce/join, separate premium boutique, stripped engine for a smaller APK.
