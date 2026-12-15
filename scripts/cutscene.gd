@@ -418,10 +418,10 @@ func _stage() -> void:
 			if fancy:
 				_light(Vector3(0, 1.1, 0), Color("ffcc80"), 0.8, 3.0)
 			var a := _actor(you, Vector3(-1.1, SIT + 0.48, 0), -PI * 0.5, "sit_bench", "eat")
-			var b := _actor(them, Vector3(1.1, SIT + 0.48, 0) if fancy else Vector3(0, SIT + 0.48, 0.85), PI * 0.5 if fancy else PI, "sit_bench")
+			var b := _actor(them, Vector3(1.1, SIT + 0.48, 0) if fancy else Vector3(0, SIT + 0.48, 0.85), PI * 0.5 if fancy else 0.0, "sit_bench")
 			if not fancy:
 				var m := _actor(2, Vector3(1.1, SIT + 0.48, 0), PI * 0.5, "sit_bench", "eat")
-				var d := _actor(3, Vector3(0, SIT + 0.48, -0.85), 0.0, "sit_bench")
+				var d := _actor(3, Vector3(0, SIT + 0.48, -0.85), PI, "sit_bench")
 				_beats = [[0.3, func(): d.play("laugh", 1.6)], [0.55, func(): m.play("clap", 1.2)], [0.8, func():
 					a.clear()
 					a.play("laugh", 1.4)]]

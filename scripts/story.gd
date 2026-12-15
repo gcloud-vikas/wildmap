@@ -202,21 +202,60 @@ func anchor(a: String):
 
 
 func _shore(c: Vector2, out: bool) -> Vector3:
+	# The nearest stretch of real coast: water that goes on out to the open sea
+	# (not a river or a pond), standing on the dry sand a few metres up the beach.
 	var t = main.terrain
 	var best := Vector3(c.x, 0, c.y)
 	var bd := INF
-	for k in 24:
-		var a := k * TAU / 24.0
+	var fallback := Vector3(c.x, 0, c.y)
+	var fd := INF
+	for k in 36:
+		var a := k * TAU / 36.0
 		var dir := Vector2(cos(a), sin(a))
-		for i in range(1, 60):
-			var q := c + dir * i * 12.0
-			if t.base_height(q.x, q.y) < t.SEA + 0.3:
-				var d := i * 12.0
-				if d < bd:
-					bd = d
-					var land := q - dir * (6.0 if not out else -60.0)
-					best = Vector3(land.x, t.SEA - 0.2 if out else t.base_height(land.x, land.y), land.y)
+		for i in range(1, 70):
+			var q := c + dir * i * 10.0
+			if t.base_height(q.x, q.y) >= t.SEA + 0.3:
+				continue
+			var d := i * 10.0
+			var open := true
+			for far in [60.0, 140.0, 240.0]:
+				var o: Vector2 = q + dir * far
+				if t.base_height(o.x, o.y) > t.SEA - 0.5:
+					open = false
+					break
+			if not open:
+				if d < fd:
+					fd = d
+					fallback = Vector3(q.x, t.base_height(q.x, q.y), q.y)
 				break
+			if d < bd:
+				bd = d
+				if out:
+					var o2 := q + dir * 60.0
+					best = Vector3(o2.x, t.SEA - 0.2, o2.y)
+				else:
+					# Walk back up the beach to dry, gentle sand.
+					# Far enough up the sand that a circle of people (or a
+					# campfire party) round it stays dry.
+					var land := q
+					for s in range(2, 30):
+						land = q - dir * s * 2.0
+						if t.base_height(land.x, land.y) < t.SEA + 1.1:
+							continue
+						var dry := true
+						for r in 8:
+							var e: Vector2 = land + Vector2(cos(r * TAU / 8.0), sin(r * TAU / 8.0)) * 9.0
+							if t.base_height(e.x, e.y) < t.SEA + 0.5:
+								dry = false
+								break
+						if dry:
+							break
+					best = Vector3(land.x, t.base_height(land.x, land.y), land.y)
+			break
+	if bd == INF and not out:
+		var dir2 := Vector2(fallback.x - c.x, fallback.z - c.y).normalized()
+		var land2 := Vector2(fallback.x, fallback.z) - dir2 * 8.0
+		return Vector3(land2.x, t.base_height(land2.x, land2.y), land2.y)
 	return best
 
 
@@ -1043,11 +1082,24 @@ func _partner_invites(dt: float) -> void:
 	_inv_t -= dt
 	if _inv_t > 0.0:
 		return
-	_inv_t = _rng.randf_range(240.0, 600.0)
-	var ps: Array = main.people.partners()
+	_inv_t = _rng.randf_range(90.0, 240.0)
+	# Plans come about once or twice a week per partner (a game day is 24 real
+	# minutes), never more than one a day across all partners.
+	var today: int = main.game_day
+	if int(flags.get("last_inv_day", -9)) >= today:
+		return
+	var ps: Array = []
+	for p in main.people.partners():
+		var r: Dictionary = main.people.rel[p]
+		if not r.has("next_inv"):
+			r["next_inv"] = today + _rng.randi_range(1, 3)
+		if int(r.next_inv) <= today:
+			ps.append(p)
 	if ps.is_empty():
 		return
 	var who: String = ps[_rng.randi() % ps.size()]
+	main.people.rel[who]["next_inv"] = today + _rng.randi_range(3, 5)
+	flags["last_inv_day"] = today
 	var m = invite(who)
 	if m == null:
 		return
@@ -1057,12 +1109,30 @@ func _partner_invites(dt: float) -> void:
 	main.dialog.open(("%s is calling" if call else "Message from %s") % main.people.name_of(who), [
 		{"label": "Yes!", "color": Color("ad1457"), "call": func():
 			main.dialog.close()
+			main.people.rel[who]["skips"] = 0
 			main.people.add_close(who, 1)
 			start(m.id)},
 		{"label": "Not now", "call": func():
-			main.people.ignored_invite(who)
-			main.dialog.close()},
+			main.dialog.close()
+			_skipped_invite(who)},
 	], _say(m.msg))
+
+
+# Saying "Not now" once is fine (you may be busy with another mission). Only
+# turning down their plans again, without saying yes in between, costs a heart.
+func _skipped_invite(who: String) -> void:
+	var r: Dictionary = main.people.rel[who]
+	r["skips"] = int(r.get("skips", 0)) + 1
+	var n: String = main.people.name_of(who)
+	if int(r.skips) < 2:
+		main.people.message(who, ["No worries, another time 🙂", "Okay! Next time then.", "Busy? That's fine, we'll do it soon."][_rng.randi() % 3])
+		r["pending"] = maxi(0, int(r.get("pending", 0)) - 1)  # no reply needed
+		return
+	r["skips"] = 0
+	main.people.ignored_invite(who)
+	main.people.add_close(who, -20)
+	main.people.message(who, "You keep saying not now... 😕")
+	main.ui.toast("%s feels left out  (-1 ♥)" % n)
 
 
 func invite(who: String, kind := "") -> Variant:

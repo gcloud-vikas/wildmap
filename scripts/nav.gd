@@ -37,6 +37,7 @@ func setup() -> void:
 		var m := maxf(absf(p.x), absf(p.z))
 		if m > ch - 2.0 and m < ch + 16.0:
 			_link(i, _nearest_city(p))
+	_join_islands()
 	_beacon = MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 1.5
@@ -52,6 +53,86 @@ func setup() -> void:
 	_beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_beacon.visible = false
 	main.add_child(_beacon)
+
+
+# Dirt tracks branch off a paved road in the middle of a segment, not at one of
+# its ends, so they would form separate little networks and a route to anything
+# on a track would end in a straight line. Join each track's loose end to the
+# closest point on the main network (adding a node there).
+var join_gaps: Array = []
+
+
+func _components() -> Array:
+	var comp := PackedInt32Array()
+	comp.resize(nodes.size())
+	comp.fill(-1)
+	var c := 0
+	for i in nodes.size():
+		if comp[i] >= 0:
+			continue
+		var st := [i]
+		comp[i] = c
+		while st.size() > 0:
+			var x: int = st.pop_back()
+			for e in edges[x]:
+				if comp[e[0]] < 0:
+					comp[e[0]] = c
+					st.append(e[0])
+		c += 1
+	return [comp, c]
+
+
+func _join_islands() -> void:
+	join_gaps.clear()
+	for _pass in 3:
+		var cc: Array = _components()
+		var comp: PackedInt32Array = cc[0]
+		if cc[1] <= 1:
+			return
+		var sizes := PackedInt32Array()
+		sizes.resize(cc[1])
+		for i in nodes.size():
+			sizes[comp[i]] += 1
+		var main_c := 0
+		for k in sizes.size():
+			if sizes[k] > sizes[main_c]:
+				main_c = k
+		# Main-network edges, once each.
+		var segs: Array = []
+		for i in nodes.size():
+			if comp[i] != main_c:
+				continue
+			for e in edges[i]:
+				if e[0] > i:
+					segs.append([i, e[0]])
+		var best_for := {}
+		for i in nodes.size():
+			var c: int = comp[i]
+			if c == main_c or edges[i].size() > 1:
+				continue
+			var p: Vector3 = nodes[i]
+			var p2 := Vector2(p.x, p.z)
+			for sg in segs:
+				var a: Vector3 = nodes[sg[0]]
+				var b: Vector3 = nodes[sg[1]]
+				var q := Geometry2D.get_closest_point_to_segment(p2, Vector2(a.x, a.z), Vector2(b.x, b.z))
+				var d := q.distance_to(p2)
+				if d < best_for.get(c, [INF])[0]:
+					best_for[c] = [d, i, sg, q]
+		for c in best_for:
+			var bf: Array = best_for[c]
+			if bf[0] > 400.0:
+				continue
+			join_gaps.append(bf[0])
+			var sg: Array = bf[2]
+			var q: Vector2 = bf[3]
+			var a: Vector3 = nodes[sg[0]]
+			var b: Vector3 = nodes[sg[1]]
+			var tt: float = 0.0 if a.distance_to(b) < 0.01 else clampf(Vector2(a.x, a.z).distance_to(q) / Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z)), 0.0, 1.0)
+			var mid := _node(a.lerp(b, tt))
+			_link(mid, sg[0])
+			_link(mid, sg[1])
+			_link(mid, bf[1])
 
 
 func _node(p: Vector3) -> int:

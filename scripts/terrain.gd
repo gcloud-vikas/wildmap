@@ -1019,8 +1019,12 @@ func _color(x: float, z: float, h: float, slope: float, biome: String) -> Color:
 			c = [Color("6f8f40"), Color("a8933f"), Color("587f36"), Color("86663f"), Color("8fa152")][int((f * 0.5 + 0.5) * 4.99)]
 		"coast":
 			c = Color("66944a")
-			if h < 3.0:
+			# Wide sandy beaches along the south coast, blending into grass.
+			var sand_top := 6.5 + n_detail.get_noise_2d(x * 0.5, z * 0.5) * 2.5
+			if h < sand_top:
 				c = Color("d2c08f")
+			elif h < sand_top + 2.0:
+				c = Color("d2c08f").lerp(c, (h - sand_top) / 2.0)
 	if slope < 0.72:
 		c = c.lerp(Color("7d7a74"), 0.85)
 	var snowline := 150.0 if biome != "snow" else 120.0

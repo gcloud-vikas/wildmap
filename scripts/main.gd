@@ -235,6 +235,9 @@ func _ready() -> void:
 	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join", "--perf", "--fix-shots", "--hud-shot", "--scene-shots", "--nanscan", "--lineup", "--flip"]:
 		if a in args:
 			testing = true
+	for a in args:
+		if String(a).begins_with("--tscript="):
+			testing = true
 	if testing:
 		_load_or_spawn()
 		terrain.ensure_loaded(player.global_position)
@@ -273,9 +276,16 @@ func _ready() -> void:
 		fl.main = self
 		add_child(fl)
 	if "--lineup" in args:
-		var lu = load("res://tests/route_check.gd").new()
+		var lu = load("res://tests/lineup.gd").new()
 		lu.main = self
 		add_child(lu)
+	for a in args:
+		# --tscript=name runs res://tests/<name>.gd (screenshot and check scripts).
+		if String(a).begins_with("--tscript="):
+			var ts = load("res://tests/%s.gd" % String(a).substr(10)).new()
+			ts.main = self
+			ts.process_mode = Node.PROCESS_MODE_ALWAYS
+			add_child(ts)
 	if "--nanscan" in args:
 		var ns = load("res://tests/nan_scan.gd").new()
 		ns.main = self
@@ -474,23 +484,41 @@ func preview_avatar(on: bool) -> void:
 		player.human.mode = "idle"
 		cam_rig.set_target(null)
 		cam_rig.arm.spring_length = 0.0
-		# Turn the player so the preview camera has open space (not inside a wall).
+		# Face the player toward the most open direction, then put the camera as
+		# far back as the room allows and widen the lens so the whole outfit,
+		# head to shoes, fits in the right part of the screen beside the menu.
 		var space := get_world_3d().direct_space_state
-		var chest: Vector3 = player.global_position + Vector3.UP * 1.3
-		for k in 8:
-			var a: float = player.facing + k * PI / 4.0
+		var spot: Dictionary = interiors.preview_spot()
+		if not spot.is_empty():
+			player.global_position = spot.pos
+			player.facing = spot.facing
+		var chest: Vector3 = player.global_position + Vector3.UP * 1.2
+		var best_a: float = player.facing
+		var best_d := 0.0
+		for k in (1 if not spot.is_empty() else 16):
+			var a: float = player.facing + k * PI / 8.0
 			var d := Vector3(-sin(a), 0, -cos(a))
-			var q := PhysicsRayQueryParameters3D.create(chest, chest + d * 4.5)
+			var q := PhysicsRayQueryParameters3D.create(chest, chest + d * 4.0)
 			q.exclude = [player.get_rid()]
-			if space.intersect_ray(q).is_empty():
-				player.facing = a
-				break
+			var hit := space.intersect_ray(q)
+			var free: float = 4.0 if hit.is_empty() else chest.distance_to(hit.position)
+			if not spot.is_empty():
+				free = minf(free, spot.dist + 0.35)
+			if free > best_d + 0.05:
+				best_d = free
+				best_a = a
+		player.facing = best_a
 		player.human.rotation.y = player.facing
 		var f: Vector3 = player.facing_dir()
 		var right := Vector3(-f.z, 0, f.x)
-		cam_rig.global_position = player.global_position + f * 3.6 + Vector3.UP * 1.3 + right * 1.0
-		cam_rig.look_at(player.global_position + Vector3.UP * 1.0 + right * 1.1)
+		var dist: float = clampf(best_d - 0.35, 1.1, 3.4)
+		# Vertical view needed: body 2.0 m plus margins, at this distance.
+		cam_rig.cam.fov = clampf(rad_to_deg(2.0 * atan(1.5 / dist)), 45.0, 100.0)
+		var side: float = dist * 0.32
+		cam_rig.global_position = player.global_position + f * dist + Vector3.UP * 1.0 + right * side
+		cam_rig.look_at(player.global_position + Vector3.UP * 0.95 + right * (side + dist * 0.17))
 	elif not in_menu:
+		cam_rig.cam.fov = 70.0
 		ui.visible = true
 		player.set_physics_process(true)
 		cam_rig.set_target(player)

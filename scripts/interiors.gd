@@ -333,12 +333,22 @@ func _build_home() -> void:
 		for pz in [-1.6, 5.2]:
 			_box(Vector3(-W + 0.5, 0.35, pz), Vector3(0.5, 0.7, 0.5), Color("795548"))
 			_box(Vector3(-W + 0.5, 1.0, pz), Vector3(0.7, 0.7, 0.7), Color("43a047"), false)
+	# Dining table by the kitchen (every home), with a chair on each side.
+	var tcol: Color = [Color("8d6e63"), Color("a1887f"), Color("3e2723"), Color("fafafa")][lv]
+	var ccol: Color = [Color("6d4c41"), Color("5d4037"), Color("212121"), Color("bcaaa4")][lv]
+	var tw: float = 1.2 if lv < 2 else 1.8
+	_box(Vector3(3.5, 0.75, -2.0), Vector3(tw, 0.06, 0.9), tcol)
+	for lx in [-tw * 0.5 + 0.08, tw * 0.5 - 0.08]:
+		for lz in [-0.37, 0.37]:
+			_box(Vector3(3.5 + lx, 0.36, -2.0 + lz), Vector3(0.06, 0.72, 0.06), tcol.darkened(0.25), false)
+	for sx in ([0.0] if lv < 2 else [-0.45, 0.45]):
+		for sz in [-0.8, 0.8]:
+			_box(Vector3(3.5 + sx, 0.45, -2.0 + sz), Vector3(0.42, 0.06, 0.42), ccol)
+			_box(Vector3(3.5 + sx, 0.22, -2.0 + sz), Vector3(0.36, 0.44, 0.36), ccol.darkened(0.2), false)
+			_box(Vector3(3.5 + sx, 0.75, -2.0 + sz * 1.25), Vector3(0.42, 0.55, 0.05), ccol)
+	_box(Vector3(3.5 - tw * 0.25, 0.79, -2.0), Vector3(0.24, 0.02, 0.24), Color("eeeeee"), false)
+	_box(Vector3(3.5 + tw * 0.25, 0.79, -2.0), Vector3(0.24, 0.02, 0.24), Color("eeeeee"), false)
 	if lv >= 2:
-		# Dining table and pictures.
-		_box(Vector3(2.0, 0.75, -2.0), Vector3(1.8, 0.08, 1.0), Color("3e2723"))
-		for sx in [-0.6, 0.6]:
-			_box(Vector3(2.0 + sx, 0.45, -1.2), Vector3(0.45, 0.9, 0.45), Color("212121"))
-			_box(Vector3(2.0 + sx, 0.45, -2.8), Vector3(0.45, 0.9, 0.45), Color("212121"))
 		for px in [-2.0, 0.5]:
 			_box(Vector3(px, 1.8, 5.88), Vector3(1.2, 0.8, 0.04), [Color("ff7043"), Color("26a69a")][int(px > 0)], false)
 	if lv >= 3:
@@ -630,6 +640,14 @@ func _build_shop(kind: String) -> void:
 		_box(Vector3(-5.9, 1.2, 3.0), Vector3(0.05, 2.0, 1.0), Color("b3e5fc"), false)
 		_label(place.get("name", "CLOTHES").to_upper(), Vector3(0, 2.6, 4.88), Vector3.FORWARD, 0.4, Color("880e4f"))
 	_end()
+
+
+# Where to stand for the outfit preview, with a clear view (the racks have no
+# collision, so the camera can't find them by itself).
+func preview_spot() -> Dictionary:
+	if current == "clothes":
+		return {"pos": ORIGIN + Vector3(-4.6, 0.05, -0.3), "facing": -PI / 2.0, "dist": 3.1}
+	return {}
 
 
 func _shop_menu() -> void:

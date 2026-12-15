@@ -173,6 +173,9 @@ func heartbeat() -> String:
 	if main and main.player:
 		var p: Vector3 = main.player.global_position
 		s += " chunks=%d npcs=%d cars=%d pos=(%d,%d,%d) drive=%s" % [main.terrain.loaded_chunks(), main.npcs.npcs().size(), main.traffic.cars.size(), p.x, p.y, p.z, main.player.is_driving()]
+		if main.player.is_driving():
+			s += " spd=%d" % int((main.player.vehicle.get("linear_velocity") if main.player.vehicle.get("linear_velocity") != null else Vector3.ZERO).length() * 3.6)
+		s += " jobs=%d" % main.terrain.pending_jobs()
 	return s
 
 
