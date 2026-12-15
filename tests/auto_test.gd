@@ -16,6 +16,7 @@ var _target := {}
 
 
 func _ready() -> void:
+	main.saves.slot = 1
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if main != null and main.cutscene != null:
 		main.cutscene.skip_all = true
@@ -1611,6 +1612,10 @@ func _physics_process(delta: float) -> void:
 				var dst: Vector3 = main.story.anchor("mall")
 				_target["ride_to"] = dst
 				main.papps._book("cab", "Mall", dst, 10, 12)
+				main.saves.slot = 2
+				var p2: String = main.saves.main_path()
+				main.saves.slot = 1
+				_check("a second player gets their own save file", p2 != main.saves.main_path() and main.saves.main_path() == main.saves.MAIN_PATH)
 				_check("intro film scenes exist", main.people.SD_has("intro_city") and main.people.SD_has("intro_ferry"))
 			if at(10.4):
 				_check("the booked cab picks you up", p.passenger, "passenger %s" % p.passenger)

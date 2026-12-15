@@ -140,9 +140,9 @@ func _remind() -> void:
 	var today := events_on(main.game_day)
 	var tomorrow := events_on(main.game_day + 1)
 	if not today.is_empty():
-		main.ui.toast("📅 Today: " + ", ".join(today.map(func(e): return e.text)))
+		main.ui.toast("Today: " + ", ".join(today.map(func(e): return e.text)))
 	elif not tomorrow.is_empty():
-		main.ui.toast("📅 Tomorrow: " + ", ".join(tomorrow.map(func(e): return e.text)))
+		main.ui.toast("Tomorrow: " + ", ".join(tomorrow.map(func(e): return e.text)))
 
 
 # ---------------------------------------------------------------- calendar
@@ -163,7 +163,7 @@ func events_on(day: int) -> Array:
 		if not r.known:
 			continue
 		if int(r.birthday) == doy:
-			out.append({"text": "%s's birthday 🎂" % P.name_of(id), "kind": "bday"})
+			out.append({"text": "%s's birthday" % P.name_of(id), "kind": "bday"})
 		if r.partner and r.has("since"):
 			var d0: int = int(r.since)
 			if day > d0 and (day - d0) % 60 == 0:
@@ -268,7 +268,7 @@ func _snap(caption: String) -> void:
 	img.resize(w, maxi(1, int(img.get_height() * float(w) / img.get_width())), Image.INTERPOLATE_BILINEAR)
 	DirAccess.make_dir_recursive_absolute("user://gallery")
 	_shot_n += 1
-	var file := "user://gallery/p_%d.jpg" % _shot_n
+	var file := "user://gallery/s%d_p_%d.jpg" % [main.saves.slot, _shot_n]
 	if img.save_jpg(file, 0.8) != OK:
 		return
 	photos.append({"file": file, "caption": caption, "day": main.game_day})
@@ -370,14 +370,14 @@ func incoming_call(who: String, line: String, choices: Array, declined := Callab
 	if ringing:
 		if declined.is_valid():
 			declined.call()
-		P.message(who, "Tried to call you 📞 " + line, "notify")
+		P.message(who, "Tried to call you " + line, "notify")
 		return
 	ringing = true
 	_call = {"who": who, "line": line, "choices": choices, "declined": declined}
 	_ring_t = 0.0
 	_ring_start = Time.get_ticks_msec()
 	_ring_loop()
-	main.dialog.open("📞 Incoming call", [
+	main.dialog.open("Incoming call", [
 		{"label": "Answer", "color": Color("2e7d32"), "call": _answer},
 		{"label": "Decline", "color": Color("c62828"), "call": _decline},
 	], "%s\n%s%s" % [P.name_of(who), P.number_of(who) if P.rel.has(who) else "", "\n(on silent)" if silent else ""])
@@ -389,10 +389,10 @@ func _ring_loop() -> void:
 	# Nobody picks up after ~25 s: it rings out as a missed call.
 	if Time.get_ticks_msec() - _ring_start > 25000:
 		ringing = false
-		if main.dialog.title == "📞 Incoming call":
+		if main.dialog.title == "Incoming call":
 			main.dialog.close()
 		var cb: Callable = _call.get("declined", Callable())
-		main.people.message(_call.who, "Missed call 📞", "notify")
+		main.people.message(_call.who, "Missed call", "notify")
 		if cb.is_valid():
 			cb.call()
 		return
@@ -425,7 +425,7 @@ func _decline() -> void:
 	ringing = false
 	main.dialog.close()
 	var cb: Callable = _call.get("declined", Callable())
-	main.people.message(_call.who, "Missed call 📞", "notify")
+	main.people.message(_call.who, "Missed call", "notify")
 	if cb.is_valid():
 		cb.call()
 
@@ -435,7 +435,7 @@ func set_airplane(on: bool) -> void:
 	if not on and not _held.is_empty():
 		main.ui.toast("%d missed call%s while in airplane mode" % [_held.size(), "" if _held.size() == 1 else "s"])
 		for h in _held:
-			main.people.message(h[0], "Missed call 📞 " + h[1], "notify")
+			main.people.message(h[0], "Missed call " + h[1], "notify")
 			var cb: Callable = h[3]
 			if cb.is_valid():
 				cb.call()
@@ -451,7 +451,7 @@ func call_out(id: String) -> void:
 	if not (bluetooth and main.player.is_driving()):
 		main.player.human.play("phone", 8.0)
 	main.audio.ui("ringback", -4.0)
-	main.dialog.open("📞 " + P.name_of(id), [], "Calling %s..." % P.number_of(id))
+	main.dialog.open("Calling " + P.name_of(id), [], "Calling %s..." % P.number_of(id))
 	get_tree().create_timer(2.2).timeout.connect(func():
 		var partner: bool = P.rel[id].partner
 		var hello: String = ["Hey! Good to hear from you.", "Hi! What's up?", "Oh hi, I was just thinking about you."][randi() % 3]
@@ -521,9 +521,9 @@ func _ride_places() -> Array:
 	var out: Array = []
 	var S = main.story
 	if main.nav.destination != null:
-		out.append(["📍 Your map pin", main.nav.destination])
+		out.append(["Your map pin", main.nav.destination])
 	for h in main.life.owned_homes():
-		out.append(["🏠 " + main.life.home_name(h.id), h.door])
+		out.append(["Home: " + main.life.home_name(h.id), h.door])
 	for a in [["mall", "Wildmap Mall"], ["cafe", "Bean & Brew Café"], ["pub", "The Rusty Anchor"], ["clothes", "Threads Clothing"], ["hospital", "Hospital"],
 			["tourist", "Paradise Beach"], ["marina", "Island Marina"], ["airport", "Wildmap Airport"]]:
 		var p = S.anchor(a[0])
@@ -562,8 +562,8 @@ func _ride_choose(nm: String, dest: Vector3) -> void:
 	var cab_min := int(ceil(km * 1000.0 / 14.0 / 60.0 * 60.0))       # game minutes at ~50 km/h
 	var bus_min := int(cab_min * 1.7) + 10
 	main.dialog.open("Rides · " + nm, [
-		{"label": "🚕 Cab", "value": "$%d" % cab, "sub": "Arrives in a minute  ·  about %d min ride" % cab_min, "enabled": main.money >= cab, "call": func(): _book("cab", nm, dest, cab, cab_min)},
-		{"label": "🚌 Bus", "value": "$%d" % bus, "sub": "Next bus soon  ·  about %d min, a few stops" % bus_min, "enabled": main.money >= bus, "call": func(): _book("bus", nm, dest, bus, bus_min)},
+		{"label": "Cab", "value": "$%d" % cab, "sub": "Arrives in a minute  ·  about %d min ride" % cab_min, "enabled": main.money >= cab, "call": func(): _book("cab", nm, dest, cab, cab_min)},
+		{"label": "Bus", "value": "$%d" % bus, "sub": "Next bus soon  ·  about %d min, a few stops" % bus_min, "enabled": main.money >= bus, "call": func(): _book("bus", nm, dest, bus, bus_min)},
 		{"label": "Back", "call": rides_open},
 	], "%.1f km to %s" % [km, nm])
 
@@ -576,7 +576,7 @@ func _book(kind: String, nm: String, dest: Vector3, fare: int, minutes: int) -> 
 	main.money -= fare
 	_ride = {"kind": kind, "name": nm, "dest": dest, "min": minutes}
 	main.nav.set_destination(dest)
-	main.ui.toast(("🚕 Cab booked: arriving in a moment" if kind == "cab" else "🚌 Bus booked: it stops for you shortly") + "  ($%d)" % fare)
+	main.ui.toast(("Cab booked: arriving in a moment" if kind == "cab" else "Bus booked: it stops for you shortly") + "  ($%d)" % fare)
 	get_tree().create_timer(4.0).timeout.connect(_ride_arrives)
 
 

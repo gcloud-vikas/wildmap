@@ -80,6 +80,16 @@ func build(look: Dictionary) -> void:
 	# bottom 0 trousers/jeans, 1 shorts, 2 skirt, 3 track pants, 4 dhoti, 5 swim shorts
 	var top: int = look.get("top", 3 if look.get("jacket", false) else 0)
 	var bottom: int = look.get("bottom", 0)
+	# 12 open shirt, 13 Hawaiian shirt, 14 crop top, 15 party dress, 16 jumpsuit,
+	# 17 blazer, 18 one-piece swimsuit; bottoms 6 denim shorts, 7 sparkly skirt,
+	# 8 board shorts, 9 sarong. pattern: 0 plain, 1 stripes, 2 flowers.
+	var pattern: int = look.get("pattern", 0)
+	if top == 13:
+		pattern = 2
+	if top == 18 and not female:
+		top = 9
+	if top in [14, 15] and not female:
+		top = 6 if top == 14 else 1
 	var hat: int = look.get("hat", 0)              # 0 none, 1 cap, 2 beanie, 3 sun hat, 4 cowboy, 5 helmet
 	var hat_col: Color = look.get("hat_color", Color("c62828"))
 	# Facial hair 0 none, 1 stubble, 2 moustache, 3 goatee, 4 short beard, 5 full beard
@@ -92,27 +102,53 @@ func build(look: Dictionary) -> void:
 	var lips: Color = look.get("lips", Color("b0414a") if female else Color("8a4a3a"))
 	var eyes: Color = look.get("eyes", Color("1a1a1a"))
 	var puffy := top in [11]
+	var open_front := top in [12, 13]               # shirt open over the chest
 	var j := 1.15 if puffy else (1.06 if top in [2, 3, 4] else 1.0)
 	var chest_w := (0.46 if female else 0.52) * w * j
 	var hip_w := (0.46 if female else 0.42) * w
 	var bare_chest := top == 9 and not female
 	var bikini := top == 9 and female           # two-piece swimsuit
-	var long_top := top in [5, 7, 8]                # covers the hips / legs
+	var long_top := top in [5, 7, 8, 15]            # covers the hips / legs
 	var top_col: Color = Color("111418") if top == 10 else shirt
 	var torso_col: Color = skin if bare_chest or bikini else top_col
-	var sleeve_short := top in [0, 6, 7, 9]
-	var sleeveless := top in [6, 9] or (top == 7 and female)
+	var sleeve_short := top in [0, 6, 7, 9, 12, 13, 14, 15, 18]
+	var sleeveless := top in [6, 9, 14, 15, 18] or (top == 7 and female)
 	var hip_col: Color = pants
-	if top == 10:
+	if top in [10, 16, 18]:
 		hip_col = top_col
 	elif bottom == 5 or (top == 9 and female):
-		hip_col = pants if not (top == 9 and female) else top_col
+		hip_col = pants if not (top == 9 and female) or bottom in [6, 8] else top_col
+	if top == 16:
+		pants = top_col
 
 	box.call("hips", Vector3(0, 0.02, 0), Vector3(hip_w, 0.2, 0.24), hip_col)
-	box.call("spine", Vector3(0, 0.13, 0), Vector3((0.38 if female else 0.44) * w * j, 0.28, 0.25 * j), torso_col)
+	var mid_col: Color = skin if top == 14 else torso_col
+	box.call("spine", Vector3(0, 0.13, 0), Vector3((0.38 if female else 0.44) * w * j, 0.28, 0.25 * j), mid_col)
 	box.call("chest", Vector3(0, 0.15, 0), Vector3(chest_w, 0.32, 0.28 * j), torso_col)
 	if female:
 		box.call("chest", Vector3(0, 0.12, -0.15), Vector3(chest_w * 0.72, 0.13, 0.06), top_col)
+	if bare_chest or open_front:
+		# A bit of definition: chest line and stomach.
+		var sk2 := skin.darkened(0.1)
+		box.call("chest", Vector3(0, 0.1, -0.142), Vector3(0.2 if not open_front else 0.1, 0.012, 0.006), sk2)
+		box.call("chest", Vector3(0, 0.2, -0.142), Vector3(0.012, 0.16, 0.006), sk2)
+		box.call("spine", Vector3(0, 0.12, -0.127), Vector3(0.012, 0.18, 0.006), sk2)
+		box.call("spine", Vector3(0, 0.04, -0.127), Vector3(0.025, 0.025, 0.006), sk2.darkened(0.15))
+	if open_front:
+		# Skin showing down the open front, the shirt's two front panels either side.
+		box.call("chest", Vector3(0, 0.15, -0.141), Vector3(0.13, 0.32, 0.01), skin)
+		box.call("spine", Vector3(0, 0.13, -0.126), Vector3(0.13, 0.28, 0.01), skin)
+		box.call("chest", Vector3(-0.09, 0.27, -0.146), Vector3(0.07, 0.1, 0.01), shirt.lightened(0.15))
+		box.call("chest", Vector3(0.09, 0.27, -0.146), Vector3(0.07, 0.1, 0.01), shirt.lightened(0.15))
+	if pattern > 0 and not bare_chest and not bikini and not (top in [10, 18]):
+		var pc: Color = Color("fafafa") if pattern == 1 else (Color("fff176") if shirt.v < 0.6 else Color("1a237e"))
+		if pattern == 1:
+			for yy in [0.06, 0.14, 0.22]:
+				box.call("chest", Vector3(0, yy, 0), Vector3(chest_w + 0.012, 0.03, 0.28 * j + 0.012), pc)
+		else:
+			var pc2: Color = Color("ff7043") if pc != Color("ff7043") else Color("ffffff")
+			for d in [Vector3(-0.15, 0.24, -0.146), Vector3(0.14, 0.08, -0.146), Vector3(-0.08, 0.04, -0.146), Vector3(0.17, 0.25, -0.146), Vector3(0.0, 0.16, 0.146), Vector3(-0.15, 0.06, 0.146), Vector3(0.14, 0.22, 0.146)]:
+				box.call("chest", d, Vector3(0.05, 0.05, 0.008), pc if int(d.x * 100) % 2 == 0 else pc2)
 	match top:
 		1:      # collared shirt with buttons
 			box.call("chest", Vector3(0, 0.3, -0.13), Vector3(0.2, 0.05, 0.06), shirt.lightened(0.2))
@@ -145,13 +181,48 @@ func build(look: Dictionary) -> void:
 				box.call("chest", Vector3(0, 0.16, 0), Vector3(chest_w + 0.01, 0.15, 0.29), top_col)
 				box.call("chest", Vector3(0, 0.29, -0.11), Vector3(0.05, 0.1, 0.03), top_col)
 				box.call("chest", Vector3(0, 0.16, -0.148), Vector3(0.03, 0.05, 0.01), top_col.lightened(0.35))
+				if pattern == 1:
+					for yy in [0.12, 0.19]:
+						box.call("chest", Vector3(0, yy, 0), Vector3(chest_w + 0.02, 0.022, 0.3), Color("fafafa"))
 		10:     # wetsuit zip
 			box.call("chest", Vector3(0, 0.15, 0.143), Vector3(0.02, 0.3, 0.01), Color("ffeb3b"))
 		11:     # puffer bands
 			for yy in [0.05, 0.18, 0.3]:
 				box.call("chest", Vector3(0, yy, 0), Vector3(chest_w + 0.01, 0.025, 0.28 * j + 0.01), shirt.darkened(0.2))
-	if bottom == 2 and not long_top:
+		14:     # crop top: a band across the chest, bare midriff
+			box.call("chest", Vector3(0, 0.03, 0), Vector3(chest_w + 0.01, 0.03, 0.29), shirt.darkened(0.15))
+		15:     # off-shoulder party dress: bare shoulders, short flared skirt
+			box.call("chest", Vector3(0, 0.3, 0), Vector3(chest_w - 0.02, 0.06, 0.26), skin)
+			box.call("chest", Vector3(0, 0.25, 0), Vector3(chest_w + 0.1, 0.04, 0.3), shirt)
+			box.call("hips", Vector3(0, -0.14, 0), Vector3(hip_w + 0.12, 0.42, 0.34), shirt)
+			box.call("hips", Vector3(0, -0.34, 0), Vector3(hip_w + 0.15, 0.03, 0.37), shirt.darkened(0.12))
+		16:     # jumpsuit: deep V neck and a gold belt
+			box.call("chest", Vector3(0, 0.24, -0.142), Vector3(0.08, 0.16, 0.01), skin)
+			box.call("chest", Vector3(0, 0.15, -0.142), Vector3(0.04, 0.06, 0.01), skin)
+			box.call("spine", Vector3(0, 0.0, 0), Vector3((0.38 if female else 0.44) * w + 0.02, 0.05, 0.27), Color("ffc107"))
+		17:     # blazer over a dark tee, with lapels
+			box.call("chest", Vector3(0, 0.15, -0.146), Vector3(0.14, 0.3, 0.01), Color("212121"))
+			box.call("chest", Vector3(-0.09, 0.22, -0.148), Vector3(0.05, 0.16, 0.01), shirt.darkened(0.25))
+			box.call("chest", Vector3(0.09, 0.22, -0.148), Vector3(0.05, 0.16, 0.01), shirt.darkened(0.25))
+			box.call("spine", Vector3(0, 0.08, -0.132), Vector3(0.02, 0.2, 0.01), shirt.darkened(0.25))
+		18:     # one-piece swimsuit: high-cut legs
+			box.call("chest", Vector3(0, 0.3, 0), Vector3(chest_w - 0.06, 0.05, 0.26), skin)
+			box.call("hips", Vector3(-0.13, -0.05, -0.0), Vector3(0.08, 0.1, 0.25), skin)
+			box.call("hips", Vector3(0.13, -0.05, -0.0), Vector3(0.08, 0.1, 0.25), skin)
+	if bottom in [2, 7] and not long_top:
 		box.call("hips", Vector3(0, -0.12, 0), Vector3(hip_w + 0.12, 0.34, 0.34), pants)
+		if bottom == 7:
+			# Sequins: a sparkle grid on the mini skirt.
+			for k in 10:
+				var sxk := -0.2 + (k % 5) * 0.1
+				var syk := -0.04 - int(k / 5) * 0.14
+				box.call("hips", Vector3(sxk, syk, -0.172), Vector3(0.035, 0.035, 0.006), pants.lightened(0.3))
+				box.call("hips", Vector3(sxk + 0.05, syk - 0.07, 0.172), Vector3(0.035, 0.035, 0.006), pants.lightened(0.3))
+	if bottom == 9 and not long_top:
+		# Sarong wrapped over swimwear: a long, light wrap with a slit.
+		box.call("hips", Vector3(0, -0.24, 0), Vector3(hip_w + 0.1, 0.56, 0.32), pants.lightened(0.55))
+		box.call("hips", Vector3(0.12, -0.4, -0.165), Vector3(0.08, 0.3, 0.01), skin)
+		box.call("hips", Vector3(-0.1, 0.0, -0.165), Vector3(0.08, 0.1, 0.012), pants.lightened(0.3))
 	if bottom == 4 and not long_top:
 		box.call("hips", Vector3(0, -0.2, 0), Vector3(hip_w + 0.12, 0.5, 0.32), pants)
 	if acc.get("scarf", false):
@@ -210,8 +281,13 @@ func build(look: Dictionary) -> void:
 		5:      # helmet with visor
 			box.call("head", Vector3(0, 0.25, 0.0), Vector3(0.36, 0.36, 0.36), hat_col)
 			box.call("head", Vector3(0, 0.22, -0.18), Vector3(0.3, 0.12, 0.02), Color("263238"))
-	box.call("head", Vector3(-0.07, 0.22, -0.141), Vector3(0.05, 0.04, 0.01), eyes)
-	box.call("head", Vector3(0.07, 0.22, -0.141), Vector3(0.05, 0.04, 0.01), eyes)
+	# Eyes: whites and an iris, brows, ears.
+	for ex in [-0.07, 0.07]:
+		box.call("head", Vector3(ex, 0.22, -0.141), Vector3(0.06, 0.045, 0.008), Color("f5f5f0"))
+		box.call("head", Vector3(ex - signf(ex) * 0.008, 0.218, -0.146), Vector3(0.03, 0.04, 0.006), eyes)
+		if not female:
+			box.call("head", Vector3(ex, 0.255, -0.143), Vector3(0.07, 0.016, 0.01), hair.darkened(0.1))
+		box.call("head", Vector3(signf(ex) * 0.145, 0.2, 0.0), Vector3(0.02, 0.07, 0.05), skin.darkened(0.06))
 	box.call("head", Vector3(0, 0.17, -0.15), Vector3(0.05, 0.06, 0.03), skin.darkened(0.08))
 	box.call("head", Vector3(0, 0.1, -0.141), Vector3(0.1, 0.02, 0.01), lips)
 	if female:
@@ -241,7 +317,9 @@ func build(look: Dictionary) -> void:
 	if acc.get("earrings", false):
 		box.call("head", Vector3(-0.145, 0.15, 0), Vector3(0.02, 0.04, 0.02), Color("ffd54f"))
 		box.call("head", Vector3(0.145, 0.15, 0), Vector3(0.02, 0.04, 0.02), Color("ffd54f"))
-	var legs_bare := bottom in [1, 5] or (bottom == 2 and not long_top) or (top == 9 and female) or top == 7
+	var legs_bare := bottom in [1, 5, 6, 8, 9] or (bottom in [2, 7] and not long_top) or (top in [9, 18] and female) or top in [7, 15]
+	if top == 16:
+		legs_bare = false
 	var legs_col := skin
 	if top == 10:
 		legs_bare = false
@@ -259,9 +337,21 @@ func build(look: Dictionary) -> void:
 			box.call("ua_r", Vector3(0.076, -0.14, 0), Vector3(0.01, 0.16, 0.1), Color("263238"))
 		if top == 10:
 			box.call("th_" + s, Vector3(0, -0.23, 0), Vector3(0.19 * w, 0.48, 0.21), top_col)
-		elif bottom in [1, 5]:
-			box.call("th_" + s, Vector3(0, -0.13, 0), Vector3(0.19 * w, 0.28 if bottom == 1 else 0.18, 0.21), pants if not (top == 9 and female) else skin)
-			box.call("th_" + s, Vector3(0, -0.37, 0), Vector3(0.16 * w, 0.2, 0.18), skin)
+		elif top == 16:
+			box.call("th_" + s, Vector3(0, -0.23, 0), Vector3(0.19 * w, 0.48, 0.21), top_col)
+		elif bottom in [1, 5, 6, 8] and not (top == 18 and female):
+			var sh_len: float = {1: 0.28, 5: 0.18, 6: 0.2, 8: 0.38}[bottom]
+			var bare_th: bool = top == 9 and female and not (bottom in [6, 8])
+			box.call("th_" + s, Vector3(0, -0.04 - sh_len / 2.0 + 0.0, 0), Vector3(0.19 * w, sh_len, 0.21), pants if not bare_th else skin)
+			if bottom == 6 and not bare_th:
+				box.call("th_" + s, Vector3(0, -0.04 - sh_len + 0.015, 0), Vector3(0.2 * w, 0.03, 0.22), pants.lightened(0.35))
+			if bottom == 8 and not bare_th:
+				box.call("th_" + s, Vector3(0.1 * sx * w, -0.04 - sh_len / 2.0, 0), Vector3(0.012, sh_len, 0.08), pants.lightened(0.5))
+				if pattern == 2:
+					for k in 3:
+						box.call("th_" + s, Vector3(-0.04 + k * 0.04, -0.1 - k * 0.09, -0.107), Vector3(0.04, 0.04, 0.006), Color("c8e6c9"))
+			if 0.48 - sh_len > 0.02:
+				box.call("th_" + s, Vector3(0, -0.04 - sh_len - (0.46 - sh_len) / 2.0, 0), Vector3(0.16 * w, 0.46 - sh_len, 0.18), skin)
 		elif legs_bare:
 			box.call("th_" + s, Vector3(0, -0.28, 0), Vector3(0.16 * w, 0.38, 0.18), skin)
 		else:

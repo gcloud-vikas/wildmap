@@ -7,6 +7,38 @@ extends Node
 const MAIN_PATH := "user://save_main.json"
 const BACKUP_PATH := "user://save_backup.json"
 const VERSION := 1
+const SLOTS := 3
+
+# Players on this device: each has its own main + backup save.
+# Player 1 uses the original file names, so old saves just work.
+var slot := 1
+
+
+func _ready() -> void:
+	if FileAccess.file_exists("user://last_player.txt"):
+		slot = clampi(int(FileAccess.get_file_as_string("user://last_player.txt")), 1, SLOTS)
+
+
+func set_slot(n: int) -> void:
+	slot = clampi(n, 1, SLOTS)
+	var f := FileAccess.open("user://last_player.txt", FileAccess.WRITE)
+	if f != null:
+		f.store_string(str(slot))
+
+
+func main_path(n := -1) -> String:
+	n = slot if n < 0 else n
+	return MAIN_PATH if n == 1 else "user://save_p%d_main.json" % n
+
+
+func backup_path(n := -1) -> String:
+	n = slot if n < 0 else n
+	return BACKUP_PATH if n == 1 else "user://save_p%d_backup.json" % n
+
+
+func delete_slot(n: int) -> void:
+	DirAccess.remove_absolute(main_path(n))
+	DirAccess.remove_absolute(backup_path(n))
 
 
 func save_game(data: Dictionary) -> bool:
@@ -14,17 +46,17 @@ func save_game(data: Dictionary) -> bool:
 	data["saved_at"] = Time.get_unix_time_from_system()
 	var text := JSON.stringify(data)
 	# Keep the current main save as the backup, but only if it is valid.
-	var current = _read(MAIN_PATH)
+	var current = _read(main_path())
 	if current != null:
-		if not _write(BACKUP_PATH, JSON.stringify(current)):
+		if not _write(backup_path(), JSON.stringify(current)):
 			push_warning("Backup save failed")
-	return _write(MAIN_PATH, text)
+	return _write(main_path(), text)
 
 
 func load_game():
-	var d = _read(MAIN_PATH)
+	var d = _read(main_path())
 	if d == null:
-		d = _read(BACKUP_PATH)
+		d = _read(backup_path())
 	return d
 
 

@@ -16,10 +16,10 @@ func show_home() -> void:
 	d.transparent = true
 	d.logo = main.logo_texture
 	var saves = main.saves
-	var info = saves.slot_info(saves.MAIN_PATH)
+	var info = saves.slot_info(saves.main_path())
 	var rows: Array = []
 	if info != null:
-		rows.append({"label": "Continue", "sub": _describe(info), "color": Color("2e7d32"), "call": func(): _load(saves.MAIN_PATH)})
+		rows.append({"label": "Continue", "sub": _who(info) + "  ·  " + _describe(info), "color": Color("2e7d32"), "call": func(): _load(saves.main_path())})
 	if main.diag != null and main.diag.crashed_last_time:
 		rows.append({"label": "Wildmap closed by itself last time", "sub": "Tap to copy a report, then paste it to the developer", "color": Color("b71c1c"), "call": func():
 			main.diag.copy_report()
@@ -27,11 +27,43 @@ func show_home() -> void:
 			show_home()})
 	rows.append({"label": "New game", "sub": "Create your character and start fresh", "call": _confirm_new})
 	rows.append({"label": "Load saved game", "sub": "Main save or backup", "call": _load_menu})
+	rows.append({"label": "Switch player", "sub": "Player %d of %d on this phone  ·  each has their own game" % [saves.slot, saves.SLOTS], "call": _players})
 	rows.append({"label": "Settings", "call": func(): _settings(show_home)})
 	rows.append({"label": "Invite a friend", "sub": "Play together over Wi-Fi or a phone hotspot", "call": _invite})
 	rows.append({"label": "My collection", "sub": "%d / %d rare vehicles found" % [main.collection.found.size(), main.collection.RARE.size()], "call": _collection})
 	rows.append({"label": "About", "call": _about})
 	d.open("WILDMAP", rows, "", Callable())
+
+
+func _who(info: Dictionary) -> String:
+	var pr = info.get("profile", {})
+	return String(pr.get("name", "Player")) if pr is Dictionary else "Player"
+
+
+# Up to three people can each keep their own game on one phone.
+func _players() -> void:
+	var saves = main.saves
+	var rows: Array = []
+	for n in range(1, saves.SLOTS + 1):
+		var info = saves.slot_info(saves.main_path(n))
+		if info == null:
+			info = saves.slot_info(saves.backup_path(n))
+		var nn: int = n
+		var cur := " (current)" if n == saves.slot else ""
+		if info != null:
+			rows.append({"label": "Player %d: %s%s" % [n, _who(info), cur], "sub": _describe(info), "color": Color("2e7d32") if n == saves.slot else Color("2b3a4c"), "call": func():
+				saves.set_slot(nn)
+				show_home()})
+		else:
+			rows.append({"label": "Player %d: empty%s" % [n, cur], "sub": "Start a new game for another player", "call": func():
+				saves.set_slot(nn)
+				main.dialog.close()
+				main.new_game()})
+	rows.append({"label": "Back", "call": show_home})
+	var d = main.dialog
+	d.big_title = false
+	d.transparent = false
+	d.open("Players on this phone", rows, "Each player has their own character, money, homes, friends and story.")
 
 
 func _describe(info: Dictionary) -> String:
@@ -51,7 +83,7 @@ func _load(path: String) -> void:
 func _load_menu() -> void:
 	var saves = main.saves
 	var rows: Array = []
-	for slot in [[saves.MAIN_PATH, "Main save"], [saves.BACKUP_PATH, "Backup save"]]:
+	for slot in [[saves.main_path(), "Main save"], [saves.backup_path(), "Backup save"]]:
 		var info = saves.slot_info(slot[0])
 		var path: String = slot[0]
 		rows.append({"label": slot[1], "sub": _describe(info) if info != null else "Empty", "enabled": info != null, "call": func(): _load(path)})
@@ -66,7 +98,7 @@ func _confirm_new() -> void:
 	var d = main.dialog
 	d.big_title = false
 	d.transparent = false
-	var has_save: bool = main.saves.slot_info(main.saves.MAIN_PATH) != null
+	var has_save: bool = main.saves.slot_info(main.saves.main_path()) != null
 	d.open("New game", [
 		{"label": "Start a new life", "color": Color("2e7d32"), "call": func():
 			main.dialog.close()

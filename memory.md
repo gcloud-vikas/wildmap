@@ -559,3 +559,10 @@ Next: Phase 6 (relationships + life director).
   Dateables spread: riya cafe, zoe beach:Sunny Bay, nisha mall, elena park, aarav pub, leo beach:Lighthouse Point,
   daniel clothes, vikram v:Millbrook. Homes: loft (city, $2.5k), suburb (Coyote Flats $12k), harbor (Harbor Point $15k),
   pinewood ($18k), ranch (Oasis Springs $28k), chalet (Frostpeak $35k), villa (Sunny Bay $45k). Tests 252.
+
+## 2026-12-15 batch (code only, no APK yet)
+- Phone: answerable calls (Answer/Decline, talk replies), message threads (read per chat), Settings (Wi-Fi, Bluetooth, airplane, silent, ringtone, message tone, wallpaper), About phone, Camera + Gallery (captured photos only), Calendar (birthdays, anniversaries, plans, morning reminders), Health (steps, fitness, needs), Rides (cab/bus anywhere).
+- Life: toilet need (home, mall restrooms, café, pub, gym, Paradise Beach), Iron Gym in the mall (join $250, workouts, Tue/Thu class), weekend plans with friends (volleyball, football, karaoke, board games, hike, boat trip, picnic for two).
+- World: Paradise Beach (tourists, snack bar, restrooms), Island Marina (rent jet ski / speedboat), Wildmap Airport + "Family Calling" (only flight off the island), wildlife everywhere, intro film on new game (rewatch from Memories).
+- Characters: new outfits (open/Hawaiian shirt, crop top, party dress, jumpsuit, blazer, one-piece, denim shorts, sparkly skirt, board shorts, sarong, patterns), eyes/brows/ears, baked shading on all boxes.
+- Up to 3 players per phone (Switch player on the home screen).

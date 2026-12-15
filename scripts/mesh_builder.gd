@@ -19,6 +19,14 @@ static func vc_material() -> StandardMaterial3D:
 	return m
 
 
+# Baked "ambient occlusion": the lower part of every side face and the
+# underside of a box are a little darker, which gives the blocky look depth
+# for free (no extra vertices, no shader cost).
+var ao := true
+var _ao_lo := 0.0
+var _ao_hi := 0.0
+
+
 func add_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, col: Color) -> void:
 	# Godot front faces are clockwise when seen from outside.
 	if (b - a).cross(c - a).dot(n) > 0.0:
@@ -26,10 +34,19 @@ func add_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, col: C
 		b = d
 		d = t
 	var lin := col.srgb_to_linear()
+	var shade_on: bool = ao and _ao_hi > _ao_lo
 	for p in [a, b, c, a, c, d]:
 		verts.append(p)
 		norms.append(n)
-		cols.append(lin)
+		if shade_on:
+			var k := 1.0
+			if n.y < -0.5:
+				k = 0.72
+			elif n.y < 0.5:
+				k = lerpf(0.8, 1.0, clampf((p.y - _ao_lo) / (_ao_hi - _ao_lo), 0.0, 1.0))
+			cols.append(Color(lin.r * k, lin.g * k, lin.b * k, lin.a))
+		else:
+			cols.append(lin)
 		if bone >= 0:
 			bones.append_array([bone, 0, 0, 0])
 			weights.append_array([1.0, 0.0, 0.0, 0.0])
@@ -38,6 +55,11 @@ func add_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, col: C
 func add_box(center: Vector3, size: Vector3, col: Color, basis := Basis.IDENTITY) -> void:
 	var h := size * 0.5
 	var axes := [basis.x.normalized(), basis.y.normalized(), basis.z.normalized()]
+	# Height range of this box for the baked shading (only up to ~2.5 m of
+	# gradient, so tall buildings just get darker feet).
+	var ext: float = absf(basis.x.y) * h.x + absf(basis.y.y) * h.y + absf(basis.z.y) * h.z
+	_ao_lo = center.y - ext
+	_ao_hi = minf(center.y + ext, _ao_lo + 2.5) if ext > 0.02 else _ao_lo
 	for i in 3:
 		for s in [-1.0, 1.0]:
 			var n: Vector3 = axes[i] * s

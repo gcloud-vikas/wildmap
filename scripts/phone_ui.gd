@@ -275,7 +275,7 @@ func open_app(app: Dictionary) -> void:
 			get_tree().create_timer(0.5).timeout.connect(func():
 				main.audio.ui("notify", -8.0)
 				main.papps.snap("Photo at %s, day %d" % [where, main.game_day])
-				main.ui.toast("📷 Saved to Gallery"))
+				main.ui.toast("Saved to Gallery"))
 		"gallery":
 			view = "gallery"
 			gallery_page = maxi(0, int((main.papps.photos.size() - 1) / 6))

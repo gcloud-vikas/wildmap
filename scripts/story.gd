@@ -839,7 +839,7 @@ func context_label() -> String:
 func activate() -> bool:
 	if context_label() == "PHOTO":
 		main.player.human.play("photo", 1.2)
-		main.ui.toast("Snap! 📷")
+		main.ui.toast("Snap!")
 		main.people.remember("Photo at %s" % where_text(main.player.global_position))
 		_bump("photos")
 		_next()
