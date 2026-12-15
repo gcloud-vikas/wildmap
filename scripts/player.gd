@@ -88,7 +88,7 @@ func facing_dir() -> Vector3:
 
 
 func is_driving() -> bool:
-	return state == DRIVE
+	return state == DRIVE and vehicle != null and is_instance_valid(vehicle)
 
 
 func is_sitting() -> bool:
@@ -374,8 +374,29 @@ func emote(name: String) -> void:
 
 # ---------------------------------------------------------------- main loop
 
+# If the vehicle you're in disappears (removed by a mission, traffic or a
+# cheat), step out safely instead of using a deleted object.
+func _vehicle_gone() -> void:
+	if main != null and main.diag != null:
+		main.diag.log_event("vehicle vanished under the player")
+	vehicle = null
+	passenger = false
+	auto = false
+	state = NORMAL
+	_shape.disabled = false
+	human.visible = true
+	human.clear()
+	human.mode = "idle"
+	velocity = Vector3.ZERO
+	if main != null and main.terrain != null:
+		global_position.y = maxf(global_position.y, main.terrain.ground_height(global_position.x, global_position.z) + 0.3)
+	cam.set_target(self)
+
+
 func _physics_process(delta: float) -> void:
 	_cool = maxf(0.0, _cool - delta)
+	if state == DRIVE and (vehicle == null or not is_instance_valid(vehicle)):
+		_vehicle_gone()
 	if _exited_car != null:
 		_exit_t -= delta
 		if _exit_t <= 0.0:

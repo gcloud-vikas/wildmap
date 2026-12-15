@@ -1630,6 +1630,19 @@ func _physics_process(delta: float) -> void:
 				var L2 = main.landmarks
 				_check("lighthouses and towers can be climbed", L2.climbs.size() >= 3 and L2.climbs.any(func(c): return c[2] == "the lighthouse"), str(L2.climbs.size()))
 				_target["climb"] = L2.climbs.filter(func(c): return c[2] == "the lighthouse")[0]
+				# Regression: a mission ending while you sit in its car used to delete
+				# the car under you (a hard crash).
+				if main.story.active != "":
+					main.story.cancel()
+				main.story.start("c2_2")
+				var mv = main.story._vehicle
+				if mv != null:
+					p.global_position = mv.global_position + Vector3(2.0, 0.3, 0)
+					p._try_enter_vehicle()
+				main.story.cancel()
+				_check("ending a mission never deletes the car you're in", p.is_driving() and is_instance_valid(p.vehicle))
+				if p.is_driving():
+					p._exit_vehicle()
 				main.story.debug_menu("main")
 				_check("cheat mission picker lists story missions", main.dialog.rows.size() > 20)
 				main.dialog.close()

@@ -229,6 +229,138 @@ func anchor(a: String):
 var _shore_cache := {}
 
 
+# ---------------------------------------------------------------- usable spots
+
+# Mission points come from anchors plus offsets, which can land inside a
+# building, in a river or on a slope. These helpers move a point to the
+# nearest place where it actually works: a clear road lane for vehicles,
+# open ground (or the pavement edge in the city) for things on foot.
+const _NO_BLOCK := ["deco", "towel", "umbrella", "runway", "pool", "palm", "mudtrack", "pier", "boat", "campfire", "lift"]
+
+
+func _in_city(p: Vector3, margin := 0.0) -> bool:
+	var ch: float = main.world.city_half() + margin
+	return absf(p.x) < ch and absf(p.z) < ch
+
+
+# Is (x, z) inside the footprint of any island building or prop (plus margin)?
+func blocked_at(p: Vector3, margin := 1.2) -> bool:
+	var t = main.terrain
+	var key := Vector2i(floori(p.x / t.CHUNK), floori(p.z / t.CHUNK))
+	for dx in [-1, 0, 1]:
+		for dz in [-1, 0, 1]:
+			var k2: Vector2i = key + Vector2i(dx, dz)
+			if not t._house_grid.has(k2):
+				continue
+			for i in t._house_grid[k2]:
+				var hd: Array = t.houses[i]
+				if String(hd[4]) in _NO_BLOCK:
+					continue
+				var c: Vector3 = hd[0]
+				var sz: Vector3 = hd[3]
+				var local: Vector3 = Basis(Vector3.UP, hd[1]).inverse() * (p - c)
+				if absf(local.x) < sz.x * 0.5 + margin and absf(local.z) < sz.z * 0.5 + margin:
+					return true
+	return false
+
+
+# Nearest point on a road (city grid, highways, village roads or tracks) and
+# the road's direction there.
+func nearest_road(p: Vector3, max_d := 150.0) -> Array:
+	var nav = main.nav
+	var best := Vector3.INF
+	var bdir := Vector3.FORWARD
+	var bd := max_d
+	var p2 := Vector2(p.x, p.z)
+	for i in nav.nodes.size():
+		var a: Vector3 = nav.nodes[i]
+		if absf(a.x - p.x) > max_d + 400.0 or absf(a.z - p.z) > max_d + 400.0:
+			continue
+		for e in nav.edges[i]:
+			if e[0] < i:
+				continue
+			var b: Vector3 = nav.nodes[e[0]]
+			var q := Geometry2D.get_closest_point_to_segment(p2, Vector2(a.x, a.z), Vector2(b.x, b.z))
+			var d := q.distance_to(p2)
+			if d < bd:
+				bd = d
+				best = Vector3(q.x, 0, q.y)
+				bdir = Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+	if best == Vector3.INF:
+		return []
+	return [best, bdir, bd]
+
+
+func _ground_y(p: Vector3) -> float:
+	return main.terrain.ground_height(p.x, p.z) if not _in_city(p) else 0.1
+
+
+# A clear spot for a vehicle: on the nearest road, in the right-hand lane,
+# away from buildings. Returns [position, yaw].
+func vehicle_spot(p: Vector3) -> Array:
+	var nr: Array = nearest_road(p, 220.0)
+	if nr.is_empty():
+		return [p, 0.0]
+	var dir: Vector3 = nr[1]
+	var right := Vector3(-dir.z, 0, dir.x)
+	for k in 12:
+		# Slide along the road until the spot is clear.
+		var q: Vector3 = nr[0] + dir * (k * 6.0 * (1.0 if k % 2 == 0 else -1.0)) + right * 2.4
+		if main.terrain.is_water(q.x, q.z) and not _in_city(q):
+			continue
+		if not _in_city(q) and blocked_at(q, 1.6):
+			continue
+		q.y = _ground_y(q)
+		return [q, atan2(dir.x, dir.z)]
+	var q2: Vector3 = nr[0]
+	q2.y = _ground_y(q2)
+	return [q2, atan2(dir.x, dir.z)]
+
+
+# Doors and fixed landmarks are already good places; offsets, village and
+# place centres and other computed points get checked.
+func _needs_snap(a: String) -> bool:
+	if a.contains("+"):
+		return true
+	if a.begins_with("home") or a in ["mall", "cafe", "clothes", "gun", "pub", "hospital", "police", "garage", "spawn", "park", "fuel", "tourist", "marina", "airport"]:
+		return false
+	return true
+
+
+# A spot you can walk to (and stand on). In the city: the pavement edge of the
+# nearest street. Outside: the point itself, or the nearest clear dry ground.
+func foot_spot(p: Vector3, allow_water := false) -> Vector3:
+	if _in_city(p, -2.0):
+		var nr: Array = nearest_road(p, 80.0)
+		# On a street, the pavement or a doorstep already: keep it.
+		if not nr.is_empty() and float(nr[2]) < 10.5:
+			return Vector3(p.x, maxf(p.y, 0.1), p.z)
+		if not nr.is_empty():
+			var dir: Vector3 = nr[1]
+			var right := Vector3(-dir.z, 0, dir.x)
+			var q: Vector3 = nr[0]
+			# The side of the street the point was on.
+			var side: float = signf(right.dot(p - q))
+			if side == 0.0:
+				side = 1.0
+			q += right * side * 4.6
+			q.y = 0.1
+			return q
+		return p
+	var t = main.terrain
+	var ok := func(q: Vector3) -> bool:
+		return (allow_water or not t.is_water(q.x, q.z)) and not blocked_at(q, 1.0)
+	if ok.call(p):
+		return Vector3(p.x, t.ground_height(p.x, p.z), p.z)
+	for r in range(1, 12):
+		for k in 12:
+			var a := k * TAU / 12.0
+			var q := p + Vector3(cos(a), 0, sin(a)) * r * 4.0
+			if ok.call(q):
+				return Vector3(q.x, t.ground_height(q.x, q.z), q.z)
+	return p
+
+
 func _shore(c: Vector2, out: bool) -> Vector3:
 	# The nearest stretch of real coast: water that goes on out to the open sea
 	# (not a river or a pond), standing on the dry sand a few metres up the beach.
@@ -495,6 +627,12 @@ func _complete() -> void:
 func _cleanup() -> void:
 	for n in _spawned:
 		if is_instance_valid(n):
+			# Never delete a vehicle someone is sitting in (you, after the
+			# mission ends): it becomes an ordinary parked car instead.
+			if n.get("driver") != null or (main.player.vehicle == n):
+				if main.traffic != null and not (n in main.traffic.abandoned):
+					main.traffic.abandoned.append(n)
+				continue
 			n.queue_free()
 	_spawned.clear()
 	if _vehicle != null and is_instance_valid(_vehicle) and _vehicle.driver == null:
@@ -564,6 +702,10 @@ func _begin_step() -> void:
 			if p == null:
 				_next()
 				return
+			if kind == "drive":
+				p = vehicle_spot(p)[0]
+			elif kind != "swim" and _needs_snap(String(s[1])):
+				p = foot_spot(p)
 			_st.p = p
 			_st.r = float(s[3]) if s.size() > 3 and kind != "photo" else (4.0 if kind == "photo" else 9.0)
 			objective = _say(s[2])
@@ -572,7 +714,11 @@ func _begin_step() -> void:
 			var p = anchor(s[2])
 			if p == null:
 				p = main.player.global_position + Vector3(5, 0, 0)
-			_vehicle = _make_vehicle(s[1], (p as Vector3) + Vector3.UP * 0.8)
+			var vs: Array = vehicle_spot(p)
+			if s[1] in ["heli"]:
+				vs = [foot_spot(p), 0.0]
+			_vehicle = _make_vehicle(s[1], (vs[0] as Vector3) + Vector3.UP * 0.8)
+			_vehicle.rotation.y = float(vs[1])
 			_next()
 		"getin":
 			objective = _say(s[1])
@@ -580,6 +726,7 @@ func _begin_step() -> void:
 				_mark(_vehicle.global_position, true)
 		"deliver":
 			var p = anchor(s[1])
+			p = vehicle_spot(p)[0]
 			_st.p = p
 			_st.r = 10.0
 			objective = _say(s[2])
@@ -588,6 +735,7 @@ func _begin_step() -> void:
 			var p = anchor(s[4])
 			if p == null:
 				p = main.player.global_position
+			p = foot_spot(p)
 			_st.p = p
 			_st.foes = []
 			_st.spawned = false
@@ -602,8 +750,8 @@ func _begin_step() -> void:
 		"escape":
 			objective = _say(s[1])
 		"chase", "follow":
-			var a = anchor(s[2])
-			var b = anchor(s[3])
+			var a = vehicle_spot(anchor(s[2]))[0]
+			var b = vehicle_spot(anchor(s[3]))[0]
 			_st.route = main.nav.find_route(a, b)
 			if _st.route.size() < 2:
 				_st.route = PackedVector3Array([a, b])
@@ -617,7 +765,7 @@ func _begin_step() -> void:
 			for an in s[2]:
 				var q = anchor(an)
 				if q != null:
-					pts.append(q)
+					pts.append(foot_spot(q, s[1] == "swim") if s[1] in ["run", "swim"] else vehicle_spot(q)[0])
 			_st.pts = pts
 			_st.ci = 0
 			_st.mode = s[1]
@@ -633,9 +781,13 @@ func _begin_step() -> void:
 			var p = anchor(s[1])
 			_st.items = []
 			for i in int(s[2]):
+				if String(s[1]).ends_with(":stash"):
+					# Hidden in a particular spot (a cave's back wall, a stash).
+					_st.items.append(_make_item(Vector3(p.x, main.terrain.ground_height(p.x, p.z), p.z)))
+					continue
 				var a := i * TAU / float(s[2]) + _rng.randf() * 0.5
 				var q: Vector3 = p + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(6.0, 22.0)
-				q.y = main.terrain.ground_height(q.x, q.z) if absf(q.x) > main.world.city_half() or absf(q.z) > main.world.city_half() else p.y
+				q = foot_spot(q, String(s[1]).begins_with("sea:"))
 				_st.items.append(_make_item(q))
 			objective = _say(s[3])
 			_mark(p)
@@ -646,6 +798,8 @@ func _begin_step() -> void:
 				main.people.follow(who)
 			_st.people.append(who)
 			var p = anchor(s[2])
+			if _needs_snap(String(s[2])):
+				p = foot_spot(p)
 			_st.p = p
 			_st.r = 10.0
 			_st.who = who
@@ -811,7 +965,7 @@ func _physics_process(delta: float) -> void:
 				for i in int(_st.n):
 					var a := i * TAU / float(_st.n)
 					var q := target + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(4.0, 10.0)
-					q.y = (main.terrain.ground_height(q.x, q.z) if absf(q.x) > main.world.city_half() or absf(q.z) > main.world.city_half() else target.y) + 0.5
+					q = foot_spot(q) + Vector3.UP * 0.5
 					var k: String = _st.kind
 					var over := {}
 					if k == "soldier":

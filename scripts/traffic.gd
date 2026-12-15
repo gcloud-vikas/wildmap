@@ -554,6 +554,8 @@ func _check_crash(c: Dictionary) -> void:
 		return
 	var v = pl.vehicle
 	var car = c.node
+	if not is_instance_valid(v) or not is_instance_valid(car):
+		return
 	var reach: float = c.len * 0.5 + 2.6
 	if v.global_position.distance_to(car.global_position) > reach:
 		return

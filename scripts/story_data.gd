@@ -99,6 +99,7 @@ static func main_story() -> Array:
 		["car", "sports", "garage+0,18"],
 		["getin", "Get in the sports car"],
 		["drive", "mall+0,-25", "Pick up Marco's friends behind the mall"],
+		["talk", "", "Two of Marco's friends run out of an alley with bags and jump in the back. \"GO! GO! GO!\""],
 		["wanted", 2],
 		["escape", "Lose the police!"],
 		["deliver", "garage", "Back to the garage"],
@@ -281,7 +282,7 @@ static func main_story() -> Array:
 	# ---------------------------------------------------------- Chapter 5: Dust and gold
 	L.append(_m("c5_1", "Desert Map", "asha", ["c4_9"], 19, "The cove boss fled to Echo Cave. Go carefully.", [
 		["goto", "p:echocave", "Go to Echo Cave in the desert"],
-		["collect", "p:echocave", 1, "Search the cave"],
+		["collect", "p:echocave:stash", 1, "Search the back of the cave"],
 		["talk", "", "An old map, marked with an X near the Old Silver Mine. And a note: 'Coyotes guard the gold.'"],
 	], 600, 3))
 	L.append(_m("c5_2", "Coyote Country", "asha", ["c5_1"], 19, "Coyote bandits run the west. Their leader is called Rattler.", [
@@ -897,9 +898,13 @@ const MINI := [
 ]
 
 
-static func mini_story(rng: RandomNumberGenerator, story) -> Variant:
+static func mini_story(rng: RandomNumberGenerator, story, force_key := "", force_v := {}) -> Variant:
 	var t = story.main.terrain
 	var pick: Array = MINI[rng.randi() % MINI.size()]
+	if force_key != "":
+		for mp in MINI:
+			if mp[0] == force_key:
+				pick = mp
 	var key: String = pick[0]
 	var want: String = pick[3]
 	var vs: Array = []
@@ -912,7 +917,7 @@ static func mini_story(rng: RandomNumberGenerator, story) -> Variant:
 	# Prefer somewhere not too far away.
 	var pp: Vector3 = story.main.player.global_position
 	vs.sort_custom(func(a, b): return Vector2(a.pos.x - pp.x, a.pos.y - pp.z).length() < Vector2(b.pos.x - pp.x, b.pos.y - pp.z).length())
-	var v: Dictionary = vs[rng.randi() % mini(3, vs.size())]
+	var v: Dictionary = vs[rng.randi() % mini(3, vs.size())] if force_v.is_empty() else force_v
 	var va: String = "v:" + v.name
 	var other: Dictionary = t.villages[rng.randi() % t.villages.size()]
 	var oa: String = "v:" + other.name
