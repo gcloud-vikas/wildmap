@@ -547,3 +547,4 @@ Next: Phase 6 (relationships + life director).
   partner only leaves after long neglect (about a week of game days with no contact, closeness very low) and after
   2-3 warning messages; a single missed birthday never causes it. Breakup = short calm scene or message, they move
   out, awkward line when met, can win them back later. p2 (jealous ex) uses your real ex if any.
+- Phone map zoom (agreed 2026-12-15, not built): pinch zoom + drag pan + / - buttons + "me" recenter; tap places pin, long-press/hold to adjust, pin snaps to nearest road; more detail (street/shop names) when zoomed in.
