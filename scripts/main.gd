@@ -232,7 +232,7 @@ func _ready() -> void:
 
 	var args := OS.get_cmdline_user_args()
 	var testing := false
-	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join", "--perf", "--fix-shots", "--hud-shot", "--scene-shots", "--nanscan"]:
+	for a in ["--test", "--shots", "--world-shots", "--vehicle-shots", "--mapshot", "--navdbg", "--splash-scene", "--soak", "--mp-host", "--mp-join", "--perf", "--fix-shots", "--hud-shot", "--scene-shots", "--nanscan", "--lineup"]:
 		if a in args:
 			testing = true
 	if testing:
@@ -268,6 +268,10 @@ func _ready() -> void:
 		var fs = load("res://tests/fix_shots.gd").new()
 		fs.main = self
 		add_child(fs)
+	if "--lineup" in args:
+		var lu = load("res://tests/lineup.gd").new()
+		lu.main = self
+		add_child(lu)
 	if "--nanscan" in args:
 		var ns = load("res://tests/nan_scan.gd").new()
 		ns.main = self

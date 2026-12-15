@@ -96,9 +96,10 @@ func build(look: Dictionary) -> void:
 	var chest_w := (0.46 if female else 0.52) * w * j
 	var hip_w := (0.46 if female else 0.42) * w
 	var bare_chest := top == 9 and not female
+	var bikini := top == 9 and female           # two-piece swimsuit
 	var long_top := top in [5, 7, 8]                # covers the hips / legs
 	var top_col: Color = Color("111418") if top == 10 else shirt
-	var torso_col: Color = skin if bare_chest else top_col
+	var torso_col: Color = skin if bare_chest or bikini else top_col
 	var sleeve_short := top in [0, 6, 7, 9]
 	var sleeveless := top in [6, 9] or (top == 7 and female)
 	var hip_col: Color = pants
@@ -139,9 +140,11 @@ func build(look: Dictionary) -> void:
 			box.call("chest", Vector3(0.05, 0.16, -0.152), Vector3(0.16, 0.34, 0.012), shirt.lightened(0.18))
 			box.call("chest", Vector3(0.2, 0.24, 0.0), Vector3(0.06, 0.2, 0.3), shirt.lightened(0.18))
 			box.call("spine", Vector3(0, 0.02, 0), Vector3(0.38 * w, 0.1, 0.24), skin)
-		9:      # swimwear
+		9:      # swimwear: two-piece for women (top band + halter), trunks for men
 			if female:
-				box.call("spine", Vector3(0, 0.13, 0), Vector3(0.38 * w, 0.28, 0.25), top_col)
+				box.call("chest", Vector3(0, 0.16, 0), Vector3(chest_w + 0.01, 0.15, 0.29), top_col)
+				box.call("chest", Vector3(0, 0.29, -0.11), Vector3(0.05, 0.1, 0.03), top_col)
+				box.call("chest", Vector3(0, 0.16, -0.148), Vector3(0.03, 0.05, 0.01), top_col.lightened(0.35))
 		10:     # wetsuit zip
 			box.call("chest", Vector3(0, 0.15, 0.143), Vector3(0.02, 0.3, 0.01), Color("ffeb3b"))
 		11:     # puffer bands
@@ -257,7 +260,7 @@ func build(look: Dictionary) -> void:
 		if top == 10:
 			box.call("th_" + s, Vector3(0, -0.23, 0), Vector3(0.19 * w, 0.48, 0.21), top_col)
 		elif bottom in [1, 5]:
-			box.call("th_" + s, Vector3(0, -0.13, 0), Vector3(0.19 * w, 0.28 if bottom == 1 else 0.18, 0.21), pants if not (top == 9 and female) else top_col)
+			box.call("th_" + s, Vector3(0, -0.13, 0), Vector3(0.19 * w, 0.28 if bottom == 1 else 0.18, 0.21), pants if not (top == 9 and female) else skin)
 			box.call("th_" + s, Vector3(0, -0.37, 0), Vector3(0.16 * w, 0.2, 0.18), skin)
 		elif legs_bare:
 			box.call("th_" + s, Vector3(0, -0.28, 0), Vector3(0.16 * w, 0.38, 0.18), skin)

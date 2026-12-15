@@ -293,6 +293,20 @@ func look_of(id: String) -> Dictionary:
 		"shoe": [0, 3, 2][r.randi() % 3] if f else 0,
 		"acc": {"earrings": f and r.randf() < 0.7, "watch": r.randf() < 0.5, "necklace": f and r.randf() < 0.4},
 	}
+	# The eight you can date: each one designed, not random.
+	var design := {
+		"riya": {"skin": Color("f1c7a5"), "hair": Color("1a120b"), "hair_style": 1, "top": 7, "shirt": Color("1a1a1a"), "bottom": 0, "pants": Color("1a1a1a"), "shoe": 3, "lips": Color("c2185b"), "acc": {"earrings": true, "necklace": true, "watch": false}},
+		"zoe": {"skin": Color("f6d7bd"), "hair": Color("d8b25a"), "hair_style": 3, "top": 6, "shirt": Color("00acc1"), "bottom": 1, "pants": Color("f5f5f5"), "shoe": 2, "glasses": 1, "lips": Color("e57373"), "acc": {"earrings": false, "necklace": false, "watch": true}},
+		"nisha": {"skin": Color("b07a52"), "hair": Color("1a120b"), "hair_style": 4, "top": 5, "shirt": Color("d81b60"), "bottom": 0, "pants": Color("f8f1e5"), "shoe": 2, "lips": Color("c62828"), "acc": {"earrings": true, "necklace": true, "watch": false}},
+		"elena": {"skin": Color("e8b896"), "hair": Color("a33a2a"), "hair_style": 5, "top": 3, "shirt": Color("6a1b9a"), "bottom": 2, "pants": Color("263238"), "shoe": 1, "glasses": 2, "lips": Color("b0414a"), "acc": {"earrings": true, "necklace": false, "watch": false}},
+		"aarav": {"skin": Color("d9a77e"), "hair": Color("1a120b"), "hair_style": 0, "top": 1, "shirt": Color("1e88e5"), "bottom": 0, "pants": Color("37474f"), "shoe": 0, "facial": 1, "acc": {"watch": true}},
+		"leo": {"skin": Color("f1c7a5"), "hair": Color("c9a45c"), "hair_style": 1, "top": 0, "shirt": Color("ff7043"), "bottom": 1, "pants": Color("0277bd"), "shoe": 2, "facial": 0, "acc": {"necklace": true}},
+		"daniel": {"skin": Color("8a5a3b"), "hair": Color("1a120b"), "hair_style": 5, "top": 2, "shirt": Color("546e7a"), "bottom": 0, "pants": Color("1f3a5f"), "shoe": 0, "facial": 3, "acc": {}},
+		"vikram": {"skin": Color("b07a52"), "hair": Color("1a120b"), "hair_style": 2, "top": 4, "shirt": Color("212121"), "bottom": 0, "pants": Color("212121"), "shoe": 4, "facial": 4, "acc": {"watch": true}},
+	}
+	if design.has(id):
+		for k in design[id]:
+			l[k] = design[id][k]
 	match id:
 		"meera":
 			l.hair = Color("cfcfcf")
