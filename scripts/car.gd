@@ -63,7 +63,8 @@ func _ready() -> void:
 		return
 	mass = 1000.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0, 0.3, 0)
+	# Low centre of mass (just below the axles) so cars don't roll in fast turns.
+	center_of_mass = Vector3(0, 0.05, 0)
 	angular_damp = 0.4
 
 	var T: Dictionary = TYPES.get(vtype, TYPES.sedan)
@@ -101,7 +102,7 @@ func _ready() -> void:
 		add_child(cs3)
 	if vtype in ["bus", "truck"]:
 		mass = 2600.0
-		center_of_mass = Vector3(0, 0.6, 0)
+		center_of_mass = Vector3(0, 0.25, 0)
 
 	var mb := MB.new()
 	var dark := Color("1d2329")
@@ -190,7 +191,7 @@ func _ready() -> void:
 		w.damping_compression = 1.2
 		w.damping_relaxation = 1.6
 		w.wheel_friction_slip = float(T.get("grip", 3.0))
-		w.wheel_roll_influence = 0.2
+		w.wheel_roll_influence = 0.06
 		w.use_as_steering = p.z > 0.0
 		w.use_as_traction = p.z < 0.0
 		var wm := MeshInstance3D.new()
@@ -207,7 +208,7 @@ func _build_bike(T: Dictionary) -> void:
 	MAX_SPEED = T.top
 	mass = 240.0
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
-	center_of_mass = Vector3(0, 0.25, 0)
+	center_of_mass = Vector3(0, 0.18, 0)
 	angular_damp = 1.0
 	var cs := CollisionShape3D.new()
 	var b := BoxShape3D.new()
@@ -340,13 +341,22 @@ func _exit_tree() -> void:
 			pair[0].queue_free()
 
 
+func _on_ground() -> bool:
+	for w in get_children():
+		if w is VehicleWheel3D and w.is_in_contact():
+			return true
+	return false
+
+
 func _physics_process(delta: float) -> void:
 	_puppet_check()
 	if ai:
 		return
 	var fwd := forward_speed()
 	var spd := linear_velocity.length()
-	var max_steer := lerpf(0.55, 0.16, clampf(spd / MAX_SPEED, 0.0, 1.0))
+	# Steering gets gentler with speed (in m/s, the same for every vehicle), so a
+	# full turn at 150 km/h is a wide sweep, not a flip.
+	var max_steer := lerpf(0.55, 0.07, clampf(spd / 42.0, 0.0, 1.0))
 	_steer = move_toward(_steer, -steer_in * max_steer, 2.5 * delta)
 	steering = _steer
 
@@ -387,10 +397,20 @@ func _physics_process(delta: float) -> void:
 		var fwd_axis := global_basis.z
 		var roll_err := global_basis.y.cross(Vector3.UP).dot(fwd_axis)
 		var roll_rate := angular_velocity.dot(fwd_axis)
-		apply_torque(fwd_axis * (roll_err * 2600.0 - roll_rate * 380.0))
-		var target_lean := clampf(-_steer * clampf(spd / 12.0, 0.0, 1.0) * 1.3, -0.6, 0.6)
+		apply_torque(fwd_axis * (roll_err * 4800.0 - roll_rate * 760.0))
+		# Lean from what the rider asks for (steering itself is gentle at speed).
+		var target_lean := clampf(steer_in * clampf(spd / 12.0, 0.0, 1.0) * 0.55, -0.6, 0.6)
 		_lean = lerpf(_lean, target_lean, 1.0 - exp(-6.0 * delta))
 		_lean_node.rotation.z = _lean
+
+	elif _on_ground():
+		# Anti-roll: lean the car back toward upright in hard turns, and press it
+		# onto the road a little at speed (more grip, no tipping over).
+		var fa := global_basis.z
+		var re := global_basis.y.cross(Vector3.UP).dot(fa)
+		var rr := angular_velocity.dot(fa)
+		apply_torque(fa * (re * mass * 18.0 - rr * mass * 2.0))
+		apply_central_force(-global_basis.y * mass * minf(spd * spd * 0.004, 6.0))
 
 	# Put the car back on its wheels if it ends up on its side or roof.
 	if global_basis.y.y < 0.3 and spd < 2.0:

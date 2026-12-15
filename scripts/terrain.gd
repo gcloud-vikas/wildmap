@@ -54,6 +54,7 @@ var roads: Array = []            # [a: Vector3, b: Vector3] with heights
 var _road_grid := {}             # Vector2i chunk -> [segment indices]
 var villages: Array = []         # {name, pos, biome}
 var road_dirt: Array = []        # per road segment: true for dirt/mud tracks
+var road_bridge: Array = []      # per road segment: true where it crosses a river on a bridge
 var places: Array = []           # special places: {id, name, kind, pos: Vector3, yaw, r, front: Vector3}
 var _pads: Array = []            # flattened ground: [center: Vector2, radius, height, blend]
 var lamps: Array = []            # street lamp head positions outside the city
@@ -179,7 +180,7 @@ func height(x: float, z: float) -> float:
 		return -0.1      # under the city's own ground
 	var h := base_height(x, z)
 	var rd = _road_info(x, z)
-	if rd != null:
+	if rd != null and not rd[3]:      # bridges leave the river under them alone
 		var hw: float = rd[2] * 0.5
 		var k := 1.0 - smoothstep(hw + 1.0, hw + (12.0 if rd[2] > 8.0 else 7.0), rd[0])
 		h = lerpf(h, rd[1], k)
@@ -205,6 +206,78 @@ func is_water(x: float, z: float) -> bool:
 
 
 # ---------------------------------------------------------------- roads
+
+# Where two roads meet end to end at an angle (ring corners, bends in tracks),
+# replace the sharp corner with a smooth curve you can take at speed.
+func _fillet_corners(lines: Array) -> void:
+	var ends := {}
+	for li in lines.size():
+		for e in 2:
+			var p: Vector2 = lines[li][e]
+			var key := Vector2i(roundi(p.x), roundi(p.y))
+			if not ends.has(key):
+				ends[key] = []
+			ends[key].append([li, e])
+	var arcs: Array = []
+	for key in ends:
+		var lst: Array = ends[key]
+		if lst.size() != 2:
+			continue
+		var i1: int = lst[0][0]
+		var e1: int = lst[0][1]
+		var i2: int = lst[1][0]
+		var e2: int = lst[1][1]
+		if i1 == i2:
+			continue
+		var corner: Vector2 = lines[i1][e1]
+		# Leave town centres and special places alone (roads end there on purpose).
+		var near_town := false
+		for v in villages:
+			if corner.distance_to(v.pos) < 90.0:
+				near_town = true
+		for pl in places:
+			if corner.distance_to(Vector2(pl.pos.x, pl.pos.z)) < float(pl.r) + 40.0:
+				near_town = true
+		# Another road starts or ends near this corner (a junction): keep it sharp.
+		for lj in lines.size():
+			if lj != i1 and lj != i2:
+				if (lines[lj][0] as Vector2).distance_to(corner) < 110.0 or (lines[lj][1] as Vector2).distance_to(corner) < 110.0:
+					near_town = true
+					break
+				if Geometry2D.get_closest_point_to_segment(corner, lines[lj][0], lines[lj][1]).distance_to(corner) < 110.0:
+					near_town = true
+					break
+		if near_town:
+			continue
+		var o1: Vector2 = lines[i1][1 - e1]
+		var o2: Vector2 = lines[i2][1 - e2]
+		var l1 := corner.distance_to(o1)
+		var l2 := corner.distance_to(o2)
+		if l1 < 1.0 or l2 < 1.0:
+			continue
+		var d1 := (o1 - corner) / l1
+		var d2 := (o2 - corner) / l2
+		var turn := PI - acos(clampf(d1.dot(d2), -1.0, 1.0))
+		if turn < deg_to_rad(8.0):
+			continue
+		var dirt: bool = lines[i1].size() > 2 or lines[i2].size() > 2
+		var trim: float = minf(32.0 if dirt else 85.0, minf(l1, l2) * 0.4)
+		var p1 := corner + d1 * trim
+		var p2 := corner + d2 * trim
+		lines[i1][e1] = p1
+		lines[i2][e2] = p2
+		var n := clampi(int(turn / deg_to_rad(10.0)) + 2, 3, 10)
+		var prev := p1
+		for k in range(1, n + 1):
+			var s := float(k) / n
+			var q := p1 * (1.0 - s) * (1.0 - s) + corner * 2.0 * (1.0 - s) * s + p2 * s * s
+			var arc: Array = [prev, q]
+			if dirt:
+				arc.append(lines[i1][2] if lines[i1].size() > 2 else lines[i2][2])
+			arcs.append(arc)
+			prev = q
+	lines.append_array(arcs)
+
 
 func _build_roads() -> void:
 	var lines: Array = []
@@ -253,6 +326,7 @@ func _build_roads() -> void:
 	# Special places and the dirt tracks that lead to them, plus cross-country trails.
 	_build_places(lines)
 	_build_trails(lines)
+	_fillet_corners(lines)
 	# Where lines cross (highway x ring) both get a shared junction point,
 	# so the roads really connect and the GPS can turn there.
 	var cuts: Array = []
@@ -278,15 +352,61 @@ func _build_roads() -> void:
 		var fixed := {}
 		for c in cuts[li]:
 			var tc: float = a.distance_to(c) / length
-			var replaced := false
+			# Move the nearest split point onto the junction (or add one).
+			var bk := -1
+			var bdist := 25.0
 			for k in ts.size():
-				if absf(ts[k] - tc) * length < 25.0:
-					ts[k] = tc
-					fixed[k] = true
-					replaced = true
-					break
-			if not replaced:
+				var dd := absf(ts[k] - tc) * length
+				if dd < bdist:
+					bdist = dd
+					bk = k
+			if bk >= 0:
+				ts[bk] = tc
+				fixed[bk] = true
+			else:
 				ts.append(tc)
+		# Rivers: find where the line crosses water and put a bridge there.
+		var spans: Array = []
+		var steps := int(length / 6.0)
+		var inw := false
+		var t_in := 0.0
+		for si in steps + 1:
+			var tt := float(si) / maxf(steps, 1)
+			var pp := a.lerp(b, tt)
+			var wet: bool = base_height(pp.x, pp.y) < SEA + 0.2 and land_mask(pp.x, pp.y) > 0.6 and _city_k(pp.x, pp.y) < 0.1
+			if wet and not inw:
+				inw = true
+				t_in = tt
+			elif not wet and inw:
+				inw = false
+				spans.append([maxf(0.0, t_in - 12.0 / length), minf(1.0, tt + 12.0 / length)])
+		if inw:
+			spans.append([maxf(0.0, t_in - 12.0 / length), 1.0])
+		# No bridge where another road joins (keep the junction on solid ground).
+		var ok_spans: Array = []
+		for sp in spans:
+			var has_cut := false
+			for c in cuts[li]:
+				var tc2: float = a.distance_to(c) / length
+				if tc2 > sp[0] - 0.002 and tc2 < sp[1] + 0.002:
+					has_cut = true
+			if not has_cut and sp[0] > 0.0001 and sp[1] < 0.9999:
+				ok_spans.append(sp)
+		spans = ok_spans
+		for sp in spans:
+			for e in sp:
+				var dup := false
+				for t0 in ts:
+					if absf(t0 - e) * length < 2.0:
+						dup = true
+				if not dup:
+					ts.append(e)
+			# no points inside a bridge
+			var keep: Array = []
+			for t0 in ts:
+				if t0 <= sp[0] + 0.0001 or t0 >= sp[1] - 0.0001:
+					keep.append(t0)
+			ts = keep
 		ts.sort()
 		var pts: Array = []
 		for t in ts:
@@ -311,6 +431,25 @@ func _build_roads() -> void:
 				hs[i] = raw[i]
 		if _city_k(pts[0].x, pts[0].y) > 0.5:
 			hs[0] = 0.02
+		# Bridge decks: level, above the water, meeting the road on each bank.
+		var is_bridge: Array = []
+		for i in pts.size():
+			is_bridge.append(false)
+		for sp in spans:
+			var i0 := -1
+			var i1 := -1
+			for i in pts.size():
+				var tt: float = ts[i]
+				if absf(tt - sp[0]) < 0.0001:
+					i0 = i
+				if absf(tt - sp[1]) < 0.0001:
+					i1 = i
+			if i0 >= 0 and i1 > i0:
+				var deck: float = maxf(SEA + 2.6, maxf(hs[i0], hs[i1]))
+				for i in range(i0, i1 + 1):
+					hs[i] = deck
+				for i in range(i0, i1):
+					is_bridge[i] = true
 		for i in pts.size() - 1:
 			var seg := [Vector3(pts[i].x, hs[i], pts[i].y), Vector3(pts[i + 1].x, hs[i + 1], pts[i + 1].y)]
 			if seg[0].distance_to(seg[1]) < 0.5:
@@ -318,6 +457,7 @@ func _build_roads() -> void:
 			var idx := roads.size()
 			roads.append(seg)
 			road_dirt.append(dirt)
+			road_bridge.append(is_bridge[i])
 			var mn := Vector2(minf(seg[0].x, seg[1].x), minf(seg[0].z, seg[1].z)) - Vector2.ONE * 30.0
 			var mx := Vector2(maxf(seg[0].x, seg[1].x), maxf(seg[0].z, seg[1].z)) + Vector2.ONE * 30.0
 			for cx in range(floori(mn.x / CHUNK), floori(mx.x / CHUNK) + 1):
@@ -660,6 +800,7 @@ func _road_info(x: float, z: float):
 	var best := INF
 	var bh := 0.0
 	var bw := ROAD_W
+	var bb := false
 	var p := Vector2(x, z)
 	for i in _road_grid[key]:
 		var a: Vector3 = roads[i][0]
@@ -675,9 +816,10 @@ func _road_info(x: float, z: float):
 			best = d
 			bh = lerpf(a.y, b.y, t)
 			bw = w
+			bb = road_bridge[i] if i < road_bridge.size() else false
 	if best > ROAD_W * 0.5 + 14.0:
 		return null
-	return [best, bh, bw]
+	return [best, bh, bw, bb]
 
 
 func on_road(x: float, z: float) -> bool:
@@ -1086,7 +1228,7 @@ func _compute_chunk(k: Vector2i, res: int, col: bool) -> Dictionary:
 	out.props = props
 	out.shapes = shapes
 	var roads_mb := MB.new()
-	_add_roads(roads_mb, k)
+	_add_roads(roads_mb, k, shapes if col else [])
 	out.roads = roads_mb
 	return out
 
@@ -1146,7 +1288,7 @@ func _instantiate(d: Dictionary) -> void:
 		main.on_chunk_built(k, node, d.col)
 
 
-func _add_roads(mb, k: Vector2i) -> void:
+func _add_roads(mb, k: Vector2i, shapes: Array = []) -> void:
 	if not _road_grid.has(k):
 		return
 	for i in _road_grid[k]:
@@ -1159,6 +1301,9 @@ func _add_roads(mb, k: Vector2i) -> void:
 			continue
 		var d := b - a
 		var side := Vector3(-d.z, 0, d.x).normalized()
+		if i < road_bridge.size() and road_bridge[i]:
+			_add_bridge(mb, shapes, a, b, side, road_dirt[i])
+			continue
 		var up := Vector3.UP * 0.12
 		var hw := ROAD_W * 0.5
 		var col := Color("3b3d40")
@@ -1171,6 +1316,44 @@ func _add_roads(mb, k: Vector2i) -> void:
 			continue
 		mb.add_quad(a - side * hw + up, b - side * hw + up, b + side * hw + up, a + side * hw + up, Vector3.UP, col)
 		mb.add_quad(a - side * 0.12 + up * 1.1, b - side * 0.12 + up * 1.1, b + side * 0.12 + up * 1.1, a + side * 0.12 + up * 1.1, Vector3.UP, Color("c9a92e"))
+
+
+# A bridge over a river: deck with the road on top, railings, pillars.
+func _add_bridge(mb, shapes: Array, a: Vector3, b: Vector3, side: Vector3, dirt: bool) -> void:
+	var hw: float = (TRACK_W if dirt else ROAD_W) * 0.5 + 0.8
+	var d := b - a
+	var len := d.length()
+	var fwd := d / len
+	var basis := Basis.looking_at(fwd, Vector3.UP)
+	var mid := (a + b) * 0.5
+	var deck_col := Color("8d6e63") if dirt else Color("9e9e9e")
+	var top_col := Color("6d4c41") if dirt else Color("3b3d40")
+	# Deck (a slab under the road surface).
+	mb.add_box(mid + Vector3.UP * -0.15, Vector3(hw * 2.0, 0.5, len + 0.4), deck_col, basis)
+	mb.add_quad(a - side * (hw - 0.8) + Vector3.UP * 0.11, b - side * (hw - 0.8) + Vector3.UP * 0.11, b + side * (hw - 0.8) + Vector3.UP * 0.11, a + side * (hw - 0.8) + Vector3.UP * 0.11, Vector3.UP, top_col)
+	if not dirt:
+		mb.add_quad(a - side * 0.12 + Vector3.UP * 0.13, b - side * 0.12 + Vector3.UP * 0.13, b + side * 0.12 + Vector3.UP * 0.13, a + side * 0.12 + Vector3.UP * 0.13, Vector3.UP, Color("c9a92e"))
+	_box_col(shapes, mid + Vector3.UP * -0.15, Vector3(hw * 2.0, 0.5, len + 0.4), basis)
+	# Railings.
+	for sgn in [-1.0, 1.0]:
+		var rc: Vector3 = mid + side * sgn * (hw - 0.15) + Vector3.UP * 0.55
+		mb.add_box(rc, Vector3(0.15, 0.12, len + 0.4), Color("eeeeee") if not dirt else Color("5d4037"), basis)
+		mb.add_box(rc + Vector3.UP * -0.3, Vector3(0.12, 0.08, len + 0.4), Color("bdbdbd") if not dirt else Color("5d4037"), basis)
+		_box_col(shapes, rc + Vector3.UP * -0.2, Vector3(0.2, 1.0, len + 0.4), basis)
+		var posts := maxi(2, int(len / 3.0))
+		for pi in posts + 1:
+			var pp: Vector3 = a.lerp(b, float(pi) / posts) + side * sgn * (hw - 0.15) + Vector3.UP * 0.3
+			mb.add_box(pp, Vector3(0.12, 0.6, 0.12), Color("e0e0e0") if not dirt else Color("4e342e"), basis)
+	# Pillars down into the river.
+	var np := maxi(1, int(len / 14.0))
+	for pi in range(1, np + 1):
+		var pc: Vector3 = a.lerp(b, (float(pi) - 0.5) / np)
+		var bottom: float = base_height(pc.x, pc.z) - 1.0
+		var hgt: float = pc.y - 0.4 - bottom
+		if hgt > 0.5:
+			for sgn in [-1.0, 1.0]:
+				var q: Vector3 = pc + side * sgn * (hw - 1.5)
+				mb.add_box(Vector3(q.x, bottom + hgt * 0.5, q.z), Vector3(0.9, hgt, 0.9), Color("8d8d8d") if not dirt else Color("4e342e"), basis)
 
 
 func _add_props(mb, body: Array, k: Vector2i) -> void:

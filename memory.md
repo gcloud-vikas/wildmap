@@ -550,3 +550,12 @@ Next: Phase 6 (relationships + life director).
 - Phone map zoom (BUILT in code, phone_ui._draw_zoom_map, not in an APK yet): pinch zoom + drag pan + / - buttons + "me" recenter; tap places pin, long-press/hold to adjust, pin snaps to nearest road; more detail (street/shop names) when zoomed in.
 - Breakup code: people._check_neglect (daily), ignored_invite, break_up(id, by_you); rel keys last_contact, pending, ignored, warned, ex, ex_until. Warn at neglect 4 and 6, leave at 9 (neglect = ignored messages/invites + days without contact - 2). Tests 251/251.
 - HOLD: Vikas said no APK build until he says (2026-12-15).
+- 2026-12-15 (code only, no APK): road corners filleted (terrain._fillet_corners: ring corners and track bends, not
+  near towns/junctions), bridges over rivers (terrain road_bridge, _add_bridge with deck/railing collision, terrain under a
+  bridge not flattened), fixed road split bug (junction cut snapped to nearest split point, not first within 25 m).
+  Vehicles: lower centre of mass, roll influence 0.06, anti-roll torque + downforce on ground, speed-based steering
+  (0.55 -> 0.07 rad at 42 m/s), bike lean from steer_in. tests/flip_test.gd (`-- --flip`).
+  Auto drive: brakes with a 5 m/s2 curve to stop at the marker, pulls over right in the last 45 m, then handbrake "Parked".
+  Dateables spread: riya cafe, zoe beach:Sunny Bay, nisha mall, elena park, aarav pub, leo beach:Lighthouse Point,
+  daniel clothes, vikram v:Millbrook. Homes: loft (city, $2.5k), suburb (Coyote Flats $12k), harbor (Harbor Point $15k),
+  pinewood ($18k), ranch (Oasis Springs $28k), chalet (Frostpeak $35k), villa (Sunny Bay $45k). Tests 252.

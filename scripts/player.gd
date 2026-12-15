@@ -812,8 +812,18 @@ func _do_drive(_delta: float) -> void:
 		return
 	var mv: Vector2 = ui.get_move()
 	if auto:
-		if mv.length() > 0.25 or ui.is_held("jump") or main.nav.destination == null:
+		if mv.length() > 0.25 or ui.is_held("jump"):
 			set_auto(false)
+		elif main.nav.destination == null:
+			# Arrived: brake to a stop and park (handbrake on).
+			var sp: float = vehicle.forward_speed()
+			mv = Vector2(0, -1.0 if sp > 0.6 else 0.0)
+			vehicle.handbrake = absf(sp) < 4.0
+			if absf(sp) < 0.4:
+				vehicle.handbrake = true
+				auto = false
+				vehicle.speed_mul = 1.0
+				main.ui.toast("Parked")
 		else:
 			mv = _autopilot()
 	vehicle.throttle = mv.y
@@ -875,11 +885,15 @@ func _autopilot() -> Vector2:
 	to.y = 0.0
 	if hit != null and not hit.collider.is_in_group("terrain"):
 		to += Vector3(-fwd.z, 0, fwd.x) * -4.0
+	var left_m: float = main.nav.distance_left()
+	if left_m < 45.0:
+		to += Vector3(-fwd.z, 0, fwd.x) * 2.6
 	var ang := Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z))
 	var steer := clampf(ang * 2.2, -1.0, 1.0)
 	var want := lerpf(48.0, 12.0, clampf(bend / 1.2, 0.0, 1.0))
-	if main.nav.distance_left() < 60.0:
-		want = minf(want, 8.0)
+	# Slow down early so the car stops at the marker, not past it
+	# (braking about 5 m/s² from far enough out), and pull over to the right.
+	want = minf(want, sqrt(2.0 * 5.0 * maxf(left_m - 6.0, 0.0)) + 1.0)
 	var thr := clampf((want - spd) * 0.25, -1.0, 1.0)
 	# Stuck against something: back up and turn, then try again.
 	if _auto_back > 0.0:

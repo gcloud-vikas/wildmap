@@ -32,13 +32,13 @@ const CAST := {
 	"meera": ["Grandma Meera", true, "Grandma", "v:Millbrook", 19, false],
 	"anya": ["Anya", true, "Little sister", "home", 20, false],
 	"riya": ["Riya", true, "", "cafe", 21, true],
-	"zoe": ["Zoe", true, "", "beach", 22, true],
+	"zoe": ["Zoe", true, "", "beach:Sunny Bay", 22, true],
 	"nisha": ["Nisha", true, "", "mall", 23, true],
 	"elena": ["Elena", true, "", "park", 24, true],
-	"aarav": ["Aarav", false, "", "mall", 25, true],
-	"leo": ["Leo", false, "", "beach", 26, true],
-	"daniel": ["Daniel", false, "", "cafe", 27, true],
-	"vikram": ["Vikram", false, "", "park", 28, true],
+	"aarav": ["Aarav", false, "", "pub", 25, true],
+	"leo": ["Leo", false, "", "beach:Lighthouse Point", 26, true],
+	"daniel": ["Daniel", false, "", "clothes", 27, true],
+	"vikram": ["Vikram", false, "", "v:Millbrook", 28, true],
 }
 const LIKES := ["the beach", "coffee", "movies", "the mountains", "dancing", "cars", "the stars", "food", "shopping", "nature"]
 const GIFTS := [["flowers", "Flowers", 20], ["chocolates", "Chocolates", 15], ["teddy", "Teddy bear", 35], ["perfume", "Perfume", 60], ["jewellery", "Jewellery", 150]]
@@ -373,7 +373,13 @@ func hangout(id: String):
 	var r := RandomNumberGenerator.new()
 	r.seed = id.hash()
 	var ang := r.randf() * TAU
-	return (p as Vector3) + Vector3(cos(ang), 0, sin(ang)) * r.randf_range(9.0, 15.0)
+	var q: Vector3 = (p as Vector3) + Vector3(cos(ang), 0, sin(ang)) * r.randf_range(9.0, 15.0)
+	# Never stand in the sea: step back toward the spot until it's dry.
+	for i in 6:
+		if not main.terrain.is_water(q.x, q.z):
+			break
+		q = q.lerp(p, 0.4)
+	return q
 
 
 func _spawn(id: String, pos: Vector3) -> Node3D:

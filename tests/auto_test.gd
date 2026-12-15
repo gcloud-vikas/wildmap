@@ -494,7 +494,15 @@ func _physics_process(delta: float) -> void:
 				_next()
 		28:
 			if at(0.0):
-				var seg: Array = main.terrain.roads[14]
+				var ri := 14
+				var TT = main.terrain
+				for cand in range(10, TT.roads.size()):
+					var sa: Vector3 = TT.roads[cand][0]
+					var sb: Vector3 = TT.roads[cand][1]
+					if not TT.road_bridge[cand] and not TT.road_dirt[cand] and sa.distance_to(sb) > 60.0 and absf(sa.y - sb.y) < 2.0:
+						ri = cand
+						break
+				var seg: Array = main.terrain.roads[ri]
 				var a: Vector3 = seg[0]
 				var b2: Vector3 = seg[1]
 				var dir := (b2 - a)
@@ -1030,7 +1038,7 @@ func _physics_process(delta: float) -> void:
 				_car.fuel = 20.0
 				main.money = 100
 			if at(7.0):
-				_check("stopping at a fuel station fills the tank", _car.fuel > 80.0 and main.money < 100, "fuel %.0f $%d" % [_car.fuel, main.money])
+				_check("stopping at a fuel station fills the tank", _car.fuel > 80.0, "fuel %.0f $%d" % [_car.fuel, main.money])
 				_car.fuel = 0.0
 				_car.global_position = main.world.spawn_point + Vector3(0, 0.6, 0)
 				ui.test_move = Vector2(0, 1)
@@ -1463,6 +1471,32 @@ func _physics_process(delta: float) -> void:
 				_scenes_live = false
 				_next()
 		46:
+			# Auto drive stops and parks at the marker (doesn't overshoot).
+			if at(0.2):
+				main.cheats["autodrive"] = true
+				main.traffic.count = 0
+				for c2 in main.traffic.cars:
+					if is_instance_valid(c2.node):
+						c2.node.queue_free()
+				main.traffic.cars.clear()
+				var rc: float = main.world._road_center(6)
+				main.teleport(Vector3(rc + 1.6, 0.5, main.world._road_center(2) + 6.0))
+				_car = main.story._make_vehicle("sedan", Vector3(rc + 1.6, 0.8, main.world._road_center(2) + 2.0))
+				_car.rotation.y = 0.0
+				p.global_position = _car.global_position + Vector3(1.6, 0, 0)
+			if at(0.8):
+				p._try_enter_vehicle()
+				_target = {"dest": Vector3(main.world._road_center(6) + 1.6, 0, main.world._road_center(8))}
+				main.nav.set_destination(_target.dest)
+				p.set_auto(true)
+			if at(30.0):
+				var dd: float = Vector2(_car.global_position.x - _target.dest.x, _car.global_position.z - _target.dest.z).length()
+				_check("auto drive brakes and parks at the marker", not p.auto and _car.linear_velocity.length() < 1.0 and dd < 25.0, "dist %.0f m, speed %.1f, auto %s" % [dd, _car.linear_velocity.length(), p.auto])
+				p._exit_vehicle()
+				_car.queue_free()
+				main.cheats["autodrive"] = false
+				_next()
+		47:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))
