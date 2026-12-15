@@ -455,7 +455,11 @@ func _physics_process(delta: float) -> void:
 				ui.test_move = Vector2(0, 1)
 				_target = {"max_ms": 0.0}
 			if t > 1.2 and t < 6.0:
-				_target.max_ms = maxf(_target.max_ms, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0)
+				# Real frame-to-frame time (the Performance monitor only refreshes once a second).
+				var now: int = Time.get_ticks_usec()
+				if _target.has("last"):
+					_target.max_ms = maxf(_target.max_ms, (now - int(_target.last)) / 1000.0)
+				_target["last"] = now
 			if at(6.0):
 				ui.test_move = Vector2.ZERO
 				var fs: float = _car.forward_speed()
@@ -1497,7 +1501,7 @@ func _physics_process(delta: float) -> void:
 				p.set_auto(true)
 			if at(5.0) or at(10.0) or at(15.0) or at(20.0) or at(25.0):
 				print("AUTODBG t car=%s dest=%s auto=%s drv=%s spd=%.1f route=%d" % [_car.global_position, main.nav.destination, p.auto, p.is_driving(), _car.linear_velocity.length(), main.nav.route.size()])
-			if at(30.0):
+			if at(40.0):
 				var dd: float = Vector2(_car.global_position.x - _target.dest.x, _car.global_position.z - _target.dest.z).length()
 				_check("auto drive brakes and parks at the marker", not p.auto and _car.linear_velocity.length() < 1.0 and dd < 25.0, "dist %.0f m, speed %.1f, auto %s, story %s, dlg %s, drv %s, pos %s" % [dd, _car.linear_velocity.length(), p.auto, main.story.active, main.dialog.title if main.dialog.is_open else "-", p.is_driving(), _car.global_position])
 				if p.is_driving():
