@@ -1495,6 +1495,8 @@ func _physics_process(delta: float) -> void:
 				_target = {"dest": Vector3(main.world._road_center(6) + 1.6, 0, main.world._road_center(8))}
 				main.nav.set_destination(_target.dest)
 				p.set_auto(true)
+			if at(5.0) or at(10.0) or at(15.0) or at(20.0) or at(25.0):
+				print("AUTODBG t car=%s dest=%s auto=%s drv=%s spd=%.1f route=%d" % [_car.global_position, main.nav.destination, p.auto, p.is_driving(), _car.linear_velocity.length(), main.nav.route.size()])
 			if at(30.0):
 				var dd: float = Vector2(_car.global_position.x - _target.dest.x, _car.global_position.z - _target.dest.z).length()
 				_check("auto drive brakes and parks at the marker", not p.auto and _car.linear_velocity.length() < 1.0 and dd < 25.0, "dist %.0f m, speed %.1f, auto %s, story %s, dlg %s, drv %s, pos %s" % [dd, _car.linear_velocity.length(), p.auto, main.story.active, main.dialog.title if main.dialog.is_open else "-", p.is_driving(), _car.global_position])

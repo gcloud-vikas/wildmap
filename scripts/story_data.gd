@@ -735,7 +735,7 @@ static func people_stories() -> Array:
 		["close", "dev", 10],
 	], 100, 2, ex))
 	# Partner arcs, for whoever you date.
-	for id in ["riya", "zoe", "nisha", "elena", "aarav", "leo", "daniel", "vikram"]:
+	for id in ["riya", "zoe", "nisha", "elena", "aarav", "leo", "daniel", "vikram", "sofia", "jade", "luna", "kai", "marcus", "adrian"]:
 		L.append_array(_partner_arc(id))
 	# The one trip off the island: a family party on the mainland, by plane.
 	L.append(_m("flight_home", "Family Calling", "sam", ["c2_9"], 10, "{name}! Auntie's turning 60 on the mainland this weekend and she wants us BOTH there. I got you a plane ticket. Meet me at the airport!", [

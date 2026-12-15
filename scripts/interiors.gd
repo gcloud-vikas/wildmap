@@ -410,7 +410,10 @@ func _build_home() -> void:
 		else:
 			pos = ORIGIN + Vector3(3.0 - bed_w * 0.25 + spot * 0.5, 0.72, 3.75)
 			mode = "sleeping"
-		var g = main.people._spawn(pid, pos)
+			# Tucked in under the blanket.
+			_box(Vector3(3.0 - bed_w * 0.25 + spot * 0.5, 0.86, 4.35), Vector3(0.62, 0.1, 1.5), bed_col.darkened(0.1), false)
+		var night_clothes: bool = mode == "sleeping" or h < 9.0 or h >= 22.0
+		var g = main.people._spawn(pid, pos, main.people.sleep_look(main.people.look_of(pid), pid) if night_clothes else {})
 		g.rotation.y = yaw
 		if mode == "sleeping":
 			g.rotation = Vector3(PI * 0.5, 0, 0)

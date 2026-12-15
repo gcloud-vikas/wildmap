@@ -39,6 +39,12 @@ const CAST := {
 	"leo": ["Leo", false, "", "beach:Lighthouse Point", 26, true],
 	"daniel": ["Daniel", false, "", "clothes", 27, true],
 	"vikram": ["Vikram", false, "", "v:Millbrook", 28, true],
+	"sofia": ["Sofia", true, "Model", "tourist", 29, true],
+	"jade": ["Jade", true, "DJ", "v:Sunny Bay", 30, true],
+	"luna": ["Luna", true, "Fitness coach", "v:Oakfield", 31, true],
+	"kai": ["Kai", false, "Lifeguard", "marina", 32, true],
+	"marcus": ["Marcus", false, "Club owner", "v:Port Marlin", 33, true],
+	"adrian": ["Adrian", false, "Fashion designer", "v:Harbor Point", 34, true],
 }
 const LIKES := ["the beach", "coffee", "movies", "the mountains", "dancing", "cars", "the stars", "food", "shopping", "nature"]
 const GIFTS := [["flowers", "Flowers", 20], ["chocolates", "Chocolates", 15], ["teddy", "Teddy bear", 35], ["perfume", "Perfume", 60], ["jewellery", "Jewellery", 150]]
@@ -276,6 +282,28 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 	main.cutscene.play(kind, cast, lines, done)
 
 
+# What someone wears to bed: pyjamas, a nightgown, a sleep tank and shorts or
+# a big tee (always the same choice for the same person).
+func sleep_look(look: Dictionary, id := "") -> Dictionary:
+	var l := look.duplicate(true)
+	var female: bool = l.get("female", false)
+	var opts: Array = [31, 32, 33, 34] if female else [31, 33, 34]
+	var h: int = absi(hash(id if id != "" else "you"))
+	l["top"] = opts[h % opts.size()]
+	var cols: Array = [Color("f8bbd0"), Color("b3e5fc"), Color("c5e1a5"), Color("fff9c4"), Color("d1c4e9"), Color("90a4ae"), Color("ffccbc"), Color("80cbc4")] if female else [Color("90a4ae"), Color("1a237e"), Color("546e7a"), Color("8d6e63"), Color("37474f"), Color("b3e5fc")]
+	l["shirt"] = cols[int(h / 7) % cols.size()]
+	l["pattern"] = 0
+	l["shoe"] = 5
+	l["hat"] = 0
+	l["glasses"] = 0
+	var acc: Dictionary = (l.get("acc", {}) as Dictionary).duplicate()
+	acc["backpack"] = false
+	acc["scarf"] = false
+	acc["gloves"] = false
+	l["acc"] = acc
+	return l
+
+
 func SD_has(kind: String) -> bool:
 	return preload("res://scripts/scenes_data.gd").SCENES.has(kind)
 
@@ -328,6 +356,12 @@ func look_of(id: String) -> Dictionary:
 		"leo": {"skin": Color("f1c7a5"), "hair": Color("c9a45c"), "hair_style": 1, "top": 0, "shirt": Color("ff7043"), "bottom": 1, "pants": Color("0277bd"), "shoe": 2, "facial": 0, "acc": {"necklace": true}},
 		"daniel": {"skin": Color("8a5a3b"), "hair": Color("1a120b"), "hair_style": 5, "top": 2, "shirt": Color("546e7a"), "bottom": 0, "pants": Color("1f3a5f"), "shoe": 0, "facial": 3, "acc": {}},
 		"vikram": {"skin": Color("b07a52"), "hair": Color("1a120b"), "hair_style": 2, "top": 4, "shirt": Color("212121"), "bottom": 0, "pants": Color("212121"), "shoe": 4, "facial": 4, "acc": {"watch": true}},
+		"sofia": {"skin": Color("d9a77e"), "hair": Color("3b2414"), "hair_style": 8, "top": 19, "shirt": Color("e91e63"), "shoe": 3, "shoes": Color("212121"), "glasses": 1, "lips": Color("c62828"), "acc": {"earrings": true, "necklace": true, "watch": false}},
+		"jade": {"skin": Color("f6d7bd"), "hair": Color("a33a2a"), "hair_style": 8, "top": 23, "shirt": Color("1b1b1b"), "bottom": 11, "pants": Color("1b1b1b"), "shoe": 1, "shoes": Color("141414"), "lips": Color("6d2c3a"), "acc": {"earrings": true, "tattoo": true}},
+		"luna": {"skin": Color("8a5a3b"), "hair": Color("1a120b"), "hair_style": 3, "top": 14, "shirt": Color("26c6da"), "bottom": 3, "pants": Color("263238"), "shoe": 0, "shoes": Color("f2f2f2"), "lips": Color("e57373"), "acc": {"watch": true, "earrings": true}},
+		"kai": {"skin": Color("b07a52"), "hair": Color("1a120b"), "hair_style": 5, "top": 9, "bottom": 5, "pants": Color("e53935"), "shoe": 2, "shoes": Color("1a1a1a"), "glasses": 1, "toned": true, "acc": {"necklace": true}},
+		"marcus": {"skin": Color("5e3b26"), "hair": Color("1a120b"), "hair_style": 9, "top": 26, "shirt": Color("111111"), "pants": Color("111111"), "shoe": 4, "facial": 1, "toned": true, "acc": {"watch": true, "necklace": true}},
+		"adrian": {"skin": Color("f1c7a5"), "hair": Color("6b4a2b"), "hair_style": 9, "top": 27, "shirt": Color("37474f"), "pants": Color("c9b48a"), "shoe": 4, "facial": 1, "toned": true, "acc": {"watch": true}},
 	}
 	if design.has(id):
 		for k in design[id]:
@@ -399,10 +433,10 @@ func hangout(id: String):
 	return q
 
 
-func _spawn(id: String, pos: Vector3) -> Node3D:
+func _spawn(id: String, pos: Vector3, look := {}) -> Node3D:
 	var hm = Humanoid.new()
 	main.add_child(hm)
-	hm.build(look_of(id))
+	hm.build(look if not look.is_empty() else look_of(id))
 	hm.global_position = _ground(pos)
 	hm.set_meta("person", id)
 	_nodes[id] = hm

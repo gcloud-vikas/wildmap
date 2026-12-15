@@ -3,15 +3,18 @@ extends Node
 
 const SKINS := [Color("f6d7bd"), Color("f1c7a5"), Color("d9a77e"), Color("b07a52"), Color("8a5a3b"), Color("5e3b26")]
 const HAIRS := [Color("1a120b"), Color("3b2414"), Color("6b4a2b"), Color("b8915a"), Color("d9c27a"), Color("a33a2a"), Color("777777")]
-const STYLES := ["Short", "Long", "Buzz", "Ponytail", "Bun", "Curly", "Mohawk", "Bob"]
+const STYLES := ["Short", "Long", "Buzz", "Ponytail", "Bun", "Curly", "Mohawk", "Bob", "Wavy blowout", "Slicked back"]
 const INTERESTS := ["Auto", "Men", "Women", "Everyone"]   # Auto = the opposite of your body
-const BOTTOMS := ["Jeans / trousers", "Shorts", "Skirt", "Track pants", "Dhoti", "Swim shorts", "Denim shorts", "Sparkly skirt", "Board shorts", "Sarong"]
+const BOTTOMS := ["Jeans / trousers", "Shorts", "Skirt", "Track pants", "Dhoti", "Swim shorts", "Denim shorts", "Sparkly skirt", "Board shorts", "Sarong", "Pencil skirt", "Leather mini skirt"]
 const TOPS := ["T-shirt", "Shirt", "Hoodie", "Jacket", "Suit", "Kurta", "Tank top", "Dress", "Saree", "Swimwear", "Wetsuit", "Puffer jacket",
-	"Open shirt", "Hawaiian shirt", "Crop top", "Party dress", "Jumpsuit", "Blazer", "One-piece swimsuit"]
+	"Open shirt", "Hawaiian shirt", "Crop top", "Party dress", "Jumpsuit", "Blazer", "One-piece swimsuit",
+	"Bodycon mini dress", "Little black dress", "One-shoulder gown", "Backless evening dress", "Leather jacket", "Silk blouse", "Satin slip dress",
+	"Open-collar tux", "Knit polo", "Linen shirt", "Gym tank", "High-waist bikini",
+	"Pyjamas", "Nightgown", "Sleep tank & shorts", "Big sleep tee"]
 const PATTERNS := ["Plain", "Stripes", "Flowers"]
 const FACIAL := ["Clean shaven", "Stubble", "Moustache", "Goatee", "Short beard", "Full beard"]
 const GLASSES := ["None", "Sunglasses", "Glasses"]
-const SHOE_TYPES := ["Sneakers", "Boots", "Sandals", "Heels", "Formal"]
+const SHOE_TYPES := ["Sneakers", "Boots", "Sandals", "Heels", "Formal", "Barefoot"]
 const LIPS := [Color("b0414a"), Color("8a4a3a"), Color("d81b60"), Color("c62828"), Color("6d2c3a"), Color("e57373")]
 const EYES := [Color("1a1a1a"), Color("4e342e"), Color("1565c0"), Color("2e7d32"), Color("607d8b")]
 const ACC_KEYS := [["earrings", "Earrings"], ["necklace", "Necklace"], ["watch", "Watch"], ["backpack", "Backpack"], ["scarf", "Scarf"], ["gloves", "Gloves"], ["tattoo", "Arm tattoo"]]
@@ -22,7 +25,7 @@ const SHIRTS := [Color("2f6db5"), Color("e74c3c"), Color("2ecc71"), Color("f1c40
 const PANTS := [Color("2c3240"), Color("1f3a5f"), Color("3d3d3d"), Color("6d5a46"), Color("7f8c8d"), Color("c9b48a"), Color("8e2b2b"),
 	Color("6f8fb8"), Color("bdbdbd"), Color("26a69a"), Color("fbc02d"), Color("1565c0"), Color("eceff1")]
 const SHOES := [Color("1a1a1a"), Color("f2f2f2"), Color("8b4513"), Color("c0392b")]
-const BUILDS := [["Slim", 0.9], ["Regular", 1.0], ["Broad", 1.12]]
+const BUILDS := [["Slim", 0.9], ["Regular", 1.0], ["Broad", 1.12], ["Toned", 1.02]]
 
 var main
 var look := {}
@@ -37,7 +40,7 @@ func current_look() -> Dictionary:
 	return {
 		"skin": SKINS[_idx.skin], "hair": HAIRS[_idx.hair], "hair_style": _idx.style,
 		"shirt": SHIRTS[_idx.shirt], "pants": PANTS[_idx.pants], "shoes": SHOES[_idx.shoes],
-		"width": BUILDS[_idx.build][1],
+		"width": BUILDS[_idx.build][1], "toned": _idx.build == 3,
 		"female": _idx.female == 1, "bottom": _idx.bottom, "hat": _idx.hat,
 		"hat_color": HAT_COLORS[_idx.hatc], "facial": int(_idx.beard),
 		"top": int(_idx.top), "shoe": int(_idx.shoe), "glasses": int(_idx.glasses), "pattern": int(_idx.get("pattern", 0)),

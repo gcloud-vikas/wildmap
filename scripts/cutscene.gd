@@ -57,6 +57,13 @@ func play(k: String, cast: Array, lines: Array, done: Callable = Callable()) -> 
 	was_skipped = false
 	kind = k
 	_cast = cast
+	# Bedtime scenes: everyone in their sleepwear.
+	if k in ["night", "love"] and main != null and main.people != null:
+		_cast = []
+		for c in cast:
+			var c2: Dictionary = c.duplicate()
+			c2["look"] = main.people.sleep_look(c.look, String(c.get("id", "")))
+			_cast.append(c2)
 	_lines = lines
 	_done = done
 	_t = 0.0

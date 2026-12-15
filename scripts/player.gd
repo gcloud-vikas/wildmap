@@ -897,7 +897,7 @@ func _autopilot() -> Vector2:
 	var want := lerpf(48.0, 12.0, clampf(bend / 1.2, 0.0, 1.0))
 	# Slow down early so the car stops at the marker, not past it
 	# (braking about 5 m/s² from far enough out), and pull over to the right.
-	want = minf(want, sqrt(2.0 * 5.0 * maxf(left_m - 6.0, 0.0)) + 1.0)
+	want = minf(want, sqrt(2.0 * 3.0 * maxf(left_m - 14.0, 0.0)) + 1.0)
 	var thr := clampf((want - spd) * 0.25, -1.0, 1.0)
 	# Stuck against something: back up and turn, then try again.
 	if _auto_back > 0.0:
