@@ -85,6 +85,8 @@ func _look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 			# Variety: textured hair, prints on tees, belts.
 			if _rng.randf() < 0.35:
 				l["hair_tex"] = 1 + _rng.randi() % 3
+			if _rng.randf() < 0.4:
+				l["hair_type"] = 1 + _rng.randi() % 2
 			if _rng.randf() < 0.25:
 				l["print"] = 1 + _rng.randi() % 5
 			if _rng.randf() < 0.3:
@@ -107,7 +109,7 @@ func _make_look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 	var female := _rng.randf() < 0.45 and kind != "cop"
 	l["female"] = female
 	if female:
-		l.hair_style = [1, 3, 4, 7, 5][_rng.randi() % 5]
+		l.hair_style = [1, 3, 4, 7, 5, 8, 10, 11, 12, 13, 14, 17, 0, 9][_rng.randi() % 14]
 		l["bottom"] = 2 if _rng.randf() < 0.3 else 0
 		l.width = minf(l.width, 1.0)
 		l["top"] = [0, 0, 1, 2, 3, 6, 7, 5, 8][_rng.randi() % 9]
@@ -115,7 +117,7 @@ func _make_look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 			l["acc"] = {"earrings": true, "necklace": _rng.randf() < 0.5}
 		l["shoe"] = [0, 0, 2, 3][_rng.randi() % 4]
 	else:
-		l.hair_style = [0, 2, 5, 6, 0, 0][_rng.randi() % 6]
+		l.hair_style = [0, 2, 5, 6, 0, 0, 9, 10, 15, 16, 17, 18, 1, 11][_rng.randi() % 14]
 		l["facial"] = [0, 0, 0, 1, 2, 3, 4, 5][_rng.randi() % 8]
 		l["top"] = [0, 0, 0, 1, 1, 2, 3, 4, 5, 6][_rng.randi() % 10]
 		l["shoe"] = [0, 0, 1, 4][_rng.randi() % 4]

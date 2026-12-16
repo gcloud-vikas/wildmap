@@ -437,6 +437,68 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 			box.call("head", Vector3(-0.155, 0.2, 0.02), Vector3(0.03, 0.2, 0.28), hair)
 			box.call("head", Vector3(0.155, 0.2, 0.02), Vector3(0.03, 0.2, 0.28), hair)
 			box.call("head", Vector3(0, 0.18, 0.15), Vector3(0.3, 0.24, 0.03), hair)
+		10:     # big afro
+			if not cover_top:
+				box.call("head", Vector3(0, 0.38, 0.03), Vector3(0.46, 0.26, 0.44), hair)
+			for sx6 in [-1.0, 1.0]:
+				box.call("head", Vector3(sx6 * 0.2, 0.22, 0.04), Vector3(0.1, 0.26, 0.38), hair)
+			box.call("head", Vector3(0, 0.22, 0.2), Vector3(0.42, 0.28, 0.1), hair)
+		11:     # long curly: ringlets down the back and sides
+			box.call("head", Vector3(0, 0.12, 0.15), Vector3(0.34, 0.36, 0.08), hair)
+			for k in 4:
+				for sx7 in [-1.0, 1.0]:
+					box.call("head", Vector3(sx7 * (0.16 + (k % 2) * 0.02), 0.26 - k * 0.09, 0.03), Vector3(0.06, 0.08, 0.2), hair if k % 2 == 0 else hair.darkened(0.08))
+				box.call("head", Vector3(-0.12 + k * 0.08, -0.08, 0.17), Vector3(0.07, 0.08, 0.07), hair.darkened(0.06))
+		12:     # long wavy: zig-zag waves down the back
+			for k in 5:
+				var wx := 0.015 if k % 2 == 0 else -0.015
+				box.call("head", Vector3(wx, 0.26 - k * 0.085, 0.145 + (k % 2) * 0.01), Vector3(0.32, 0.09, 0.06), hair if k % 2 == 0 else hair.lightened(0.05))
+			for sx8 in [-1.0, 1.0]:
+				box.call("head", Vector3(sx8 * 0.155, 0.17, 0.02), Vector3(0.035, 0.28, 0.24), hair)
+				box.call("head", Vector3(sx8 * 0.17, 0.0, 0.04), Vector3(0.04, 0.1, 0.16), hair)
+		13:     # braids: thin plaits down the back, beads at the ends
+			for k in 6:
+				var bx := -0.125 + k * 0.05
+				for seg in 4:
+					box.call("head", Vector3(bx, 0.22 - seg * 0.1, 0.155), Vector3(0.035, 0.09, 0.035), hair if seg % 2 == 0 else hair.darkened(0.15))
+				box.call("head", Vector3(bx, -0.2, 0.155), Vector3(0.03, 0.03, 0.03), Color("ffca28") if k % 2 == 0 else Color("fafafa"))
+		14:     # pixie: short with a side-swept fringe
+			box.call("head", Vector3(-0.04, 0.32, -0.13), Vector3(0.22, 0.06, 0.04), hair)
+			box.call("head", Vector3(-0.12, 0.27, -0.12), Vector3(0.06, 0.08, 0.04), hair)
+			for sx9 in [-1.0, 1.0]:
+				box.call("head", Vector3(sx9 * 0.145, 0.27, 0.03), Vector3(0.02, 0.1, 0.22), hair)
+		15:     # side part: a parting line and more volume on one side
+			box.call("head", Vector3(-0.06, 0.395, 0.02), Vector3(0.012, 0.004, 0.28), skin.darkened(0.1))
+			box.call("head", Vector3(0.06, 0.39, 0.0), Vector3(0.18, 0.04, 0.3), hair.lightened(0.04))
+			box.call("head", Vector3(0.08, 0.34, -0.13), Vector3(0.14, 0.05, 0.03), hair)
+		16:     # man bun: short sides, bun high at the back
+			if not cover_top:
+				box.call("head", Vector3(0, 0.4, 0.06), Vector3(0.24, 0.05, 0.24), hair)
+			box.call("head", Vector3(0, 0.42, 0.13), Vector3(0.11, 0.1, 0.1), hair.darkened(0.05))
+		17:     # dreadlocks to the shoulders
+			for k in 7:
+				var ang := -1.4 + k * (2.8 / 6.0)
+				var dx2 := sin(ang) * 0.16
+				var dz2 := cos(ang) * 0.14 + 0.02
+				box.call("head", Vector3(dx2, 0.12, dz2), Vector3(0.05, 0.34, 0.05), hair if k % 2 == 0 else hair.darkened(0.12))
+			box.call("head", Vector3(0, 0.4, 0.03), Vector3(0.3, 0.06, 0.3), hair)
+		18:     # undercut: very short sides, longer top swept back
+			if not cover_top:
+				box.call("head", Vector3(0, 0.41, 0.02), Vector3(0.24, 0.08, 0.3), hair)
+				box.call("head", Vector3(0, 0.43, -0.1), Vector3(0.22, 0.06, 0.08), hair.lightened(0.05))
+	# Hair type on top of any style: wavy ridges or little curls.
+	var htype: int = int(look.get("hair_type", 0))
+	if htype > 0 and not (hair_style in [2, 6]) and not cover_top:
+		var hc: Color = hair.lightened(0.06)
+		if htype == 1:
+			for k in 3:
+				box.call("head", Vector3(0.02 if k % 2 == 0 else -0.02, 0.395, -0.08 + k * 0.09), Vector3(0.26, 0.02, 0.05), hc)
+			box.call("head", Vector3(0, 0.27, 0.16), Vector3(0.26, 0.03, 0.02), hc)
+		else:
+			for k in 9:
+				box.call("head", Vector3(-0.1 + (k % 3) * 0.1, 0.4, -0.08 + int(k / 3) * 0.09), Vector3(0.06, 0.05, 0.06), hc if k % 2 == 0 else hair.darkened(0.05))
+			for k2 in 3:
+				box.call("head", Vector3(-0.09 + k2 * 0.09, 0.25, 0.165), Vector3(0.06, 0.06, 0.04), hc)
 	match hat:
 		1:      # cap with a peak
 			box.call("head", Vector3(0, 0.37, 0.01), Vector3(0.31, 0.08, 0.31), hat_col)

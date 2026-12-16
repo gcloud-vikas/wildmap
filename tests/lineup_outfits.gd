@@ -67,6 +67,19 @@ func _process(_d: float) -> void:
 		{"female": true, "skin": tan, "hair": Color("6a1b9a"), "hair_style": 3, "hair_tex": 3, "top": 29, "print": 3, "shirt": Color("26a69a"), "bottom": 1, "pants": Color("212121"), "shoe": 0, "shoes": Color("f2f2f2")},
 		{"female": false, "skin": dark, "hair": black, "hair_style": 8, "hair_tex": 2, "top": 28, "shirt": Color("f5f5dc"), "bottom": 0, "pants": Color("c9b48a"), "belt": 1, "shoe": 4},
 	]
+	var hairs1 := []
+	var hairs2 := []
+	var hst := [[10, true, Color("1a120b")], [11, true, Color("6b4a2b")], [12, true, Color("d9c27a")], [13, true, Color("1a120b")], [14, true, Color("e57399")], [15, false, Color("3b2414")], [16, false, Color("6b4a2b")]]
+	for i2 in hst.size():
+		var hh: Array = hst[i2]
+		hairs1.append({"female": hh[1], "skin": [light, tan, brown, dark][i2 % 4], "hair": hh[2], "hair_style": hh[0], "top": 0, "shirt": Color("eceff1"), "pants": Color("37474f")})
+	var hst2 := [[17, false, 0], [18, false, 0], [10, false, 0], [0, false, 1], [0, false, 2], [1, true, 1], [1, true, 2]]
+	for i3 in hst2.size():
+		var h2: Array = hst2[i3]
+		hairs2.append({"female": h2[1], "skin": [dark, light, brown, tan][i3 % 4], "hair": [black, Color("6b4a2b"), blond, red][i3 % 4], "hair_style": h2[0], "hair_type": h2[2], "top": 0, "shirt": Color("90caf9"), "pants": Color("37474f")})
+	if "--hair" in OS.get_cmdline_user_args():
+		beach = hairs1
+		party = hairs1
 	if "--details" in OS.get_cmdline_user_args():
 		beach = details
 		party = details
@@ -100,7 +113,7 @@ func _process(_d: float) -> void:
 		l.omni_range = 9.0
 		l.light_energy = 1.4
 		cs.add_child(l)
-	if f == 45 and "--details" in OS.get_cmdline_user_args():
+	if f == 45 and ("--details" in OS.get_cmdline_user_args() or "--hair" in OS.get_cmdline_user_args()):
 		for n in nodes:
 			n.rotation.y = 0.0
 	if f == 60:
