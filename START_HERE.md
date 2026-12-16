@@ -36,6 +36,7 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
   - logos always drawn from the real artwork via scripts/logo.gd (VI Games logo, (c) mark, Untitled Needleworks patch + wordmark); never redrawn with boxes/text
   - Untitled Needleworks fashion store by the park (boutique), 8 pieces with the leather patch, buy/wear, home wardrobe row
   - bare mannequin design sheets in docs/fashion/ for Vikas to draw clothes on
+  - swimming: RUN = FAST (2x); a car sinking in deep water drops you out swimming
 - **Earlier work, all already in 0.13.0:**
   - the phone apps, toilet need, gym, weekend plans, Paradise Beach, marina boats, airport flight, wildlife and intro film
   - outfits and sleepwear, 6 new dateables, up to 3 players per phone, climbing
@@ -49,7 +50,7 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 - **Standing order: do NOT export, sign or deliver an APK until Vikas says "build".** Keep coding, testing, committing and pushing.
 - **The next build should be 0.14.0** (versionCode 1400). See `setup_build_test.md`.
 - **Last verification:**
-  - Main suite: 314/314 passed (2026-12-16 late evening).
+  - Main suite: 316/316 passed (2026-12-16 night). Minis: 22 played, 0 stuck.
   - Mission spots: 1087, with 0 bad.
   - Mission play: all 206 missions played. The only 2 "stuck" are slow swim steps that pass with a longer wait.
 - **Crash status:** the likely cause of the crashes while driving (a mission deleted the car while the player was in it) is fixed. The next build's crash report needs to confirm it.

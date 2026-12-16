@@ -692,3 +692,8 @@ Vikas said "include all these" for the 10-point list. Code done:
   (un_item / un_owned bitmask in the avatar save); humanoid "brand":"un" puts the patch picture on chest, back collar, back pocket.
 - Humanoid look keys: "mannequin" (no face), "bare" (no garment details). Design sheets: tests/mannequin.gd + tools/mannequin_sheet.py -> docs/fashion.
 - Saves: 3 players x (main + backup) = 6 files.
+
+## 2026-12-16 night: swimming
+- RUN in water = FAST (player.SWIM_FAST 2x); touch button label FAST while swimming.
+- Sinking car (VehicleBody3D below SEA-1.6): player gets out and swims (player._do_drive). Safety: NORMAL/SIT below SEA-1.15 always swims.
+- mission_play: coast minis use port villages (as the game does); swim steps hold RUN. All minis play, 0 stuck.

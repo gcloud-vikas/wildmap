@@ -9,6 +9,7 @@ enum { NORMAL, CLIMB, MANTLE, SIT, DRIVE, DEAD, SWIM }
 
 const SEA := -3.0
 const SWIM_SPEED := 3.0
+const SWIM_FAST := 2.0      # hold RUN in the water: front crawl, twice as fast
 
 const WALK := 4.5
 const RUN := 9.0
@@ -412,6 +413,10 @@ func _physics_process(delta: float) -> void:
 				remove_collision_exception_with(_exited_car)
 			_exited_car = null
 	_update_swimwear(delta)
+	# Deep in the water on foot (dropped there by a teleport, a cab, a mission or
+	# an early return in _do_normal): always swim, never walk on the sea bed.
+	if state in [NORMAL, SIT] and global_position.y < SEA - 1.15:
+		_start_swim()
 	match state:
 		NORMAL:
 			_do_normal(delta)
@@ -685,9 +690,10 @@ func _do_swim(delta: float) -> void:
 	if mag > 0.05:
 		dir = dir.normalized()
 		facing = lerp_angle(facing, atan2(-dir.x, -dir.z), 1.0 - exp(-6.0 * delta))
-	var sp := SWIM_SPEED * (1.5 if ui.is_held("run") else 1.0) * mag
-	velocity.x = move_toward(velocity.x, dir.x * sp, 6.0 * delta)
-	velocity.z = move_toward(velocity.z, dir.z * sp, 6.0 * delta)
+	var fast: bool = ui.is_held("run")
+	var sp := SWIM_SPEED * (SWIM_FAST if fast else 1.0) * mag
+	velocity.x = move_toward(velocity.x, dir.x * sp, (9.0 if fast else 6.0) * delta)
+	velocity.z = move_toward(velocity.z, dir.z * sp, (9.0 if fast else 6.0) * delta)
 	# Float with the head just above the surface.
 	var target_y := SEA - 1.35
 	velocity.y = clampf((target_y - global_position.y) * 4.0, -4.0, 3.0)
@@ -854,6 +860,21 @@ func _try_enter_vehicle() -> bool:
 
 
 func _do_drive(_delta: float) -> void:
+	# A car (not a boat or helicopter) that sinks: get out and swim up.
+	if vehicle is VehicleBody3D and vehicle.global_position.y < SEA - 1.6:
+		var was_passenger := passenger
+		if was_passenger:
+			main.traffic.end_lift(false)
+		else:
+			_exit_vehicle()
+		global_position = Vector3(global_position.x, SEA - 1.35, global_position.z)
+		velocity = Vector3.ZERO
+		_start_swim()
+		if main != null:
+			main.ui.toast("The car sank! Swim for it")
+			if main.diag != null:
+				main.diag.log_event("car sank: swimming")
+		return
 	global_position = vehicle.global_position
 	if passenger:
 		if vehicle.is_bike or vehicle.get("is_open") == true:

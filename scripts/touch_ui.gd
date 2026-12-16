@@ -87,7 +87,8 @@ func _layout() -> void:
 	if riding:
 		_set_btn("attack", Vector2.ZERO, 0.0, "", false)
 		_set_btn("jump", Vector2.ZERO, 0.0, "", false)
-	_set_btn("run", Vector2(w - 110 * s, h - 275 * s), 44 * s, "RUN", alive and not driving and not riding)
+	var swimming: bool = player != null and player.is_swimming()
+	_set_btn("run", Vector2(w - 110 * s, h - 275 * s), 44 * s, "FAST" if swimming else "RUN", alive and not driving and not riding)
 	_set_btn("horn", Vector2(w - 110 * s, h - 275 * s), 40 * s, "HORN", driving and not heli)
 	_set_btn("action", Vector2(w - 250 * s, h - 235 * s) if not heli else Vector2(w - 260 * s, h - 185 * s), 46 * s, ctx, ctx != "")
 	# More things you can do here get their own buttons, in a row to the left.

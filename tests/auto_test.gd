@@ -434,6 +434,24 @@ func _physics_process(delta: float) -> void:
 				ui.test_move = Vector2.ZERO
 				var d: float = Vector2(p.global_position.x - _p0.x, p.global_position.z - _p0.z).length()
 				_check("swimming moves the player", d > 3.0, "%.1f m" % d)
+				_target["slow"] = d
+				_p0 = p.global_position
+				ui.test_move = Vector2(0, 1)
+				ui.test_held["run"] = true
+			if at(5.5):
+				ui.test_move = Vector2.ZERO
+				ui.test_held["run"] = false
+				var d2: float = Vector2(p.global_position.x - _p0.x, p.global_position.z - _p0.z).length()
+				_check("RUN button swims faster (FAST)", d2 > _target.slow * 1.6, "%.1f m vs %.1f m" % [d2, _target.slow])
+				# Drop a car with you in it into the deep sea: you get out and swim.
+				main.spawn_vehicle("sedan")
+				_target["car"] = main._spawned_cars[-1]
+				_target.car.global_position = p.global_position + Vector3(0, 6, 8)
+				p.global_position = _target.car.global_position + Vector3(2, 0, 0)
+				p.state = p.NORMAL
+				p._try_enter_vehicle()
+			if at(9.5):
+				_check("car sinks in deep sea: you get out and swim", p.is_swimming() and not p.is_driving(), "state=%d y=%.1f" % [p.state, p.global_position.y])
 				_next()
 		26:
 			if at(0.0):

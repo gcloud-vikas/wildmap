@@ -87,9 +87,11 @@ func _play(id: String) -> void:
 					else:
 						await _to(S._st.p)
 						if k == "swim":
-							await _w(2.0)
+							main.ui.test_held["run"] = true
+							await _w(4.0)
+							main.ui.test_held["run"] = false
 							if not main.player.is_swimming():
-								print("SWIMDBG y=%.2f sea=%.2f ground=%.2f" % [main.player.global_position.y, main.terrain.SEA, main.terrain.height(S._st.p.x, S._st.p.z)])
+								print("SWIMDBG st=%d dlg=%s y=%.2f sea=%.2f ground=%.2f" % [main.player.state, main.dialog.visible, main.player.global_position.y, main.terrain.SEA, main.terrain.height(S._st.p.x, S._st.p.z)])
 					if k == "photo":
 						S.activate()
 			"drive", "deliver":
@@ -163,7 +165,11 @@ func _process(_d: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	if only == "" or only.begins_with("mini"):
 		for mp in D.MINI:
-			var v: Dictionary = main.terrain.villages[rng.randi() % main.terrain.villages.size()]
+			# Same rule as the game: coast stories only happen at port villages.
+			var pool: Array = main.terrain.villages
+			if mp.size() > 3 and mp[3] == "coast":
+				pool = pool.filter(func(x): return x.kind == "port")
+			var v: Dictionary = pool[rng.randi() % pool.size()]
 			var m = D.mini_story(rng, S, mp[0], v)
 			if m == null:
 				continue

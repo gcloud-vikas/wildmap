@@ -187,7 +187,7 @@ Special places around the island: discovery, name signs, hidden stashes, guards 
 
 Functions: `setup`, `_fix`, `places`, `info`, `reset`, `to_save`, `from_save`, `count_found`, `count_total`, `map_markers`, `_near_point`, `context_label`, `activate`, `_sleep_menu`, `sleep_until_morning`, `_open_stash`, `_process`, `_update_guards`
 
-### scripts/player.gd (1039 lines)
+### scripts/player.gd (1060 lines)
 The player: walk, run, jump, climb, mantle, sit, drive, fight, shoot, eat, emote and dance. Uses the shared skinned humanoid body.
 
 Functions: `_ready`, `rebuild_body`, `facing_dir`, `is_driving`, `is_sitting`, `is_dead`, `cheat`, `_ray`, `_ray_forward`, `nearest_vehicle`, `nearest_kiosk`, `context_actions`, `context_label`, `_take_action`, `board_lift`, `leave_lift`, `set_auto`, `_find_ledge`, `heading`, `take_damage`, `heal`, `_die`, `revive_at`, `give_weapon`, `next_weapon`, `eat_meal`, `emote`, `_vehicle_gone`, `_physics_process`, `respawn`, `_aim_target`, `_do_attack`, `_do_normal`, `is_swimming`, `_update_swimwear`, `_start_swim`, `_do_swim`, `_try_step`, `_ground_below`, `_climbable`, `_start_climb`, `_do_climb`, `_start_mantle`, `_do_mantle`, `_start_sit`, `_do_sit`, `_try_enter_vehicle`, `_do_drive`, `_autopilot`, `_exit_vehicle`, `_animate`
@@ -242,7 +242,7 @@ A small on-screen box for typing a line of text (the phone's keyboard pops up on
 
 Functions: `_ready`, `ask`, `_ok`
 
-### scripts/touch_ui.gd (494 lines)
+### scripts/touch_ui.gd (495 lines)
 On-screen touch controls, drawn in code (no image files). Left side:  floating joystick (move / steer + throttle in a car) Right side: drag to look around Buttons:    ATTACK, JUMP (BRAKE in car), RUN, context (ENTER/EXIT/EAT), SIT, PHONE, SAVE; tap the weapon box to switch weapons Keyboard also works for testing on a PC:
 
 Functions: `_ready`, `_s`, `_set_btn`, `_layout`, `_hit_btn`, `_joy_radius`, `_weapon_rect`, `_input`, `_release`, `release_all`, `get_move`, `is_held`, `consume`, `press`, `take_cam_delta`, `toast`, `_draw_hud`, `_draw_minimap`, `_star`, `_process`, `_draw`
@@ -294,7 +294,7 @@ Functions: `fill`
 
 ### tests/ads_shot.gd (36 lines)
 
-### tests/auto_test.gd (1797 lines)
+### tests/auto_test.gd (1815 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
 
 ### tests/bake_check.gd (48 lines)
@@ -359,7 +359,7 @@ Screenshots of the home screen, character creator, shop, home and jobs: godot --
 ### tests/mission_check.gd (125 lines)
 Checks every mission step that uses a place: the spot the game will use must be reachable (not inside a building, not in water unless swimming), and vehicles must have room on a road.
 
-### tests/mission_play.gd (180 lines)
+### tests/mission_play.gd (186 lines)
 Plays every mission start to finish the way a player would (teleporting between places to save time): walks/drives to markers, gets in vehicles, picks things up, fights, answers dialogs. Reports any step that never completes. Time-based steps (wait for night, escape the police, survive, races and chases) are skipped forward and listed separately.
 
 ### tests/mission_routes.gd (34 lines)
