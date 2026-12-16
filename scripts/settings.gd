@@ -12,6 +12,7 @@ var quality := 1
 var cam_sens := 1.0
 var invert_y := false
 var controls_size := 1
+var text_size := 0              # 0 normal, 1 large, 2 extra large
 var needs := false              # hunger & energy (off by default)
 var show_fps := false
 var drive_buttons := false
@@ -31,6 +32,7 @@ func load_settings() -> void:
 	cam_sens = float(cf.get_value("game", "cam_sens", cam_sens))
 	invert_y = bool(cf.get_value("game", "invert_y", invert_y))
 	controls_size = int(cf.get_value("game", "controls_size", controls_size))
+	text_size = int(cf.get_value("game", "text_size", text_size))
 	needs = bool(cf.get_value("game", "needs", needs))
 	show_fps = bool(cf.get_value("game", "show_fps", show_fps))
 	drive_buttons = bool(cf.get_value("game", "drive_buttons", drive_buttons))
@@ -48,6 +50,7 @@ func save_settings() -> void:
 	cf.set_value("game", "cam_sens", cam_sens)
 	cf.set_value("game", "invert_y", invert_y)
 	cf.set_value("game", "controls_size", controls_size)
+	cf.set_value("game", "text_size", text_size)
 	cf.set_value("game", "needs", needs)
 	cf.set_value("game", "show_fps", show_fps)
 	cf.set_value("game", "drive_buttons", drive_buttons)
@@ -84,6 +87,7 @@ func apply() -> void:
 	main.traffic.count = [6, 9, 14][quality]
 	main.get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][quality]
 	main.ui.size_mul = [0.85, 1.0, 1.2][controls_size]
+	main.dialog.text_mul = [1.0, 1.15, 1.3][text_size]
 	main.ui.drive_buttons = drive_buttons
 	main.terrain.threaded = bg_loading
 	CAR.fuel_on = fuel
@@ -108,6 +112,9 @@ func rows(reopen: Callable) -> Array:
 		_changed(reopen)})
 	r.append({"label": "Invert camera up/down", "value": "On" if invert_y else "Off", "call": func():
 		invert_y = not invert_y
+		_changed(reopen)})
+	r.append({"label": "Text size", "sub": "Menus and messages", "value": ["Normal", "Large", "Extra large"][text_size], "call": func():
+		text_size = (text_size + 1) % 3
 		_changed(reopen)})
 	r.append({"label": "Button size", "value": SIZES[controls_size], "call": func():
 		controls_size = (controls_size + 1) % 3

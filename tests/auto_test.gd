@@ -1716,6 +1716,15 @@ func _physics_process(delta: float) -> void:
 				_check("tutorial moves on once you've walked", Tu.step == 1, str(Tu.step))
 				Tu.finish(true)
 				_check("tutorial can be skipped and remembers it", not Tu.active() and main.story.flags.get("tutorial_done", false))
+				# Backup code: save, copy as a code, restore it.
+				main.save_now(false)
+				var code: String = main.saves.backup_code()
+				var mny2: int = main.money
+				_check("backup code made from the save", code.begins_with("WILDMAP1:") and code.length() > 50, "%d chars" % code.length())
+				_check("restoring the backup code works", main.saves.restore_code(code) == "" and int(main.saves.load_game().get("money", -1)) == mny2)
+				_check("a broken code is refused", main.saves.restore_code("WILDMAP1:12:abcd") != "")
+				DirAccess.remove_absolute("user://save_main.json")
+				DirAccess.remove_absolute("user://save_backup.json")
 				var L3 = main.landmarks
 				_check("couples are out together (kiss, hug, dance)", L3.has_method("_update_couples"))
 				_check("intro film scenes exist", main.people.SD_has("intro_city") and main.people.SD_has("intro_ferry"))

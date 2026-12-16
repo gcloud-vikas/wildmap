@@ -15,6 +15,7 @@ var big_title := false           # main menu style
 var transparent := false         # draw over the live world without dimming much
 var left := false                # panel on the left (avatar preview on the right)
 var logo: Texture2D
+var text_mul := 1.0              # Settings > Text size
 
 var _hits: Array = []
 var _font: Font
@@ -33,7 +34,7 @@ func _s() -> float:
 	var vs := get_viewport_rect().size
 	if size != vs:
 		size = vs
-	return size.y / 720.0
+	return size.y / 720.0 * text_mul
 
 
 func open(t: String, r: Array, msg := "", close_cb := Callable()) -> void:

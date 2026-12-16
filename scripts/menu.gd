@@ -87,11 +87,26 @@ func _load_menu() -> void:
 		var info = saves.slot_info(slot[0])
 		var path: String = slot[0]
 		rows.append({"label": slot[1], "sub": _describe(info) if info != null else "Empty", "enabled": info != null, "call": func(): _load(path)})
+	rows.append({"label": "Copy backup code", "sub": "Move your game to another phone: send the code to yourself", "enabled": saves.has_save(), "call": func():
+		if not main.in_menu:
+			main.save_now(false)
+		var code: String = saves.backup_code()
+		DisplayServer.clipboard_set(code)
+		main.dialog.open("Backup code copied", [{"label": "OK", "call": _load_menu}],
+			"Your game is copied as a code (%d letters).\nPaste it into a message or note to yourself.\nOn the other phone: Load saved game > Restore from code." % code.length())})
+	rows.append({"label": "Restore from code", "sub": "Copy the code first, then tap here", "call": func():
+		var code := DisplayServer.clipboard_get()
+		var err: String = saves.restore_code(code)
+		if err != "":
+			main.dialog.open("Restore", [{"label": "OK", "call": _load_menu}], err)
+			return
+		main.dialog.open("Restored", [{"label": "Load it now", "color": Color("2e7d32"), "call": func(): _load(saves.main_path())}, {"label": "Later", "call": _load_menu}],
+			"The game from the code is now your main save.\nYour old main save was kept as the backup.")})
 	rows.append({"label": "Back", "call": show_home if main.in_menu else pause})
 	var d = main.dialog
 	d.big_title = false
 	d.transparent = false
-	d.open("Load saved game", rows, "The main save is written every time you save.\nThe backup keeps the save before that.")
+	d.open("Load saved game", rows, "Saved automatically every 40 seconds and when you leave the app.\nThe backup keeps the save before that.")
 
 
 func _confirm_new() -> void:

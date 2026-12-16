@@ -72,13 +72,59 @@ func has_save() -> bool:
 	return load_game() != null
 
 
+# Write to a temporary file first, check it, then swap it in: if the phone
+# dies half-way through a save, the old file is still whole.
 func _write(path: String, text: String) -> bool:
-	var f := FileAccess.open(path, FileAccess.WRITE)
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
 	f.store_string(text)
 	f.close()
-	return true
+	if FileAccess.get_file_as_string(tmp).length() != text.length():
+		DirAccess.remove_absolute(tmp)
+		return false
+	DirAccess.remove_absolute(path)
+	return DirAccess.rename_absolute(tmp, path) == OK
+
+
+# ---------------------------------------------------------------- moving a game to another phone
+# A backup code: the main save, compressed and written as text. Copy it (it
+# goes to the clipboard), send it to yourself, paste it on the other phone.
+const CODE_HEAD := "WILDMAP1:"
+
+
+func backup_code() -> String:
+	var d = load_game()
+	if d == null:
+		return ""
+	var raw := JSON.stringify(d).to_utf8_buffer()
+	var comp := raw.compress(FileAccess.COMPRESSION_ZSTD)
+	return CODE_HEAD + str(raw.size()) + ":" + Marshalls.raw_to_base64(comp)
+
+
+# Returns "" on success, or what went wrong.
+func restore_code(code: String) -> String:
+	code = code.strip_edges().replace("\n", "").replace(" ", "")
+	if not code.begins_with(CODE_HEAD):
+		return "That isn't a Wildmap backup code."
+	var rest := code.substr(CODE_HEAD.length())
+	var colon := rest.find(":")
+	if colon < 1:
+		return "The code is cut short. Copy all of it."
+	var size := int(rest.substr(0, colon))
+	var comp := Marshalls.base64_to_raw(rest.substr(colon + 1))
+	if comp.is_empty() or size <= 0 or size > 20000000:
+		return "The code is cut short. Copy all of it."
+	var raw := comp.decompress(size, FileAccess.COMPRESSION_ZSTD)
+	var d = JSON.parse_string(raw.get_string_from_utf8())
+	if typeof(d) != TYPE_DICTIONARY or not d.has("version"):
+		return "The code is damaged. Copy it again."
+	# The game you have now becomes the backup save, so nothing is lost.
+	var current = _read(main_path())
+	if current != null:
+		_write(backup_path(), JSON.stringify(current))
+	return "" if _write(main_path(), JSON.stringify(d)) else "Couldn't write the save."
 
 
 func _read(path: String):
