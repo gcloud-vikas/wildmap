@@ -1,0 +1,50 @@
+result: success for 3f2147b739cf7dd95950dda141c66fa695bf50eb
+
+Welcome to Gradle 8.11.1!
+
+Here are the highlights of this release:
+ - Parallel load and store for Configuration Cache
+ - Java compilation errors at the end of the build output
+ - Consolidated report for warnings and deprecations
+
+For more details see https://docs.gradle.org/8.11.1/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.11.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :preBuild UP-TO-DATE
+> Task :preReleaseBuild UP-TO-DATE
+> Task :mergeReleaseJniLibFolders
+> Task :mergeReleaseNativeLibs NO-SOURCE
+> Task :stripReleaseDebugSymbols NO-SOURCE
+> Task :generateReleaseResValues
+> Task :copyReleaseJniLibsProjectAndLocalJars
+> Task :extractDeepLinksForAarRelease
+> Task :generateReleaseResources
+> Task :packageReleaseResources
+> Task :javaPreCompileRelease
+> Task :mergeReleaseShaders
+> Task :compileReleaseShaders NO-SOURCE
+> Task :generateReleaseAssets UP-TO-DATE
+> Task :packageReleaseAssets
+> Task :prepareLintJarForPublish
+> Task :prepareReleaseArtProfile
+> Task :parseReleaseLocalResources
+> Task :processReleaseJavaRes NO-SOURCE
+> Task :generateReleaseRFile
+> Task :writeReleaseAarMetadata
+> Task :processReleaseManifest
+> Task :mergeReleaseJavaResource
+> Task :extractReleaseAnnotations
+> Task :compileReleaseJavaWithJavac
+> Task :mergeReleaseGeneratedProguardFiles
+> Task :mergeReleaseConsumerProguardFiles
+> Task :syncReleaseLibJars
+> Task :bundleReleaseAar
+> Task :mapReleaseSourceSetPaths
+> Task :mergeReleaseResources
+> Task :verifyReleaseResources
+> Task :assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/build-1797434793104.json
+
+BUILD SUCCESSFUL in 52s
+25 actionable tasks: 25 executed
