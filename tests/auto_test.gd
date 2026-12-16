@@ -669,6 +669,10 @@ func _physics_process(delta: float) -> void:
 			if at(0.0):
 				main.money = 777
 				main.save_now(false)
+				DirAccess.remove_absolute("user://legal.cfg")
+				main.menu.show_home()
+				_check("first launch asks to agree to the terms and privacy policy", main.dialog.title == "Before you play")
+				load("res://scripts/legal.gd").accept()
 				main.menu.show_home()
 				_check("home screen opens over the world", main.in_menu and main.dialog.is_open and not main.ui.visible)
 				var labels: Array = []
@@ -837,18 +841,20 @@ func _physics_process(delta: float) -> void:
 				main.teleport(pick + Vector3(0, 0, 3))
 				main.spawn_vehicle("sedan")
 				_car = main._spawned_cars[-1]
-				_car.global_transform = Transform3D(Basis.IDENTITY, pick + Vector3(2.0, 1.0, 0))
-				p.global_position = _car.global_position + Vector3(2.5, 0, 0)
+				_car.global_transform = Transform3D(Basis.IDENTITY, pick + Vector3(-2.0, 1.0, 0))
+				p.global_position = _car.global_position + Vector3(-2.5, 0, 0)
 			if at(1.0):
 				ui.press("action")
-			if at(2.5):
+			if at(1.2):
+				_car.linear_velocity = Vector3.ZERO
+			if at(3.5):
 				_check("passenger gets in", main.jobs.step == 1, "step %d driving=%s" % [main.jobs.step, p.is_driving()])
 				_target = {"m": main.money}
 				var drop: Vector3 = main.jobs.points[0]
 				main.terrain.ensure_loaded(drop)
 				_car.global_transform = Transform3D(Basis.IDENTITY, drop + Vector3(0, 1.5, 0))
 				_car.linear_velocity = Vector3.ZERO
-			if at(4.5):
+			if at(5.5):
 				_check("taxi fare paid at the drop-off", main.money > int(_target.m), "$%d -> $%d" % [int(_target.m), main.money])
 				main.jobs.stop("")
 				ui.press("action")
@@ -1725,6 +1731,8 @@ func _physics_process(delta: float) -> void:
 				_check("a broken code is refused", main.saves.restore_code("WILDMAP1:12:abcd") != "")
 				DirAccess.remove_absolute("user://save_main.json")
 				DirAccess.remove_absolute("user://save_backup.json")
+				var Lg = load("res://scripts/legal.gd")
+				_check("terms and privacy texts exist for the in-game policy screen", Lg.TERMS.size() >= 5 and Lg.PRIVACY.size() >= 4 and Lg.POLICY_VERSION >= 1)
 				var L3 = main.landmarks
 				_check("couples are out together (kiss, hug, dance)", L3.has_method("_update_couples"))
 				_check("intro film scenes exist", main.people.SD_has("intro_city") and main.people.SD_has("intro_ferry"))

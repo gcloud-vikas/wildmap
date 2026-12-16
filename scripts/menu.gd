@@ -8,9 +8,15 @@ var _orbit := 0.0
 var home_active := false      # the home screen (or one of its pages) is showing
 
 
+const Legal = preload("res://scripts/legal.gd")
+
+
 func show_home() -> void:
 	main.enter_menu()
 	home_active = true
+	if not Legal.accepted():
+		_consent()
+		return
 	var d = main.dialog
 	d.big_title = true
 	d.transparent = true
@@ -152,11 +158,29 @@ func _collection() -> void:
 	d.open("My collection  %d/%d" % [col.found.size(), col.RARE.size()], rows)
 
 
+# First launch (and after the terms change): agree before playing.
+func _consent() -> void:
+	var d = main.dialog
+	d.big_title = false
+	d.transparent = false
+	d.open("Before you play", [
+		{"label": "Read the Terms of Use", "call": func(): Legal.show_doc(main, "Terms of Use", Legal.TERMS, _consent)},
+		{"label": "Read the Privacy Policy", "call": func(): Legal.show_doc(main, "Privacy Policy", Legal.PRIVACY, _consent)},
+		{"label": "I'm 13 or older and I agree", "color": Color("2e7d32"), "call": func():
+			Legal.accept()
+			show_home()},
+		{"label": "I don't agree (exit)", "call": func(): get_tree().quit()},
+	], "Welcome to Wildmap!\nPlease read and agree to the Terms of Use and the Privacy Policy.\nShort version: it's a game for ages 13+, and we collect no data.")
+
+
 func _about() -> void:
 	var d = main.dialog
 	d.big_title = false
 	d.transparent = false
-	d.open("About", [{"label": "Back", "call": show_home}], "Wildmap  ·  version %s\nby VI6 Games\n\nAn offline open world: no ads, no purchases.\nBuilt with the Godot engine." % VERSION)
+	d.open("About", [
+		{"label": "Terms of Use", "call": func(): Legal.show_doc(main, "Terms of Use", Legal.TERMS, _about)},
+		{"label": "Privacy Policy", "call": func(): Legal.show_doc(main, "Privacy Policy", Legal.PRIVACY, _about)},
+		{"label": "Back", "call": show_home}], "Wildmap  ·  version %s\nby VI6 Games\n\nAn offline open world: no ads, no purchases.\nBuilt with the Godot engine." % VERSION)
 
 
 # ---------------------------------------------------------------- pause menu
