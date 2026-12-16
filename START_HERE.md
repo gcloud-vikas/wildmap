@@ -16,10 +16,11 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 3. `docs/handover/open_items.md`: what is unfinished, what is blocked, and what to do next.
 4. `memory.md`: every locked decision and the full change log, by version.
 5. `docs/handover/requests_log.md`: everything Vikas asked for, in order, with what was decided.
-6. `docs/handover/setup_build_test.md`: how to set up the tools, test, take screenshots, build, sign and release.
-7. `docs/handover/code_map.md`: what every script does and its functions. Regenerate it with `python3 tools/code_map.py`.
-8. `docs/story.md`: the story bible. `docs/scenes.md`: the scene plan and scene content rules.
-9. `docs/handover/claude_memory_snapshot.md`: what Claude's own memory holds about Wildmap.
+6. `HOW_TO_BUILD.md`: very simple, click-by-click build guide for Vikas (GitHub Actions or his own computer).
+7. `docs/handover/setup_build_test.md`: how to set up the tools, test, take screenshots, build, sign and release.
+8. `docs/handover/code_map.md`: what every script does and its functions. Regenerate it with `python3 tools/code_map.py`.
+9. `docs/story.md`: the story bible. `docs/scenes.md`: the scene plan and scene content rules.
+10. `docs/handover/claude_memory_snapshot.md`: what Claude's own memory holds about Wildmap.
 
 ## 2. Where things stand (update this block at the end of every session)
 
