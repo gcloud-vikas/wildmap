@@ -7,6 +7,8 @@
 #
 # Rooms are found automatically by a broadcast on the local network; if a
 # network blocks that, join by typing the host's IP address.
+# On Android builds with the Nearby plugin there is also "Nearby" rooms:
+# Bluetooth / Wi-Fi Direct, no router or hotspot needed (scripts/nearby_peer.gd).
 extends Node
 
 const PORT := 47800
@@ -14,9 +16,13 @@ const DISCOVERY_PORT := 47801
 const MAX_PLAYERS := 4
 const Humanoid = preload("res://scripts/humanoid.gd")
 const CAR = preload("res://scripts/car.gd")
+const NearbyPeer = preload("res://scripts/nearby_peer.gd")
 
 var main
-var peer: ENetMultiplayerPeer
+var peer: MultiplayerPeer
+var nearby = null            # one NearbyPeer, reused (its plugin signals connect once)
+var near_rooms := {}         # endpoint -> {name, seen}
+var via_nearby := false
 var hosting := false
 var room_name := ""
 var players := {}            # peer id -> {name, number, look, female, node, car, pos, ...}
@@ -42,6 +48,66 @@ func _ready() -> void:
 
 # ---------------------------------------------------------------- rooms
 
+func nearby_ok() -> bool:
+	return NearbyPeer.available()
+
+
+func _nearby() -> Object:
+	if nearby == null and nearby_ok():
+		nearby = NearbyPeer.new()
+		nearby.room_found.connect(func(e, n): near_rooms[e] = {"name": n, "seen": Time.get_ticks_msec()})
+		nearby.room_lost.connect(func(e): near_rooms.erase(e))
+		nearby.failed.connect(func(why):
+			if main != null:
+				main.ui.toast(str(why))
+				if main.diag != null:
+					main.diag.log_event("nearby: %s" % why))
+	return nearby
+
+
+# Android asks once for "Nearby devices" (or location on older phones).
+func _nearby_ready() -> bool:
+	var n = _nearby()
+	if n == null:
+		return false
+	if not n.permissions_ok():
+		n.ask_permissions()
+		main.ui.toast("Allow \"Nearby devices\", then tap again")
+		return false
+	return true
+
+
+func host_nearby() -> bool:
+	if not _nearby_ready():
+		return false
+	leave()
+	room_name = "%s's island" % main.profile.player_name
+	nearby.host(room_name)
+	peer = nearby
+	multiplayer.multiplayer_peer = peer
+	hosting = true
+	via_nearby = true
+	main.ui.toast("Room open nearby: %s" % room_name)
+	return true
+
+
+func look_nearby() -> void:
+	if nearby_ok() and not online() and _nearby_ready():
+		nearby.look_for_rooms(main.profile.player_name)
+
+
+func join_nearby(endpoint: String) -> void:
+	if not _nearby_ready():
+		return
+	leave()
+	nearby.join(endpoint)
+	peer = nearby
+	multiplayer.multiplayer_peer = peer
+	hosting = false
+	via_nearby = true
+	main.ui.toast("Joining %s..." % near_rooms.get(endpoint, {}).get("name", "the room"))
+
+
 func local_ip() -> String:
 	for a in IP.get_local_addresses():
 		if a.begins_with("192.168.") or a.begins_with("10.") or a.begins_with("172."):
@@ -51,8 +117,9 @@ func local_ip() -> String:
 
 func host() -> bool:
 	leave()
-	peer = ENetMultiplayerPeer.new()
-	var err := peer.create_server(PORT, MAX_PLAYERS - 1)
+	var ep := ENetMultiplayerPeer.new()
+	peer = ep
+	var err := ep.create_server(PORT, MAX_PLAYERS - 1)
 	if err != OK:
 		peer = null
 		main.ui.toast("Couldn't open a room (error %d)" % err)
@@ -68,8 +135,9 @@ func host() -> bool:
 
 func join(ip: String) -> bool:
 	leave()
-	peer = ENetMultiplayerPeer.new()
-	var err := peer.create_client(ip, PORT)
+	var ec := ENetMultiplayerPeer.new()
+	peer = ec
+	var err := ec.create_client(ip, PORT)
 	if err != OK:
 		peer = null
 		main.ui.toast("Couldn't connect (error %d)" % err)
@@ -89,6 +157,7 @@ func leave() -> void:
 	peer = null
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	hosting = false
+	via_nearby = false
 	if _udp != null:
 		_udp.close()
 		_udp = null
@@ -386,7 +455,7 @@ func from_save(d) -> void:
 func room_menu(back: Callable) -> void:
 	var rows: Array = []
 	if online():
-		rows.append({"label": "In room: %s" % (room_name if hosting else "joined"), "sub": "%d players · your IP %s" % [players.size() + 1, local_ip()], "enabled": false})
+		rows.append({"label": "In room: %s" % (room_name if hosting else "joined"), "sub": ("%d players · nearby (Bluetooth / Wi-Fi Direct)" % (players.size() + 1)) if via_nearby else ("%d players · your IP %s" % [players.size() + 1, local_ip()]), "enabled": false})
 		for id in players:
 			var pid: int = id
 			rows.append({"label": players[id].name, "sub": players[id].number, "call": func():
@@ -398,10 +467,23 @@ func room_menu(back: Callable) -> void:
 			leave()
 			room_menu(back)})
 	else:
-		rows.append({"label": "Host a room", "sub": "Friends on the same Wi-Fi or your hotspot can join", "call": func():
+		if nearby_ok():
+			rows.append({"label": "Host a nearby room", "sub": "Bluetooth / Wi-Fi Direct: phones close by, no Wi-Fi needed", "call": func():
+				if host_nearby():
+					room_menu(back)})
+		rows.append({"label": "Host a Wi-Fi room", "sub": "Friends on the same Wi-Fi or your hotspot can join", "call": func():
 			if host():
 				room_menu(back)})
 		start_listening()
+		look_nearby()
+		for ep in near_rooms:
+			var rep: String = ep
+			rows.append({"label": "Join %s" % near_rooms[ep].name, "sub": "Nearby (Bluetooth / Wi-Fi Direct)", "color": Color("1565c0"), "call": func():
+				stop_listening()
+				join_nearby(rep)
+				main.dialog.close()
+				if main.in_menu:
+					main.exit_menu()})
 		var now := Time.get_ticks_msec()
 		for ip in rooms:
 			if now - int(rooms[ip].seen) < 4000:
@@ -424,7 +506,9 @@ func room_menu(back: Callable) -> void:
 					room_menu(back))})
 	rows.append({"label": "Back", "call": func():
 		stop_listening()
+		if nearby != null and not online():
+			nearby.stop_looking()
 		back.call()})
 	main.dialog.big_title = false
 	main.dialog.transparent = false
-	main.dialog.open("Play together", rows, "Everyone on the same Wi-Fi, or connected to one phone's hotspot.\nNo internet needed. Up to 4 players.")
+	main.dialog.open("Play together", rows, ("Nearby rooms: phones close together, Bluetooth on. Wi-Fi rooms: same Wi-Fi or one phone's hotspot." if nearby_ok() else "Everyone on the same Wi-Fi, or connected to one phone's hotspot.") + "\nNo internet needed. Up to 4 players.")

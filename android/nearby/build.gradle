@@ -1,0 +1,23 @@
+// Wildmap's Nearby Connections plugin (Bluetooth + Wi-Fi Direct, no internet).
+// Built on GitHub by .github/workflows/nearby-plugin.yml; the AAR lands in
+// addons/wildmap_nearby/bin/. Versions here must match the game's Godot version.
+plugins {
+    id "com.android.library" version "8.7.3"
+}
+
+android {
+    namespace "com.vi6games.nearby"
+    compileSdk 35
+    defaultConfig {
+        minSdk 24
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    compileOnly "org.godotengine:godot:4.5.1.stable"
+    implementation "com.google.android.gms:play-services-nearby:19.3.0"
+}

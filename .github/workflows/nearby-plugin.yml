@@ -1,0 +1,63 @@
+# Builds the Nearby Connections Android plugin (android/nearby) on GitHub,
+# because the build needs Google's servers. The finished AAR is committed to
+# addons/wildmap_nearby/bin/ so every later build (local or CI) can use it.
+# If the build fails, the full log is pushed to the "ci-logs" branch
+# (file nearby-plugin.log) so it can be read without the GitHub website.
+name: Nearby plugin
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/nearby/**", ".github/workflows/nearby-plugin.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  aar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build the AAR
+        id: build
+        working-directory: android/nearby
+        run: |
+          set -o pipefail
+          gradle --no-daemon assembleRelease 2>&1 | tee "$RUNNER_TEMP/nearby-plugin.log"
+
+      - name: Commit the AAR
+        if: success()
+        run: |
+          mkdir -p addons/wildmap_nearby/bin
+          cp android/nearby/build/outputs/aar/*-release.aar addons/wildmap_nearby/bin/WildmapNearby-release.aar
+          git config user.name "wildmap-ci"
+          git config user.email "wildmap-ci@users.noreply.github.com"
+          git add addons/wildmap_nearby/bin/WildmapNearby-release.aar
+          git commit -m "CI: Nearby plugin AAR from ${GITHUB_SHA::7}" || exit 0
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Publish the log
+        if: always()
+        run: |
+          cp "$RUNNER_TEMP/nearby-plugin.log" /tmp/log.txt 2>/dev/null || echo "no log" > /tmp/log.txt
+          echo "result: ${{ steps.build.outcome }} for ${GITHUB_SHA}" | cat - /tmp/log.txt > /tmp/log2.txt
+          git fetch origin ci-logs || true
+          git switch --orphan ci-logs-new
+          git rm -rf . -q || true
+          cp /tmp/log2.txt nearby-plugin.log
+          git add nearby-plugin.log
+          git -c user.name=wildmap-ci -c user.email=wildmap-ci@users.noreply.github.com commit -qm "nearby plugin log ${GITHUB_SHA::7}"
+          git push -f origin ci-logs-new:ci-logs

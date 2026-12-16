@@ -159,7 +159,11 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.WILDMAP_KEYSTORE_PASSWORD }}
         run: |
           mkdir -p build
-          ~/godot/godot --headless --path . --export-release "Android" "build/Wildmap-${{ needs.meta.outputs.version }}.apk"
+          # Gradle build so the Nearby plugin (Bluetooth rooms) goes into the APK.
+          # Local sandbox builds keep the plain template (no Nearby, Wi-Fi rooms only).
+          sed -i '0,/gradle_build\/use_gradle_build=false/s//gradle_build\/use_gradle_build=true/' export_presets.cfg
+          ls -la addons/wildmap_nearby/bin/ || echo "Nearby AAR not built yet: APK will have Wi-Fi rooms only"
+          ~/godot/godot --headless --path . --install-android-build-template --export-release "Android" "build/Wildmap-${{ needs.meta.outputs.version }}.apk"
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs "build/Wildmap-${{ needs.meta.outputs.version }}.apk"
 
       - name: Export AAB (Play Store)

@@ -1234,7 +1234,7 @@ func _physics_process(delta: float) -> void:
 				_check("not online by default", not main.net.online())
 				main.net.room_menu(func(): main.dialog.close())
 				var labels: Array = main.dialog.rows.map(func(r): return r.label)
-				_check("Play together menu: host, join by IP", "Host a room" in labels and "Join by IP address" in labels, str(labels))
+				_check("Play together menu: host, join by IP", "Host a Wi-Fi room" in labels and "Join by IP address" in labels, str(labels))
 				main.net.stop_listening()
 				main.dialog.close()
 				_check("Play together on the phone", main.phone.app_ids().has("players") if main.phone.has_method("app_ids") else true)

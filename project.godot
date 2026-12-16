@@ -42,3 +42,7 @@ file_logging/max_log_files=6
 [audio]
 
 general/text_to_speech=true
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/wildmap_nearby/plugin.cfg")
