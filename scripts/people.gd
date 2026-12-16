@@ -1052,10 +1052,17 @@ func _update_followers(delta: float) -> void:
 		var d: Vector3 = target - hm.global_position
 		d.y = 0.0
 		var dist := d.length()
+		# You're swimming: they wait on the shore instead of walking on the seabed.
+		var wet_t: bool = main.terrain.is_water(target.x, target.z)
 		if dist > 45.0 or p.global_position.distance_to(hm.global_position) > 60.0:
-			hm.global_position = _ground(target)
+			if not wet_t:
+				hm.global_position = _ground(target)
 			continue
 		var spd := 0.0
+		var nxt: Vector3 = hm.global_position + d / maxf(dist, 0.01) * 0.8
+		if dist > 0.4 and main.terrain.is_water(nxt.x, nxt.z):
+			dist = 0.0
+			hm.rotation.y = lerp_angle(hm.rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-4.0 * delta))
 		if dist > 0.4:
 			spd = 1.6 if dist < 3.0 else (4.5 if dist < 12.0 else 7.0)
 			var step := minf(dist, spd * delta)

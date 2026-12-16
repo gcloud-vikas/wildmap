@@ -96,8 +96,17 @@ func start_wander(block: Vector2i) -> void:
 
 
 func _roam_point() -> Vector3:
-	var a := _rng.randf() * TAU
-	return roam_center + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(roam_r * 0.2, roam_r)
+	for tries in 6:
+		var a := _rng.randf() * TAU
+		var p := roam_center + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(roam_r * 0.2, roam_r)
+		if not _wet(p):
+			return p
+	return roam_center
+
+
+func _wet(p: Vector3) -> bool:
+	var m = manager.main if manager != null else null
+	return m != null and m.terrain != null and m.terrain.is_water(p.x, p.z)
 
 
 func attack(t) -> void:
@@ -265,6 +274,14 @@ func _physics_process(delta: float) -> void:
 
 	if want != Vector3.ZERO and spd > 0.0 and _move == Vector3.ZERO:
 		facing = lerp_angle(facing, atan2(-want.x, -want.z), 1.0 - exp(-8.0 * delta))
+	# People on foot never walk into the sea, a river or a lake: they stop at
+	# the water's edge (and wanderers pick somewhere else to go).
+	if want != Vector3.ZERO and spd > 0.0 and _wet(global_position + want * 0.9):
+		spd = 0.0
+		if state == "wander":
+			_next_wander_goal()
+		elif state == "flee":
+			_goal = global_position - want * 20.0
 	velocity.x = want.x * spd + _push.x
 	velocity.z = want.z * spd + _push.z
 	_push = _push.move_toward(Vector3.ZERO, 12.0 * delta)
