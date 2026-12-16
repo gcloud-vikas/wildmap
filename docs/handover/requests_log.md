@@ -99,3 +99,6 @@ For the detail of what was built in each version, see the `memory.md` change log
   play (that's why it's small), uses script code and full vehicle physics. A 4-step performance plan is in open_items.md.
 - "How much will it go? I need performance; it may go to production for public use." → measured: the cached world is
   about 25–60 MB (≤100 MB cap) on the phone; the APK stays about 27–31 MB. Plan recorded; starts when Vikas says.
+- "How much % ready is it?" → Claude's estimate (2026-12-16): about 75% for Vikas's own use, about 50–55% for a public release.
+  Features and content about 85%, stability about 60% (crash fix unconfirmed on device), performance about 40%,
+  polish/feel about 50%, public-release items (store listing, privacy policy, rating, testing on many phones) about 15%.
