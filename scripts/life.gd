@@ -66,7 +66,7 @@ func setup() -> void:
 		if best != null:
 			_add_home(tg[0], tg[1], tg[2], _door(best), Basis(Vector3.UP, best[1]) * Vector3(0, 0, -1))
 	# Shops: two in the city next to the start, plus every town shop.
-	var city_names := {"gun": "Bullseye Guns", "clothes": "Threads Clothing", "cafe": "Bean & Brew Cafe", "mall": "Wildmap Mall", "pub": "The Rusty Anchor Pub"}
+	var city_names := {"gun": "Bullseye Guns", "clothes": "Threads Clothing", "cafe": "Bean & Brew Cafe", "mall": "Wildmap Mall", "pub": "The Rusty Anchor Pub", "boutique": "Untitled Needleworks"}
 	for sf in w.shop_fronts:
 		shops.append({"type": sf.type, "name": city_names.get(sf.type, "Shop"), "door": sf.door, "front": sf.normal})
 	var n := 0
@@ -353,7 +353,7 @@ func _build_markers() -> Array:
 	m.append([w.garage_zone.get_center(), "Ga", Color("f9a825"), "garage"])
 	for h in homes:
 		m.append([h.door, "H", Color("43a047") if h.owned else Color("fdd835"), "home"])
-	var icon := {"gun": ["G", Color("c62828")], "clothes": ["C", Color("8e24aa")], "cafe": ["Cf", Color("6d4c41")], "mall": ["M", Color("00838f")], "pub": ["Pb", Color("1b5e20")]}
+	var icon := {"gun": ["G", Color("c62828")], "clothes": ["C", Color("8e24aa")], "cafe": ["Cf", Color("6d4c41")], "mall": ["M", Color("00838f")], "pub": ["Pb", Color("1b5e20")], "boutique": ["UN", Color("c77d2e")]}
 	for s in shops:
 		var ic: Array = icon.get(s.type, ["S", Color.GRAY])
 		m.append([s.door, ic[0], ic[1], s.type])
@@ -367,7 +367,7 @@ func _build_markers() -> Array:
 	var L = main.landmarks
 	if L != null:
 		if L.playhouse != null:
-			m.append([L.playhouse.door, "VI6", Color("7e57c2"), "playhouse"])
+			m.append([L.playhouse.door, "VI", Color("7e57c2"), "playhouse"])
 		if L.school != null:
 			m.append([L.school.gate, "Sc", Color("c62828"), "school"])
 	return m

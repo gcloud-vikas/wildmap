@@ -1756,6 +1756,35 @@ func _physics_process(delta: float) -> void:
 			if at(19.5):
 				_next()
 		48:
+			# Untitled Needleworks: store, mannequins, buy, wear, wardrobe, ads.
+			if at(0.0):
+				if main.interiors.current != "":
+					main.interiors.leave()
+				var bq: Array = main.life.shops.filter(func(x): return x.type == "boutique")
+				_check("Untitled Needleworks store is in the city", bq.size() == 1)
+				_check("Needleworks ads are up (billboard + murals)", main.ads.spots.filter(func(s): return s.ad == "needleworks").size() >= 3)
+				if bq.size() == 1:
+					main.teleport(bq[0].door)
+			if at(1.0):
+				_check("store entrance: SHOP button", p.context_label() == "SHOP", p.context_label())
+				main.life.activate()
+				_check("walk into Untitled Needleworks", main.interiors.current == "boutique")
+				p.global_position = main.interiors.station_pos("SHOP")
+				main.life.activate()
+				_check("store menu lists the 8 pieces", main.dialog.rows.size() >= 9, "%d rows" % main.dialog.rows.size())
+				main.money = 1000
+				var row := -1
+				for i in main.avatar.UN_ITEMS.size():
+					if main.avatar.UN_ITEMS[i].f == main.avatar.is_female():
+						row = i
+						break
+				main.dialog.rows[row].call.call()
+				_check("buying a piece charges and wears it", main.money == 1000 - int(main.avatar.UN_ITEMS[row].price) and main.avatar.to_save().un_item == row, "$%d" % main.money)
+				_check("worn piece shows the leather patch", main.avatar.look.get("brand", "") == "un")
+				main.dialog.close()
+				main.interiors.leave()
+				_next()
+		49:
 			var fails := 0
 			for r in results:
 				print(("PASS  " if r[1] else "FAIL  ") + r[0] + ("  (" + r[2] + ")" if r[2] != "" else ""))

@@ -76,6 +76,9 @@ func build(look: Dictionary) -> void:
 	skel.add_child(mi)
 	mi.skeleton = NodePath("..")
 
+	if look.get("brand", "") == "un":
+		_un_patches(look)
+
 	var ba := BoneAttachment3D.new()
 	ba.bone_name = "la_r"
 	skel.add_child(ba)
@@ -84,6 +87,27 @@ func build(look: Dictionary) -> void:
 
 
 static var _mesh_cache := {}
+
+
+# Untitled Needleworks: the real leather patch picture (never a coloured box)
+# on the chest, the back of the collar and the jeans' back pocket.
+func _un_patches(look: Dictionary) -> void:
+	var L = preload("res://scripts/logo.gd")
+	var female: bool = look.get("female", false)
+	var bottom: int = look.get("bottom", 0)
+	var w: float = look.get("width", 1.0)
+	var spots := [["chest", Vector3(-0.1, 0.27 if female else 0.22, -0.187 if female else -0.147), PI, 0.07],
+		["chest", Vector3(0.0, 0.31, 0.146), 0.0, 0.05]]
+	if bottom in [0, 1, 3, 6] and int(look.get("top", 0)) not in [7, 8, 15, 16]:
+		spots.append(["hips", Vector3(0.08 * w, 0.03, 0.129), 0.0, 0.06])
+	for sp in spots:
+		var at := BoneAttachment3D.new()
+		at.bone_name = sp[0]
+		skel.add_child(at)
+		var q = L.quad(L.UN_PATCH, sp[3])
+		q.position = sp[1]
+		q.rotation.y = sp[2]
+		at.add_child(q)
 
 
 # Builds and caches the body mesh for a look ahead of time (no scene needed),
@@ -118,6 +142,8 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 		mb.add_box(global_rest[bname] + center, size, col)
 
 	var female: bool = look.get("female", false)
+	# A plain shop-dummy body (design templates): no face, no garment details.
+	var mq: bool = look.get("mannequin", false)
 	# Clothes: top 0 t-shirt, 1 shirt, 2 hoodie, 3 jacket, 4 suit, 5 kurta, 6 tank top,
 	#   7 dress, 8 saree, 9 swimwear, 10 wetsuit, 11 puffer jacket
 	# bottom 0 trousers/jeans, 1 shorts, 2 skirt, 3 track pants, 4 dhoti, 5 swim shorts
@@ -516,17 +542,18 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 			box.call("head", Vector3(0, 0.25, 0.0), Vector3(0.36, 0.36, 0.36), hat_col)
 			box.call("head", Vector3(0, 0.22, -0.18), Vector3(0.3, 0.12, 0.02), Color("263238"))
 	# Eyes: whites and an iris, brows, ears.
-	for ex in [-0.07, 0.07]:
-		box.call("head", Vector3(ex, 0.22, -0.141), Vector3(0.06, 0.045, 0.008), Color("f5f5f0"))
-		box.call("head", Vector3(ex - signf(ex) * 0.008, 0.218, -0.146), Vector3(0.03, 0.04, 0.006), eyes)
-		if not female:
-			box.call("head", Vector3(ex, 0.255, -0.143), Vector3(0.07, 0.016, 0.01), hair.darkened(0.1))
-		box.call("head", Vector3(signf(ex) * 0.145, 0.2, 0.0), Vector3(0.02, 0.07, 0.05), skin.darkened(0.06))
-	box.call("head", Vector3(0, 0.17, -0.15), Vector3(0.05, 0.06, 0.03), skin.darkened(0.08))
-	box.call("head", Vector3(0, 0.1, -0.141), Vector3(0.1, 0.02, 0.01), lips)
-	if female:
-		box.call("head", Vector3(-0.07, 0.245, -0.142), Vector3(0.06, 0.012, 0.01), Color("1a1a1a"))
-		box.call("head", Vector3(0.07, 0.245, -0.142), Vector3(0.06, 0.012, 0.01), Color("1a1a1a"))
+	if not mq:
+		for ex in [-0.07, 0.07]:
+			box.call("head", Vector3(ex, 0.22, -0.141), Vector3(0.06, 0.045, 0.008), Color("f5f5f0"))
+			box.call("head", Vector3(ex - signf(ex) * 0.008, 0.218, -0.146), Vector3(0.03, 0.04, 0.006), eyes)
+			if not female:
+				box.call("head", Vector3(ex, 0.255, -0.143), Vector3(0.07, 0.016, 0.01), hair.darkened(0.1))
+			box.call("head", Vector3(signf(ex) * 0.145, 0.2, 0.0), Vector3(0.02, 0.07, 0.05), skin.darkened(0.06))
+		box.call("head", Vector3(0, 0.17, -0.15), Vector3(0.05, 0.06, 0.03), skin.darkened(0.08))
+		box.call("head", Vector3(0, 0.1, -0.141), Vector3(0.1, 0.02, 0.01), lips)
+		if female:
+			box.call("head", Vector3(-0.07, 0.245, -0.142), Vector3(0.06, 0.012, 0.01), Color("1a1a1a"))
+			box.call("head", Vector3(0.07, 0.245, -0.142), Vector3(0.06, 0.012, 0.01), Color("1a1a1a"))
 	match facial:
 		1:      # stubble
 			box.call("head", Vector3(0, 0.09, -0.142), Vector3(0.26, 0.09, 0.005), skin.lerp(hair, 0.35))
@@ -623,7 +650,7 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 	# pockets, zips, hoodie strings, a belt, a print on the tee; and texture in
 	# the hair (strands, highlights or ombre). All optional extras on top of
 	# the basic shapes, so every outfit has more combinations.
-	var covered := long_top or top in [9, 10, 18]
+	var covered: bool = long_top or top in [9, 10, 18] or bool(look.get("bare", false))
 	var dk := top_col.darkened(0.25)
 	if top in [1, 4, 17, 26, 27, 28, 12, 13, 23]:
 		var ccol: Color = Color("fafafa") if top in [4, 26] else top_col.lightened(0.12)

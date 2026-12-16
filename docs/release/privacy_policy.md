@@ -2,7 +2,7 @@
 
 _Last updated: 16 December 2026_
 
-Wildmap is made by VI6 Games. This policy explains what happens to your information when you play.
+Wildmap is made by VI Games. This policy explains what happens to your information when you play.
 
 ## The short version
 Wildmap does not collect, store on any server, sell or share any personal data. There are no ads, no analytics,
@@ -40,4 +40,4 @@ Wildmap is not directed at children under 13 and does not knowingly collect any 
 If this policy changes, the new version will be published with the game's store listing.
 
 ## Contact
-VI6 Games: [add contact email before publishing]
+VI Games: [add contact email before publishing]

@@ -15,8 +15,61 @@ const TOPS := ["T-shirt", "Shirt", "Hoodie", "Jacket", "Suit", "Kurta", "Tank to
 	"Open-collar tux", "Knit polo", "Linen shirt", "Gym tank", "High-waist bikini",
 	"Pyjamas", "Nightgown", "Sleep tank & shorts", "Big sleep tee", "Cami & shorts", "Short nightie", "Tee & sleep shorts"]
 const PATTERNS := ["Plain", "Stripes", "Flowers"]
+# Untitled Needleworks: Vikas's fashion house. Each piece is a full look over the
+# basics, with the brand's tan leather patch ("brand": "un"). More designs to come
+# from Vikas's drawings (docs/fashion/).
+const UN_ITEMS := [
+	{"name": "Denim Trucker Jacket", "price": 180, "f": false, "look": {"top": 3, "shirt": Color("4a6fa5"), "bottom": 0, "pants": Color("2c3e66"), "belt": 1, "brand": "un"}},
+	{"name": "Selvedge Jeans & Tee", "price": 120, "f": false, "look": {"top": 0, "shirt": Color("f3e9dc"), "bottom": 0, "pants": Color("23395d"), "belt": 1, "brand": "un"}},
+	{"name": "Tan Leather Jacket", "price": 260, "f": false, "look": {"top": 23, "shirt": Color("b8732e"), "bottom": 0, "pants": Color("2b2b2b"), "brand": "un"}},
+	{"name": "Sand Linen Shirt", "price": 110, "f": false, "look": {"top": 28, "shirt": Color("e8dcc4"), "bottom": 0, "pants": Color("6d5a46"), "brand": "un"}},
+	{"name": "Embroidered Kurta", "price": 150, "f": false, "look": {"top": 5, "shirt": Color("f3e9dc"), "pattern": 2, "bottom": 0, "pants": Color("f3e9dc"), "brand": "un"}},
+	{"name": "Rust Wrap Dress", "price": 190, "f": true, "look": {"top": 7, "shirt": Color("a0522d"), "brand": "un"}},
+	{"name": "Cream Silk Blouse", "price": 140, "f": true, "look": {"top": 24, "shirt": Color("f5e6d3"), "bottom": 10, "pants": Color("3e2723"), "brand": "un"}},
+	{"name": "Denim Jumpsuit", "price": 170, "f": true, "look": {"top": 16, "shirt": Color("4a6fa5"), "brand": "un"}},
+]
+
+
+# The Needleworks collection: buy (in the store) or wear what you own (anywhere).
+func un_menu(in_store: bool, back: Callable = Callable()) -> void:
+	var rows: Array = []
+	var owned: int = int(_idx.get("un_owned", 0))
+	for i in UN_ITEMS.size():
+		var it: Dictionary = UN_ITEMS[i]
+		if it.f != is_female() and not in_store:
+			continue
+		var has: bool = (owned >> i) & 1 == 1
+		var wearing: bool = int(_idx.get("un_item", -1)) == i
+		var ii := i
+		var row := {"label": it.name + (" (women)" if it.f else " (men)") if in_store else it.name,
+			"value": "Wearing" if wearing else ("Owned" if has else "$%d" % it.price),
+			"call": func():
+				if not has:
+					if main.money < int(it.price):
+						main.ui.toast("Not enough money")
+						return
+					main.money -= int(it.price)
+					_idx["un_owned"] = int(_idx.get("un_owned", 0)) | (1 << ii)
+					main.ui.toast("Bought: %s" % it.name)
+				_idx["un_item"] = ii
+				_apply()
+				un_menu(in_store, back)}
+		if it.f != is_female():
+			row["enabled"] = false
+			row["sub"] = "Cut for a female body" if it.f else "Cut for a male body"
+		rows.append(row)
+	if int(_idx.get("un_item", -1)) >= 0:
+		rows.append({"label": "Take it off", "call": func():
+			_idx["un_item"] = -1
+			_apply()
+			un_menu(in_store, back)})
+	rows.append({"label": "Close", "call": func():
+		main.dialog.close()
+		if back.is_valid():
+			back.call()})
+	main.dialog.open("Untitled Needleworks", rows, "Handmade fashion. Every piece carries the leather patch." if in_store else "Your Needleworks pieces")
 const HAIR_TEX := ["Smooth", "Strands", "Highlights", "Ombre"]
-const PRINTS := ["No print", "Chest stripe", "Heart", "Star", "VI6 dice", "Sun"]
+const PRINTS := ["No print", "Chest stripe", "Heart", "Star", "VI dice", "Sun"]
 const BELTS := ["No belt", "Brown belt", "Black belt", "White belt"]
 const FACIAL := ["Clean shaven", "Stubble", "Moustache", "Goatee", "Short beard", "Full beard"]
 const GLASSES := ["None", "Sunglasses", "Glasses"]
@@ -35,7 +88,7 @@ const BUILDS := [["Slim", 0.9], ["Regular", 1.0], ["Broad", 1.12], ["Toned", 1.0
 
 var main
 var look := {}
-var _idx := {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0, "pattern": 0, "hair_tex": 0, "print": 0, "belt": 0, "hair_type": 0}
+var _idx := {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0, "pattern": 0, "hair_tex": 0, "print": 0, "belt": 0, "hair_type": 0, "un_item": -1, "un_owned": 0}
 var _mode := "all"
 var _done := Callable()
 var _start_idx := {}
@@ -110,12 +163,16 @@ func wear(o: Dictionary) -> void:
 
 
 func reset() -> void:
-	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0, "pattern": 0, "hair_tex": 0, "print": 0, "belt": 0, "hair_type": 0}
+	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0, "pattern": 0, "hair_tex": 0, "print": 0, "belt": 0, "hair_type": 0, "un_item": -1, "un_owned": 0}
 	_apply()
 
 
 func _apply() -> void:
 	look = current_look()
+	# Wearing a piece from Untitled Needleworks: it goes over the basics.
+	var ui_ := int(_idx.get("un_item", -1))
+	if ui_ >= 0 and ui_ < UN_ITEMS.size():
+		look.merge(UN_ITEMS[ui_].look, true)
 	if main and main.player:
 		main.player.rebuild_body(look)
 
@@ -132,6 +189,8 @@ func open(title: String, price: int, done: Callable, mode := "all") -> void:
 
 func _cycle(key: String, n: int, title: String) -> void:
 	_idx[key] = (_idx[key] + 1) % n
+	if key in ["top", "shirt", "bottom", "pants", "pattern", "print"]:
+		_idx["un_item"] = -1       # changing your clothes takes the Needleworks piece off
 	_apply()
 	_show(title)
 

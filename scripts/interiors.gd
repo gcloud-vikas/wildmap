@@ -7,6 +7,7 @@ extends Node3D
 
 const MB = preload("res://scripts/mesh_builder.gd")
 const Humanoid = preload("res://scripts/humanoid.gd")
+const Logo = preload("res://scripts/logo.gd")
 const Signs = preload("res://scripts/signs.gd")
 
 const ORIGIN := Vector3(7000, 2, 7000)      # out past the edge of the map
@@ -78,6 +79,8 @@ func enter(kind: String, door: Vector3, face: Vector3, info := {}) -> void:
 			_build_shop("gun")
 		"clothes":
 			_build_shop("clothes")
+		"boutique":
+			_build_boutique()
 		"cafe":
 			_build_cafe()
 		"pub":
@@ -614,6 +617,7 @@ func _wardrobe_menu() -> void:
 		main.life.store_outfit(main.avatar.to_save())
 		main.ui.toast("Outfit saved")
 		_wardrobe_menu()})
+	rows.append({"label": "Needleworks pieces", "sub": "Untitled Needleworks clothes you own", "call": func(): main.avatar.un_menu(false, _wardrobe_menu)})
 	for i in main.life.outfits.size():
 		var idx: int = i
 		rows.append({"label": "Wear outfit %d" % (i + 1), "call": func():
@@ -720,6 +724,46 @@ func _build_shop(kind: String) -> void:
 		_box(Vector3(-5.9, 1.2, 3.0), Vector3(0.05, 2.0, 1.0), Color("b3e5fc"), false)
 		_label(place.get("name", "CLOTHES").to_upper(), Vector3(0, 2.6, 4.88), Vector3.FORWARD, 0.4, Color("880e4f"))
 	_end()
+
+
+# Untitled Needleworks: Vikas's fashion house. Warm cream and tan, the leather
+# patch on the back wall, the collection on mannequins, rails of denim and linen.
+func _build_boutique() -> void:
+	_begin(Vector3(14, 3.6, 11), Color("f3e9dc"), Color("8d6e63"))
+	# Vikas's logo (patch + wordmark) on the back wall, exactly as drawn.
+	_logo(Logo.UN, Vector3(0, 2.3, 5.44), Vector3.BACK * -1.0, 1.6, 6.0)
+	# Counter.
+	_box(Vector3(0, 0.55, 2.8), Vector3(4.0, 1.1, 0.8), Color("c77d2e"))
+	_box(Vector3(0, 1.12, 2.8), Vector3(4.1, 0.06, 0.9), Color("3e2723"), false)
+	_person(Vector3(0, 0, 3.7), PI, {"shirt": Color("f3e9dc"), "female": true, "hair_style": 12, "top": 24, "bottom": 10, "pants": Color("3e2723"), "skin": Color("b07a52"), "brand": "un"})
+	_station(Vector3(0, 0, 1.7), 1.8, "SHOP", func(): main.avatar.un_menu(true))
+	# Mannequins wearing the collection, on little plinths.
+	var items: Array = main.avatar.UN_ITEMS
+	for i in mini(items.size(), 8):
+		var side := -1.0 if i < 4 else 1.0
+		var zz := -3.6 + (i % 4) * 2.0
+		var px := side * 5.6
+		_box(Vector3(px, 0.1, zz), Vector3(0.9, 0.2, 0.9), Color("efebe9"))
+		var lk: Dictionary = {"female": items[i].f, "skin": Color("cfd8dc"), "hair_style": 2, "hair": Color("cfd8dc"), "facial": 0, "lips": Color("cfd8dc"), "eyes": Color("cfd8dc"), "shoe": 5, "mannequin": true}
+		lk.merge(items[i].look, true)
+		_person(Vector3(px, 0.2, zz), PI * 0.5 * side, lk)
+		_label(String(items[i].name), Vector3(px - side * 0.5, 0.45, zz), Vector3(-side, 0, 0), 0.08, Color("3e2723"))
+	# Rails.
+	for r in 2:
+		var rx := -2.2 + r * 4.4
+		_box(Vector3(rx, 1.5, -2.5), Vector3(2.2, 0.05, 0.05), Color("9e9e9e"), false)
+		for k in 5:
+			var cc: Color = [Color("4a6fa5"), Color("2c3e66"), Color("e8dcc4"), Color("b8732e"), Color("f5e6d3")][(k + r) % 5]
+			_box(Vector3(rx - 0.8 + k * 0.4, 1.1, -2.5), Vector3(0.12, 0.75, 0.5), cc, false)
+	_end()
+
+
+# A brand logo picture on a wall, facing direction n (in room space).
+func _logo(path: String, local: Vector3, n: Vector3, h: float, max_w := 0.0) -> void:
+	var q := Logo.quad(path, h, max_w)
+	_root.add_child(q)
+	q.position = local
+	q.look_at(_root.to_global(local) - n, Vector3.UP)
 
 
 # Where to stand for the outfit preview, with a clear view (the racks have no
@@ -910,11 +954,7 @@ func _build_mall() -> void:
 		pk += 1
 	var vp := Vector3(-6.0, 2.0, 16.82)
 	_box(vp, Vector3(1.7, 2.5, 0.06), Color("311b92"), false, cbas)
-	_box(vp + cn * 0.05 + Vector3(0, 0.3, 0), Vector3(0.8, 0.8, 0.04), Color("fafafa"), false, cbas)
-	for dx in [-0.2, 0.2]:
-		for dy in [-0.24, 0.0, 0.24]:
-			_box(vp + cn * 0.08 + Vector3(dx, 0.3 + dy, 0), Vector3(0.13, 0.13, 0.02), Color("1a1a1a"), false, cbas)
-	_label("VI6 GAMES", vp + cn * 0.1 + Vector3(0, -0.4, 0), cn, 0.25, Color.WHITE)
+	_logo(Logo.VI, vp + cn * 0.05 + Vector3(0, 0.2, 0), cn, 0.3, 1.5)
 	_label("Playhouse in the city centre", vp + cn * 0.1 + Vector3(0, -0.75, 0), cn, 0.09, Color("ffca28"))
 	_end()
 	# Shoppers.

@@ -682,3 +682,13 @@ Vikas said "include all these" for the 10-point list. Code done:
   - Scenes: couples face each other when they hug or kiss (tests/scene_audit.gd follows moves and turns).
 - **Fix:** quitting while music was being generated crashed (audio._exit_tree waits for the jobs).
 - **Tests:** 307/307; mission_check 1180/0.
+
+## 2026-12-16 late evening: ads, logos, Untitled Needleworks
+- **Logos are identity: never redraw them.** Use `scripts/logo.gd` (textured quads): VI = branding/vi_games_logo.png
+  (made by tools/branding/vi_logo.py, same drawing as the approved (c) mark, gap between I and the dice), VI_C = copyright.png,
+  UN = branding/un_logo.png (Vikas's patch + wordmark), UN_PATCH = un_patch.jpg. Studio name in text: "VI Games".
+- In-house ads only (scripts/ads.gd). Ad counting: one anonymous report when online; server choice pending.
+- Untitled Needleworks (Vikas's fashion brand): "boutique" city block at park+(-1,-1); interiors._build_boutique; avatar.UN_ITEMS
+  (un_item / un_owned bitmask in the avatar save); humanoid "brand":"un" puts the patch picture on chest, back collar, back pocket.
+- Humanoid look keys: "mannequin" (no face), "bare" (no garment details). Design sheets: tests/mannequin.gd + tools/mannequin_sheet.py -> docs/fashion.
+- Saves: 3 players x (main + backup) = 6 files.

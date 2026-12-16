@@ -121,3 +121,8 @@ For the detail of what was built in each version, see the `memory.md` change log
 - "Can we advertise in the app, like billboards, shop names, street or wall art of logos?" → yes; options and the one decision needed are recorded in open_items.md.
 - Vikas: "I didn't ask for a build; next time don't proceed until I say." Recorded in working_rules.md.
 - Vikas on ads: online once, which counts the device as having viewed the in-game ads. Design proposed (open_items.md); waiting for "start".
+- "Use only our own/in-house brands: billboards, VI Games ads, Playhouse on the map, movie posters in and outside the mall" -> scripts/ads.gd.
+- "Not vi 6 - VI, dice showing 6, that's the logo" -> all user-facing text says VI Games; graphics show VI + dice + Games.
+- Untitled Needleworks logo: add a fashion-house ad and a fashion store with the brand's clothes; give a mannequin to draw clothes on -> boutique store, 8 pieces, ads, docs/fashion sheets.
+- "Add space between I and the dice; UN logo isn't visible; logos are identity, make them exactly the same; share a bare mannequin, not dressed" -> logos now use the real artwork pictures (scripts/logo.gd, branding/vi_games_logo.png, branding/un_logo.png); mannequin sheets re-rendered bare (no clothes, no face).
+- "Player 2 saves to main or save 2? how many saves?" -> each player has its own main + backup: 6 files.

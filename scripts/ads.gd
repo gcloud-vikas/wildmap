@@ -8,16 +8,17 @@
 # change (later, a one-time report can count views per ad set).
 extends Node
 
+const Logo = preload("res://scripts/logo.gd")
 const Glow = preload("res://scripts/glow.gd")
 
 const AD_SET := 1
 const SHOW := 260.0
 
 # [id, headline, small line, background, text colour, art]
-# art: "dice" (VI6 dice logo), "gamebox", "film", "radio", "wave", "cup", "dumbbell", "boat", "cart"
+# art: "dice" (the VI Games dice showing six), "gamebox", "film", "radio", "wave", "cup", "dumbbell", "boat", "cart"
 const ADS := [
-	["vi6", "VI6 GAMES", "Play more at the VI6 Games Playhouse · city centre", Color("311b92"), Color.WHITE, "dice"],
-	["gamebox", "GAMEBOX", "One app, many games. No ads. By VI6 Games", Color("00897b"), Color.WHITE, "gamebox"],
+	["vi6", "GAMES", "Play more at the VI Games Playhouse · city centre", Color("311b92"), Color.WHITE, "dice"],
+	["gamebox", "GAMEBOX", "One app, many games. No ads. By VI Games", Color("00897b"), Color.WHITE, "gamebox"],
 	["cinema", "STARLIGHT CINEMA", "Now showing at Wildmap Mall", Color("1a237e"), Color("ffd54f"), "film"],
 	["fm", "WILDMAP FM", "The island's sound. Tune in on your car radio", Color("e65100"), Color.WHITE, "radio"],
 	["beach", "PARADISE BEACH", "Sun, sea and snacks. Follow the coast road", Color("0288d1"), Color("fff59d"), "wave"],
@@ -25,7 +26,8 @@ const ADS := [
 	["gym", "IRON GYM", "Get fit at Wildmap Mall. Join today", Color("263238"), Color("ff5252"), "dumbbell"],
 	["marina", "ISLAND MARINA", "Jet skis and speedboats for rent", Color("01579b"), Color.WHITE, "boat"],
 	["fresh", "FRESHMART", "Fresh food daily at Wildmap Mall", Color("2e7d32"), Color.WHITE, "cart"],
-	["playhouse", "VI6 GAMES PLAYHOUSE", "Arcade, bouncy castle, ball pit. Kids play free!", Color("7e57c2"), Color("ffca28"), "dice"],
+	["needleworks", "UNTITLED NEEDLEWORKS", "Handmade fashion. The store is by the park", Color("f3e9dc"), Color("3e2723"), "patch"],
+	["playhouse", "GAMES PLAYHOUSE", "Arcade, bouncy castle, ball pit. Kids play free!", Color("7e57c2"), Color("ffca28"), "dice"],
 ]
 
 var main
@@ -77,6 +79,9 @@ func setup() -> void:
 			spots.append({"pos": pp + Vector3(-20.5, 0, 12), "n": Vector3.LEFT, "ad": "playhouse", "kind": "billboard", "w": 7.0, "h": 3.5, "node": null})
 	# The mall: a big VI6 mural on its side wall, movie posters by the entrance.
 	for sf in w.shop_fronts:
+		if sf.type == "boutique":
+			var bf: Vector3 = sf.door - sf.normal * 1.6 - Vector3(0, 0.1, 0)
+			spots.append({"pos": bf + sf.normal * 0.22 + Vector3(0, 6.0, 0), "n": sf.normal, "ad": "needleworks", "kind": "mural", "w": 12.0, "h": 4.2, "node": null})
 		if sf.type != "mall":
 			continue
 		var n: Vector3 = sf.normal
@@ -84,7 +89,8 @@ func setup() -> void:
 		var face: Vector3 = sf.door - n * 1.6 - Vector3(0, 0.1, 0)
 		var c: Vector3 = face - n * 18.0
 		spots.append({"pos": c + lat * 18.06 + Vector3(0, 2.0, 0), "n": lat, "ad": "vi6", "kind": "mural", "w": 16.0, "h": 9.0, "node": null})
-		spots.append({"pos": c - lat * 18.06 + Vector3(0, 2.0, 0), "n": -lat, "ad": "gamebox", "kind": "mural", "w": 16.0, "h": 9.0, "node": null})
+		spots.append({"pos": c - lat * 18.06 + Vector3(0, 2.0, 0), "n": -lat, "ad": "needleworks", "kind": "mural", "w": 16.0, "h": 9.0, "node": null})
+		spots.append({"pos": face + n * 0.14 + Vector3(0, 7.0, 0), "n": n, "ad": "gamebox", "kind": "mural", "w": 10.0, "h": 4.0, "node": null})
 		var m := 0
 		for sx in [-13.5, -16.5, 13.5, 16.5]:
 			spots.append({"pos": face + n * 0.14 + lat * sx + Vector3(0, 0.6, 0), "n": n, "ad": "movie:%d" % (m % 3), "kind": "poster", "w": 2.4, "h": 3.4, "node": null})
@@ -171,11 +177,28 @@ func _ad_art(root: Node3D, mb, a: Array, w: float, h: float, cy: float, mural: b
 	# A lighter band along the bottom for the small line.
 	mb.add_box(Vector3(0, cy - h * 0.36, 0.04), Vector3(w, h * 0.22, 0.04), bg.lightened(0.18))
 	var art_x := -w * 0.32
-	_art(mb, String(a[5]), Vector3(art_x, cy + h * 0.1, 0.08), minf(h * 0.55, w * 0.3))
-	_text(root, a[1], Vector3(w * 0.14, cy + h * 0.12, 0.1), h * 0.3, w * 0.6, fg)
+	if String(a[0]) in ["vi6", "playhouse"]:
+		# The real VI Games logo picture (never redrawn), PLAYHOUSE under it.
+		var play: bool = String(a[0]) == "playhouse"
+		var lg := Logo.quad(Logo.VI, h * (0.3 if play else 0.36), w * 0.86)
+		lg.position = Vector3(0, cy + h * (0.2 if play else 0.12), 0.09)
+		root.add_child(lg)
+		if play:
+			_text(root, "PLAYHOUSE", Vector3(0, cy - h * 0.06, 0.1), h * 0.16, w * 0.6, fg)
+	elif String(a[5]) == "patch":
+		# Untitled Needleworks: Vikas's artwork exactly (patch + wordmark).
+		var q := Logo.quad(Logo.UN, h * 0.66, w * 0.9)
+		q.position = Vector3(0, cy + h * 0.13, 0.09)
+		root.add_child(q)
+	else:
+		_art(mb, String(a[5]), Vector3(art_x, cy + h * 0.1, 0.08), minf(h * 0.55, w * 0.3))
+		_text(root, a[1], Vector3(w * 0.14, cy + h * 0.12, 0.1), h * 0.3, w * 0.6, fg)
 	_text(root, a[2], Vector3(0, cy - h * 0.36, 0.08), h * 0.12, w * 0.92, Color.WHITE)
 	if String(a[0]) in ["vi6", "playhouse", "gamebox"]:
-		_text(root, "© VI6 GAMES", Vector3(w * 0.38, cy + h * 0.4, 0.1), h * 0.07, w * 0.2, Color(1, 1, 1, 0.8))
+		# © VI [dice] Games, small in the corner: the approved mark picture.
+		var cm := Logo.quad(Logo.VI_C, h * 0.07, w * 0.22)
+		cm.position = Vector3(w * 0.36, cy + h * 0.41, 0.1)
+		root.add_child(cm)
 
 
 # Simple, bold pictures made of boxes.

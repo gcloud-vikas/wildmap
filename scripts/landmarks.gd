@@ -150,7 +150,7 @@ func actions() -> Array:
 
 # ---------------------------------------------------------------- school and playhouse
 
-# The VI6 Games logo over the playhouse door: "VI", a dice showing six, "GAMES".
+# The VI Games logo over the playhouse door: the real logo picture, PLAYHOUSE under it.
 func _build_logo() -> void:
 	if playhouse == null:
 		return
@@ -168,21 +168,17 @@ func _build_logo() -> void:
 		l.outline_modulate = Color("1a1a1a")
 		l.position = Vector3(x, 0, 0)
 		root.add_child(l)
-	mk.call("VI", -4.6, 150, Color.WHITE)
-	mk.call("GAMES", 3.2, 110, Color("ffca28"))
-	mk.call("PLAYHOUSE", 0.0, 60, Color.WHITE)
-	root.get_child(root.get_child_count() - 1).position = Vector3(0, -2.2, 0)
-	# The dice: a white cube with six pips.
+	# Dark panel so the white logo reads against the sky.
 	var mb = preload("res://scripts/mesh_builder.gd").new()
-	mb.add_box(Vector3.ZERO, Vector3(2.4, 2.4, 2.4), Color("fafafa"))
-	for col_x in [-0.6, 0.6]:
-		for row_y in [-0.7, 0.0, 0.7]:
-			mb.add_box(Vector3(col_x, row_y, 1.21), Vector3(0.42, 0.42, 0.04), Color("1a1a1a"))
+	mb.add_box(Vector3(0, -0.6, -0.15), Vector3(12.4, 4.6, 0.2), Color("311b92"))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.build(preload("res://scripts/mesh_builder.gd").vc_material())
-	mi.position = Vector3(-2.0, 0.1, -0.4)
-	mi.rotation = Vector3(0.12, 0.2, 0)
 	root.add_child(mi)
+	var lg = preload("res://scripts/logo.gd").quad(preload("res://scripts/logo.gd").VI, 2.2, 11.4)
+	lg.position = Vector3(0, 0.3, 0)
+	root.add_child(lg)
+	mk.call("PLAYHOUSE", 0.0, 60, Color("ffca28"))
+	root.get_child(root.get_child_count() - 1).position = Vector3(0, -1.9, 0.05)
 
 
 func _school_menu() -> void:
@@ -221,7 +217,7 @@ func _play_menu() -> void:
 					msg = "Hole in one on the windmill hole!"
 				main.ui.toast(msg), 1.2)})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
-	main.dialog.open("VI6 Games Playhouse", rows, "Games, bouncy castle, ball pit and slides. Kids play free!")
+	main.dialog.open("VI Games Playhouse", rows, "Games, bouncy castle, ball pit and slides. Kids play free!")
 
 
 # Kids playing at the school (weekday daytime) and the playhouse (every day).

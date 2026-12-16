@@ -635,7 +635,7 @@ func _draw() -> void:
 			var y := sc.position.y + 62 * s
 			var pa = main.papps
 			var used: float = 11.4 + pa.photos.size() * 0.06 + main.people.messages.size() * 0.001
-			for line in ["Phone name: %s's WildPhone" % main.profile.player_name, "Model: WildPhone X  ·  VI6 Mobile",
+			for line in ["Phone name: %s's WildPhone" % main.profile.player_name, "Model: WildPhone X  ·  VI Mobile",
 					"Phone number: %s" % main.profile.number(), "IMEI: 35 %06d %06d" % [absi(main.profile.player_name.hash()) % 1000000, absi(main.profile.number().hash()) % 1000000],
 					"WildOS version 6.0  ·  Island 2026", "Processor: Palm 8-core 2.4 GHz", "RAM: 8 GB",
 					"Storage: %.1f GB used of 64 GB" % used, "Photos: %d  ·  Contacts: %d" % [pa.photos.size(), main.people.rel.values().filter(func(r): return r.known).size()],

@@ -1,7 +1,7 @@
 # Wildmap — store listing (Google Play draft)
 
 **App name:** Wildmap
-**Developer:** VI6 Games
+**Developer:** VI Games
 **Category:** Games › Action (secondary: Adventure / Simulation)
 **Price:** Free. No ads. No in-app purchases.
 
