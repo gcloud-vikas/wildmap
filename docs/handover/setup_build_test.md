@@ -72,3 +72,5 @@
 - Game side: `scripts/nearby_peer.gd` (MultiplayerPeerExtension; host = peer 1, star, SceneMultiplayer relays). net.gd uses it when
   `Engine.has_singleton("WildmapNearby")`. Test without phones: `godot --headless --path . -- --tscript=nearby_test` (fake plugin, 12 checks).
 - Real test needs two Android phones close together, Bluetooth on, "Nearby devices" permission allowed.
+- The sandbox cannot push tags (HTTP 403 from the proxy) or call the Actions API, so a GitHub release build is started by Vikas:
+  repo -> Actions -> Build Wildmap -> Run workflow (version empty = export_presets.cfg, android, publish ticked).

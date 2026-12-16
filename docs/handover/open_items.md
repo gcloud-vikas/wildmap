@@ -3,7 +3,7 @@
 Last updated 2026-12-16 (late evening).
 
 ## Waiting on Vikas
-- **0.14.0 building on GitHub** (tag v0.14.0). Vikas to install it and test: crashes gone? nearby rooms on two phones, Needleworks pieces.
+- **0.14.0 sent (sandbox build, Wi-Fi rooms only).** Vikas to test: crashes gone? Needleworks pieces. For nearby rooms: he runs Actions -> Build Wildmap -> Run workflow (sandbox cannot push tags or start workflows).
 - **0.13.0 crashes on his Samsung (SM-E346B):** fixes in code, unconfirmed (no GPU here). Meanwhile suggested: Settings -> Background loading Off, Voices Off. Next bug report will show the breadcrumbs.
 - **More Needleworks designs:** he draws on docs/fashion/*_template*.png; add to tools/fashion/items.json + avatar.UN_ITEMS, run the importer (docs/fashion/README.md).
 - **Ad view counting server:** which server to use (see the advertising section).
