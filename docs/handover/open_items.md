@@ -45,6 +45,11 @@ Three ways to fill them:
 3. **In-game ad network** (Anzu, Admix style): automatic and paid per view, but it needs the internet, an SDK and
    device data. That breaks offline, no data and no ads, and needs the privacy policy, store data-safety form and consent rewritten.
 Recommendation: build the billboard system now with 1 (and 2 ready), and avoid 3.
+**Vikas's direction (2026-12-16):** ads are shipped inside the game. When the phone is online, the game reports to a
+server once (no constant internet), so the device counts as having viewed the ads. Proposed design: an anonymous
+random install ID plus counts of how often each ad was actually on screen, sent once per ad set/version. No personal
+data. It still has to be declared in the privacy policy, terms and Play data-safety form, and it needs a small
+counting server. Waiting for Vikas to say start, and which server to use.
 
 ## Before publishing (Vikas)
 - Add a contact email to docs/release/privacy_policy.md and terms_of_use.md (and legal.gd if wanted).

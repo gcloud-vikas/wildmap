@@ -5,6 +5,9 @@
   `CLAUDE.md`). Vikas asked for this on 2026-12-16 so a lost chat never loses anything.
 - Never hard-code the GitHub owner or repo URL anywhere (code, CI, docs). The repo may move to a VI6 Games
   organisation. Use `git remote get-url origin`, or `${{ github.repository }}` in workflows.
+- **No APK build, export, signing or delivery until Vikas explicitly says "build".** Approving a list of work ("include all
+  these") is NOT a build request. On 2026-12-16 a build was made without being asked; Vikas said: next time do not
+  proceed until he says.
 - **No APK build, export, signing or delivery until Vikas says so.** He said "do not build app until i say" and
   "no new build yet" (2026-12-15/16). Code, tests, commits and pushes carry on as normal.
 - When he does say build:

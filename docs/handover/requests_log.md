@@ -119,3 +119,5 @@ For the detail of what was built in each version, see the `memory.md` change log
 - "Females shouldn't only have ponytails; multiple styles for both, straight/curly/wavy" → 9 new styles for everyone, plus hair type.
 - 0.13.0 built and sent (35 MB, signed with Vikas's key).
 - "Can we advertise in the app, like billboards, shop names, street or wall art of logos?" → yes; options and the one decision needed are recorded in open_items.md.
+- Vikas: "I didn't ask for a build; next time don't proceed until I say." Recorded in working_rules.md.
+- Vikas on ads: online once, which counts the device as having viewed the in-game ads. Design proposed (open_items.md); waiting for "start".
