@@ -3,9 +3,9 @@
 Last updated 2026-12-16 (late evening).
 
 ## Waiting on Vikas
-- **Say "build".** The next APK is 0.14.0 (versionCode 1400). See START_HERE section 2.
+- **0.14.0 building on GitHub** (tag v0.14.0). Vikas to install it and test: crashes gone? nearby rooms on two phones, Needleworks pieces.
 - **0.13.0 crashes on his Samsung (SM-E346B):** fixes in code, unconfirmed (no GPU here). Meanwhile suggested: Settings -> Background loading Off, Voices Off. Next bug report will show the breadcrumbs.
-- **Clothes designs for Untitled Needleworks:** he draws on docs/fashion/*_template*.png; we turn them into UN_ITEMS.
+- **More Needleworks designs:** he draws on docs/fashion/*_template*.png; add to tools/fashion/items.json + avatar.UN_ITEMS, run the importer (docs/fashion/README.md).
 - **Ad view counting server:** which server to use (see the advertising section).
 - When he sends the 0.13.0 bug report, check that the "crash while driving" is gone. The fix: missions no longer delete a car
   the player is sitting in, and `player._vehicle_gone()` exits safely.

@@ -16,12 +16,15 @@ straight on top of them.
 4. Put the image in the chat or the repo (`docs/fashion/designs/`).
 
 ## How a design becomes game clothes
-The bodies are built from boxes (torso, upper arm, forearm, thigh, shin, hips). A design is
-turned into: a garment type (shirt, jacket, dress, jumpsuit, kurta, …), fabric colours, sleeve
-and hem length, and details (collar, buttons, zip, pockets, belt, print, the Needleworks
-leather patch). Very fine detail (lace, small text) is simplified to what reads on a phone.
-Current collection: `UN_ITEMS` in `scripts/avatar.gd`. Store: Untitled Needleworks, next to the
-park, sells and lets you wear them; the home wardrobe has a "Needleworks pieces" row.
+Your drawing itself becomes the cloth, so the piece looks exactly as drawn:
+1. Save the sheet as `docs/fashion/designs/<id>.jpg` (ids start with `f_` for women, `m_` for men).
+2. Add it to `tools/fashion/items.json` (sheet, body, slot: top / bottom / dress / outfit / shoes / hat / neck / wrist,
+   and where the small leather patch goes) and to `UN_ITEMS` in `scripts/avatar.gd` (name, price).
+3. Run `python3 tools/fashion/fashion_import.py <id>` then `godot --headless --path . --import`.
+4. Check it: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --tscript=fashion_shot "--set=f:<id>+f_jeans" [--walk] [--colour=7]` (pictures in /tmp/fshots).
+Tips for drawing: keep the body grey visible wherever there's no cloth (open backs, necklines), draw front, back and side,
+and keep pieces within the grid. Every piece can be recoloured in the game; patterns keep their look.
+The current collection (26 pieces) is in `UN_ITEMS`; the store has 12 mannequins with mixed looks.
 
 ## Remaking these sheets
 `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --tscript=mannequin`

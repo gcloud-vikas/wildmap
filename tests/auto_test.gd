@@ -1821,14 +1821,53 @@ func _physics_process(delta: float) -> void:
 				main.life.activate()
 				_check("store menu lists the 8 pieces", main.dialog.rows.size() >= 9, "%d rows" % main.dialog.rows.size())
 				main.money = 1000
-				var row := -1
-				for i in main.avatar.UN_ITEMS.size():
-					if main.avatar.UN_ITEMS[i].f == main.avatar.is_female():
-						row = i
-						break
-				main.dialog.rows[row].call.call()
-				_check("buying a piece charges and wears it", main.money == 1000 - int(main.avatar.UN_ITEMS[row].price) and main.avatar.to_save().un_item == row, "$%d" % main.money)
-				_check("worn piece shows the leather patch", main.avatar.look.get("brand", "") == "un")
+				var A = main.avatar
+				var fem: bool = A.is_female()
+				var first := -1
+				var cnt := 0
+				for i in A.UN_ITEMS.size():
+					if A.un_female(i) == fem:
+						cnt += 1
+						if first < 0:
+							first = i
+				_check("store menu lists your collection", main.dialog.rows.size() >= cnt, "%d rows, %d pieces" % [main.dialog.rows.size(), cnt])
+				_check("every piece has its made-from-drawing files", A.UN_ITEMS.all(func(it): return preload("res://scripts/garment.gd").exists(it.id) and FileAccess.file_exists("res://fashion/%s.bin" % it.id)))
+				# Buy a top and a bottom and wear both, change a colour, swap the top for a dress.
+				var top := -1
+				var bot := -1
+				var dress := -1
+				for i in A.UN_ITEMS.size():
+					if A.un_female(i) != fem:
+						continue
+					var sl: String = A.un_slot(i)
+					if sl == "top" and top < 0:
+						top = i
+					elif sl == "bottom" and bot < 0:
+						bot = i
+					elif sl in ["dress", "outfit"] and dress < 0:
+						dress = i
+				A._un_item_menu(top, true, Callable())
+				main.dialog.rows[0].call.call()
+				_check("buying a piece charges and wears it", main.money == 1000 - int(A.UN_ITEMS[top].price) and A.un_worn().any(func(p): return p[0] == top), "$%d" % main.money)
+				A._idx["un_owned"] = int(A._idx.un_owned) | (1 << bot) | (1 << dress)
+				A.un_wear(bot)
+				_check("top and bottom worn together", A.un_worn().size() == 2 and A.look.get("garments", []).size() == 2, str(A.un_worn()))
+				A.un_set_colour(bot, 7)
+				_check("colour change is kept and shown", A.un_colour(bot) == 7 and A.look.garments.any(func(g): return int(g[1]) == 7))
+				A.un_wear(dress)
+				_check("a dress / full outfit replaces top and bottom", A.un_worn().size() == 1 and A.un_worn()[0][0] == dress, str(A.un_worn()))
+				var sv: Dictionary = A.to_save()
+				A._un = {"wear": "", "cols": ""}
+				A.from_save(sv)
+				_check("worn pieces and colours are saved", A.un_worn().size() == 1 and A.un_colour(bot) == 7)
+				var hm_ = p.human
+				var gcount := 0
+				for c in hm_.skel.get_children():
+					if c is MeshInstance3D and c.material_override is ShaderMaterial:
+						gcount += 1
+				_check("the body wears the piece as its own layer", gcount == 1, str(gcount))
+				A.wear({"top": 0, "bottom": 0})
+				_check("wearing a saved outfit takes Needleworks pieces off", A.un_worn().is_empty())
 				main.dialog.close()
 				main.interiors.leave()
 				_next()

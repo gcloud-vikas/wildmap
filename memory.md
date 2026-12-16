@@ -710,3 +710,15 @@ Vikas said "include all these" for the 10-point list. Code done:
 - net.player_menu: wave, high five, selfie; friends: gift (from your gifts; lands in theirs), hug, dance, invite to my home; partners: kiss, slow dance, cook/TV together at home, break up; Block.
 - Two-person moments ask the other phone (Yes / Not now): net.ask -> _req -> _req_yes -> _do on both phones; each moves only its own player.
 - Home visits: interiors.enter("home", ..., {guest_level}) shows host's furniture, only EXIT works (interiors.is_guest). Players see each other only in the same place: net.where() = "" / kind / "home:<id>". Leaving the room walks a guest out.
+
+## 2026-12-17: Untitled Needleworks collection from Vikas's drawings
+- Sheets: docs/fashion/designs/<id>.jpg (drawn on our templates). tools/fashion/items.json lists id -> sheet, body, slot, logo spot.
+- tools/fashion/fashion_import.py -> fashion/<id>.png (front|back|side atlas, alpha = cloth) + .bin (skinned voxel "visual hull" mesh, 2 cm, greedy faces, planar UVs) + fashion/meta.json (main hue, slot, hem, logo spot, under-layer).
+  Bare body = per-pixel median of all sheets of that body (two template versions exist). Background flood-fill + grey rules drop template differences.
+  Bones: inside box / nearest; sleeves always go with the arm; joints (elbow, knee, hip) drawn twice so bending never opens a gap.
+  After re-running it: `godot --headless --path . --import` (else Godot keeps old textures). Body boxes: tests/body_boxes.gd -> tools/fashion/body_boxes.json.
+- scripts/garment.gd: mesh loader, colour shader (hue shift; colour wash for white/grey/black; Black/White), layer bias (shoes < bottom < top < hat < neck < wrist),
+  bottoms cut above a long top's hem (UV.v = rest height), base_look (skin under open pieces, cloth colour under closed ones).
+- avatar: UN_ITEMS (26, f_/m_), slots exclusive (dress = top+bottom, tuxedo = top+bottom+shoes), worn + colours saved as text (un_wear, un_cols), try-on in store.
+  Changing basics in a wardrobe takes the piece over them off; saved outfits remember pieces. Swimming takes them off.
+- Only sold at Untitled Needleworks (interiors._build_boutique, 12 mannequin looks). Export: include fashion/*.bin, fashion/*.json.

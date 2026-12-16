@@ -3,3 +3,4 @@
 *.aab
 build/
 world/terrain.bin
+__pycache__/

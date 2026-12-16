@@ -22,14 +22,17 @@ func _process(_d):
 		var pn := Vector3(-sin(pl.yaw), 0, -cos(pl.yaw)) * -1.0
 		shots.append(["playhouse", pl.logo + Vector3(sin(pl.yaw), 0, cos(pl.yaw)) * 22.0 + Vector3(0, -3, 0), pl.logo])
 		shots.append(["inside", null, null])
+		shots.append(["inside_l", null, -1.0])
+		shots.append(["inside_r", null, 1.0])
 	if f >= 10 and i < shots.size():
 		var sh: Array = shots[i]
 		var st := (f - 10) % 70
 		if st == 0:
 			main.dialog.close()
 			if sh[1] == null:
-				var shop = main.life.shops.filter(func(s): return s.type == "boutique")[0]
-				main.interiors.enter("boutique", shop.door, shop.front, {"name": shop.name})
+				if main.interiors.current != "boutique":
+					var shop = main.life.shops.filter(func(s): return s.type == "boutique")[0]
+					main.interiors.enter("boutique", shop.door, shop.front, {"name": shop.name})
 			else:
 				main.player.global_position = sh[2] + Vector3(0, -4, 0)
 				main.terrain.ensure_loaded(sh[2])
@@ -40,8 +43,12 @@ func _process(_d):
 			if sh[1] == null:
 				var o: Vector3 = main.interiors.ORIGIN
 				main.player.visible = false
-				main.cam_rig.global_position = o + Vector3(0, 1.8, -4.6)
-				main.cam_rig.look_at(o + Vector3(0, 1.6, 3.0))
+				if sh[2] == null:
+					main.cam_rig.global_position = o + Vector3(0, 1.8, -4.6)
+					main.cam_rig.look_at(o + Vector3(0, 1.6, 3.0))
+				else:
+					main.cam_rig.global_position = o + Vector3(-sh[2] * 1.0, 1.5, -0.2)
+					main.cam_rig.look_at(o + Vector3(sh[2] * 5.8, 1.1, -0.2))
 			else:
 				main.cam_rig.global_position = sh[1]
 				main.cam_rig.look_at(sh[2])

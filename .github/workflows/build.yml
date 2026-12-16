@@ -76,6 +76,8 @@ jobs:
     if: needs.meta.outputs.platforms == 'all' || needs.meta.outputs.platforms == 'android'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -158,12 +160,13 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: wildmap
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.WILDMAP_KEYSTORE_PASSWORD }}
         run: |
+          set -o pipefail
           mkdir -p build
           # Gradle build so the Nearby plugin (Bluetooth rooms) goes into the APK.
           # Local sandbox builds keep the plain template (no Nearby, Wi-Fi rooms only).
           sed -i '0,/gradle_build\/use_gradle_build=false/s//gradle_build\/use_gradle_build=true/' export_presets.cfg
           ls -la addons/wildmap_nearby/bin/ || echo "Nearby AAR not built yet: APK will have Wi-Fi rooms only"
-          ~/godot/godot --headless --path . --install-android-build-template --export-release "Android" "build/Wildmap-${{ needs.meta.outputs.version }}.apk"
+          ~/godot/godot --headless --path . --install-android-build-template --export-release "Android" "build/Wildmap-${{ needs.meta.outputs.version }}.apk" 2>&1 | tee "$RUNNER_TEMP/android.log"
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs "build/Wildmap-${{ needs.meta.outputs.version }}.apk"
 
       - name: Export AAB (Play Store)
@@ -172,7 +175,8 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_USER: wildmap
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.WILDMAP_KEYSTORE_PASSWORD }}
         run: |
-          ~/godot/godot --headless --path . --install-android-build-template --export-release "Android AAB" "build/Wildmap-${{ needs.meta.outputs.version }}.aab"
+          set -o pipefail
+          ~/godot/godot --headless --path . --install-android-build-template --export-release "Android AAB" "build/Wildmap-${{ needs.meta.outputs.version }}.aab" 2>&1 | tee -a "$RUNNER_TEMP/android.log"
           ls -la build
 
       - uses: actions/upload-artifact@v4
@@ -182,6 +186,19 @@ jobs:
             build/*.apk
             build/*.aab
           if-no-files-found: error
+
+      # The export log goes to the "ci-logs-build" branch (android.log), so a failed
+      # build can be read without the GitHub website.
+      - name: Publish the build log
+        if: always()
+        run: |
+          (echo "result for ${GITHUB_SHA} (${{ needs.meta.outputs.version }}): ${{ job.status }}"; cat "$RUNNER_TEMP/android.log" 2>/dev/null; ls -la build 2>/dev/null) > /tmp/android.log
+          git switch --orphan ci-logs-build-new
+          git rm -rf . -q || true
+          cp /tmp/android.log android.log
+          git add android.log
+          git -c user.name=wildmap-ci -c user.email=wildmap-ci@users.noreply.github.com commit -qm "android build log ${GITHUB_SHA::7}"
+          git push -f origin ci-logs-build-new:ci-logs-build
 
   ios:
     needs: meta

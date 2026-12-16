@@ -745,19 +745,42 @@ func _build_boutique() -> void:
 	# Counter.
 	_box(Vector3(0, 0.55, 2.8), Vector3(4.0, 1.1, 0.8), Color("c77d2e"))
 	_box(Vector3(0, 1.12, 2.8), Vector3(4.1, 0.06, 0.9), Color("3e2723"), false)
-	_person(Vector3(0, 0, 3.7), PI, {"shirt": Color("f3e9dc"), "female": true, "hair_style": 12, "top": 24, "bottom": 10, "pants": Color("3e2723"), "skin": Color("b07a52"), "brand": "un"})
+	_person(Vector3(0, 0, 3.7), PI, {"female": true, "hair_style": 12, "skin": Color("b07a52"), "garments": [["f_kurti", 0], ["f_jeans", 0], ["f_necklace", 0]]})
 	_station(Vector3(0, 0, 1.7), 1.8, "SHOP", func(): main.avatar.un_menu(true))
-	# Mannequins wearing the collection, on little plinths.
-	var items: Array = main.avatar.UN_ITEMS
-	for i in mini(items.size(), 8):
-		var side := -1.0 if i < 4 else 1.0
-		var zz := -3.6 + (i % 4) * 2.0
-		var px := side * 5.6
+	# Mannequins wearing the whole collection, mixed into looks, on little plinths:
+	# women's looks along the left wall, men's along the right.
+	const LOOKS := [
+		[true, ["f_cap", "f_crop_shirt", "f_denim_shorts", "f_sneakers"]],
+		[true, ["f_halter_dress", "f_necklace", "f_bangles"]],
+		[true, ["f_kurti", "f_jeans"]],
+		[true, ["f_crop_hoodie", "f_cargo_jeans", "f_sneakers"]],
+		[true, ["f_crop_sweater", "f_jeans", "f_bangles"]],
+		[true, ["f_plunge_dress", "f_necklace"]],
+		[false, ["m_cap", "m_polo", "m_jeans", "m_sneakers"]],
+		[false, ["m_tuxedo", "m_chain"]],
+		[false, ["m_hoodie", "m_cargo_jeans", "m_bracelet", "m_sneakers"]],
+		[false, ["m_henley", "m_linen_trousers"]],
+		[false, ["m_knit_vest", "m_jeans", "m_chain"]],
+		[false, ["m_camp_shirt", "m_linen_trousers", "m_bracelet"]],
+	]
+	var nf := 0
+	var nm := 0
+	for lk_ in LOOKS:
+		var fem: bool = lk_[0]
+		var side := -1.0 if fem else 1.0
+		var n := nf if fem else nm
+		if fem:
+			nf += 1
+		else:
+			nm += 1
+		var zz := -4.4 + n * 1.65
+		var px := side * 5.8
 		_box(Vector3(px, 0.1, zz), Vector3(0.9, 0.2, 0.9), Color("efebe9"))
-		var lk: Dictionary = {"female": items[i].f, "skin": Color("cfd8dc"), "hair_style": 2, "hair": Color("cfd8dc"), "facial": 0, "lips": Color("cfd8dc"), "eyes": Color("cfd8dc"), "shoe": 5, "mannequin": true}
-		lk.merge(items[i].look, true)
-		_person(Vector3(px, 0.2, zz), PI * 0.5 * side, lk)
-		_label(String(items[i].name), Vector3(px - side * 0.5, 0.45, zz), Vector3(-side, 0, 0), 0.08, Color("3e2723"))
+		var g := []
+		for id in lk_[1]:
+			g.append([id, 0])
+		var mq := {"female": fem, "skin": Color("cfd8dc"), "hair_style": 2, "hair": Color("cfd8dc"), "facial": 0, "lips": Color("cfd8dc"), "eyes": Color("cfd8dc"), "mannequin": true, "shoes": Color("cfd8dc"), "garments": g}
+		_person(Vector3(px, 0.2, zz), PI * 0.5 * side, mq)
 	# Rails.
 	for r in 2:
 		var rx := -2.2 + r * 4.4

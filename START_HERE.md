@@ -30,12 +30,13 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 
 - **Last updated:** 2026-12-16 (late evening).
 - **Last APK Vikas has:** 0.13.0 (versionCode 1300), sent 2026-12-16. Everything listed below is in it.
-- **In code since 0.13.0, not built yet (goes into 0.14.0):**
+- **0.14.0 (versionCode 1400): build started on GitHub 2026-12-17 (tag v0.14.0).** Contents:
   - crash work for Vikas's 0.13.0 reports: terrain bake bytes read on the main thread, voice retries capped, breadcrumbs (traffic, dialogs, scenes, saves, voice) in bug reports
   - in-house ads: billboards, murals, mall posters (scripts/ads.gd); brands VI Games, GameBox, Playhouse, Untitled Needleworks, movie posters
   - logos always drawn from the real artwork via scripts/logo.gd (VI Games logo, (c) mark, Untitled Needleworks patch + wordmark); never redrawn with boxes/text
   - Untitled Needleworks fashion store by the park (boutique), 8 pieces with the leather patch, buy/wear, home wardrobe row
   - bare mannequin design sheets in docs/fashion/ for Vikas to draw clothes on
+  - the Needleworks collection: 26 pieces from Vikas's drawings (fashion/), 14 colours, any combination
   - swimming: RUN = FAST (2x); a car sinking in deep water drops you out swimming
   - real-player partners: gifts, hug/kiss/dances with a yes from the other phone, selfies, home visits, cook/TV together, block; own sky per player
   - nearby rooms (Bluetooth / Wi-Fi Direct multiplayer): plugin built on GitHub, in GitHub (Gradle) builds only; terms/privacy v2
@@ -52,7 +53,7 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 - **Standing order: do NOT export, sign or deliver an APK until Vikas says "build".** Keep coding, testing, committing and pushing.
 - **The next build should be 0.14.0** (versionCode 1400). See `setup_build_test.md`.
 - **Last verification:**
-  - Main suite: 324/324 passed (2026-12-16 night). Minis: 22 played, 0 stuck. Nearby transport test 12/12.
+  - Main suite: 331/331 passed (2026-12-17). Minis: 22 played, 0 stuck. Nearby transport test 12/12.
   - Mission spots: 1087, with 0 bad.
   - Mission play: all 206 missions played. The only 2 "stuck" are slow swim steps that pass with a longer wait.
 - **Crash status:** the likely cause of the crashes while driving (a mission deleted the car while the player was in it) is fixed. The next build's crash report needs to confirm it.

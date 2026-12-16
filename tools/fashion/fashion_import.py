@@ -1,0 +1,396 @@
+#!/usr/bin/env python3
+"""Turns Vikas's Untitled Needleworks design sheets (docs/fashion/designs/*.jpg,
+drawn on the body templates) into game clothes: fashion/<id>.png + fashion/<id>.bin.
+
+How it works
+  1. Each sheet is scaled to the template size (1580 x 1310). The bare body is the
+     per-pixel median of all sheets of that body (male / female), so whatever template
+     version was drawn on, the garment is "what differs from the bare body".
+  2. Front, back and side masks are cut out (thin outlines removed).
+  3. The 3D shape is the "visual hull": a 2 cm voxel is cloth if the front/back view AND
+     the side view both show cloth there. Blocky, like the game's bodies.
+  4. Every outside face of that shape is textured by projecting the drawing straight on
+     (front faces <- front view, back <- back view, sides <- side view). Where the drawing
+     shows no cloth the texture is transparent, so open backs, necklines and outlines
+     look exactly as drawn.
+  5. Each voxel moves with the bone of the body box it sits in (or the nearest one;
+     skirts between the legs go with the hips).
+Output .bin: "WMG1", u32 vertex count, u32 index count, then per vertex
+  pos xyz, normal xyz, uv (f32), bone (u8 x4 padded), then u32 indices.
+Run from the repo root: python3 tools/fashion/fashion_import.py   (needs numpy, scipy, pillow)
+"""
+import json, struct, sys, pathlib, colorsys
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+SHEETS = ROOT / "docs/fashion/designs"
+OUT = ROOT / "fashion"
+W, H = 1580, 1310
+PPM = 1200 / 2.2                    # sheet pixels per metre
+GY = 1200 - 0.1 * PPM + 70          # sheet y of the ground
+VIEW_X = {"front": 310, "back": 810, "side": 1310}
+VOX = 0.02
+BONES = ["hips", "spine", "chest", "head", "ua_l", "la_l", "ua_r", "la_r", "th_l", "sh_l", "ft_l", "th_r", "sh_r", "ft_r"]
+ATLAS_SCALE = 0.6                   # 1500 x 1200 sheet area -> 900 x 720 texture
+
+# id: (sheet, slot). Slots: top, bottom, dress, shoes, hat, neck, wrist, outfit.
+ITEMS = json.load(open(ROOT / "tools/fashion/items.json"))
+
+
+def load(name):
+    im = Image.open(SHEETS / f"{name}.jpg").convert("RGB").resize((W, H), Image.LANCZOS)
+    return np.asarray(im).astype(np.int16)
+
+
+def bare_bodies():
+    out = {}
+    for g in ("male", "female"):
+        stack = [load(i["sheet"]) for i in ITEMS.values() if i["body"] == g]
+        out[g] = np.median(np.stack(stack), axis=0).astype(np.int16)
+    return out
+
+
+def masks(img, bare, slot):
+    d = np.abs(img - bare).sum(2)
+    m = d > 70
+    # Pale colours over the grey body (pastel pink, cream, light blue) differ more in
+    # colour than in brightness: any clearly coloured pixel over neutral body is cloth.
+    chroma = img.max(2) - img.min(2)
+    bchroma = bare.max(2) - bare.min(2)
+    m |= (chroma > 20) & (bchroma < 24) & (d > 30)
+    # The page background (white + grid lines) reachable from the edge is never cloth,
+    # even where a different template version left white where the median has body.
+    mn, mx = img.min(2), img.max(2)
+    r, g, b = img[..., 0], img[..., 1], img[..., 2]
+    white = (mn > 236) & (mx - mn < 18)
+    grid = (mn > 165) & (b >= g) & (g >= r - 4) & (b - r > 6) & (b - r < 70)
+    bgc = white | grid
+    lab, _ = ndimage.label(bgc)
+    bg = np.isin(lab, np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
+    bg &= lab > 0
+    m &= ~bg
+    # Bare-body grey where the median shows page: another template version, not cloth.
+    bmn, bmx = bare.min(2), bare.max(2)
+    bare_page = (bmn > 200) & (bmx - bmn < 60)
+    bare_grey = (bmx - bmn < 26) & (bmn > 95) & (bmx < 200)
+    body_grey = (mx - mn < 22) & (mn > 105) & (mx < 190)
+    # Bare-body grey over page or over a differently shaded template: not cloth.
+    m &= ~((bare_page | bare_grey) & body_grey)
+    m = ndimage.binary_opening(m, structure=np.ones((3, 3)), iterations=1)
+    m = ndimage.binary_closing(m, structure=np.ones((5, 5)), iterations=1)
+    # Small specks (jpeg noise, grid lines) out.
+    # Specks and thin leftover outlines (template versions differ by a line) out:
+    # keep parts that are big enough and at least ~5 px thick somewhere.
+    lab, n = ndimage.label(m)
+    if n:
+        sizes = ndimage.sum(m, lab, range(1, n + 1))
+        thick = ndimage.maximum(ndimage.distance_transform_edt(m), lab, range(1, n + 1))
+        keep = np.where((sizes >= 60) & (thick >= 2.4))[0] + 1
+        m = np.isin(lab, keep)
+    yy = (GY - np.arange(H))[:, None] / PPM
+    if slot != "hat":
+        m &= np.broadcast_to(yy < 1.64, m.shape)       # never the head, except caps
+    else:
+        m &= np.broadcast_to(yy > 1.6, m.shape)
+    m[:70] = False
+    m[1272:] = False
+    return m
+
+
+def view_mask(m, view):
+    x0 = VIEW_X[view] - 250
+    return m[:, x0:x0 + 500]
+
+
+def boxes_for(body):
+    B = json.load(open(ROOT / "tools/fashion/body_boxes.json"))[body]
+    return [(BONES.index(b["bone"]), np.array(b["c"]), np.array(b["s"])) for b in B]
+
+
+def build(item_id, it, bare):
+    img = load(it["sheet"])
+    m = masks(img, bare[it["body"]], it["slot"])
+    xs = np.arange(-0.6, 0.6, VOX) + VOX / 2
+    ys = np.arange(-0.04, 2.12, VOX) + VOX / 2
+    zs = np.arange(-0.4, 0.4, VOX) + VOX / 2
+
+    def cell_any(mask, cx, u_of, ys_):
+        """For each (u, y) voxel cell: does any masked pixel fall in it?"""
+        out = np.zeros((len(cx), len(ys_)), bool)
+        for i, c in enumerate(cx):
+            u0, u1 = sorted((u_of(c - VOX / 2), u_of(c + VOX / 2)))
+            u0, u1 = int(np.floor(u0)), int(np.ceil(u1))
+            if u1 <= 0 or u0 >= mask.shape[1]:
+                continue
+            col = mask[:, max(0, u0):min(mask.shape[1], u1)].any(1)
+            for j, y in enumerate(ys_):
+                v0, v1 = int(np.floor(GY - (y + VOX / 2) * PPM)), int(np.ceil(GY - (y - VOX / 2) * PPM))
+                out[i, j] = col[max(0, v0):min(H, v1)].any()
+        return out
+
+    def panel(view):
+        p = np.zeros_like(m)
+        x0 = VIEW_X[view] - 250
+        p[:, x0:x0 + 500] = m[:, x0:x0 + 500]
+        return p
+    F = cell_any(panel("front"), xs, lambda x: VIEW_X["front"] - x * PPM, ys)
+    Bk = cell_any(panel("back"), xs, lambda x: VIEW_X["back"] + x * PPM, ys)
+    S = cell_any(panel("side"), zs, lambda z: VIEW_X["side"] + z * PPM, ys)
+    # Side view: arms hide the torso, so fill each row of the side silhouette.
+    Sf = S.copy()
+    for j in range(len(ys)):
+        k = np.where(S[:, j])[0]
+        if len(k):
+            Sf[k.min():k.max() + 1, j] = True
+    FB = F | Bk
+    occ = FB[:, :, None] & Sf.T[None, :, :]          # [x, y, z]
+    if not occ.any():
+        raise SystemExit(f"{item_id}: nothing found on the sheet")
+
+    # Bones: the body box a voxel is inside, else the nearest; legs' outside -> hips.
+    boxes = boxes_for(it["body"])
+    X, Y, Z = np.meshgrid(xs, ys, zs, indexing="ij")
+    P = np.stack([X, Y, Z], -1)
+    best = np.full(occ.shape, 1e9)
+    bone = np.zeros(occ.shape, np.int8)
+    for bi, c, s in boxes:
+        d = np.maximum(np.abs(P - c) - s / 2, 0)
+        dist = np.sqrt((d ** 2).sum(-1))
+        better = dist < best - 1e-6
+        best[better] = dist[better]
+        bone[better] = bi
+    # Arms vs body where they touch (below the shoulders): a voxel next to an arm
+    # goes with the arm only if this piece has a sleeve at that height (cuffs of a
+    # long sleeve), otherwise with the body (a kurti's sides).
+    for side, ua, la in ((-1, "ua_l", "la_l"), (1, "ua_r", "la_r")):
+        ia = int(np.argmin(np.abs(xs - side * 0.3)))
+        sleeve = FB[ia, :]                                  # per y
+        arm_d = np.full(occ.shape, 1e9)
+        for bi, c, s_ in boxes:
+            if BONES[bi] in (ua, la):
+                d = np.maximum(np.abs(P - c) - s_ / 2, 0)
+                arm_d = np.minimum(arm_d, np.sqrt((d ** 2).sum(-1)))
+        near = (arm_d < 0.03) & (np.sign(X) == side) & (np.abs(X) > 0.2) & (Y < 1.3)
+        # No body part of the piece at this height (a cropped top above a cuff): every
+        # voxel beside the body there belongs to the sleeve.
+        body_here = FB[np.argmin(np.abs(xs)), :] | FB[np.argmin(np.abs(xs - 0.1)), :] | FB[np.argmin(np.abs(xs + 0.1)), :]
+        near |= (np.sign(X) == side) & (np.abs(X) > 0.1) & (Y < 1.3) & (Y > 0.8) & ~body_here[None, :, None] & sleeve[None, :, None]
+        # A sleeve is a sleeve all the way in to the arm's inner edge: it swings
+        # with the arm, never leaves a strip behind on the body.
+        near |= (np.sign(X) == side) & (np.abs(X) >= 0.235) & (Y > 0.85) & (Y < 1.62)
+        with_sleeve = near & sleeve[None, :, None]
+        bone[with_sleeve] = np.where(Y[with_sleeve] > 1.26, BONES.index(ua), BONES.index(la))
+        torso_side = near & ~sleeve[None, :, None] & (Y < 1.3)
+        bone[torso_side & (Y > 1.02)] = BONES.index("spine")
+        bone[torso_side & (Y <= 1.02)] = BONES.index("hips")
+    legs = np.isin(bone, [BONES.index(b) for b in ("th_l", "th_r", "sh_l", "sh_r")])
+    bone[legs & (best > 0.025)] = BONES.index("hips")
+    if it["slot"] in ("dress",):
+        # A skirt swings as one piece with the hips, not split per leg.
+        skirt = legs & (Y > it.get("skirt_from", 0.0)) & (best > 0.0)
+        bone[skirt] = BONES.index("hips")
+
+    # Texture atlas: the three views side by side, alpha = cloth.
+    rgba = np.zeros((1200, 1500, 4), np.uint8)
+    rgba[:, :, :3] = img[70:1270, 60:1560].clip(0, 255)
+    alpha = m[70:1270, 60:1560]
+    # Side view: where the arm hides cloth, spread the nearest cloth colour sideways.
+    side = slice(1000, 1500)
+    sa = alpha[:, side]
+    if sa.any():
+        idx = ndimage.distance_transform_edt(~sa, return_distances=False, return_indices=True)
+        filled = rgba[:, side, :3][idx[0], idx[1]]
+        rgba[:, side, :3] = np.where(sa[..., None], rgba[:, side, :3], filled)
+    rgba[:, :, 3] = alpha * 255
+    # Bleed colour into transparent pixels so filtering never darkens edges.
+    a2 = alpha.copy()
+    idx = ndimage.distance_transform_edt(~a2, return_distances=False, return_indices=True)
+    rgba[:, :, :3] = rgba[:, :, :3][idx[0], idx[1]]
+    tex = Image.fromarray(rgba, "RGBA").resize((int(1500 * ATLAS_SCALE), int(1200 * ATLAS_SCALE)), Image.LANCZOS)
+    # Keep alpha crisp after resizing.
+    ta = np.asarray(tex).copy()
+    ta[:, :, 3] = np.where(ta[:, :, 3] > 127, 255, 0)
+    tex = Image.fromarray(ta, "RGBA")
+    OUT.mkdir(exist_ok=True)
+    tex.save(OUT / f"{item_id}.png")
+
+    def uv(face, p):
+        x, y, z = p
+        if face in ("-z", "+y", "-y"):
+            sx = VIEW_X["front"] - x * PPM
+        elif face == "+z":
+            sx = VIEW_X["back"] + x * PPM
+        else:
+            sx = VIEW_X["side"] + z * PPM
+        sy = GY - y * PPM
+        return ((sx - 60) / 1500, (sy - 70) / 1200)
+
+    # Greedy-merged faces, per direction, per bone.
+    verts, norms, uvs, bns, idxs = [], [], [], [], []
+    nx, ny, nz = occ.shape
+    pad = np.pad(occ, 1)
+    dirs = {"-x": (0, -1), "+x": (0, 1), "-y": (1, -1), "+y": (1, 1), "-z": (2, -1), "+z": (2, 1)}
+    origin = np.array([xs[0], ys[0], zs[0]]) - VOX / 2
+
+    def emit(only, bone_of):
+        for face, (ax, sg) in dirs.items():
+            sh = [0, 0, 0]
+            sh[ax] = sg
+            nb = pad[1 + sh[0]:1 + sh[0] + nx, 1 + sh[1]:1 + sh[1] + ny, 1 + sh[2]:1 + sh[2] + nz]
+            exposed = occ & ~nb & only
+            a1, a2_ = [a for a in range(3) if a != ax]
+            for s in range(occ.shape[ax]):
+                sl = [slice(None)] * 3
+                sl[ax] = s
+                e = exposed[tuple(sl)].copy()
+                if not e.any():
+                    continue
+                b = bone_of[tuple(sl)]
+                done = np.zeros_like(e)
+                for i in range(e.shape[0]):
+                    for j in range(e.shape[1]):
+                        if not e[i, j] or done[i, j]:
+                            continue
+                        bb = b[i, j]
+                        w = 1
+                        while j + w < e.shape[1] and e[i, j + w] and not done[i, j + w] and b[i, j + w] == bb:
+                            w += 1
+                        h = 1
+                        while i + h < e.shape[0] and all(e[i + h, j + k] and not done[i + h, j + k] and b[i + h, j + k] == bb for k in range(w)):
+                            h += 1
+                        done[i:i + h, j:j + w] = True
+                        base = [0, 0, 0]
+                        base[ax] = s + (1 if sg > 0 else 0)
+                        corners = []
+                        for di, dj in ((0, 0), (h, 0), (h, w), (0, w)):
+                            c = list(base)
+                            c[a1] = i + di
+                            c[a2_] = j + dj
+                            corners.append(origin + np.array(c) * VOX)
+                        # Grow each patch 1.5 mm in its own plane: neighbours overlap a hair,
+                        # so no pixel-thin crack ever shows what's underneath.
+                        eps = 0.0015
+                        cen = sum(corners) / 4.0
+                        for q in range(4):
+                            for a_ in (a1, a2_):
+                                corners[q][a_] += eps * np.sign(corners[q][a_] - cen[a_])
+                        n = np.zeros(3)
+                        n[ax] = sg
+                        if np.dot(np.cross(corners[1] - corners[0], corners[2] - corners[0]), n) < 0:
+                            corners = corners[::-1]
+                        k0 = len(verts)
+                        for c in corners:
+                            cu = c.copy()
+                            if face == "+y":
+                                cu[1] -= VOX * 0.5
+                            elif face == "-y":
+                                cu[1] += VOX * 0.5
+                            verts.append(c)
+                            norms.append(n)
+                            uvs.append(uv(face, cu))
+                            bns.append(bb)
+                        idxs.extend([k0, k0 + 2, k0 + 1, k0, k0 + 3, k0 + 2])
+
+    emit(np.ones_like(occ), bone)
+    # Joints: a band of cloth on each side of an elbow / knee / hip is drawn twice,
+    # once on each bone, so bending never opens a gap (the copies are identical
+    # where they overlap, so nothing flickers).
+    for up, lo, yj in (("ua_l", "la_l", 1.26), ("ua_r", "la_r", 1.26), ("th_l", "sh_l", 0.49), ("th_r", "sh_r", 0.49),
+                       ("hips", "th_l", 0.86), ("hips", "th_r", 0.86)):
+        iu, il = BONES.index(up), BONES.index(lo)
+        band_u = (bone == iu) & (Y > yj - 0.0) & (Y < yj + 0.07)
+        if up == "hips":
+            band_u &= (X < 0) if lo.endswith("_l") else (X > 0)
+        band_l = (bone == il) & (Y < yj + 0.0) & (Y > yj - 0.07)
+        if band_u.any():
+            emit(band_u, np.where(band_u, il, bone).astype(np.int8))
+        if band_l.any():
+            emit(band_l, np.where(band_l, iu, bone).astype(np.int8))
+    with open(OUT / f"{item_id}.bin", "wb") as f:
+        f.write(b"WMG1")
+        f.write(struct.pack("<II", len(verts), len(idxs)))
+        for p, n, t, b in zip(verts, norms, uvs, bns):
+            f.write(struct.pack("<8fB3x", *p, *n, *t, int(b)))
+        f.write(struct.pack(f"<{len(idxs)}I", *idxs))
+    # Main colour (for the colour picker): saturation-weighted hue of the cloth.
+    px = np.asarray(Image.fromarray(rgba[:, :, :3]))[alpha]
+    hs = np.array([colorsys.rgb_to_hsv(*(c / 255.0)) for c in px[:: max(1, len(px) // 4000)]])
+    sat = hs[:, 1]
+    if sat.mean() > 0.18:
+        ang = hs[:, 0] * 2 * np.pi
+        hue = (np.arctan2((np.sin(ang) * sat).sum(), (np.cos(ang) * sat).sum()) / (2 * np.pi)) % 1.0
+    else:
+        hue = -1.0
+    # What the body under it should look like: closed tops / long trousers get a
+    # matching under-colour so a gap while moving shows cloth, not skin; anything
+    # with open parts (backs, necklines, crop) keeps skin under it.
+    fp = m[:, VIEW_X["front"] - 250:VIEW_X["front"] + 250]
+    bp = m[:, VIEW_X["back"] - 250:VIEW_X["back"] + 250]
+    def cov(panel, x0, x1, y0, y1, flip):
+        c0 = 250 + (x0 * PPM if flip else -x1 * PPM)
+        c1 = 250 + (x1 * PPM if flip else -x0 * PPM)
+        r0, r1 = int(GY - y1 * PPM), int(GY - y0 * PPM)
+        return panel[r0:r1, int(c0):int(c1)].mean()
+    base = {}
+    sl = it["slot"]
+    if sl in ("top", "outfit", "dress"):
+        closed = min(cov(fp, -0.17, 0.17, 1.02, 1.5, False), cov(bp, -0.17, 0.17, 1.02, 1.5, True)) > 0.93
+        long_ = cov(fp, 0.26, 0.34, 1.0, 1.1, False) > 0.6
+        short_ = cov(fp, 0.26, 0.34, 1.32, 1.42, False) > 0.6
+        if closed:
+            pix = img[70:1270][:, 60:1560][alpha]
+            base["top"] = 2 if long_ else (0 if short_ else 6)
+            base["top_col"] = "%02x%02x%02x" % tuple(int(v) for v in np.median(pix, 0))
+    if sl in ("bottom", "outfit"):
+        long_legs = cov(fp, 0.06, 0.18, 0.25, 0.4, False) > 0.6
+        if long_legs:
+            pix = img[70:1270][:, 60:1560][alpha & (np.arange(1200)[:, None] > int(GY - 0.6 * PPM) - 70)]
+            if len(pix):
+                base["bottom"] = 0
+                base["bottom_col"] = "%02x%02x%02x" % tuple(int(v) for v in np.median(pix, 0))
+    # Lowest edge of the body part of a top (sleeves don't count): bottoms worn with
+    # it are cut a little above this, so a long kurti never shows jeans through it.
+    torso = occ & np.isin(bone, [BONES.index(b) for b in ("hips", "spine", "chest")])
+    hem = float(Y[torso].min() - VOX / 2) if torso.any() else -1.0
+    logo = None
+    if "logo" in it:
+        lx, ly, face = it["logo"]
+        i = int(np.clip(round((lx - xs[0]) / VOX), 0, len(xs) - 1))
+        j = int(np.clip(round((ly - ys[0]) / VOX), 0, len(ys) - 1))
+        if face in ("-z", "+z"):
+            col = np.where(occ[i, j, :])[0]
+            if len(col):
+                k = col.min() if face == "-z" else col.max()
+                z = zs[k] + (-VOX / 2 - 0.003 if face == "-z" else VOX / 2 + 0.003)
+                logo = [lx, ly, float(z), face, BONES[int(bone[i, j, k])]]
+        else:
+            # Side faces: lz given as the third value's partner -> use the outer x.
+            k = int(np.clip(round((it["logo_z"] - zs[0]) / VOX), 0, len(zs) - 1))
+            row = np.where(occ[:, j, k])[0]
+            if len(row):
+                ii = row.min() if face == "-x" else row.max()
+                x = xs[ii] + (-VOX / 2 - 0.003 if face == "-x" else VOX / 2 + 0.003)
+                logo = [float(x), ly, it["logo_z"], face, BONES[int(bone[ii, j, k])]]
+    return {"verts": len(verts), "tris": len(idxs) // 3, "hue": round(float(hue), 3), "sat": round(float(sat.mean()), 3), "logo": logo, "hem": round(hem, 3), "base": base}
+
+
+def main():
+    only = sys.argv[1:]
+    bare = bare_bodies()
+    meta = {}
+    mp = OUT / "meta.json"
+    if mp.exists():
+        meta = json.load(open(mp))
+    for item_id, it in ITEMS.items():
+        if only and item_id not in only:
+            continue
+        r = build(item_id, it, bare)
+        meta[item_id] = {"hue": r["hue"], "sat": r["sat"], "logo": r["logo"], "slot": it["slot"], "body": it["body"], "hem": r["hem"], "base": r["base"]}
+        print(f"{item_id:20s} {r['verts']:6d} verts {r['tris']:6d} tris  hue {r['hue']}")
+    json.dump(meta, open(mp, "w"), indent=1)
+
+
+if __name__ == "__main__":
+    main()

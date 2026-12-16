@@ -660,6 +660,7 @@ func _update_swimwear(delta: float) -> void:
 		l["shoe"] = 2
 		l["acc"] = {}
 		l["glasses"] = 0
+		l.erase("garments")        # Needleworks pieces come off for a swim too
 		rebuild_body(l)
 		_in_swimwear = true
 		_dry_t = 0.0

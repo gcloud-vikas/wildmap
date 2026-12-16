@@ -15,59 +15,194 @@ const TOPS := ["T-shirt", "Shirt", "Hoodie", "Jacket", "Suit", "Kurta", "Tank to
 	"Open-collar tux", "Knit polo", "Linen shirt", "Gym tank", "High-waist bikini",
 	"Pyjamas", "Nightgown", "Sleep tank & shorts", "Big sleep tee", "Cami & shorts", "Short nightie", "Tee & sleep shorts"]
 const PATTERNS := ["Plain", "Stripes", "Flowers"]
-# Untitled Needleworks: Vikas's fashion house. Each piece is a full look over the
-# basics, with the brand's tan leather patch ("brand": "un"). More designs to come
-# from Vikas's drawings (docs/fashion/).
+# Untitled Needleworks: Vikas's fashion house. Every piece is made from his own
+# drawing (docs/fashion/designs -> tools/fashion/fashion_import.py -> fashion/),
+# worn over the body as its own layer, in any colour, and they mix freely:
+# one per slot (hat, top, bottom, shoes, neck, wrist); a dress is top + bottom,
+# the tuxedo is top + bottom + shoes. Sold only at the Needleworks store.
+const Garment = preload("res://scripts/garment.gd")
 const UN_ITEMS := [
-	{"name": "Denim Trucker Jacket", "price": 180, "f": false, "look": {"top": 3, "shirt": Color("4a6fa5"), "bottom": 0, "pants": Color("2c3e66"), "belt": 1, "brand": "un"}},
-	{"name": "Selvedge Jeans & Tee", "price": 120, "f": false, "look": {"top": 0, "shirt": Color("f3e9dc"), "bottom": 0, "pants": Color("23395d"), "belt": 1, "brand": "un"}},
-	{"name": "Tan Leather Jacket", "price": 260, "f": false, "look": {"top": 23, "shirt": Color("b8732e"), "bottom": 0, "pants": Color("2b2b2b"), "brand": "un"}},
-	{"name": "Sand Linen Shirt", "price": 110, "f": false, "look": {"top": 28, "shirt": Color("e8dcc4"), "bottom": 0, "pants": Color("6d5a46"), "brand": "un"}},
-	{"name": "Embroidered Kurta", "price": 150, "f": false, "look": {"top": 5, "shirt": Color("f3e9dc"), "pattern": 2, "bottom": 0, "pants": Color("f3e9dc"), "brand": "un"}},
-	{"name": "Rust Wrap Dress", "price": 190, "f": true, "look": {"top": 7, "shirt": Color("a0522d"), "brand": "un"}},
-	{"name": "Cream Silk Blouse", "price": 140, "f": true, "look": {"top": 24, "shirt": Color("f5e6d3"), "bottom": 10, "pants": Color("3e2723"), "brand": "un"}},
-	{"name": "Denim Jumpsuit", "price": 170, "f": true, "look": {"top": 16, "shirt": Color("4a6fa5"), "brand": "un"}},
+	{"id": "f_halter_dress", "name": "Scarlet Halter Dress", "price": 220},
+	{"id": "f_plunge_dress", "name": "Scarlet Plunge Dress", "price": 230},
+	{"id": "f_kurti", "name": "Brocade Kurti", "price": 190},
+	{"id": "f_crop_shirt", "name": "Cream Cropped Shirt", "price": 95},
+	{"id": "f_crop_hoodie", "name": "Blush Cropped Hoodie", "price": 120},
+	{"id": "f_crop_sweater", "name": "Blush Cropped Sweater", "price": 110},
+	{"id": "f_denim_shorts", "name": "Denim Shorts", "price": 80},
+	{"id": "f_jeans", "name": "Turn-Up Jeans", "price": 130},
+	{"id": "f_cargo_jeans", "name": "Cargo Jeans", "price": 140},
+	{"id": "f_cap", "name": "Two-Tone Cap", "price": 45},
+	{"id": "f_sneakers", "name": "Canvas Sneakers", "price": 70},
+	{"id": "f_necklace", "name": "Turquoise Collar Necklace", "price": 160},
+	{"id": "f_bangles", "name": "Stacked Bangles", "price": 90},
+	{"id": "m_tuxedo", "name": "Velvet Tuxedo", "price": 450},
+	{"id": "m_hoodie", "name": "Burgundy Hoodie", "price": 130},
+	{"id": "m_henley", "name": "Forest Henley", "price": 110},
+	{"id": "m_polo", "name": "Navy Polo", "price": 90},
+	{"id": "m_camp_shirt", "name": "Sky Camp Shirt", "price": 95},
+	{"id": "m_knit_vest", "name": "Knit Vest", "price": 85},
+	{"id": "m_jeans", "name": "Turn-Up Jeans", "price": 130},
+	{"id": "m_cargo_jeans", "name": "Cargo Jeans", "price": 140},
+	{"id": "m_linen_trousers", "name": "Linen Drawstring Trousers", "price": 120},
+	{"id": "m_cap", "name": "Snapback Cap", "price": 45},
+	{"id": "m_sneakers", "name": "Canvas Sneakers", "price": 70},
+	{"id": "m_chain", "name": "Gold Chain", "price": 150},
+	{"id": "m_bracelet", "name": "Beaded Bracelet", "price": 60},
 ]
+const SLOT_NAMES := {"top": "Top", "bottom": "Bottom", "dress": "Dress", "outfit": "Full outfit", "shoes": "Shoes", "hat": "Cap", "neck": "Necklace", "wrist": "Wrist"}
+# What a piece in one slot takes off when you put it on.
+const SLOT_CLEARS := {"top": ["top", "dress", "outfit"], "bottom": ["bottom", "dress", "outfit"], "dress": ["top", "bottom", "dress", "outfit"],
+	"outfit": ["top", "bottom", "dress", "outfit", "shoes"], "shoes": ["shoes", "outfit"], "hat": ["hat"], "neck": ["neck"], "wrist": ["wrist"]}
+
+
+func un_female(i: int) -> bool:
+	return String(UN_ITEMS[i].id).begins_with("f_")
+
+
+func un_slot(i: int) -> String:
+	return Garment.slot(UN_ITEMS[i].id)
+
+
+func un_owns(i: int) -> bool:
+	return (int(_idx.get("un_owned", 0)) >> i) & 1 == 1
+
+
+# Worn pieces: [[item index, colour], ...] (kept as text in the save).
+func un_worn() -> Array:
+	var out := []
+	for part in String(_un.get("wear", "")).split(",", false):
+		var ab := part.split(":")
+		if ab.size() == 2 and int(ab[0]) < UN_ITEMS.size():
+			out.append([int(ab[0]), int(ab[1])])
+	return out
+
+
+func un_colour(i: int) -> int:
+	for part in String(_un.get("cols", "")).split(",", false):
+		var ab := part.split(":")
+		if ab.size() == 2 and int(ab[0]) == i:
+			return int(ab[1])
+	return 0
+
+
+func _set_worn(arr: Array) -> void:
+	_un["wear"] = ",".join(arr.map(func(p): return "%d:%d" % [p[0], p[1]]))
+
+
+func un_wear(i: int) -> void:
+	var sl := un_slot(i)
+	var clears: Array = SLOT_CLEARS.get(sl, [sl])
+	var w := un_worn().filter(func(p): return not (un_slot(p[0]) in clears))
+	w.append([i, un_colour(i)])
+	_set_worn(w)
+	_apply()
+
+
+func un_take_off(i: int) -> void:
+	_set_worn(un_worn().filter(func(p): return p[0] != i))
+	_apply()
+
+
+func un_set_colour(i: int, c: int) -> void:
+	var cols := {}
+	for part in String(_un.get("cols", "")).split(",", false):
+		var ab := part.split(":")
+		if ab.size() == 2:
+			cols[int(ab[0])] = int(ab[1])
+	cols[i] = c
+	var parts := []
+	for k in cols:
+		parts.append("%d:%d" % [k, cols[k]])
+	_un["cols"] = ",".join(parts)
+	_set_worn(un_worn().map(func(p): return [p[0], c] if p[0] == i else p))
+	_apply()
+
+
+# Take off pieces covering these slots (changing your basics in a wardrobe).
+func _un_clear(slots: Array) -> void:
+	var w := un_worn()
+	var keep := []
+	for p in w:
+		var sl := un_slot(p[0])
+		var hit := false
+		for s2 in slots:
+			if s2 in SLOT_CLEARS.get(sl, [sl]) or s2 == sl:
+				hit = true
+		if not hit:
+			keep.append(p)
+	if keep.size() != w.size():
+		_set_worn(keep)
 
 
 # The Needleworks collection: buy (in the store) or wear what you own (anywhere).
 func un_menu(in_store: bool, back: Callable = Callable()) -> void:
 	var rows: Array = []
-	var owned: int = int(_idx.get("un_owned", 0))
+	var worn := un_worn().map(func(p): return p[0])
 	for i in UN_ITEMS.size():
-		var it: Dictionary = UN_ITEMS[i]
-		if it.f != is_female() and not in_store:
+		if un_female(i) != is_female():
 			continue
-		var has: bool = (owned >> i) & 1 == 1
-		var wearing: bool = int(_idx.get("un_item", -1)) == i
+		var has := un_owns(i)
+		if not in_store and not has:
+			continue
 		var ii := i
-		var row := {"label": it.name + (" (women)" if it.f else " (men)") if in_store else it.name,
-			"value": "Wearing" if wearing else ("Owned" if has else "$%d" % it.price),
-			"call": func():
-				if not has:
-					if main.money < int(it.price):
-						main.ui.toast("Not enough money")
-						return
-					main.money -= int(it.price)
-					_idx["un_owned"] = int(_idx.get("un_owned", 0)) | (1 << ii)
-					main.ui.toast("Bought: %s" % it.name)
-				_idx["un_item"] = ii
-				_apply()
-				un_menu(in_store, back)}
-		if it.f != is_female():
-			row["enabled"] = false
-			row["sub"] = "Cut for a female body" if it.f else "Cut for a male body"
-		rows.append(row)
-	if int(_idx.get("un_item", -1)) >= 0:
-		rows.append({"label": "Take it off", "call": func():
-			_idx["un_item"] = -1
+		rows.append({"label": UN_ITEMS[i].name,
+			"value": "Wearing" if worn.has(i) else ("Owned" if has else "$%d" % UN_ITEMS[i].price),
+			"sub": "%s · %s" % [SLOT_NAMES.get(un_slot(i), ""), Garment.COLOURS[un_colour(i)][0]],
+			"call": func(): _un_item_menu(ii, in_store, back)})
+	if rows.is_empty():
+		rows.append({"label": "Nothing yet", "sub": "Untitled Needleworks is by the park", "enabled": false})
+	if not worn.is_empty():
+		rows.append({"label": "Take all Needleworks pieces off", "call": func():
+			_set_worn([])
 			_apply()
 			un_menu(in_store, back)})
 	rows.append({"label": "Close", "call": func():
 		main.dialog.close()
 		if back.is_valid():
 			back.call()})
-	main.dialog.open("Untitled Needleworks", rows, "Handmade fashion. Every piece carries the leather patch." if in_store else "Your Needleworks pieces")
+	main.dialog.open("Untitled Needleworks", rows, "Handmade fashion. Every piece carries the leather patch.\nMix them any way you like, in any colour." if in_store else "Your Needleworks pieces")
+
+
+func _un_item_menu(i: int, in_store: bool, back: Callable) -> void:
+	var it: Dictionary = UN_ITEMS[i]
+	var has := un_owns(i)
+	var wearing := un_worn().any(func(p): return p[0] == i)
+	var rows: Array = []
+	if not has:
+		rows.append({"label": "Buy", "value": "$%d" % it.price, "color": Color("00695c"), "call": func():
+			if main.money < int(it.price):
+				main.ui.toast("Not enough money")
+				return
+			main.money -= int(it.price)
+			_idx["un_owned"] = int(_idx.get("un_owned", 0)) | (1 << i)
+			main.ui.toast("Bought: %s" % it.name)
+			un_wear(i)
+			_un_item_menu(i, in_store, back)})
+		rows.append({"label": "Try it on", "sub": "See it on you before buying", "call": func():
+			if wearing:
+				un_take_off(i)
+			else:
+				un_wear(i)
+			_un_item_menu(i, in_store, back)})
+	elif wearing:
+		rows.append({"label": "Take it off", "call": func():
+			un_take_off(i)
+			_un_item_menu(i, in_store, back)})
+	else:
+		rows.append({"label": "Wear it", "call": func():
+			un_wear(i)
+			_un_item_menu(i, in_store, back)})
+	rows.append({"label": "Colour", "value": Garment.COLOURS[un_colour(i)][0], "sub": "Tap to change (free)", "call": func():
+		un_set_colour(i, (un_colour(i) + 1) % Garment.COLOURS.size())
+		_un_item_menu(i, in_store, back)})
+	rows.append({"label": "Back", "call": func():
+		# Leaving the store: a try-on you didn't buy comes off.
+		if not un_owns(i) and un_worn().any(func(p): return p[0] == i):
+			un_take_off(i)
+		un_menu(in_store, back)})
+	main.dialog.open(it.name, rows, "%s · Untitled Needleworks" % SLOT_NAMES.get(un_slot(i), ""))
+
+
 const HAIR_TEX := ["Smooth", "Strands", "Highlights", "Ombre"]
 const PRINTS := ["No print", "Chest stripe", "Heart", "Star", "VI dice", "Sun"]
 const BELTS := ["No belt", "Brown belt", "Black belt", "White belt"]
@@ -95,7 +230,19 @@ var _start_idx := {}
 var _price := 0
 
 
+# Your look, with the Needleworks pieces you're wearing (cutscenes use this too).
 func current_look() -> Dictionary:
+	var d := _base_look()
+	var g := []
+	for p in un_worn():
+		if un_female(p[0]) == is_female() and Garment.exists(UN_ITEMS[p[0]].id):
+			g.append([UN_ITEMS[p[0]].id, p[1]])
+	if not g.is_empty():
+		d["garments"] = g
+	return d
+
+
+func _base_look() -> Dictionary:
 	return {
 		"skin": SKINS[_idx.skin], "hair": HAIRS[_idx.hair], "hair_style": _idx.style,
 		"shirt": SHIRTS[_idx.shirt], "pants": PANTS[_idx.pants], "shoes": SHOES[_idx.shoes],
@@ -113,8 +260,14 @@ func current_look() -> Dictionary:
 	}
 
 
+var _un := {"wear": "", "cols": ""}    # Needleworks: worn pieces + chosen colours
+
+
 func to_save() -> Dictionary:
-	return _idx.duplicate()
+	var d := _idx.duplicate()
+	d["un_wear"] = _un.wear
+	d["un_cols"] = _un.cols
+	return d
 
 
 func from_save(d) -> void:
@@ -122,6 +275,7 @@ func from_save(d) -> void:
 		for k in _idx:
 			if d.has(k):
 				_idx[k] = int(d[k])
+		_un = {"wear": String(d.get("un_wear", "")), "cols": String(d.get("un_cols", ""))}
 	_apply()
 
 
@@ -159,20 +313,33 @@ func wear(o: Dictionary) -> void:
 	for k in ["shirt", "pants", "shoes", "bottom", "hat", "hatc", "top", "shoe", "glasses", "earrings", "necklace", "watch", "backpack", "scarf", "gloves", "pattern"]:
 		if o.has(k):
 			_idx[k] = int(o[k])
+	# Saved outfits remember their Needleworks pieces; other outfits take off the
+	# pieces over the clothes they set.
+	if o.has("un_wear"):
+		_un["wear"] = String(o.un_wear)
+	else:
+		var sl := []
+		if o.has("top") or o.has("shirt"):
+			sl.append("top")
+		if o.has("bottom") or o.has("pants"):
+			sl.append("bottom")
+		if o.has("shoe") or o.has("shoes"):
+			sl.append("shoes")
+		if o.has("hat"):
+			sl.append("hat")
+		_un_clear(sl)
 	_apply()
 
 
 func reset() -> void:
 	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0, "pattern": 0, "hair_tex": 0, "print": 0, "belt": 0, "hair_type": 0, "un_item": -1, "un_owned": 0}
+	_un = {"wear": "", "cols": ""}
 	_apply()
 
 
 func _apply() -> void:
 	look = current_look()
 	# Wearing a piece from Untitled Needleworks: it goes over the basics.
-	var ui_ := int(_idx.get("un_item", -1))
-	if ui_ >= 0 and ui_ < UN_ITEMS.size():
-		look.merge(UN_ITEMS[ui_].look, true)
 	if main and main.player:
 		main.player.rebuild_body(look)
 
@@ -189,8 +356,15 @@ func open(title: String, price: int, done: Callable, mode := "all") -> void:
 
 func _cycle(key: String, n: int, title: String) -> void:
 	_idx[key] = (_idx[key] + 1) % n
-	if key in ["top", "shirt", "bottom", "pants", "pattern", "print"]:
-		_idx["un_item"] = -1       # changing your clothes takes the Needleworks piece off
+	# Changing your basics takes off the Needleworks piece over them.
+	if key in ["top", "shirt", "pattern", "print"]:
+		_un_clear(["top"])
+	elif key in ["bottom", "pants", "belt"]:
+		_un_clear(["bottom"])
+	elif key in ["shoe", "shoes"]:
+		_un_clear(["shoes"])
+	elif key in ["hat", "hatc"]:
+		_un_clear(["hat"])
 	_apply()
 	_show(title)
 

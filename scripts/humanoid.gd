@@ -10,6 +10,7 @@
 extends Node3D
 
 const MB = preload("res://scripts/mesh_builder.gd")
+const Garment = preload("res://scripts/garment.gd")
 
 const BONES := [
 	["hips", "", Vector3(0, 0.95, 0)],
@@ -61,6 +62,9 @@ func build(look: Dictionary) -> void:
 		_cur[b[0]] = Vector3.ZERO
 		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + b[2]
 
+	var garments: Array = look.get("garments", [])
+	if not garments.is_empty():
+		look = Garment.base_look(look)
 	# The body mesh depends only on the look, so each look is built once and
 	# shared: spawning a person who looks like someone seen before costs almost
 	# nothing (building it was a 2-5 ms hitch on phones' CPUs x6-10).
@@ -78,6 +82,8 @@ func build(look: Dictionary) -> void:
 
 	if look.get("brand", "") == "un":
 		_un_patches(look)
+	for gp in garments:
+		_wear(String(gp[0]), int(gp[1]) if gp.size() > 1 else 0, float(look.get("width", 1.0)), global_rest, Garment.clip_for(String(gp[0]), garments))
 
 	var ba := BoneAttachment3D.new()
 	ba.bone_name = "la_r"
@@ -87,6 +93,27 @@ func build(look: Dictionary) -> void:
 
 
 static var _mesh_cache := {}
+
+
+# One Untitled Needleworks piece (Vikas's drawing as the cloth) + its tiny patch.
+func _wear(id: String, colour: int, w: float, global_rest: Dictionary, clip := 99.0) -> void:
+	var m := Garment.mesh(id, w)
+	if m == null:
+		return
+	var gi := MeshInstance3D.new()
+	gi.mesh = m
+	gi.material_override = Garment.material(id, colour, clip)
+	skel.add_child(gi)
+	gi.skeleton = NodePath("..")
+	var lg := Garment.logo(id)
+	if lg.size() >= 5:
+		var at := BoneAttachment3D.new()
+		at.bone_name = lg[4]
+		skel.add_child(at)
+		var q = preload("res://scripts/logo.gd").quad(preload("res://scripts/logo.gd").UN_PATCH, 0.045)
+		q.position = Vector3(float(lg[0]) * w, float(lg[1]), float(lg[2])) - global_rest[lg[4]]
+		q.rotation.y = {"-z": PI, "+z": 0.0, "-x": -PI * 0.5, "+x": PI * 0.5}.get(lg[3], 0.0)
+		at.add_child(q)
 
 
 # Untitled Needleworks: the real leather patch picture (never a coloured box)

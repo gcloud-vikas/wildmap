@@ -1,0 +1,400 @@
+{
+ "f_halter_dress": {
+  "hue": 0.963,
+  "sat": 0.874,
+  "logo": [
+   -0.12,
+   0.82,
+   -0.1629999999999998,
+   "-z",
+   "hips"
+  ],
+  "slot": "dress",
+  "body": "female",
+  "hem": 0.04,
+  "base": {}
+ },
+ "m_knit_vest": {
+  "hue": -1.0,
+  "sat": 0.029,
+  "logo": [
+   -0.13,
+   1.36,
+   -0.1629999999999998,
+   "-z",
+   "chest"
+  ],
+  "slot": "top",
+  "body": "male",
+  "hem": 0.94,
+  "base": {
+   "top": 6,
+   "top_col": "d1d3d6"
+  }
+ },
+ "f_kurti": {
+  "hue": 0.06,
+  "sat": 0.691,
+  "logo": [
+   -0.13,
+   0.9,
+   -0.1629999999999998,
+   "-z",
+   "hips"
+  ],
+  "slot": "top",
+  "body": "female",
+  "hem": 0.78,
+  "base": {}
+ },
+ "f_crop_shirt": {
+  "hue": -1.0,
+  "sat": 0.08,
+  "logo": [
+   -0.15,
+   1.36,
+   -0.22299999999999986,
+   "-z",
+   "chest"
+  ],
+  "slot": "top",
+  "body": "female",
+  "hem": 1.18,
+  "base": {}
+ },
+ "f_cap": {
+  "hue": 0.705,
+  "sat": 0.466,
+  "logo": [
+   0.0,
+   1.9,
+   0.16300000000000048,
+   "+z",
+   "head"
+  ],
+  "slot": "hat",
+  "body": "female",
+  "hem": -1.0,
+  "base": {}
+ },
+ "f_sneakers": {
+  "hue": -1.0,
+  "sat": 0.034,
+  "logo": [
+   -0.22299999999999964,
+   0.05,
+   0.06,
+   "-x",
+   "ft_l"
+  ],
+  "slot": "shoes",
+  "body": "female",
+  "hem": -1.0,
+  "base": {}
+ },
+ "f_plunge_dress": {
+  "hue": 0.963,
+  "sat": 0.881,
+  "logo": [
+   -0.12,
+   0.82,
+   -0.1629999999999998,
+   "-z",
+   "hips"
+  ],
+  "slot": "dress",
+  "body": "female",
+  "hem": 0.04,
+  "base": {}
+ },
+ "f_crop_hoodie": {
+  "hue": 0.989,
+  "sat": 0.184,
+  "logo": [
+   -0.15,
+   1.33,
+   -0.18299999999999983,
+   "-z",
+   "chest"
+  ],
+  "slot": "top",
+  "body": "female",
+  "hem": 1.18,
+  "base": {}
+ },
+ "f_crop_sweater": {
+  "hue": -1.0,
+  "sat": 0.162,
+  "logo": [
+   -0.15,
+   1.33,
+   -0.18299999999999983,
+   "-z",
+   "chest"
+  ],
+  "slot": "top",
+  "body": "female",
+  "hem": 1.2,
+  "base": {}
+ },
+ "f_denim_shorts": {
+  "hue": 0.589,
+  "sat": 0.499,
+  "logo": [
+   0.1,
+   0.87,
+   0.14300000000000046,
+   "+z",
+   "hips"
+  ],
+  "slot": "bottom",
+  "body": "female",
+  "hem": 0.8,
+  "base": {}
+ },
+ "f_jeans": {
+  "hue": 0.59,
+  "sat": 0.519,
+  "logo": [
+   0.1,
+   0.87,
+   0.14300000000000046,
+   "+z",
+   "hips"
+  ],
+  "slot": "bottom",
+  "body": "female",
+  "hem": 0.1,
+  "base": {
+   "bottom": 0,
+   "bottom_col": "3b5b82"
+  }
+ },
+ "f_cargo_jeans": {
+  "hue": 0.589,
+  "sat": 0.525,
+  "logo": [
+   0.1,
+   0.87,
+   0.14300000000000046,
+   "+z",
+   "hips"
+  ],
+  "slot": "bottom",
+  "body": "female",
+  "hem": 0.1,
+  "base": {
+   "bottom": 0,
+   "bottom_col": "3b5d83"
+  }
+ },
+ "f_necklace": {
+  "hue": 0.139,
+  "sat": 0.41,
+  "logo": null,
+  "slot": "neck",
+  "body": "female",
+  "hem": 1.42,
+  "base": {}
+ },
+ "f_bangles": {
+  "hue": 0.227,
+  "sat": 0.314,
+  "logo": null,
+  "slot": "wrist",
+  "body": "female",
+  "hem": 0.96,
+  "base": {}
+ },
+ "m_cap": {
+  "hue": 0.99,
+  "sat": 0.718,
+  "logo": [
+   0.0,
+   1.9,
+   0.1830000000000005,
+   "+z",
+   "head"
+  ],
+  "slot": "hat",
+  "body": "male",
+  "hem": -1.0,
+  "base": {}
+ },
+ "m_sneakers": {
+  "hue": -1.0,
+  "sat": 0.037,
+  "logo": [
+   -0.22299999999999964,
+   0.05,
+   0.06,
+   "-x",
+   "ft_l"
+  ],
+  "slot": "shoes",
+  "body": "male",
+  "hem": 0.96,
+  "base": {}
+ },
+ "m_bracelet": {
+  "hue": 0.271,
+  "sat": 0.529,
+  "logo": null,
+  "slot": "wrist",
+  "body": "male",
+  "hem": 0.96,
+  "base": {}
+ },
+ "m_chain": {
+  "hue": 0.13,
+  "sat": 0.592,
+  "logo": null,
+  "slot": "neck",
+  "body": "male",
+  "hem": 0.96,
+  "base": {}
+ },
+ "m_linen_trousers": {
+  "hue": -1.0,
+  "sat": 0.159,
+  "logo": [
+   0.1,
+   0.87,
+   0.14300000000000046,
+   "+z",
+   "hips"
+  ],
+  "slot": "bottom",
+  "body": "male",
+  "hem": 0.1,
+  "base": {
+   "bottom": 0,
+   "bottom_col": "e4d7c2"
+  }
+ },
+ "m_jeans": {
+  "hue": 0.59,
+  "sat": 0.504,
+  "logo": [
+   0.1,
+   0.87,
+   0.14300000000000046,
+   "+z",
+   "hips"
+  ],
+  "slot": "bottom",
+  "body": "male",
+  "hem": 0.1,
+  "base": {
+   "bottom": 0,
+   "bottom_col": "3d5d83"
+  }
+ },
+ "m_cargo_jeans": {
+  "hue": 0.589,
+  "sat": 0.509,
+  "logo": [
+   0.1,
+   0.87,
+   0.14300000000000046,
+   "+z",
+   "hips"
+  ],
+  "slot": "bottom",
+  "body": "male",
+  "hem": 0.1,
+  "base": {
+   "bottom": 0,
+   "bottom_col": "3c5d82"
+  }
+ },
+ "m_henley": {
+  "hue": 0.417,
+  "sat": 0.453,
+  "logo": [
+   -0.14,
+   1.38,
+   -0.1629999999999998,
+   "-z",
+   "chest"
+  ],
+  "slot": "top",
+  "body": "male",
+  "hem": 0.94,
+  "base": {
+   "top": 2,
+   "top_col": "284a39"
+  }
+ },
+ "m_hoodie": {
+  "hue": 0.971,
+  "sat": 0.702,
+  "logo": [
+   -0.15,
+   1.4,
+   -0.18299999999999983,
+   "-z",
+   "chest"
+  ],
+  "slot": "top",
+  "body": "male",
+  "hem": 0.94,
+  "base": {
+   "top": 2,
+   "top_col": "6c1e2c"
+  }
+ },
+ "m_polo": {
+  "hue": 0.607,
+  "sat": 0.577,
+  "logo": [
+   -0.15,
+   1.36,
+   -0.1629999999999998,
+   "-z",
+   "chest"
+  ],
+  "slot": "top",
+  "body": "male",
+  "hem": 0.96,
+  "base": {
+   "top": 0,
+   "top_col": "293b5e"
+  }
+ },
+ "m_camp_shirt": {
+  "hue": 0.579,
+  "sat": 0.344,
+  "logo": [
+   -0.15,
+   1.33,
+   -0.1629999999999998,
+   "-z",
+   "chest"
+  ],
+  "slot": "top",
+  "body": "male",
+  "hem": 0.96,
+  "base": {}
+ },
+ "m_tuxedo": {
+  "hue": 0.946,
+  "sat": 0.413,
+  "logo": [
+   0.0,
+   1.52,
+   0.14300000000000046,
+   "+z",
+   "chest"
+  ],
+  "slot": "outfit",
+  "body": "male",
+  "hem": 0.12,
+  "base": {
+   "top": 2,
+   "top_col": "351b24",
+   "bottom": 0,
+   "bottom_col": "242527"
+  }
+ }
+}

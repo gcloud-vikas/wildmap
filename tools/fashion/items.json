@@ -1,0 +1,244 @@
+{
+ "f_cap": {
+  "sheet": "f_cap",
+  "body": "female",
+  "slot": "hat",
+  "logo": [
+   0.0,
+   1.9,
+   "+z"
+  ]
+ },
+ "f_sneakers": {
+  "sheet": "f_sneakers",
+  "body": "female",
+  "slot": "shoes",
+  "logo": [
+   0.0,
+   0.05,
+   "-x"
+  ],
+  "logo_z": 0.06
+ },
+ "f_halter_dress": {
+  "sheet": "f_halter_dress",
+  "body": "female",
+  "slot": "dress",
+  "logo": [
+   -0.12,
+   0.82,
+   "-z"
+  ]
+ },
+ "f_plunge_dress": {
+  "sheet": "f_plunge_dress",
+  "body": "female",
+  "slot": "dress",
+  "logo": [
+   -0.12,
+   0.82,
+   "-z"
+  ]
+ },
+ "f_kurti": {
+  "sheet": "f_kurti",
+  "body": "female",
+  "slot": "top",
+  "logo": [
+   -0.13,
+   0.9,
+   "-z"
+  ]
+ },
+ "f_crop_shirt": {
+  "sheet": "f_crop_shirt",
+  "body": "female",
+  "slot": "top",
+  "logo": [
+   -0.15,
+   1.36,
+   "-z"
+  ]
+ },
+ "f_crop_hoodie": {
+  "sheet": "f_crop_hoodie",
+  "body": "female",
+  "slot": "top",
+  "logo": [
+   -0.15,
+   1.33,
+   "-z"
+  ]
+ },
+ "f_crop_sweater": {
+  "sheet": "f_crop_sweater",
+  "body": "female",
+  "slot": "top",
+  "logo": [
+   -0.15,
+   1.33,
+   "-z"
+  ]
+ },
+ "f_denim_shorts": {
+  "sheet": "f_denim_shorts",
+  "body": "female",
+  "slot": "bottom",
+  "logo": [
+   0.1,
+   0.87,
+   "+z"
+  ]
+ },
+ "f_jeans": {
+  "sheet": "f_jeans",
+  "body": "female",
+  "slot": "bottom",
+  "logo": [
+   0.1,
+   0.87,
+   "+z"
+  ]
+ },
+ "f_cargo_jeans": {
+  "sheet": "f_cargo_jeans",
+  "body": "female",
+  "slot": "bottom",
+  "logo": [
+   0.1,
+   0.87,
+   "+z"
+  ]
+ },
+ "f_necklace": {
+  "sheet": "f_necklace",
+  "body": "female",
+  "slot": "neck"
+ },
+ "f_bangles": {
+  "sheet": "f_bangles",
+  "body": "female",
+  "slot": "wrist"
+ },
+ "m_cap": {
+  "sheet": "m_cap",
+  "body": "male",
+  "slot": "hat",
+  "logo": [
+   0.0,
+   1.9,
+   "+z"
+  ]
+ },
+ "m_sneakers": {
+  "sheet": "m_sneakers",
+  "body": "male",
+  "slot": "shoes",
+  "logo": [
+   0.0,
+   0.05,
+   "-x"
+  ],
+  "logo_z": 0.06
+ },
+ "m_bracelet": {
+  "sheet": "m_bracelet",
+  "body": "male",
+  "slot": "wrist"
+ },
+ "m_chain": {
+  "sheet": "m_chain",
+  "body": "male",
+  "slot": "neck"
+ },
+ "m_linen_trousers": {
+  "sheet": "m_linen_trousers",
+  "body": "male",
+  "slot": "bottom",
+  "logo": [
+   0.1,
+   0.87,
+   "+z"
+  ]
+ },
+ "m_jeans": {
+  "sheet": "m_jeans",
+  "body": "male",
+  "slot": "bottom",
+  "logo": [
+   0.1,
+   0.87,
+   "+z"
+  ]
+ },
+ "m_cargo_jeans": {
+  "sheet": "m_cargo_jeans",
+  "body": "male",
+  "slot": "bottom",
+  "logo": [
+   0.1,
+   0.87,
+   "+z"
+  ]
+ },
+ "m_henley": {
+  "sheet": "m_henley",
+  "body": "male",
+  "slot": "top",
+  "logo": [
+   -0.14,
+   1.38,
+   "-z"
+  ]
+ },
+ "m_knit_vest": {
+  "sheet": "m_knit_vest",
+  "body": "male",
+  "slot": "top",
+  "logo": [
+   -0.13,
+   1.36,
+   "-z"
+  ]
+ },
+ "m_hoodie": {
+  "sheet": "m_hoodie",
+  "body": "male",
+  "slot": "top",
+  "logo": [
+   -0.15,
+   1.4,
+   "-z"
+  ]
+ },
+ "m_polo": {
+  "sheet": "m_polo",
+  "body": "male",
+  "slot": "top",
+  "logo": [
+   -0.15,
+   1.36,
+   "-z"
+  ]
+ },
+ "m_camp_shirt": {
+  "sheet": "m_camp_shirt",
+  "body": "male",
+  "slot": "top",
+  "logo": [
+   -0.15,
+   1.33,
+   "-z"
+  ]
+ },
+ "m_tuxedo": {
+  "sheet": "m_tuxedo",
+  "body": "male",
+  "slot": "outfit",
+  "logo": [
+   0.0,
+   1.52,
+   "+z"
+  ]
+ }
+}

@@ -52,7 +52,13 @@ func add_quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3, col: C
 			weights.append_array([1.0, 0.0, 0.0, 0.0])
 
 
+# Tools only (tests/body_boxes.gd): record every box with its bone.
+static var log_boxes = null
+
+
 func add_box(center: Vector3, size: Vector3, col: Color, basis := Basis.IDENTITY) -> void:
+	if log_boxes != null:
+		log_boxes.append([bone, center, size, basis == Basis.IDENTITY])
 	var h := size * 0.5
 	var axes := [basis.x.normalized(), basis.y.normalized(), basis.z.normalized()]
 	# Height range of this box for the baked shading (only up to ~2.5 m of
