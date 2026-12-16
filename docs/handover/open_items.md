@@ -36,6 +36,16 @@ Public-release checklist to plan alongside: Play Store AAB, privacy policy, cont
 See memory.md "0.13.0 batch". Next: Vikas tests 0.13.0. Use its bug report to confirm the crash fix and to tune the driving
 feel, combat and performance on his phone.
 
+## In-world advertising (asked 2026-12-16): waiting on Vikas's choice
+Billboards, shop fronts, wall art and bus stop posters in the city are easy to add, and they fit the art style.
+Three ways to fill them:
+1. **Own brands only:** VI6 Games, GameBox, the Playhouse and made-up island brands. No change to "no ads".
+2. **Direct deals:** real businesses buy a billboard. Their artwork ships inside the game with an update. Still offline,
+   no tracking and no SDK, but the Play listing must then say "Contains ads".
+3. **In-game ad network** (Anzu, Admix style): automatic and paid per view, but it needs the internet, an SDK and
+   device data. That breaks offline, no data and no ads, and needs the privacy policy, store data-safety form and consent rewritten.
+Recommendation: build the billboard system now with 1 (and 2 ready), and avoid 3.
+
 ## Before publishing (Vikas)
 - Add a contact email to docs/release/privacy_policy.md and terms_of_use.md (and legal.gd if wanted).
 - Host the privacy policy at a public URL for the Play Console.

@@ -29,7 +29,7 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 ## 2. Where things stand (update this block at the end of every session)
 
 - **Last updated:** 2026-12-16 (evening). 0.13.0 is being built with everything below.
-- **Last APK Vikas has:** 0.12.0 (versionCode 1200).
+- **Last APK Vikas has:** 0.13.0 (versionCode 1300), sent 2026-12-16. Everything listed below is in it.
 - **Code is well past 0.12.0.** All of these are in `main`, committed and pushed, but **not built into an APK yet**:
   - the phone apps, toilet need, gym, weekend plans, Paradise Beach, marina boats, airport flight, wildlife and intro film
   - outfits and sleepwear, 6 new dateables, up to 3 players per phone, climbing
@@ -41,7 +41,7 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
   - performance step 2: cached person and car meshes, pooled street looks, traffic spawns spread out (fewer hitches)
   - performance step 1: the pre-built terrain (`world/terrain.bin`, made by `bake_world` before every build)
 - **Standing order: do NOT export, sign or deliver an APK until Vikas says "build".** Keep coding, testing, committing and pushing.
-- **The next build should be 0.13.0** (versionCode 1300). See `setup_build_test.md`.
+- **The next build should be 0.14.0** (versionCode 1400). See `setup_build_test.md`.
 - **Last verification:**
   - Main suite: 307/307 passed.
   - Mission spots: 1087, with 0 bad.

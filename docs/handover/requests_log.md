@@ -117,3 +117,5 @@ For the detail of what was built in each version, see the `memory.md` change log
 - "Add a policy section; users must agree to all terms before production" → in-game Terms of Use and Privacy Policy,
   agreed before the first game, readable from About; docs/release/terms_of_use.md.
 - "Females shouldn't only have ponytails; multiple styles for both, straight/curly/wavy" → 9 new styles for everyone, plus hair type.
+- 0.13.0 built and sent (35 MB, signed with Vikas's key).
+- "Can we advertise in the app, like billboards, shop names, street or wall art of logos?" → yes; options and the one decision needed are recorded in open_items.md.
