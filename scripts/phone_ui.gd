@@ -296,7 +296,8 @@ func open_app(app: Dictionary) -> void:
 			_trophies()
 		"players":
 			hide_phone()
-			if not main.papps.wifi:
+			# Nearby rooms work without Wi-Fi (Bluetooth / Wi-Fi Direct).
+			if not main.papps.wifi and not main.net.nearby_ok():
 				main.dialog.open("Play together", [{"label": "Turn on Wi-Fi", "call": func():
 					main.papps.wifi = true
 					main.net.room_menu(func(): main.dialog.close())}, {"label": "Close", "call": func(): main.dialog.close()}], "Wi-Fi is off. Playing together needs Wi-Fi.")
