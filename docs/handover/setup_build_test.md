@@ -41,7 +41,15 @@
   his saves.
 - A new session must ask Vikas for the keystore file and password (or use the GitHub secrets below) before building.
 
-## GitHub Actions release (optional)
+## GitHub Actions release (APK + AAB + IPA, on demand)
+- **What builds where:** the chat sandbox can only make the **APK**. The AAB needs a Gradle build, which needs Google's
+  Maven (blocked here), and the IPA needs a Mac. **AAB and IPA come from GitHub Actions.** Run the workflow with
+  platforms = `all` to get all three in one release.
+- Pushing a tag builds Android only (APK + AAB). For the IPA, use Run workflow with `all` or `ios`.
+- The IPA is unsigned unless the Apple secrets (APPLE_TEAM_ID, IOS_CERT_P12_BASE64, IOS_CERT_PASSWORD,
+  IOS_PROFILE_BASE64) are set. An unsigned IPA must be re-signed before it installs on an iPhone, which needs an Apple
+  developer account.
+- As of 2026-12-16 the workflow has never completed a signed run, because the keystore secrets aren't set yet.
 - Workflow: `.github/workflows/build.yml`. Version helper: `tools/ci/set_version.py`.
 - Push a tag `vX.Y.Z` (or Actions → "Build Wildmap" → Run workflow). The workflow builds the signed APK/AAB and
   publishes a release with notes from `docs/releases/vX.Y.Z.md`.
