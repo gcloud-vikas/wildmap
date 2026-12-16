@@ -4,7 +4,8 @@ This file is for **any new Claude session** (or anyone) picking up Wildmap. Ever
 on from exactly where the last session stopped is in this repo. The chat is not needed.
 
 Owner: **Vikas** (studio **VI6 Games**, timezone Asia/Calcutta, works 8am–8pm).
-Repo: https://github.com/gcloud-vikas/wildmap (public).
+Repo: this repository (public). Its owner may change (e.g. a VI6 Games organisation), so nothing in the
+repo hard-codes the owner. Find the current address with `git remote get-url origin`.
 
 ---
 
@@ -44,7 +45,7 @@ Repo: https://github.com/gcloud-vikas/wildmap (public).
 - Claude implements them in this repo, then:
   - runs the headless tests;
   - takes screenshots to check the visuals and sends the useful ones to Vikas;
-  - commits and pushes to `main`. Commits are authored as Vikas's account `gcloud-vikas`.
+  - commits and pushes to `main`. Commits are authored as Vikas (use the identity of the recent commits: `git log -1 --format='%an <%ae>'`).
 - At the end of each piece of work, Claude:
   - adds a dated section to `memory.md`;
   - updates section 2 of this file and `docs/handover/open_items.md`;

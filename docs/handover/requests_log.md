@@ -5,8 +5,8 @@ For the detail of what was built in each version, see the `memory.md` change log
 
 ## 2026-12-13 — Project start (0.1 → 0.6)
 - Wants a small, lightweight GTA-like open-world mobile game for his own use, with a story plus full freedom. Named it **Wildmap**.
-  - Repo github.com/gcloud-vikas/wildmap.
-  - It is separate from his multi-game app GameBox (github.com/gcloud-vikas/game).
+  - Repo: this one.
+  - It is separate from his multi-game app GameBox (the "game" repo).
 - Features asked for:
   - cars, bikes, helicopter; GTA-like weapons; NPCs drop money
   - swim, sit, jump, eat, trek and climb; no locked places

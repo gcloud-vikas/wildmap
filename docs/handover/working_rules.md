@@ -1,6 +1,8 @@
 # Working rules (how Vikas wants Wildmap work done)
 
 ## Process
+- Never hard-code the GitHub owner or repo URL anywhere (code, CI, docs). The repo may move to a VI6 Games
+  organisation. Use `git remote get-url origin`, or `${{ github.repository }}` in workflows.
 - **No APK build, export, signing or delivery until Vikas says so.** He said "do not build app until i say" and
   "no new build yet" (2026-12-15/16). Code, tests, commits and pushes carry on as normal.
 - When he does say build:
@@ -13,7 +15,7 @@
   - take screenshots of any visual change and send the useful ones.
 - When he attaches an in-game bug report (Report / diag log), read it fully. Look for crashes, NaN or error spam,
   hitches and memory. Fix the causes, not just the symptoms.
-- Commits go under his GitHub account (gcloud-vikas). Use clear commit messages listing what changed.
+- Commits go under his GitHub identity (same as recent commits). Use clear commit messages listing what changed.
 - Keep `memory.md`, `START_HERE.md`, `docs/handover/*` up to date as you go (see START_HERE section 3). He has lost a
   chat before, and the repo is the memory.
 - Don't ask him what to do next on routine choices. Pick the sensible option and tell him what you chose.

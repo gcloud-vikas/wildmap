@@ -45,7 +45,7 @@
 - Workflow: `.github/workflows/build.yml`. Version helper: `tools/ci/set_version.py`.
 - Push a tag `vX.Y.Z` (or Actions → "Build Wildmap" → Run workflow). The workflow builds the signed APK/AAB and
   publishes a release with notes from `docs/releases/vX.Y.Z.md`.
-- The newest build is always at `https://github.com/gcloud-vikas/wildmap/releases/latest/download/Wildmap.apk`.
+- The newest build is always at `<repo URL>/releases/latest/download/Wildmap.apk` (repo URL from `git remote get-url origin`).
 - It needs these repo secrets, which Vikas sets: `WILDMAP_KEYSTORE_BASE64`, `WILDMAP_KEYSTORE_PASSWORD`. They were not
   set as of 2026-12-16.
 - The chat sandbox could not trigger Actions or reach some Google/Maven hosts, so builds were done locally in the sandbox.

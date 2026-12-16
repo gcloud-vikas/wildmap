@@ -14,8 +14,8 @@ A small, lightweight, **offline** GTA-style open-world game for **Android (mobil
 built for Vikas's own use. Storyline plus full open freedom.
 
 - Owner: Vikas
-- Repo: github.com/gcloud-vikas/wildmap
-- Separate project from the multi-game app (github.com/gcloud-vikas/game).
+- Repo: this repository (owner may move to a VI6 Games org; see `git remote get-url origin`).
+- Separate project from the multi-game app (the "game" repo, same owner).
 
 ---
 
@@ -285,7 +285,7 @@ Phases 1–6 are built. All 137 automated gameplay checks pass.
 
 Releases: push a tag `vX.Y.Z` (or run the workflow by hand) → GitHub Actions builds the signed
 APK/AAB and publishes release "Wildmap X.Y.Z" with notes from docs/releases/vX.Y.Z.md and a
-fixed-name `Wildmap.apk`, so https://github.com/gcloud-vikas/wildmap/releases/latest/download/Wildmap.apk
+fixed-name `Wildmap.apk`, so `<repo URL>/releases/latest/download/Wildmap.apk`
 is always the newest build. Needs the WILDMAP_KEYSTORE_BASE64 / WILDMAP_KEYSTORE_PASSWORD secrets.
 This chat session cannot create releases or see Actions runs itself (proxy blocks it); it can
 push tags and read the releases list. versionCode = major*10000 + minor*100 + patch (0.8.0 → 800),
@@ -450,7 +450,7 @@ Next: Phase 6 (relationships + life director).
   WILDMAP_KEYSTORE_BASE64, WILDMAP_KEYSTORE_PASSWORD; optional APPLE_TEAM_ID,
   IOS_CERT_P12_BASE64, IOS_CERT_PASSWORD, IOS_PROFILE_BASE64, RELEASE_TOKEN.
   Workflow: `.github/workflows/build.yml`; version helper `tools/ci/set_version.py`.
-- Commits are authored as Vikas's GitHub account (gcloud-vikas), not "Claude"
+- Commits are authored as Vikas's GitHub account, not "Claude"
   (from 2026-12-13; older commits keep their original author).
 - Signing: release APKs are signed with Vikas's Wildmap key (alias `wildmap`), which he
   keeps outside the repo. Every update must use the same key or Android refuses to

@@ -8,7 +8,7 @@
 #
 # Every release has the versioned APK plus "Wildmap.apk", so this link always
 # downloads the newest build (good for sharing with friends):
-#   https://github.com/gcloud-vikas/wildmap/releases/latest/download/Wildmap.apk
+#   https://github.com/<owner>/<repo>/releases/latest/download/Wildmap.apk
 #
 # Repository secrets (Settings -> Secrets and variables -> Actions):
 #   WILDMAP_KEYSTORE_BASE64    base64 of wildmap-signing-key.keystore   (required for Android)
