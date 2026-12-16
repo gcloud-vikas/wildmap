@@ -910,6 +910,8 @@ const MINI := [
 	["letter", "Mystery Letter", "A letter with no name: 'Something is buried near {v}.'", "any"],
 	["lighthouse", "Last Wish", "My grandfather wants to see the lighthouse one last time. We're at {v}.", "any"],
 	["stall", "Rush Hour", "The food stall at {v} is swamped! Help me deliver orders?", "any"],
+	["stakeout", "Stakeout", "Someone's been stealing from the shops in {v}. Tail their car - quietly.", "any"],
+	["hot_car", "Hot Wheels", "Long story, but this car is 'borrowed' and the cops are on it. Get it to {v}!", "any"],
 	["igloo", "Snowed In", "We're snowed in at {v}! Supplies are buried!", "snow"],
 	["water", "Water Run", "The village of {v} is out of water. Can you bring some?", "desert"],
 	["ghost", "Ghost Lights", "Strange lights at the Temple Ruins every night... Investigate?", "ruins"],
@@ -958,6 +960,13 @@ static func mini_story(rng: RandomNumberGenerator, story, force_key := "", force
 			steps = [["goto", va, "Go to the bus at %s" % v.name], ["car", "bus", va + "+12,0"], ["getin", "Drive the bus"], ["deliver", "park", "Drive the tourists to the city"]]
 		"horse":
 			steps = [["goto", va, "Go to %s" % v.name], ["collect", va + "+80,-40", 1, "Catch the horse"], ["goto", va, "Lead it home"]]
+		"stakeout":
+			steps = [["car", "sedan", va + "+14,0"], ["getin", "Get in the car"],
+				["follow", "van", va + "+40,0", oa, "Tail the van without being seen (not too close, not too far)"],
+				["talk", "", "\"Got them. The police can take it from here.\""]]
+		"hot_car":
+			steps = [["car", "sports", "park+20,0"], ["getin", "Get in the 'borrowed' car"], ["wanted", 2],
+				["roadblock", va], ["drive", va, "Get the car to %s" % v.name], ["escape", "Lose the police"]]
 		"wedding_driver":
 			steps = [["car", "convertible", va + "+10,0"], ["getin", "Get in the wedding car"], ["drive", "v:Lighthouse Point", "Drive the couple to Lighthouse Point"]]
 		"boat":

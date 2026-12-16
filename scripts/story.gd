@@ -537,7 +537,18 @@ func debug_menu(filter := "") -> void:
 	main.dialog.open("Mission picker", rows, "")
 
 
-func start(id: String) -> void:
+# Checkpoints and replays: a failed mission can go again from its last
+# checkpoint (the last step that sets the scene: a place, a car, a talk, a
+# fight...). Steps with lasting effects (money, closeness, flags, memories)
+# only ever happen once per attempt, and never in a replay.
+var replay := false
+var _side_done := {}
+var _checkpoint := 0
+const SIDE_STEPS := ["money", "close", "flag", "memory", "know", "trophy", "rep", "gift", "life"]
+const CHECKPOINT_STEPS := ["car", "goto", "drive", "swim", "talk", "scene", "fight", "race", "collect", "survive"]
+
+
+func start(id: String, from_step := 0, is_replay := false) -> void:
 	if main.diag != null:
 		main.diag.log_event("mission " + id)
 	if active != "":
@@ -546,12 +557,16 @@ func start(id: String) -> void:
 	if not missions.has(id):
 		return
 	active = id
-	step_i = 0
+	step_i = from_step
+	replay = is_replay
+	if from_step == 0:
+		_side_done.clear()
+		_checkpoint = 0
 	_st = {"people": []}
 	main.jobs.stop("")
 	var m: Dictionary = missions[id]
-	main.ui.toast("Mission: %s" % m.title)
-	var sc: String = SD.scene_for(id, "start")
+	main.ui.toast(("Replay: %s" if replay else ("Mission: %s" if from_step == 0 else "Checkpoint: %s")) % m.title)
+	var sc: String = SD.scene_for(id, "start") if from_step == 0 else ""
 	if sc != "":
 		main.people.scene(sc, _scene_who(m), [], func(): _begin_step())
 	else:
@@ -566,12 +581,18 @@ func fail(why: String) -> void:
 	_cleanup()
 	active = ""
 	objective = ""
-	main.dialog.open("Mission failed", [
-		{"label": "Try again", "color": Color("6a1b9a"), "call": func():
+	var was_replay := replay
+	var cp := _checkpoint
+	var rows: Array = []
+	if cp > 0:
+		rows.append({"label": "Retry from checkpoint", "color": Color("6a1b9a"), "call": func():
 			main.dialog.close()
-			start(id)},
-		{"label": "Later", "call": func(): main.dialog.close()},
-	], "%s\n%s" % [title, why])
+			start(id, cp, was_replay)})
+	rows.append({"label": "Restart mission" if cp > 0 else "Try again", "color": Color("4a148c") if cp > 0 else Color("6a1b9a"), "call": func():
+		main.dialog.close()
+		start(id, 0, was_replay)})
+	rows.append({"label": "Later", "call": func(): main.dialog.close()})
+	main.dialog.open("Mission failed", rows, "%s\n%s" % [title, why])
 
 
 func cancel() -> void:
@@ -602,6 +623,13 @@ func _complete() -> void:
 		main.audio.sting()
 	var id := active
 	var m: Dictionary = missions[id]
+	if replay:
+		replay = false
+		_cleanup()
+		active = ""
+		objective = ""
+		main.dialog.open("Replay complete", [{"label": "OK", "call": func(): main.dialog.close()}], m.title)
+		return
 	done[id] = int(done.get(id, 0)) + 1
 	var r: Dictionary = m.get("reward", {})
 	var parts: Array = []
@@ -683,6 +711,13 @@ func _begin_step() -> void:
 		return
 	var s := _step()
 	var kind: String = s[0]
+	if kind in SIDE_STEPS:
+		if replay or _side_done.has(step_i):
+			_next()
+			return
+		_side_done[step_i] = true
+	if kind in CHECKPOINT_STEPS and step_i > 0:
+		_checkpoint = step_i
 	var keep_people: Array = _st.get("people", [])
 	_st = {"people": keep_people, "t": 0.0}
 	_ring.visible = false
@@ -746,6 +781,28 @@ func _begin_step() -> void:
 			_mark(p)
 		"wanted":
 			main.npcs.set_wanted(int(s[1]))
+			_next()
+		"roadblock":
+			# Police cars parked across the road part-way to the destination,
+			# with officers beside them: find a way round (or through).
+			var dest = anchor(s[1])
+			if dest != null:
+				var route: PackedVector3Array = main.nav.find_route(main.player.global_position, vehicle_spot(dest)[0])
+				if route.size() >= 3:
+					var k: int = clampi(int(route.size() * 0.4), 1, route.size() - 2)
+					var at: Vector3 = route[k]
+					var along: Vector3 = (route[k + 1] - route[k - 1])
+					along.y = 0.0
+					along = along.normalized() if along.length() > 0.1 else Vector3.FORWARD
+					var side := Vector3(-along.z, 0, along.x)
+					for sx in [-1.6, 1.6]:
+						var pc = _make_vehicle("police", at + side * sx + Vector3.UP * 0.8)
+						pc.rotation.y = atan2(-side.x, -side.z)
+					for sx2 in [-3.5, 3.5]:
+						var cop = main.npcs.spawn("cop", at + side * sx2 - along * 2.0, -1, "pistol")
+						if cop != null:
+							_spawned.append(cop)
+					main.ui.toast("Roadblock ahead!")
 			_next()
 		"escape":
 			objective = _say(s[1])

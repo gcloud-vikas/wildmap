@@ -309,17 +309,12 @@ func _lights(heads: Array, tails: Array, size: Vector3, parent: Node3D) -> void:
 # Turn indicators (amber, blinking): side -1 left, 1 right, 0 off. Built on
 # first use, so cars that never indicate cost nothing.
 var _ind: Array = []
-static var _ind_mat: StandardMaterial3D
 
 
 func set_indicator(side: int) -> void:
 	if _ind.is_empty():
 		if side == 0:
 			return
-		if _ind_mat == null:
-			_ind_mat = StandardMaterial3D.new()
-			_ind_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			_ind_mat.albedo_color = Color(1.0, 0.62, 0.05)
 		var T: Dictionary = TYPES.get(vtype, TYPES.sedan)
 		var sz: Vector3 = T.size if T.has("size") else Vector3(0.5, 0.5, 2.0)
 		var y: float = 0.48 + sz.y / 2.0 + 0.08 if not is_bike else 0.8
@@ -327,10 +322,10 @@ func set_indicator(side: int) -> void:
 		var hz: float = sz.z / 2.0 + 0.03 if not is_bike else 1.0
 		for sx in [1.0, -1.0]:          # +x is the car's left, -x its right
 			var mb := MB.new()
-			mb.add_box(Vector3(sx * hx, y, hz), Vector3(0.14, 0.1, 0.05), Color.WHITE)
-			mb.add_box(Vector3(sx * hx, y, -hz), Vector3(0.14, 0.1, 0.05), Color.WHITE)
+			mb.add_box(Vector3(sx * hx, y, hz), Vector3(0.14, 0.1, 0.05), Color(1.0, 0.7, 0.1))
+			mb.add_box(Vector3(sx * hx, y, -hz), Vector3(0.14, 0.1, 0.05), Color(1.0, 0.7, 0.1))
 			var mi := MeshInstance3D.new()
-			mi.mesh = mb.build(_ind_mat)
+			mi.mesh = mb.build(Glow.indicator())
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.visible = false
 			(_lean_node if is_bike and _lean_node != null else self).add_child(mi)

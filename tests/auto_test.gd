@@ -1690,6 +1690,23 @@ func _physics_process(delta: float) -> void:
 				_check("bump stages are different sizes", hb.skel.get_child(0).mesh.get_aabb().size.z < hb3.skel.get_child(0).mesh.get_aabb().size.z)
 				hb.queue_free()
 				hb3.queue_free()
+				# Checkpoints: fail part-way, retry starts from the last checkpoint, side effects not repeated.
+				var Sx = main.story
+				if Sx.active != "":
+					Sx.cancel()
+				var mny: int = main.money
+				Sx.missions["t_cp"] = {"id": "t_cp", "title": "CP test", "giver": "", "kind": "mini", "reward": {}, "steps": [["money", 5], ["goto", "park", "Go"], ["talk", "", "hi"], ["goto", "garage", "Go 2"]]}
+				Sx.start("t_cp")
+				Sx.step_i = 3
+				Sx._begin_step()
+				Sx.fail("test")
+				main.dialog.close()
+				_check("a failed mission keeps a checkpoint", Sx._checkpoint == 3, str(Sx._checkpoint))
+				Sx.start("t_cp", Sx._checkpoint)
+				_check("retry from checkpoint starts there and doesn't repeat rewards", Sx.step_i == 3 and main.money == mny + 5, "step %d money %d" % [Sx.step_i, main.money - mny])
+				Sx.cancel()
+				Sx.missions.erase("t_cp")
+				_check("new mission types: stakeout and roadblock", Sx.DATA.MINI.any(func(m): return m[0] == "stakeout") and Sx.DATA.MINI.any(func(m): return m[0] == "hot_car"))
 				var L3 = main.landmarks
 				_check("couples are out together (kiss, hug, dance)", L3.has_method("_update_couples"))
 				_check("intro film scenes exist", main.people.SD_has("intro_city") and main.people.SD_has("intro_ferry"))

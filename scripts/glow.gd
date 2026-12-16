@@ -5,6 +5,7 @@ extends RefCounted
 static var _lamp: StandardMaterial3D
 static var _head: StandardMaterial3D
 static var _tail: StandardMaterial3D
+static var _ind: StandardMaterial3D
 
 
 static func _make(col: Color, dim: Color) -> StandardMaterial3D:
@@ -33,6 +34,14 @@ static func tail() -> StandardMaterial3D:
 	if _tail == null:
 		_tail = _make(Color("ff2a1a"), Color("b0201a"))
 	return _tail
+
+
+# Turn indicators: always lit amber (they blink by showing/hiding).
+static func indicator() -> StandardMaterial3D:
+	if _ind == null:
+		_ind = _make(Color("ffa000"), Color("ff9800"))
+		_ind.emission_energy_multiplier = 2.0
+	return _ind
 
 
 # 0 = day, 1 = full night.

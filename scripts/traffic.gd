@@ -387,6 +387,8 @@ func _physics_process(delta: float) -> void:
 		var target: float = 11.0 if in_city else 19.0
 		if car.vtype in ["bus", "truck"]:
 			target *= 0.8
+		if main.npcs.raining():
+			target *= 0.8         # careful on wet roads
 		if c.turn:
 			target = minf(target, 6.5)
 		c.tick = int(c.get("tick", i)) + 1

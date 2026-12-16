@@ -395,10 +395,20 @@ func _physics_process(delta: float) -> void:
 	for n in all:
 		if n.kind == "civ" and n.state != "dead":
 			civs += 1
-	if civs < civ_count:
+	if civs < crowd_target():
 		var p = _random_corner_near(ppos, 22.0, SPAWN_R)
 		if p != null:
-			spawn("civ", p)
+			var role := _pick_role()
+			var over: Dictionary = {}
+			if role == "jogger":
+				over = {"top": 29, "bottom": 1, "shoe": 0, "hat": 0, "glasses": 0, "shirt": [Color("e53935"), Color("1e88e5"), Color("43a047"), Color("212121")][_rng.randi() % 4], "pants": Color("212121")}
+			var n = spawn("civ", p, -1, "fist", over)
+			if n != null:
+				n.role = role
+				if role in ["phone", "coffee"]:
+					n.human.set_held(role)
+					if role == "phone":
+						n.human.hold("phone")
 
 	# Villagers in the settlements around the island.
 	_update_villagers(ppos, all)
@@ -708,3 +718,46 @@ func _update_car_hits() -> void:
 					on_player_attack(n)
 				if "velocity" in n:
 					n.velocity += v.normalized() * 6.0 + Vector3.UP * 4.0
+
+
+
+# ---------------------------------------------------------------- street life
+# Busy in the rush hours, quiet at night, fewer people out in the rain.
+func crowd_target() -> int:
+	var h: float = main.sky.hour if main != null and main.sky != null else 12.0
+	var f := 1.0
+	if h < 5.0:
+		f = 0.3
+	elif h < 7.0:
+		f = 0.5
+	elif h < 10.0:
+		f = 1.0
+	elif h < 17.0:
+		f = 0.85
+	elif h < 20.0:
+		f = 1.0
+	elif h < 23.0:
+		f = 0.6
+	else:
+		f = 0.4
+	if raining():
+		f *= 0.6
+	return maxi(2, int(round(civ_count * f)))
+
+
+func raining() -> bool:
+	return main != null and main.sky != null and main.sky.weather == "rain"
+
+
+# Joggers in the morning and evening, people on their phones or with a coffee.
+func _pick_role() -> String:
+	var h: float = main.sky.hour
+	var jog_chance: float = 0.18 if (h > 6.0 and h < 9.5) or (h > 17.0 and h < 20.0) else 0.05
+	var r := _rng.randf()
+	if not raining() and r < jog_chance:
+		return "jogger"
+	if r < jog_chance + 0.15:
+		return "phone"
+	if r < jog_chance + 0.25 and h > 6.0 and h < 12.0:
+		return "coffee"
+	return ""

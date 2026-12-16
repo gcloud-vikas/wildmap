@@ -384,6 +384,16 @@ func _generate_all() -> void:
 	_gen = g
 
 
+# Never quit while a background job is still building sounds or music: the
+# engine would crash (signal 11) freeing things the job is using.
+func _exit_tree() -> void:
+	for t in [_task, _mtask]:
+		if t >= 0:
+			WorkerThreadPool.wait_for_task_completion(t)
+	_task = -1
+	_mtask = -1
+
+
 func _generate_music() -> void:
 	var g := {}
 	for st in ["theme", "dance", "chill"]:

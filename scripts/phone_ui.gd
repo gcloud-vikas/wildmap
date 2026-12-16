@@ -408,8 +408,26 @@ func _missions() -> void:
 			S.start(mid)})
 	if rows.is_empty():
 		rows.append({"label": "Nothing right now", "sub": "Live a little — new missions arrive by message", "enabled": false})
+	if S.active == "" and not S.done.is_empty():
+		rows.append({"label": "Replay a mission", "sub": "Play any finished mission again (no rewards)", "call": func(): _replay_list()})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open("Missions", rows, "Story missions done: %d" % int(S.stats.get("main_missions", 0)))
+
+
+func _replay_list() -> void:
+	var S = main.story
+	var rows: Array = []
+	for id in S.order:
+		if not S.is_done(id) or S.missions[id].get("kind", "main") in ["date", "mini"]:
+			continue
+		var mid: String = id
+		rows.append({"label": S.missions[id].title, "sub": "from %s" % main.people.name_of(S.missions[id].giver), "call": func():
+			main.dialog.close()
+			S.start(mid, 0, true)})
+	if rows.is_empty():
+		rows.append({"label": "Nothing finished yet", "enabled": false})
+	rows.append({"label": "Back", "call": func(): _missions()})
+	main.dialog.open("Replay a mission", rows, "")
 
 
 func _trophies() -> void:

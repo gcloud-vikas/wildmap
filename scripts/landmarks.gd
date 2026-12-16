@@ -137,6 +137,10 @@ func actions() -> Array:
 		out.append(["RENT A BOAT", _boat_menu])
 	if airport != null and _near(airport.get("checkin"), 3.5):
 		out.append(["CHECK-IN", _checkin])
+	if _busker != null and is_instance_valid(_busker) and _near(_busker.global_position, 3.0):
+		out.append(["TIP $2", _tip_busker])
+	if _vendor != null and is_instance_valid(_vendor) and _near(_vendor.global_position, 3.0):
+		out.append(["HOT DOG $4", _buy_hotdog])
 	if school != null and _near(school.get("gate"), 3.5):
 		out.append(["SCHOOL", _school_menu])
 	if playhouse != null and _near(playhouse.get("door"), 3.5):
@@ -453,6 +457,7 @@ func _process(delta: float) -> void:
 		return
 	_update_families(delta)
 	_update_couples(delta)
+	_update_street_life(delta)
 	_update_kids(delta)
 	if paradise == null:
 		return
@@ -654,3 +659,89 @@ func _look_of(female: bool, at: Vector3) -> Dictionary:
 		if bool(l.get("female", false)) == female:
 			return l
 	return l
+
+
+
+# ---------------------------------------------------------------- street life in the park
+# A hot dog cart and a busker in the start park (9:00-21:00). Scenery you can
+# use: buy a snack, tip the busker.
+var _vendor = null
+var _busker = null
+var _street_props: Node3D
+var _sl_t := 0.0
+
+
+func _update_street_life(delta: float) -> void:
+	for n in [_vendor, _busker]:
+		if n != null and is_instance_valid(n):
+			n.animate(delta)
+	_sl_t -= delta
+	if _sl_t > 0.0:
+		return
+	_sl_t = 1.5
+	var sp: Vector3 = main.world.spawn_point
+	var pp: Vector3 = main.player.global_position
+	var h: float = main.sky.hour
+	var want: bool = h >= 9.0 and h < 21.0 and pp.distance_to(sp) < 110.0 and not main.interiors.inside() and main.npcs.wanted == 0 and not main.npcs.raining()
+	if want and _street_props == null:
+		_street_props = Node3D.new()
+		add_child(_street_props)
+		var cart_at: Vector3 = main.people._ground(sp + Vector3(7.0, 0, 7.0))
+		var mb = preload("res://scripts/mesh_builder.gd").new()
+		mb.add_box(Vector3(0, 0.55, 0), Vector3(1.6, 0.9, 0.8), Color("eceff1"))
+		mb.add_box(Vector3(0, 0.75, 0.41), Vector3(1.5, 0.3, 0.02), Color("e53935"))
+		for wx in [-0.6, 0.6]:
+			mb.add_box(Vector3(wx, 0.15, 0.42), Vector3(0.3, 0.3, 0.08), Color("212121"))
+		mb.add_box(Vector3(0.6, 1.4, 0), Vector3(0.05, 1.8, 0.05), Color("9e9e9e"))
+		mb.add_box(Vector3(0.6, 2.3, 0), Vector3(1.8, 0.08, 1.8), Color("ffca28"))
+		var mi := MeshInstance3D.new()
+		mi.mesh = mb.build(preload("res://scripts/mesh_builder.gd").vc_material())
+		mi.global_position = cart_at
+		_street_props.add_child(mi)
+		_vendor = Humanoid.new()
+		_street_props.add_child(_vendor)
+		_vendor.build({"top": 0, "shirt": Color("fafafa"), "pants": Color("37474f"), "hat": 1, "hat_color": Color("e53935"), "skin": Color("b07a52")})
+		_vendor.global_position = cart_at + Vector3(0, 0, -0.9)
+		_vendor.rotation.y = PI
+		_vendor.hold("cook")
+		var busk_at: Vector3 = main.people._ground(sp + Vector3(-7.0, 0, 6.0))
+		_busker = Humanoid.new()
+		_street_props.add_child(_busker)
+		_busker.build({"top": 13, "pattern": 2, "shirt": Color("26a69a"), "pants": Color("5d4037"), "hair_style": 6, "facial": 4, "skin": Color("d9a77e")})
+		_busker.global_position = busk_at
+		_busker.rotation.y = -PI * 0.25
+		_busker.set_held("guitar")
+		_busker.play("dance2", 9999.0)
+		var case_mb = preload("res://scripts/mesh_builder.gd").new()
+		case_mb.add_box(Vector3(0, 0.05, 0), Vector3(0.9, 0.1, 0.35), Color("212121"))
+		case_mb.add_box(Vector3(0, 0.08, 0), Vector3(0.8, 0.04, 0.28), Color("b71c1c"))
+		var cm := MeshInstance3D.new()
+		cm.mesh = case_mb.build(preload("res://scripts/mesh_builder.gd").vc_material())
+		cm.global_position = busk_at + Vector3(-0.6, 0, -0.6)
+		_street_props.add_child(cm)
+	elif not want and _street_props != null:
+		_street_props.queue_free()
+		_street_props = null
+		_vendor = null
+		_busker = null
+
+
+func _tip_busker() -> void:
+	if main.money < 2:
+		main.ui.toast("You've got no change.")
+		return
+	main.money -= 2
+	main.life.reputation += 1
+	_busker.play("wave", 1.2)
+	main.ui.toast(["\"Cheers, friend!\"", "\"This one's for you!\"", "\"You're a legend.\""][randi() % 3])
+
+
+func _buy_hotdog() -> void:
+	if main.money < 4:
+		main.ui.toast("Not enough money.")
+		return
+	main.money -= 4
+	main.player.heal(15.0)
+	if main.life.has_method("on_ate"):
+		main.life.on_ate()
+	main.ui.toast("Hot dog!  +15 health")

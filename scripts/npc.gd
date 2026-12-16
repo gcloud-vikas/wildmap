@@ -42,6 +42,8 @@ var _strafe := 1.0
 var _strafe_t := 0.0
 var _move := Vector3.ZERO     # set by _do_attack: strafe / back off instead of walking at the target
 var _max_hp := 50.0
+var role := ""                # "" | jogger | phone | coffee (street life)
+var _rain_on := false
 
 
 var female := false
@@ -217,6 +219,21 @@ func _physics_process(delta: float) -> void:
 			else:
 				want = to.normalized()
 				spd = 1.4 if kind == "civ" else 1.6
+				if role == "jogger":
+					spd = 3.4
+				elif kind == "civ" and manager != null and manager.raining():
+					spd = 2.1          # hurrying out of the rain
+			if kind == "civ" and role != "jogger" and manager != null:
+				var r: bool = manager.raining()
+				if r != _rain_on:
+					_rain_on = r
+					if r:
+						human._umb_col = [Color("1565c0"), Color("c62828"), Color("2e7d32"), Color("212121"), Color("f9a825")][_rng.randi() % 5]
+						human.set_held("umbrella")
+						human.hold("phone")      # arm up holding the handle
+					else:
+						human.set_held(role if role in ["phone", "coffee"] else "")
+						human.clear()
 		"flee":
 			var to := _goal - global_position
 			to.y = 0.0

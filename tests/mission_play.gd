@@ -161,13 +161,15 @@ func _process(_d: float) -> void:
 	# The random mini stories, once each, at a nearby village.
 	var D = load("res://scripts/story_data.gd")
 	var rng := RandomNumberGenerator.new()
-	if only == "":
+	if only == "" or only.begins_with("mini"):
 		for mp in D.MINI:
 			var v: Dictionary = main.terrain.villages[rng.randi() % main.terrain.villages.size()]
 			var m = D.mini_story(rng, S, mp[0], v)
 			if m == null:
 				continue
 			m.id = "mini_test_" + mp[0]
+			if only.begins_with("mini_test_") and not String(m.id).begins_with(only):
+				continue
 			S.missions[m.id] = m
 			await _play(m.id)
 	for s in stuck:

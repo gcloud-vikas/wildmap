@@ -560,6 +560,9 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 
 
 # Shows a small weapon mesh in the right hand ("" = empty hand).
+var _umb_col := Color("1565c0")
+
+
 func set_held(item: String) -> void:
 	if _held_item == null:
 		return
@@ -583,6 +586,18 @@ func set_held(item: String) -> void:
 			mb.add_box(Vector3(0, -0.35, -0.05), Vector3(0.1, 0.1, 0.14), Color("e0a040"))
 		"phone":
 			mb.add_box(Vector3(0, -0.35, -0.05), Vector3(0.08, 0.02, 0.15), Color("111111"))
+		"umbrella":
+			# Held up over the head: handle, pole and a canopy.
+			mb.add_box(Vector3(0, -0.3, 0), Vector3(0.03, 0.15, 0.03), dark)
+			mb.add_box(Vector3(0, 0.2, 0.05), Vector3(0.025, 1.0, 0.025), dark)
+			mb.add_box(Vector3(0, 0.72, 0.05), Vector3(1.0, 0.06, 1.0), _umb_col)
+			mb.add_box(Vector3(0, 0.78, 0.05), Vector3(0.6, 0.06, 0.6), _umb_col.darkened(0.1))
+		"guitar":
+			mb.add_box(Vector3(0.05, -0.25, -0.12), Vector3(0.32, 0.4, 0.09), Color("a1662f"))
+			mb.add_box(Vector3(0.05, -0.25, -0.17), Vector3(0.1, 0.1, 0.01), Color("2b2b2b"))
+			mb.add_box(Vector3(0.05, 0.1, -0.12), Vector3(0.05, 0.5, 0.04), Color("4e342e"))
+		"coffee":
+			mb.add_box(Vector3(0, -0.33, -0.05), Vector3(0.07, 0.12, 0.07), Color("efebe9"))
 	_held_item.mesh = mb.build(MB.vc_material())
 
 
