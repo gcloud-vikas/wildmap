@@ -6,6 +6,9 @@ var ki := 0
 var st := 0
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("--kinds="):
+			kinds = Array(String(a).substr(8).split(","))
 func _process(_d: float) -> void:
 	f += 1
 	if f < 30:
@@ -26,7 +29,7 @@ func _process(_d: float) -> void:
 		var k: String = kinds[ki]
 		main.story.flags["meena_pregnant"] = k in ["baby_scan", "baby_care", "baby_nursery"]
 		main.story.flags["baby_born"] = not (k in ["baby_scan", "baby_care", "baby_nursery"])
-		P.scene(k, "rohan", [], Callable(), [], {})
+		P.scene(k, "riya" if not k.begins_with("baby") else "rohan", [], Callable(), [], {})
 		st = 1
 		return
 	if st >= 1:
