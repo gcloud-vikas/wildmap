@@ -368,6 +368,15 @@ func _warm_looks() -> void:
 const HumanoidScript := preload("res://scripts/humanoid.gd")
 
 
+# At load: fill the city's set of looks (and the spot you start in) up front,
+# so the first minutes have no look-building at all.
+func prewarm(at: Vector3) -> void:
+	for pos in [Vector3.ZERO, at]:
+		for kind in ["civ", "cop"]:
+			for i in LOOK_POOL:
+				HumanoidScript.warm(_look(kind, -1, pos))
+
+
 func _physics_process(delta: float) -> void:
 	_warm_looks()
 	if player == null:

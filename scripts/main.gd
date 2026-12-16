@@ -254,6 +254,7 @@ func _ready() -> void:
 	# the generator now that every system has added its flat pads.
 	if not "--no-bake" in OS.get_cmdline_user_args():
 		terrain.load_baked()
+	npcs.prewarm(player.global_position)
 
 	var args := OS.get_cmdline_user_args()
 	var testing := false

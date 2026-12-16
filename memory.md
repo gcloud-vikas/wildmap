@@ -625,5 +625,6 @@ Next: Phase 6 (relationships + life director).
 - Car bodies and lights are cached per type+colour (car._mesh_cache). Fixed an old bug: the muscle/rally/monster/hypercar
   extra stripes were added after the mesh was built and never showed; they show now.
 - Traffic spawns one car every 0.17 s instead of up to 3 at once; traffic bike/convertible riders use pooled looks.
+- npcs.prewarm(pos) at load builds the city and start-area looks up front (npc frames over 2 ms 9 → 2).
 - Result (desktop, driving): average 2.86 → 2.25 ms, 95th percentile 4.66 → 2.92 ms; traffic frames over 2 ms 11 → 0.
   Tests 292/292.

@@ -45,6 +45,13 @@ func _process(_d):
 	for i in 200:
 		hh.animate(1.0 / 60.0)
 	print("humanoid animate avg ms=", (Time.get_ticks_usec() - t5) / 200000.0)
+	for i in 25:
+		main.npcs._look("civ", -1, p)
+	var t6 := Time.get_ticks_usec()
+	for i in 20:
+		var n = main.npcs.spawn("civ", p + Vector3(randf_range(-20, 20), 0, randf_range(-20, 20)))
+		if n: n.queue_free()
+	print("npc spawn civ (pool full) avg ms=", (Time.get_ticks_usec() - t6) / 20000.0)
 	for m in ["_spawn_civ", "_spawn_one", "_spawn", "spawn_civilian"]:
 		if main.npcs.has_method(m):
 			print("npc spawn method: ", m)
