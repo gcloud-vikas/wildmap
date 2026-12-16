@@ -364,6 +364,12 @@ func _build_markers() -> Array:
 	for fs in main.terrain.fuel_stations:
 		m.append([fs, "Fu", Color("e53935"), "fuel"])
 	m.append_array(main.places.map_markers())
+	var L = main.landmarks
+	if L != null:
+		if L.playhouse != null:
+			m.append([L.playhouse.door, "VI6", Color("7e57c2"), "playhouse"])
+		if L.school != null:
+			m.append([L.school.gate, "Sc", Color("c62828"), "school"])
 	return m
 
 

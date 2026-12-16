@@ -893,6 +893,29 @@ func _build_mall() -> void:
 		_person(c + n * 0.2 + Vector3(0, 0, 0), atan2(-n.x, -n.z) + PI, {"shirt": f[1], "female": randf() < 0.5, "hair_style": randi() % 8})
 		_station(c + n * 2.3, 2.0, f[0].split(" ")[0], f[4])
 	_label("WILDMAP MALL", Vector3(0, 5.6, -16.88), Vector3.BACK, 1.2, Color("00838f"))
+	# Movie posters either side of the cinema, and a VI6 Games poster.
+	var cin := Vector3(12, 0, 16.9)
+	var cn := Vector3.FORWARD
+	var clat := Vector3(cn.z, 0, -cn.x)
+	var cbas := Basis(clat, Vector3.UP, cn)
+	var pk := 0
+	for off in [-5.7, 5.7, -8.3]:
+		var mv: Array = MOVIES[pk % MOVIES.size()]
+		var pc: Vector3 = cin + clat * off + cn * 0.08 + Vector3(0, 2.0, 0)
+		_box(pc, Vector3(1.7, 2.5, 0.06), Color("212121"), false, cbas)
+		_box(pc + cn * 0.04, Vector3(1.5, 2.3, 0.04), (mv[2] as Color).darkened(0.45), false, cbas)
+		_box(pc + cn * 0.07 + Vector3(0, 0.25, 0), Vector3(1.2, 1.0, 0.02), mv[2], false, cbas)
+		_label("NOW SHOWING", pc + cn * 0.1 + Vector3(0, 0.95, 0), cn, 0.16, Color("ffd54f"))
+		_label(mv[0], pc + cn * 0.1 + Vector3(0, -0.55, 0), cn, 0.2, Color.WHITE)
+		pk += 1
+	var vp := Vector3(-6.0, 2.0, 16.82)
+	_box(vp, Vector3(1.7, 2.5, 0.06), Color("311b92"), false, cbas)
+	_box(vp + cn * 0.05 + Vector3(0, 0.3, 0), Vector3(0.8, 0.8, 0.04), Color("fafafa"), false, cbas)
+	for dx in [-0.2, 0.2]:
+		for dy in [-0.24, 0.0, 0.24]:
+			_box(vp + cn * 0.08 + Vector3(dx, 0.3 + dy, 0), Vector3(0.13, 0.13, 0.02), Color("1a1a1a"), false, cbas)
+	_label("VI6 GAMES", vp + cn * 0.1 + Vector3(0, -0.4, 0), cn, 0.25, Color.WHITE)
+	_label("Playhouse in the city centre", vp + cn * 0.1 + Vector3(0, -0.75, 0), cn, 0.09, Color("ffca28"))
 	_end()
 	# Shoppers.
 	for i in 6:

@@ -696,7 +696,7 @@ func _update_street_life(delta: float) -> void:
 		mb.add_box(Vector3(0.6, 2.3, 0), Vector3(1.8, 0.08, 1.8), Color("ffca28"))
 		var mi := MeshInstance3D.new()
 		mi.mesh = mb.build(preload("res://scripts/mesh_builder.gd").vc_material())
-		mi.global_position = cart_at
+		mi.position = cart_at
 		_street_props.add_child(mi)
 		_vendor = Humanoid.new()
 		_street_props.add_child(_vendor)
@@ -717,7 +717,7 @@ func _update_street_life(delta: float) -> void:
 		case_mb.add_box(Vector3(0, 0.08, 0), Vector3(0.8, 0.04, 0.28), Color("b71c1c"))
 		var cm := MeshInstance3D.new()
 		cm.mesh = case_mb.build(preload("res://scripts/mesh_builder.gd").vc_material())
-		cm.global_position = busk_at + Vector3(-0.6, 0, -0.6)
+		cm.position = busk_at + Vector3(-0.6, 0, -0.6)
 		_street_props.add_child(cm)
 	elif not want and _street_props != null:
 		_street_props.queue_free()

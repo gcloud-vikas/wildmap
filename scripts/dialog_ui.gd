@@ -41,6 +41,8 @@ func open(t: String, r: Array, msg := "", close_cb := Callable()) -> void:
 	# Re-opening the same screen (tapping a row in a long list) keeps your place.
 	var keep: bool = t == title and (is_open or Time.get_ticks_msec() - _closed_at < 1500)
 	var new_words: bool = msg != message or not keep
+	if main != null and main.diag != null and t != title:
+		main.diag.log_event("dialog: " + t)
 	title = t
 	rows = r
 	message = msg

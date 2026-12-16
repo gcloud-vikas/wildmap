@@ -47,6 +47,7 @@ var party
 var papps
 var weekend
 var landmarks
+var ads
 var tutorial
 var wildlife
 var jobs
@@ -166,6 +167,7 @@ func _ready() -> void:
 	add_child(profile)
 	diag = preload("res://scripts/diag.gd").new()
 	diag.main = self
+	saves.diag = diag
 	add_child(diag)
 	boards = preload("res://scripts/boards.gd").new()
 	boards.main = self
@@ -250,6 +252,11 @@ func _ready() -> void:
 	story.setup()
 	party.setup()
 	landmarks.setup()
+	ads = preload("res://scripts/ads.gd").new()
+	ads.name = "Ads"
+	ads.main = self
+	add_child(ads)
+	ads.setup()
 	traffic.setup()
 	lights.setup()
 	jobs.setup()

@@ -225,6 +225,8 @@ func home_partners(home_id: String) -> Array:
 
 # A short scene ("video") with someone. extra: more cast entries.
 func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), extra: Array = [], vars := {}) -> void:
+	if main.diag != null:
+		main.diag.log_event("scene " + kind)
 	if kind == "parents_cafe":
 		kind = "parents"
 		extra = parents_of(id)

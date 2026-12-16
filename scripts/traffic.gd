@@ -141,6 +141,8 @@ func _spawn(near: Vector3) -> void:
 			c.rider = h
 		_place(c, 0.0)
 		cars.append(c)
+		if main.diag != null:
+			main.diag.log_event("traffic +%s (%d)" % [vt, cars.size()])
 		return
 
 

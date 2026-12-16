@@ -41,7 +41,12 @@ func delete_slot(n: int) -> void:
 	DirAccess.remove_absolute(backup_path(n))
 
 
+var diag = null
+
+
 func save_game(data: Dictionary) -> bool:
+	if diag != null:
+		diag.log_event("save")
 	data["version"] = VERSION
 	data["saved_at"] = Time.get_unix_time_from_system()
 	var text := JSON.stringify(data)

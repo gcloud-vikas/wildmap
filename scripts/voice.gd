@@ -10,6 +10,7 @@ var _checked := false
 
 
 var _next_try := 3000
+var _tries := 0
 
 
 func _check() -> void:
@@ -18,6 +19,12 @@ func _check() -> void:
 	if Time.get_ticks_msec() < _next_try:
 		return
 	_next_try = Time.get_ticks_msec() + 4000
+	# Give up after a few tries: some phones never start the engine, and asking
+	# over and over only fills the log (and the voice engine has crashed on us).
+	_tries += 1
+	if _tries > 5:
+		_checked = true
+		return
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
 		_checked = true
 		return
@@ -72,5 +79,7 @@ func say(text: String, who := "", female := false) -> void:
 	var vol: int = [0, 60, 80, 100][clampi(main.settings.sound, 0, 3)]
 	if vol == 0:
 		return
+	if main.diag != null:
+		main.diag.log_event("voice")
 	DisplayServer.tts_stop()
 	DisplayServer.tts_speak(t, _voice, vol, clampf(pitch, 0.5, 2.0), rate)

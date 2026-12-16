@@ -1102,7 +1102,7 @@ func _process(_delta: float) -> void:
 		if _inflight.has(key):
 			continue
 		_inflight[key] = job
-		_tasks[key] = WorkerThreadPool.add_task(_job.bind(job[0], job[1], job[2]))
+		_tasks[key] = WorkerThreadPool.add_task(_job.bind(job[0], job[1], job[2], _bake_bytes(job[0])))
 	# Add at most one finished chunk per frame: building its mesh and collision
 	# on the main thread is the expensive part, so spreading it out stops the
 	# stutter when you drive fast.
@@ -1135,8 +1135,8 @@ var _mutex := Mutex.new()
 var _wanted := {}
 
 
-func _job(k: Vector2i, res: int, col: bool) -> void:
-	var d := _compute_chunk(k, res, col)
+func _job(k: Vector2i, res: int, col: bool, bk: Array = []) -> void:
+	var d := _compute_chunk(k, res, col, bk)
 	_mutex.lock()
 	_done.append(d)
 	_mutex.unlock()
@@ -1193,7 +1193,7 @@ func pending_jobs() -> int:
 
 
 # Runs on a worker thread: pure data, no scene nodes.
-func _compute_chunk(k: Vector2i, res: int, col: bool) -> Dictionary:
+func _compute_chunk(k: Vector2i, res: int, col: bool, bk_in = null) -> Dictionary:
 	var out := {"key": k, "res": res, "col": col}
 	var ox := k.x * CHUNK
 	var oz := k.y * CHUNK
@@ -1216,7 +1216,9 @@ func _compute_chunk(k: Vector2i, res: int, col: bool) -> Dictionary:
 	var cols := PackedColorArray()
 	var hv := PackedFloat32Array()      # vertex heights (for collision)
 	hv.resize(n * n)
-	var bk := _baked_chunk(k)
+	# The baked bytes are looked up on the main thread and handed over, so the
+	# worker threads never touch shared data.
+	var bk: Array = _baked_unpack(bk_in if bk_in != null else _bake_bytes(k))
 	if not bk.is_empty() and BAKE_RES % res == 0:
 		# Pre-built at export time: no noise maths here, just look it up.
 		var H: PackedFloat32Array = bk[0]
@@ -1394,14 +1396,23 @@ func load_baked() -> void:
 	baked = true
 
 
-# Thread-safe: only reads the loaded bytes.
-func _baked_chunk(k: Vector2i) -> Array:
+# Main thread: this chunk's compressed bytes and size ([] if not baked).
+func _bake_bytes(k: Vector2i) -> Array:
 	if not baked:
 		return []
 	var e = _bake_index.get(k, null)
 	if e == null:
 		return []
-	var raw := _bake_data.slice(e[0], e[0] + e[1]).decompress(e[2], FileAccess.COMPRESSION_ZSTD)
+	return [_bake_data.slice(e[0], e[0] + e[1]), int(e[2])]
+
+
+# Any thread: decompress what _bake_bytes gave.
+func _baked_unpack(bb: Array) -> Array:
+	if bb.size() < 2:
+		return []
+	var raw: PackedByteArray = (bb[0] as PackedByteArray).decompress(int(bb[1]), FileAccess.COMPRESSION_ZSTD)
+	if raw.size() != int(bb[1]):
+		return []
 	var W := BAKE_RES + 3
 	var H := PackedFloat32Array()
 	H.resize(W * W)
