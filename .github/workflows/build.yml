@@ -191,8 +191,10 @@ jobs:
       # build can be read without the GitHub website.
       - name: Publish the build log
         if: always()
+        continue-on-error: true      # a log problem must never fail the build
         run: |
           (echo "result for ${GITHUB_SHA} (${{ needs.meta.outputs.version }}): ${{ job.status }}"; cat "$RUNNER_TEMP/android.log" 2>/dev/null; ls -la build 2>/dev/null) > /tmp/android.log
+          git reset -q --hard           # the build edited export_presets.cfg; drop that first
           git switch --orphan ci-logs-build-new
           git rm -rf . -q || true
           cp /tmp/android.log android.log
