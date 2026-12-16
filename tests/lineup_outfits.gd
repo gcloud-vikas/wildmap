@@ -58,6 +58,18 @@ func _process(_d: float) -> void:
 		{"female": false, "skin": dark, "hair": black, "hair_style": 5, "top": 17, "shirt": Color("8d1c2e"), "pants": Color("1b1b1b"), "shoe": 4},
 		{"female": false, "skin": brown, "hair": black, "hair_style": 2, "facial": 5, "top": 4, "shirt": Color("1b1b1b"), "pants": Color("1b1b1b"), "shoe": 4},
 	]
+	var details := [
+		{"female": false, "skin": tan, "hair": black, "hair_style": 0, "hair_tex": 1, "top": 0, "print": 4, "shirt": Color("1b1b1b"), "bottom": 0, "pants": Color("1f3a5f"), "belt": 1, "shoe": 0, "shoes": Color("f2f2f2")},
+		{"female": true, "skin": light, "hair": Color("6b4a2b"), "hair_style": 1, "hair_tex": 3, "top": 6, "print": 2, "shirt": Color("fafafa"), "bottom": 0, "pants": Color("6f8fb8"), "belt": 2, "shoe": 0, "shoes": Color("f2f2f2")},
+		{"female": false, "skin": brown, "hair": Color("3b2414"), "hair_style": 5, "hair_tex": 2, "top": 2, "shirt": Color("c62828"), "bottom": 3, "pants": Color("212121"), "shoe": 0, "shoes": Color("1a1a1a")},
+		{"female": true, "skin": dark, "hair": Color("e57399"), "hair_style": 7, "hair_tex": 2, "top": 1, "shirt": Color("e3f2fd"), "bottom": 10, "pants": Color("212121"), "belt": 2, "shoe": 3, "shoes": Color("1a1a1a")},
+		{"female": false, "skin": light, "hair": blond, "hair_style": 9, "hair_tex": 1, "top": 23, "shirt": Color("212121"), "bottom": 0, "pants": Color("2c3240"), "belt": 2, "shoe": 1, "shoes": Color("3e2723")},
+		{"female": true, "skin": tan, "hair": Color("6a1b9a"), "hair_style": 3, "hair_tex": 3, "top": 29, "print": 3, "shirt": Color("26a69a"), "bottom": 1, "pants": Color("212121"), "shoe": 0, "shoes": Color("f2f2f2")},
+		{"female": false, "skin": dark, "hair": black, "hair_style": 8, "hair_tex": 2, "top": 28, "shirt": Color("f5f5dc"), "bottom": 0, "pants": Color("c9b48a"), "belt": 1, "shoe": 4},
+	]
+	if "--details" in OS.get_cmdline_user_args():
+		beach = details
+		party = details
 	if f == 2:
 		main.story._t = 9999.0
 		main.dialog.close()
@@ -88,6 +100,9 @@ func _process(_d: float) -> void:
 		l.omni_range = 9.0
 		l.light_energy = 1.4
 		cs.add_child(l)
+	if f == 45 and "--details" in OS.get_cmdline_user_args():
+		for n in nodes:
+			n.rotation.y = 0.0
 	if f == 60:
 		get_viewport().get_texture().get_image().save_png("/home/claude/deliver/Wildmap-outfits-party.png")
 		get_tree().quit()

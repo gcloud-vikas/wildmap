@@ -81,6 +81,14 @@ func _look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 	if pool.size() < LOOK_POOL:
 		var l := _make_look(kind, gang, pos)
 		l["width"] = snappedf(l.get("width", 1.0), 0.05)
+		if kind == "civ":
+			# Variety: textured hair, prints on tees, belts.
+			if _rng.randf() < 0.35:
+				l["hair_tex"] = 1 + _rng.randi() % 3
+			if _rng.randf() < 0.25:
+				l["print"] = 1 + _rng.randi() % 5
+			if _rng.randf() < 0.3:
+				l["belt"] = 1 + _rng.randi() % 3
 		pool.append(l)
 		_look_pool[pk] = pool
 		return l.duplicate(true)

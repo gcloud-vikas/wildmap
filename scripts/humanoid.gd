@@ -556,6 +556,77 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 				box.call("ft_" + s, Vector3(0, -0.055, -0.06), Vector3(0.185, 0.02, 0.305), Color("fafafa"))
 		box.call("chest", Vector3(0.18 * sx * (0.9 if female else 1.0), 0.26, 0), Vector3(0.14 * j, 0.1, 0.26 * j), skin if sleeveless else top_col)
 
+	# ---------------------------------------------------------------- details
+	# Small pieces that make clothes read as real garments: collars, buttons,
+	# pockets, zips, hoodie strings, a belt, a print on the tee; and texture in
+	# the hair (strands, highlights or ombre). All optional extras on top of
+	# the basic shapes, so every outfit has more combinations.
+	var covered := long_top or top in [9, 10, 18]
+	var dk := top_col.darkened(0.25)
+	if top in [1, 4, 17, 26, 27, 28, 12, 13, 23]:
+		var ccol: Color = Color("fafafa") if top in [4, 26] else top_col.lightened(0.12)
+		for cx in [-0.065, 0.065]:
+			box.call("chest", Vector3(cx, 0.295, -0.12), Vector3(0.1, 0.045, 0.03), ccol)
+	if top in [1, 27, 28, 17]:
+		for by in [0.24, 0.16, 0.08, 0.0]:
+			box.call("chest", Vector3(0, by, -0.143), Vector3(0.018, 0.018, 0.006), dk)
+	if top == 2:
+		box.call("spine", Vector3(0, 0.08, -0.128), Vector3(waist * 0.55, 0.1, 0.008), dk)
+		for hx in [-0.04, 0.04]:
+			box.call("chest", Vector3(hx, 0.22, -0.145), Vector3(0.012, 0.12, 0.006), Color("eeeeee"))
+		box.call("chest", Vector3(0, 0.32, 0.13), Vector3(chest_w * 0.7, 0.06, 0.05), top_col)
+	if top in [3, 11, 23]:
+		box.call("chest", Vector3(0, 0.14, -0.142 * j), Vector3(0.014, 0.3, 0.008), Color("9e9e9e"))
+		box.call("spine", Vector3(0, 0.13, -0.127 * j), Vector3(0.014, 0.26, 0.008), Color("9e9e9e"))
+	var pr: int = int(look.get("print", 0))
+	if pr > 0 and top in [0, 2, 6, 14, 29, 34, 37]:
+		var py: float = 0.12 if female else 0.16
+		var pz: float = -0.183 if female else -0.143
+		var pc2: Color = Color("fafafa") if top_col.v < 0.55 else Color("212121")
+		match pr:
+			1:   # chest stripe band
+				box.call("chest", Vector3(0, py, pz), Vector3(chest_w + 0.004, 0.05, 0.006), pc2)
+			2:   # heart
+				for hx2 in [-0.025, 0.025]:
+					box.call("chest", Vector3(hx2, py + 0.02, pz), Vector3(0.045, 0.04, 0.006), Color("e53935"))
+				box.call("chest", Vector3(0, py - 0.01, pz), Vector3(0.05, 0.05, 0.006), Color("e53935"), )
+			3:   # star
+				box.call("chest", Vector3(0, py, pz), Vector3(0.1, 0.022, 0.006), Color("ffca28"))
+				box.call("chest", Vector3(0, py, pz), Vector3(0.022, 0.1, 0.006), Color("ffca28"))
+			4:   # a six-pip dice (VI6 Games)
+				box.call("chest", Vector3(0, py, pz), Vector3(0.1, 0.1, 0.006), Color("fafafa"))
+				for dx in [-0.024, 0.024]:
+					for dy in [-0.028, 0.0, 0.028]:
+						box.call("chest", Vector3(dx, py + dy, pz - 0.004), Vector3(0.016, 0.016, 0.004), Color("1a1a1a"))
+			5:   # sun
+				box.call("chest", Vector3(0, py, pz), Vector3(0.08, 0.08, 0.006), Color("ffb300"))
+				box.call("chest", Vector3(0, py, pz), Vector3(0.12, 0.02, 0.005), Color("ffb300"))
+				box.call("chest", Vector3(0, py, pz), Vector3(0.02, 0.12, 0.005), Color("ffb300"))
+	if bottom in [0, 3] and not covered:
+		# Jeans: back pockets and front pocket seams.
+		for qx in [-0.07, 0.07]:
+			box.call("hips", Vector3(qx * w, -0.01, 0.122), Vector3(0.08, 0.08, 0.006), pants.darkened(0.12))
+			box.call("hips", Vector3(qx * w * 1.5, 0.05, -0.122), Vector3(0.012, 0.08, 0.006), pants.lightened(0.15))
+	var belt: int = int(look.get("belt", 0))
+	if belt > 0 and bottom in [0, 1, 6, 10] and not covered:
+		var bcol: Color = [Color("6d4c41"), Color("1a1a1a"), Color("eeeeee")][belt - 1]
+		box.call("hips", Vector3(0, 0.105, 0), Vector3(hip_w + 0.012, 0.035, 0.252), bcol)
+		box.call("hips", Vector3(0, 0.105, -0.128), Vector3(0.045, 0.035, 0.006), Color("cfd8dc"))
+	var ht: int = int(look.get("hair_tex", 0))
+	if ht > 0 and hat == 0 and hair_style != 2:
+		var top_y: float = {5: 0.445, 4: 0.395}.get(hair_style, 0.395)
+		var back_z: float = {1: 0.172, 5: 0.215, 7: 0.175, 8: 0.18}.get(hair_style, 0.158)
+		var hcol: Color = hair.darkened(0.25) if ht == 1 else hair.lightened(0.35)
+		if ht == 3:
+			# Ombre: lighter towards the ends (lower back of the hair).
+			box.call("head", Vector3(0, 0.12, back_z + 0.002), Vector3(0.3, 0.12, 0.006), hair.lightened(0.3))
+			if hair_style in [1, 3, 7, 8]:
+				box.call("head", Vector3(0, 0.0, back_z + 0.002), Vector3(0.3, 0.12, 0.006), hair.lightened(0.45))
+		else:
+			for k in 5:
+				var sx5 := -0.12 + k * 0.06
+				box.call("head", Vector3(sx5, top_y, 0.02), Vector3(0.012 if ht == 1 else 0.025, 0.006, 0.26), hcol)
+				box.call("head", Vector3(sx5 + 0.02, 0.24, back_z + 0.002), Vector3(0.012 if ht == 1 else 0.022, 0.18, 0.006), hcol)
 	return mb.build(MB.vc_material())
 
 

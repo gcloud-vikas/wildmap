@@ -2,7 +2,8 @@
 extends Node
 
 const SKINS := [Color("f6d7bd"), Color("f1c7a5"), Color("d9a77e"), Color("b07a52"), Color("8a5a3b"), Color("5e3b26")]
-const HAIRS := [Color("1a120b"), Color("3b2414"), Color("6b4a2b"), Color("b8915a"), Color("d9c27a"), Color("a33a2a"), Color("777777")]
+const HAIRS := [Color("1a120b"), Color("3b2414"), Color("6b4a2b"), Color("b8915a"), Color("d9c27a"), Color("a33a2a"), Color("777777"),
+	Color("e8e4d8"), Color("7b1e3a"), Color("e57399"), Color("3f51b5"), Color("6a1b9a"), Color("00897b")]
 const STYLES := ["Short", "Long", "Buzz", "Ponytail", "Bun", "Curly", "Mohawk", "Bob", "Wavy blowout", "Slicked back"]
 const INTERESTS := ["Auto", "Men", "Women", "Everyone"]   # Auto = the opposite of your body
 const BOTTOMS := ["Jeans / trousers", "Shorts", "Skirt", "Track pants", "Dhoti", "Swim shorts", "Denim shorts", "Sparkly skirt", "Board shorts", "Sarong", "Pencil skirt", "Leather mini skirt"]
@@ -12,6 +13,9 @@ const TOPS := ["T-shirt", "Shirt", "Hoodie", "Jacket", "Suit", "Kurta", "Tank to
 	"Open-collar tux", "Knit polo", "Linen shirt", "Gym tank", "High-waist bikini",
 	"Pyjamas", "Nightgown", "Sleep tank & shorts", "Big sleep tee", "Cami & shorts", "Short nightie", "Tee & sleep shorts"]
 const PATTERNS := ["Plain", "Stripes", "Flowers"]
+const HAIR_TEX := ["Smooth", "Strands", "Highlights", "Ombre"]
+const PRINTS := ["No print", "Chest stripe", "Heart", "Star", "VI6 dice", "Sun"]
+const BELTS := ["No belt", "Brown belt", "Black belt", "White belt"]
 const FACIAL := ["Clean shaven", "Stubble", "Moustache", "Goatee", "Short beard", "Full beard"]
 const GLASSES := ["None", "Sunglasses", "Glasses"]
 const SHOE_TYPES := ["Sneakers", "Boots", "Sandals", "Heels", "Formal", "Barefoot"]
@@ -29,7 +33,7 @@ const BUILDS := [["Slim", 0.9], ["Regular", 1.0], ["Broad", 1.12], ["Toned", 1.0
 
 var main
 var look := {}
-var _idx := {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0, "pattern": 0}
+var _idx := {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0, "pattern": 0, "hair_tex": 0, "print": 0, "belt": 0}
 var _mode := "all"
 var _done := Callable()
 var _start_idx := {}
@@ -44,6 +48,7 @@ func current_look() -> Dictionary:
 		"female": _idx.female == 1, "bottom": _idx.bottom, "hat": _idx.hat,
 		"hat_color": HAT_COLORS[_idx.hatc], "facial": int(_idx.beard),
 		"top": int(_idx.top), "shoe": int(_idx.shoe), "glasses": int(_idx.glasses), "pattern": int(_idx.get("pattern", 0)),
+		"hair_tex": int(_idx.get("hair_tex", 0)), "print": int(_idx.get("print", 0)), "belt": int(_idx.get("belt", 0)),
 		"eyes": EYES[int(_idx.eyes)],
 		"lips": LIPS[int(_idx.lips)] if int(_idx.lips) >= 0 else (LIPS[0] if _idx.female == 1 else LIPS[1]),
 		"acc": {"earrings": _idx.earrings == 1, "necklace": _idx.necklace == 1, "watch": _idx.watch == 1,
@@ -103,7 +108,7 @@ func wear(o: Dictionary) -> void:
 
 
 func reset() -> void:
-	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0, "pattern": 0}
+	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0, "pattern": 0, "hair_tex": 0, "print": 0, "belt": 0}
 	_apply()
 
 
@@ -151,6 +156,7 @@ func _show(title: String) -> void:
 	if _mode in ["all", "hair"]:
 		rows.append({"label": "Hair style", "value": STYLES[_idx.style], "call": func(): _cycle("style", STYLES.size(), title)})
 		rows.append({"label": "Hair colour", "value": "%d / %d" % [_idx.hair + 1, HAIRS.size()], "call": func(): _cycle("hair", HAIRS.size(), title)})
+		rows.append({"label": "Hair texture", "value": HAIR_TEX[int(_idx.get("hair_tex", 0))], "call": func(): _cycle("hair_tex", HAIR_TEX.size(), title)})
 		if _idx.female == 0:
 			rows.append({"label": "Facial hair", "value": FACIAL[int(_idx.beard)], "call": func(): _cycle("beard", FACIAL.size(), title)})
 		rows.append({"label": "Lip colour", "value": "Natural" if int(_idx.lips) < 0 else "%d / %d" % [int(_idx.lips) + 1, LIPS.size()], "call": func():
@@ -167,7 +173,9 @@ func _show(title: String) -> void:
 			_idx["pattern"] = (int(_idx.get("pattern", 0)) + 1) % PATTERNS.size()
 			_apply()
 			_show(title)})
+		rows.append({"label": "Print", "sub": "On tees, tanks, hoodies", "value": PRINTS[int(_idx.get("print", 0))], "call": func(): _cycle("print", PRINTS.size(), title)})
 		rows.append({"label": "Bottoms", "value": BOTTOMS[_idx.bottom], "call": func(): _cycle("bottom", BOTTOMS.size(), title)})
+		rows.append({"label": "Belt", "value": BELTS[int(_idx.get("belt", 0))], "call": func(): _cycle("belt", BELTS.size(), title)})
 		rows.append({"label": "Bottoms colour", "value": "%d / %d" % [_idx.pants + 1, PANTS.size()], "call": func(): _cycle("pants", PANTS.size(), title)})
 		rows.append({"label": "Shoes", "value": SHOE_TYPES[int(_idx.shoe)], "call": func(): _cycle("shoe", SHOE_TYPES.size(), title)})
 		rows.append({"label": "Shoe colour", "value": "%d / %d" % [_idx.shoes + 1, SHOES.size()], "call": func(): _cycle("shoes", SHOES.size(), title)})
