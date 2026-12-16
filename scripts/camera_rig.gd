@@ -12,6 +12,8 @@ var cam: Camera3D
 var _since_drag := 10.0
 var _off_yaw := 0.0          # your chosen angle relative to the vehicle
 var _user_pitch := -0.22
+var _last_v := 0.0
+var _shake := 0.0
 
 
 func _ready() -> void:
@@ -96,10 +98,28 @@ func _process(delta: float) -> void:
 			_off_yaw = wrapf(yaw - heading, -PI, PI)
 			_user_pitch = pitch
 		elif _since_drag > 0.4 and Vector2(v.x, v.z).length() > 3.0:
+			var spd: float = Vector2(v.x, v.z).length()
+			# After a few seconds without touching the camera, drift back behind
+			# the car (like GTA) when driving properly.
+			if _since_drag > 3.5 and spd > 10.0:
+				_off_yaw = lerpf(_off_yaw, 0.0, 1.0 - exp(-0.8 * delta))
+			# Look a little into the turn.
+			var avl = target.get("angular_velocity")
+			var lead: float = clampf(-(avl as Vector3).y * 0.18, -0.25, 0.25) if avl is Vector3 else 0.0
 			var rev: float = PI if target.forward_speed() < -1.0 and absf(_off_yaw) < 0.5 else 0.0
-			yaw = lerp_angle(yaw, heading + _off_yaw + rev, 1.0 - exp(-2.5 * delta))
+			yaw = lerp_angle(yaw, heading + _off_yaw + rev + lead, 1.0 - exp(-2.5 * delta))
 			pitch = lerpf(pitch, _user_pitch, 1.0 - exp(-1.5 * delta))
+		# Sense of speed: a wider view and a slightly longer arm when fast.
+		var sp2: float = Vector2(v.x, v.z).length()
+		cam.fov = lerpf(cam.fov, 70.0 + clampf((sp2 - 15.0) / 30.0, 0.0, 1.0) * 12.0, 1.0 - exp(-2.0 * delta))
+		arm.spring_length += clampf((sp2 - 20.0) / 30.0, 0.0, 1.0) * 1.5 * (1.0 - exp(-3.0 * delta))
+		# A jolt when the car hits something hard.
+		var dv: float = _last_v - sp2
+		_last_v = sp2
+		if dv > 6.0:
+			_shake = minf(0.35, dv * 0.03)
 	else:
+		cam.fov = lerpf(cam.fov, 70.0, 1.0 - exp(-3.0 * delta))
 		var want := 5.5
 		var it = ui.main.interiors if ui != null and ui.main != null else null
 		if it != null and it.inside():
@@ -108,6 +128,9 @@ func _process(delta: float) -> void:
 
 	global_position = global_position.lerp(_focus(), 1.0 - exp(-18.0 * delta))
 	rotation = Vector3(pitch, yaw, 0.0)
+	if _shake > 0.0:
+		_shake = maxf(0.0, _shake - delta)
+		rotation += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.12
 	# Never let the camera dip under the sea surface.
 	var under: float = (-3.0 + 0.45) - cam.global_position.y
 	if under > 0.0:

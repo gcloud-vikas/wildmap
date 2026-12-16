@@ -281,6 +281,14 @@ func take_damage(amount: float, _from = null) -> void:
 	if _from is Node3D and is_instance_valid(_from):
 		last_hit_from = (_from as Node3D).global_position
 		last_hit_t = Time.get_ticks_msec() / 1000.0
+		# Cover: something solid right between you and the shooter (a car, a
+		# low wall, a corner) takes most of the hit.
+		var to_att: Vector3 = (_from as Node3D).global_position - global_position
+		to_att.y = 0.0
+		if to_att.length() > 2.5:
+			var cp = _ray(global_position + Vector3.UP * 0.8, global_position + Vector3.UP * 0.8 + to_att.normalized() * 1.6)
+			if cp != null and cp.collider != _from and not cp.collider.is_in_group("terrain"):
+				amount *= 0.4
 	if armor > 0.0:
 		var a := minf(armor, amount * 0.7)
 		armor -= a
@@ -434,8 +442,20 @@ func respawn() -> void:
 	revive_at(world.spawn_point)
 
 
+var aim_target = null          # who the aim assist is locked on (for the HUD reticle)
+
+
 func _aim_target(w: String):
 	var d: Dictionary = W.DATA[w]
+	# Sticky: keep the same target while it stays roughly in front and in view,
+	# so the aim doesn't flick between people in a crowd.
+	if aim_target != null and is_instance_valid(aim_target) and not (aim_target.has_method("is_dead") and aim_target.is_dead()):
+		var tv: Vector3 = aim_target.global_position - global_position
+		var fw0: Vector3 = cam.forward_flat() if cam else facing_dir()
+		if tv.length() <= maxf(float(d.range), 3.0) and fw0.dot(Vector3(tv.x, 0, tv.z).normalized()) > 0.55:
+			var h0 = _ray(global_position + Vector3.UP * 1.4, aim_target.global_position + Vector3.UP * 1.2)
+			if h0 == null or h0.collider == aim_target:
+				return aim_target
 	var fwd: Vector3 = cam.forward_flat() if cam else facing_dir()
 	var best = null
 	var best_score := INF
@@ -455,9 +475,13 @@ func _aim_target(w: String):
 		if hit != null and hit.collider != n:
 			continue
 		var score := dist * (2.0 - dot)
+		# Prefer whoever is actually fighting you.
+		if n.get("state") == "attack" and n.get("target") == self:
+			score *= 0.5
 		if score < best_score:
 			best_score = score
 			best = n
+	aim_target = best
 	return best
 
 
@@ -482,6 +506,7 @@ func _do_attack(delta: float, held: bool, pressed: bool) -> bool:
 	if not held and not pressed:
 		if human.overlay.begins_with("aim"):
 			human.clear()
+		aim_target = null
 		return false
 	human.hold(d.pose)
 	var target = _aim_target(weapon)

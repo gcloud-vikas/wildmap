@@ -36,6 +36,12 @@ var _dropped := false
 var _rng := RandomNumberGenerator.new()
 var _anim_acc := 0.0
 var _anim_n := 0
+var _stagger := 0.0          # knocked back by a hit: no shooting for a moment
+var _push := Vector3.ZERO
+var _strafe := 1.0
+var _strafe_t := 0.0
+var _move := Vector3.ZERO     # set by _do_attack: strafe / back off instead of walking at the target
+var _max_hp := 50.0
 
 
 var female := false
@@ -67,6 +73,7 @@ func setup(look: Dictionary) -> void:
 		_:
 			hp = 45.0
 			brave = _rng.randf() < 0.2
+	_max_hp = hp
 
 
 func is_dead() -> bool:
@@ -124,6 +131,13 @@ func take_damage(amount: float, from = null) -> void:
 		_die(from)
 		return
 	human.play("hit", 0.25)
+	# Hit reaction: a short stagger and a push away from the attacker.
+	_stagger = 0.35
+	if from is Node3D and is_instance_valid(from):
+		var away: Vector3 = global_position - (from as Node3D).global_position
+		away.y = 0.0
+		if away.length() > 0.01:
+			_push = away.normalized() * clampf(amount * 0.12, 1.5, 4.0)
 	if from != null:
 		if kind != "civ" or brave:
 			attack(from)
@@ -211,19 +225,32 @@ func _physics_process(delta: float) -> void:
 			if _state_t > 9.0:
 				start_wander(world.block_index(global_position))
 		"attack":
-			spd = _do_attack(delta)
+			_move = Vector3.ZERO
+			if _stagger > 0.0:
+				_stagger -= delta
+				spd = 0.0
+			else:
+				spd = _do_attack(delta)
 			if state != "attack":
 				return
 			var tv: Vector3 = target.global_position - global_position
 			tv.y = 0.0
 			want = tv.normalized() if tv.length() > 0.01 else Vector3.ZERO
-			if spd == 0.0 and tv.length() > 0.01:
+			if _move != Vector3.ZERO:
+				# Strafing / backing off: keep facing the target while moving.
+				want = _move
+				spd = _move.length()
+				want = want.normalized()
+				if tv.length() > 0.01:
+					facing = lerp_angle(facing, atan2(-tv.x, -tv.z), 1.0 - exp(-10.0 * delta))
+			elif spd == 0.0 and tv.length() > 0.01:
 				facing = lerp_angle(facing, atan2(-tv.x, -tv.z), 1.0 - exp(-10.0 * delta))
 
-	if want != Vector3.ZERO and spd > 0.0:
+	if want != Vector3.ZERO and spd > 0.0 and _move == Vector3.ZERO:
 		facing = lerp_angle(facing, atan2(-want.x, -want.z), 1.0 - exp(-8.0 * delta))
-	velocity.x = want.x * spd
-	velocity.z = want.z * spd
+	velocity.x = want.x * spd + _push.x
+	velocity.z = want.z * spd + _push.z
+	_push = _push.move_toward(Vector3.ZERO, 12.0 * delta)
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	var hv := Vector3(velocity.x, 0, velocity.z)
@@ -271,7 +298,28 @@ func _do_attack(_delta: float) -> float:
 	if dist > float(d.range) * 0.6 or not sees:
 		human.clear()
 		return 5.0
+	# Badly hurt gang members run for it (cops hold their ground).
+	if kind == "gang" and hp < _max_hp * 0.25 and _rng.randf() < 0.01:
+		state = "attack"
+		flee_from_hurt()
+		return 0.0
 	human.hold(d.pose)
+	# Don't stand still: side-step while shooting, back off if you get too close.
+	_strafe_t -= get_physics_process_delta_time()
+	if _strafe_t <= 0.0:
+		_strafe_t = _rng.randf_range(1.2, 2.8)
+		_strafe = -_strafe if _rng.randf() < 0.7 else _strafe
+	var tv2: Vector3 = target.global_position - global_position
+	tv2.y = 0.0
+	var side := Vector3(-tv2.z, 0, tv2.x).normalized() * _strafe
+	if dist < float(d.range) * 0.2:
+		_move = (-tv2.normalized() * 2.2 + side * 0.8)
+	elif _rng.randf() < 0.85:
+		_move = side * 1.6
+	var ahead: Vector3 = global_position + _move.normalized() * 1.2
+	if _move != Vector3.ZERO and _line_blocked(ahead):
+		_strafe = -_strafe
+		_move = Vector3.ZERO
 	if _cool <= 0.0:
 		_cool = float(d.rate) * 2.5 + _rng.randf_range(0.2, 0.8)
 		var origin := global_position + Vector3.UP * 1.45
@@ -286,6 +334,18 @@ func _do_attack(_delta: float) -> float:
 			if fx:
 				fx.tracer(muzzle, e)
 	return 0.0
+
+
+func flee_from_hurt() -> void:
+	state = "wander"
+	flee_from(target.global_position if target != null and is_instance_valid(target) else global_position)
+
+
+# Would a step to p walk into a wall (or off into water)?
+func _line_blocked(p: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.9, p + Vector3.UP * 0.9)
+	q.exclude = [get_rid()]
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _try_step(hv: Vector3, delta: float) -> void:

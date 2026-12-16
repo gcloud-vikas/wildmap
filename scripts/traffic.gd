@@ -420,8 +420,22 @@ func _physics_process(delta: float) -> void:
 			target *= 1.25
 			if _update_lift(c, delta):
 				target = 0.0
-		var acc := (5.0 if c.get("lift", false) else 3.0) if target > c.speed else 9.0
+		if obst < INF:
+			# Plan the stop: a speed you can still stop from comfortably (no
+			# sudden slam unless something cuts right in front).
+			target = minf(target, sqrt(maxf(0.0, 2.0 * 4.0 * (obst - 3.0))))
+		var acc := (5.0 if c.get("lift", false) else 3.0) if target > c.speed else (9.0 if obst < 6.0 else 4.5)
 		c.speed = move_toward(c.speed, target, acc * delta)
+		# Indicators before a turn (and while turning).
+		var ind := 0
+		if c.nxt >= 0 and (c.turn or left < 30.0):
+			var d1 := _dir(c.from, c.to) if not c.turn else _dir(c.from, c.to)
+			var d2 := _dir(c.to, c.nxt)
+			if d1.angle_to(d2) > 0.45:
+				ind = 1 if d2.dot(_right(d1)) > 0.0 else -1
+		if c.lane_to < 0.0 and c.lane > -LANE * 0.5:
+			ind = -1      # pulling out to overtake
+		car.set_indicator(ind)
 		_advance(c, c.speed * delta)
 		_place(c, delta)
 		_check_crash(c)

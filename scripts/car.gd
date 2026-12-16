@@ -306,6 +306,40 @@ func _lights(heads: Array, tails: Array, size: Vector3, parent: Node3D) -> void:
 		parent.add_child(m)
 
 
+# Turn indicators (amber, blinking): side -1 left, 1 right, 0 off. Built on
+# first use, so cars that never indicate cost nothing.
+var _ind: Array = []
+static var _ind_mat: StandardMaterial3D
+
+
+func set_indicator(side: int) -> void:
+	if _ind.is_empty():
+		if side == 0:
+			return
+		if _ind_mat == null:
+			_ind_mat = StandardMaterial3D.new()
+			_ind_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			_ind_mat.albedo_color = Color(1.0, 0.62, 0.05)
+		var T: Dictionary = TYPES.get(vtype, TYPES.sedan)
+		var sz: Vector3 = T.size if T.has("size") else Vector3(0.5, 0.5, 2.0)
+		var y: float = 0.48 + sz.y / 2.0 + 0.08 if not is_bike else 0.8
+		var hx: float = sz.x / 2.0 + 0.02 if not is_bike else 0.2
+		var hz: float = sz.z / 2.0 + 0.03 if not is_bike else 1.0
+		for sx in [1.0, -1.0]:          # +x is the car's left, -x its right
+			var mb := MB.new()
+			mb.add_box(Vector3(sx * hx, y, hz), Vector3(0.14, 0.1, 0.05), Color.WHITE)
+			mb.add_box(Vector3(sx * hx, y, -hz), Vector3(0.14, 0.1, 0.05), Color.WHITE)
+			var mi := MeshInstance3D.new()
+			mi.mesh = mb.build(_ind_mat)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visible = false
+			(_lean_node if is_bike and _lean_node != null else self).add_child(mi)
+			_ind.append(mi)
+	var on: bool = side != 0 and fmod(Time.get_ticks_msec() / 1000.0, 0.8) < 0.4
+	_ind[0].visible = on and side < 0
+	_ind[1].visible = on and side > 0
+
+
 # Where a rider sits (local space) for showing the player on a bike.
 var speed_mul := 1.0            # auto drive goes faster than normal
 
@@ -423,7 +457,10 @@ func _physics_process(delta: float) -> void:
 	# Steering gets gentler with speed (in m/s, the same for every vehicle), so a
 	# full turn at 150 km/h is a wide sweep, not a flip.
 	var max_steer := lerpf(0.55, 0.07, clampf(spd / 42.0, 0.0, 1.0))
-	_steer = move_toward(_steer, -steer_in * max_steer, 2.5 * delta)
+	# Turn in smoothly, but let go / counter-steer quicker (feels responsive, not floaty).
+	var want_steer := -steer_in * max_steer
+	var back: bool = absf(want_steer) < absf(_steer) or signf(want_steer) != signf(_steer)
+	_steer = move_toward(_steer, want_steer, (4.5 if back else 2.5) * delta)
 	steering = _steer
 
 	var ef := 0.0
@@ -477,6 +514,32 @@ func _physics_process(delta: float) -> void:
 		var rr := angular_velocity.dot(fa)
 		apply_torque(fa * (re * mass * 18.0 - rr * mass * 2.0))
 		apply_central_force(-global_basis.y * mass * minf(spd * spd * 0.004, 6.0))
+		# Strongest at everyday speeds; fades out at high speed, where extra
+		# force would tip a car over in a full-lock turn.
+		var assist: float = clampf((32.0 - spd) / 12.0, 0.0, 1.0)
+		# Only while the car sits flat on its wheels: pushing a leaning car only tips it further.
+		if global_basis.y.y < 0.92:
+			assist = 0.0
+		if driver != null and not handbrake and spd > 4.0 and assist > 0.0:
+			# Stability assist: if the car rotates much faster than the steering
+			# asks for (a spin starting), ease the rotation back...
+			var want_yaw := fwd * tan(steering) / 2.6
+			var yaw_rate := angular_velocity.dot(global_basis.y)
+			# Only correct over-rotation (a spin): turning less than asked is
+			# left alone (pushing it into the turn would roll the car).
+			var excess := 0.0
+			if signf(yaw_rate) != signf(want_yaw) and absf(yaw_rate) > 0.25:
+				excess = yaw_rate
+			elif absf(yaw_rate) > absf(want_yaw):
+				excess = yaw_rate - want_yaw
+			if absf(excess) > 0.25:
+				apply_torque(-global_basis.y * signf(excess) * (absf(excess) - 0.25) * mass * 6.0 * assist)
+			# ...and grip: soak up some sideways slide so it goes where it points.
+			var side := global_basis.x
+			var slip := linear_velocity.dot(side)
+			# (Only small slides: after a crash the car must be free to slide.)
+			if absf(slip) < 2.5 and global_basis.y.y > 0.97:
+				apply_central_force(-side * slip * mass * 1.2 * assist)
 
 	# Put the car back on its wheels if it ends up on its side or roof.
 	if global_basis.y.y < 0.3 and spd < 2.0:

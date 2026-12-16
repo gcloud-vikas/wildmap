@@ -270,6 +270,20 @@ func _draw_hud(s: float) -> void:
 	draw_string(_font, r.position + Vector2(12 * s, 31 * s), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * s), Color.WHITE)
 	draw_string(_font, r.position + Vector2(r.size.x - 22 * s, 31 * s), ">", HORIZONTAL_ALIGNMENT_LEFT, -1, int(20 * s), Color(1, 1, 1, 0.6))
 	_draw_minimap(s)
+	# Lock-on brackets on whoever the aim assist has picked.
+	var at = player.get("aim_target")
+	if at != null and is_instance_valid(at) and player.human.overlay.begins_with("aim") and main.cam_rig != null:
+		var wp: Vector3 = at.global_position + Vector3.UP * 1.1
+		var cam3: Camera3D = main.cam_rig.cam
+		if not cam3.is_position_behind(wp):
+			var sp: Vector2 = cam3.unproject_position(wp)
+			var hb := 18.0 * s
+			var col := Color(1, 0.25, 0.2, 0.9)
+			for cx in [-1.0, 1.0]:
+				for cy in [-1.0, 1.0]:
+					var c0 := sp + Vector2(cx, cy) * hb
+					draw_line(c0, c0 - Vector2(cx * hb * 0.5, 0), col, 3.0 * s)
+					draw_line(c0, c0 - Vector2(0, cy * hb * 0.5), col, 3.0 * s)
 	# Red marker at the screen edge pointing to whoever just hit you.
 	var hit_age: float = Time.get_ticks_msec() / 1000.0 - player.last_hit_t
 	if player.last_hit_from != null and hit_age < 1.8:
