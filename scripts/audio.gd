@@ -32,6 +32,10 @@ var _siren: AudioStreamPlayer3D
 var _ambulance: AudioStreamPlayer
 var _music: AudioStreamPlayer3D
 var _waves: AudioStreamPlayer
+var _road: AudioStreamPlayer       # tyres on gravel/grass when driving off the road
+var _screech: AudioStreamPlayer    # tyres sliding
+var _city: AudioStreamPlayer       # distant traffic hum in the city
+var _area: AudioStreamPlayer       # quiet music in some places (beach, park, mall front)
 var _t := 0.0
 var _chat_t := 4.0
 var _bird_t := 6.0
@@ -68,6 +72,14 @@ func _ready() -> void:
 	add_child(_music)
 	_waves = AudioStreamPlayer.new()
 	add_child(_waves)
+	_road = AudioStreamPlayer.new()
+	add_child(_road)
+	_screech = AudioStreamPlayer.new()
+	add_child(_screech)
+	_city = AudioStreamPlayer.new()
+	add_child(_city)
+	_area = AudioStreamPlayer.new()
+	add_child(_area)
 	_menu_music = AudioStreamPlayer.new()
 	add_child(_menu_music)
 	_radio = AudioStreamPlayer.new()
@@ -203,6 +215,15 @@ func _process(delta: float) -> void:
 		var thr: float = 1.0 if main.ui.is_held("gas") or main.ui.get_move().y > 0.3 else 0.0
 		_engine.pitch_scale = clampf(0.75 + spd / 22.0 + thr * 0.12, 0.6, 2.6)
 		_engine.volume_db = _db() - 8.0 + thr * 3.0
+		# Tyres: crunch off the road, squeal when sliding.
+		if v.get("vtype") != "heli" and v.has_method("forward_speed"):
+			var vp: Vector3 = v.global_position
+			var off_road: bool = absf(vp.x) > main.world.city_half() + 5.0 or absf(vp.z) > main.world.city_half() + 5.0
+			off_road = off_road and not main.terrain.on_road(vp.x, vp.z)
+			var dirt: bool = off_road or main.terrain.on_dirt(vp.x, vp.z)
+			_loop(_road, "gravel", dirt and spd > 2.0, _db() - 14.0 + clampf(spd / 25.0, 0.0, 1.0) * 8.0, clampf(0.8 + spd / 40.0, 0.8, 1.6))
+			var slip: float = absf(v.linear_velocity.dot(v.global_basis.x))
+			_loop(_screech, "screech", not dirt and slip > 4.5 and spd > 8.0, _db() - 12.0 + clampf((slip - 4.5) / 6.0, 0.0, 1.0) * 6.0, 1.0)
 		# Horn.
 		_horn_cd -= delta
 		if main.ui.consume("horn") and _horn_cd <= 0.0:
@@ -210,6 +231,8 @@ func _process(delta: float) -> void:
 			at("horn_bike" if v.is_bike else "horn", v.global_position, 2.0)
 	elif _engine.playing:
 		_engine.stop()
+		_loop(_road, "gravel", false, 0.0, 1.0)
+		_loop(_screech, "screech", false, 0.0, 1.0)
 	_t -= delta
 	if _t > 0.0:
 		return
@@ -267,6 +290,20 @@ func _update_radio() -> void:
 		_radio.stop()
 
 
+# Start/stop/adjust a looping sound player.
+func _loop(pl: AudioStreamPlayer, sname: String, on: bool, db: float, pitch: float) -> void:
+	if on and volume > 0 and streams.has(sname):
+		if not pl.playing:
+			pl.stream = streams[sname]
+			pl.play()
+		pl.volume_db = lerpf(pl.volume_db, db, 0.3)
+		pl.pitch_scale = pitch
+	elif pl.playing:
+		pl.volume_db -= 3.0
+		if pl.volume_db < -45.0:
+			pl.stop()
+
+
 func _update_music(p) -> void:
 	var src = null
 	if main.party != null and main.party._built:
@@ -288,6 +325,28 @@ func _update_music(p) -> void:
 
 func _update_ambience(p, dt: float) -> void:
 	var pp: Vector3 = p.global_position
+	# City hum (traffic far away) when you're in the city and outside.
+	var city_in: bool = maxf(absf(pp.x), absf(pp.z)) < main.world.city_half() + 20.0 and not main.interiors.inside()
+	_loop(_city, "city", city_in, _db() - (24.0 if p.is_driving() else 17.0), 1.0)
+	# A little music in some places when you're on foot: chill at the beaches
+	# and the park, the theme near the mall front.
+	var area_song := ""
+	if not p.is_driving() and not main.interiors.inside() and music_volume > 0 and music_ok:
+		var L = main.landmarks
+		if L != null and L.paradise != null and pp.distance_to(L.paradise.pos) < 70.0:
+			area_song = "chill"
+		elif pp.distance_to(main.world.spawn_point) < 45.0 and main.sky.hour > 8.0 and main.sky.hour < 21.0:
+			area_song = "chill"
+	if area_song != "":
+		if not _area.playing:
+			_area.stream = streams[area_song]
+			_area.volume_db = -40.0
+			_area.play()
+		_area.volume_db = lerpf(_area.volume_db, _mdb() - 16.0, 0.2)
+	elif _area.playing:
+		_area.volume_db -= 2.0
+		if _area.volume_db < -45.0:
+			_area.stop()
 	# People chatting around you.
 	_chat_t -= dt
 	if _chat_t <= 0.0:
@@ -375,6 +434,9 @@ func _generate_all() -> void:
 	g.splash = _wav(_splash(r))
 	g.bird = _wav(_bird(r))
 	g.waves = _wav(_waves_loop(r), true)
+	g.gravel = _wav(_gravel_loop(r), true)
+	g.screech = _wav(_screech_loop(r), true)
+	g.city = _wav(_city_loop(r), true)
 	g.flush = _wav(_flush(r))
 	g.bark = _wav(_bark())
 	g.jet = _wav(_jet(r))
@@ -577,6 +639,44 @@ func _bird(r: RandomNumberGenerator) -> PackedFloat32Array:
 			ph += lerpf(3200.0, 4600.0, sin(t / 0.09 * PI)) / RATE
 			if a + k < s.size():
 				s[a + k] = sin(TAU * ph) * sin(t / 0.09 * PI) * 0.4
+	return s
+
+
+# Tyres on gravel: crackly filtered noise with little random pops.
+func _gravel_loop(r: RandomNumberGenerator) -> PackedFloat32Array:
+	var s := _buf(2.0)
+	var lp := 0.0
+	for i in s.size():
+		var n := r.randf_range(-1, 1)
+		lp += (n - lp) * 0.35
+		var pop := r.randf_range(-1, 1) * 0.8 if r.randf() < 0.004 else 0.0
+		s[i] = (n - lp) * 0.35 + pop
+	return s
+
+
+# Tyre squeal: a wobbling high tone with a bit of noise.
+func _screech_loop(r: RandomNumberGenerator) -> PackedFloat32Array:
+	var s := _buf(1.5)
+	var ph := 0.0
+	for i in s.size():
+		var t := float(i) / RATE
+		var f := 1150.0 + sin(TAU * 7.0 * t) * 60.0 + sin(TAU * 1.3 * t) * 40.0
+		ph += TAU * f / RATE
+		s[i] = sin(ph) * 0.28 + sin(ph * 2.02) * 0.08 + r.randf_range(-1, 1) * 0.06
+	return s
+
+
+# Distant city: low rumble plus the odd far horn-like tone.
+func _city_loop(r: RandomNumberGenerator) -> PackedFloat32Array:
+	var s := _buf(8.0)
+	var lp := 0.0
+	var lp2 := 0.0
+	for i in s.size():
+		var t := float(i) / RATE
+		lp += (r.randf_range(-1, 1) - lp) * 0.02
+		lp2 += (lp - lp2) * 0.1
+		var swell := 0.6 + 0.4 * sin(TAU * t / 8.0)
+		s[i] = lp2 * 3.0 * swell
 	return s
 
 

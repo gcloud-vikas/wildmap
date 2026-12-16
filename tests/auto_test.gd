@@ -1707,6 +1707,15 @@ func _physics_process(delta: float) -> void:
 				Sx.cancel()
 				Sx.missions.erase("t_cp")
 				_check("new mission types: stakeout and roadblock", Sx.DATA.MINI.any(func(m): return m[0] == "stakeout") and Sx.DATA.MINI.any(func(m): return m[0] == "hot_car"))
+				# Tutorial steps advance on their own.
+				var Tu = main.tutorial
+				Tu.start()
+				_check("tutorial starts with walking", Tu.active() and Tu.STEPS[Tu.step][0] == "walk")
+				main.player.global_position += Vector3(6, 0, 0)
+				Tu._process(0.1)
+				_check("tutorial moves on once you've walked", Tu.step == 1, str(Tu.step))
+				Tu.finish(true)
+				_check("tutorial can be skipped and remembers it", not Tu.active() and main.story.flags.get("tutorial_done", false))
 				var L3 = main.landmarks
 				_check("couples are out together (kiss, hug, dance)", L3.has_method("_update_couples"))
 				_check("intro film scenes exist", main.people.SD_has("intro_city") and main.people.SD_has("intro_ferry"))

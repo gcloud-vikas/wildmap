@@ -21,12 +21,20 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	VERTEX.y += sin(TIME * 1.3 + wpos.x * 0.12) * 0.06 + cos(TIME * 1.1 + wpos.z * 0.1) * 0.06;
 }
+uniform vec3 sky_col = vec3(0.55, 0.7, 0.85);
 void fragment() {
 	float w = sin(wpos.x * 0.35 + TIME * 1.5) * cos(wpos.z * 0.3 + TIME * 1.2);
-	ALBEDO = vec3(0.06, 0.24, 0.42) + w * 0.025;
-	ROUGHNESS = 0.12;
-	SPECULAR = 0.6;
-	ALPHA = 0.82;
+	// Wavy normal (cheap): bends the highlights and the sky reflection.
+	vec3 n = normalize(vec3(cos(wpos.x * 0.35 + TIME * 1.5) * 0.08, 1.0, sin(wpos.z * 0.3 + TIME * 1.2) * 0.08));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// Fresnel: looking across the water you see the sky in it, looking down
+	// you see into it.
+	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
+	vec3 deep = vec3(0.05, 0.22, 0.38) + w * 0.025;
+	ALBEDO = mix(deep, sky_col, fres * 0.75);
+	ROUGHNESS = 0.08;
+	SPECULAR = 0.7;
+	ALPHA = mix(0.8, 0.95, fres);
 }
 """
 	var m := ShaderMaterial.new()
@@ -34,6 +42,10 @@ void fragment() {
 	material_override = m
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	position.y = SEA
+
+
+func set_sky(c: Color) -> void:
+	(material_override as ShaderMaterial).set_shader_parameter("sky_col", Vector3(c.r, c.g, c.b))
 
 
 func _process(_delta: float) -> void:

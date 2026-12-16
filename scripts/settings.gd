@@ -118,6 +118,11 @@ func rows(reopen: Callable) -> Array:
 	r.append({"label": "Hunger & energy", "sub": "When on, you need to eat and sleep", "value": "On" if needs else "Off", "call": func():
 		needs = not needs
 		_changed(reopen)})
+	r.append({"label": "Tutorial", "sub": "Show the beginner tips again", "value": "Play", "call": func():
+		main.dialog.close()
+		if main.in_menu:
+			main.ui.toast("Starts when you're in the game")
+		main.tutorial.start()})
 	r.append({"label": "Background loading", "sub": "If the game closes by itself, try Off", "value": "On" if bg_loading else "Off", "call": func():
 		bg_loading = not bg_loading
 		_changed(reopen)})

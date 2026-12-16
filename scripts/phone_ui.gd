@@ -255,6 +255,8 @@ func tap(p: Vector2) -> void:
 # ---------------------------------------------------------------- actions
 
 func open_app(app: Dictionary) -> void:
+	if main.tutorial != null:
+		main.tutorial.note("app:" + String(app.get("id", "")))
 	if app.has("folder"):
 		view = "folder"
 		folder = app.folder

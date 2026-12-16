@@ -47,6 +47,7 @@ var party
 var papps
 var weekend
 var landmarks
+var tutorial
 var wildlife
 var jobs
 var logo_texture: Texture2D
@@ -190,6 +191,10 @@ func _ready() -> void:
 	party.name = "BeachParty"
 	party.main = self
 	add_child(party)
+	tutorial = preload("res://scripts/tutorial.gd").new()
+	tutorial.name = "Tutorial"
+	tutorial.main = self
+	add_child(tutorial)
 	landmarks = preload("res://scripts/landmarks.gd").new()
 	landmarks.name = "Landmarks"
 	landmarks.main = self

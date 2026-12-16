@@ -58,6 +58,21 @@ func setup(parent: Node3D) -> void:
 var day := 1          # in-game day counter (time only moves forward)
 
 
+# Per-area air: horizon tint (rgb) and haze multiplier (w).
+const AREA_AIR := {
+	"default": Vector4(0.74, 0.83, 0.9, 1.0),
+	"city": Vector4(0.78, 0.82, 0.86, 1.3),
+	"snow": Vector4(0.8, 0.87, 0.97, 1.25),
+	"desert": Vector4(0.93, 0.8, 0.6, 1.6),
+	"dry": Vector4(0.88, 0.82, 0.68, 1.2),
+	"forest": Vector4(0.62, 0.78, 0.66, 1.5),
+	"coast": Vector4(0.7, 0.86, 0.95, 0.8),
+}
+var _area_t := 0.0
+var _area_want := Vector4(0.74, 0.83, 0.9, 1.0)
+var _area_cur := Vector4(0.74, 0.83, 0.9, 1.0)
+
+
 func set_hour(h: float) -> void:
 	var nh := fposmod(h, 24.0)
 	if nh < hour - 0.01:
@@ -102,8 +117,17 @@ func _apply() -> void:
 	var day_hor := Color("bcd4e6")
 	var night_top := Color("0b1226")
 	var night_hor := Color("2e3c58")
-	var top := night_top.lerp(day_top, light)
-	var hor := night_hor.lerp(day_hor, light).lerp(Color("f08a4b"), dusk * 0.6)
+	var top := night_top.lerp(day_top, light).lerp(Color("5b4a8e"), dusk * 0.45)
+	var hor := night_hor.lerp(day_hor, light).lerp(Color("ff7d45"), dusk * 0.8)
+	# Each area has its own air: crisp snow, hazy desert, deep green forest.
+	_area_t -= get_process_delta_time()
+	if _area_t <= 0.0 and main != null and main.player != null and main.terrain != null:
+		_area_t = 0.5
+		var pp: Vector3 = main.player.global_position
+		var b: String = "city" if maxf(absf(pp.x), absf(pp.z)) < main.world.city_half() else main.terrain.biome_at(pp.x, pp.z)
+		_area_want = AREA_AIR.get(b, AREA_AIR["default"])
+	_area_cur = _area_cur.lerp(_area_want, 0.02)
+	hor = hor.lerp(Color(_area_cur.x, _area_cur.y, _area_cur.z), 0.35 * light)
 	var rainy := weather == "rain"
 	if rainy:
 		top = top.lerp(Color("5a6470"), 0.7 * light)
@@ -120,7 +144,9 @@ func _apply() -> void:
 		"rain":
 			env.fog_density = 0.006
 		_:
-			env.fog_density = 0.0011
+			env.fog_density = 0.0011 * _area_cur.w
+	if main != null and main.water != null and main.water.has_method("set_sky"):
+		main.water.set_sky(hor.lerp(top, 0.3))
 	_rain.emitting = rainy and not (main != null and main.interiors != null and main.interiors.inside())
 	if main and main.world and main.world._bld_mat:
 		main.world._bld_mat.set_shader_parameter("night", 1.0 - light)

@@ -117,7 +117,9 @@ func reset() -> void:
 
 func on_new_game() -> void:
 	_t = 2.0
-	play_intro(Callable())
+	play_intro(func():
+		if main.tutorial != null and not flags.get("tutorial_done", false):
+			main.tutorial.start())
 
 
 # The opening film: the grey mainland, Sam's call, the ferry to the island.
@@ -973,6 +975,9 @@ func _physics_process(delta: float) -> void:
 	_t -= delta
 	if _t <= 0.0:
 		_t = 2.0
+		# Let a beginner finish the tutorial before the calls start.
+		if main.tutorial != null and main.tutorial.active():
+			return
 		_send_offers()
 		_mini_stories(2.0)
 		_partner_invites(2.0)

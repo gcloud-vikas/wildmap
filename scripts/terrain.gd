@@ -1044,7 +1044,7 @@ func _color(x: float, z: float, h: float, slope: float, biome: String) -> Color:
 		"meadow":
 			c = Color("5d8a45")
 		"snow":
-			c = Color("5e7a4e") if h < 60.0 else Color("dfe5ea")
+			c = Color("5e7a4e") if h < 60.0 else Color("cdd5de")
 		"desert":
 			c = Color("c4a46c")
 			if h > 30.0:
@@ -1066,7 +1066,7 @@ func _color(x: float, z: float, h: float, slope: float, biome: String) -> Color:
 		c = c.lerp(Color("7d7a74"), 0.85)
 	var snowline := 150.0 if biome != "snow" else 120.0
 	if h > snowline + n_detail.get_noise_2d(x, z) * 20.0:
-		c = Color("f2f4f7") if slope > 0.6 else Color("c9ccd1")
+		c = Color("dde3ea") if slope > 0.6 else Color("c0c4ca")
 	return c
 
 
