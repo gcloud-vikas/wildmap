@@ -1,0 +1,58 @@
+# START HERE — Wildmap handover
+
+This file is for **any new Claude session** (or anyone) picking up Wildmap. Everything needed to carry
+on from exactly where the last session stopped is in this repo. The chat is not needed.
+
+Owner: **Vikas** (studio **VI6 Games**, timezone Asia/Calcutta, works 8am–8pm).
+Repo: https://github.com/gcloud-vikas/wildmap (public).
+
+---
+
+## 1. Read these, in this order
+
+1. **This file**: state, rules, next steps.
+2. `docs/handover/working_rules.md`: how Vikas wants the work done, plus the content lines that are never crossed.
+3. `docs/handover/open_items.md`: what is unfinished, what is blocked, and what to do next.
+4. `memory.md`: every locked decision and the full change log, by version.
+5. `docs/handover/requests_log.md`: everything Vikas asked for, in order, with what was decided.
+6. `docs/handover/setup_build_test.md`: how to set up the tools, test, take screenshots, build, sign and release.
+7. `docs/handover/code_map.md`: what every script does and its functions. Regenerate it with `python3 tools/code_map.py`.
+8. `docs/story.md`: the story bible. `docs/scenes.md`: the scene plan and scene content rules.
+9. `docs/handover/claude_memory_snapshot.md`: what Claude's own memory holds about Wildmap.
+
+## 2. Where things stand (update this block at the end of every session)
+
+- **Last updated:** 2026-12-16.
+- **Last APK Vikas has:** 0.12.0 (versionCode 1200).
+- **Code is well past 0.12.0.** All of these are in `main`, committed and pushed, but **not built into an APK yet**:
+  - the phone apps, toilet need, gym, weekend plans, Paradise Beach, marina boats, airport flight, wildlife and intro film
+  - outfits and sleepwear, 6 new dateables, up to 3 players per phone, climbing
+  - Rohan & Meena's baby arc, the mission picker cheat and the mission verification
+  - the crash fix, partner routines and varied home activities, the sofa float fix
+  - the school and the VI6 Games Playhouse in town, behind compound walls
+- **Standing order: do NOT export, sign or deliver an APK until Vikas says "build".** Keep coding, testing, committing and pushing.
+- **The next build should be 0.13.0** (versionCode 1300). See `setup_build_test.md`.
+- **Last verification:**
+  - Main suite: 291/291 passed.
+  - Mission spots: 1087, with 0 bad.
+  - Mission play: all 206 missions played. The only 2 "stuck" are slow swim steps that pass with a longer wait.
+- **Crash status:** the likely cause of the crashes while driving (a mission deleted the car while the player was in it) is fixed. The next build's crash report needs to confirm it.
+
+## 3. How a session works
+
+- Vikas sends requests, screenshots and in-game bug reports (from the diag/report feature) in chat.
+- Claude implements them in this repo, then:
+  - runs the headless tests;
+  - takes screenshots to check the visuals and sends the useful ones to Vikas;
+  - commits and pushes to `main`. Commits are authored as Vikas's account `gcloud-vikas`.
+- At the end of each piece of work, Claude:
+  - adds a dated section to `memory.md`;
+  - updates section 2 of this file and `docs/handover/open_items.md`;
+  - appends the new requests to `docs/handover/requests_log.md`;
+  - re-runs `python3 tools/code_map.py`.
+  This record must stay complete, so a lost chat never loses work.
+
+## 4. Never commit
+
+- The signing keystore and its password. The repo is public. The key is held by Vikas (see `setup_build_test.md`).
+- APK/AAB files and `build/` (already in `.gitignore`).

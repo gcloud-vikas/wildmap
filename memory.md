@@ -1,5 +1,8 @@
 # Wildmap — Project Memory
 
+> New session? Read **START_HERE.md** first. It has the current state, the rules, the next steps, and links to
+> `docs/handover/` (working rules, request log, setup/build/test, open items, code map).
+
 The single source of truth for what is **locked** and what is **planned**.
 Read this before any work. Update it whenever a decision is made or changed.
 

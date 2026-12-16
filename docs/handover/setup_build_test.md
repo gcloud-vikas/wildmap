@@ -1,0 +1,51 @@
+# Setup, test, screenshots, build, sign, release
+
+## Tools (Linux)
+- **Godot 4.5.1 stable:** the editor binary goes on the PATH as `godot`, with the export templates in
+  `~/.local/share/godot/export_templates/4.5.1.stable/` (from godotengine.org or the GitHub release
+  `Godot_v4.5.1-stable_export_templates.tpz`).
+- **Java 17+** (for signing).
+- **uber-apk-signer** jar (github.com/patrickfav/uber-apk-signer releases). The last session kept it at `/tmp/uber.jar`.
+- **Android export:** non-Gradle export, `export_presets.cfg` is in the repo (preset "Android", arm64-v8a only).
+  It needs an Android SDK path in the editor settings. The last session used a minimal fake SDK at
+  `/opt/fake-android-sdk`, which works for non-Gradle export.
+- **Screenshots** need `xvfb-run` and the opengl3 driver (Mesa/lavapipe works).
+
+## Tests (headless)
+- Main suite: `godot --headless --path . -- --test`. Prints `RESULT: N/N passed`; last run 291/291.
+  The code is in `tests/auto_test.gd`, written as numbered steps. Step 47 covers the newer features.
+- Any test script: `godot --headless --path . -- --tscript=<name>` runs `tests/<name>.gd`.
+  - `mission_check`: checks every mission spot is reachable (1087 spots, 0 bad). `--raw` shows the spots before snapping.
+  - `mission_play`: plays every mission (206). `--only=<prefix>` plays just that one, e.g. `--only=c4_6`.
+  - Others include `nan_scan` (finds NaN errors), `flip_test`, `soak`, `perf` and `place_probe`.
+  - Harnesses delete their saves at the end. A leftover save breaks the main suite.
+- Screenshots: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --tscript=<shot_script>`
+  - Shot scripts: `kids_shot` (school/playhouse), `act_shot` (partner home activities), `lm_shot` (landmarks),
+    `home_shot`, `shop_shot`, `party_shot`, `scene_shots2`, `lineup_outfits` / `lineup_glam`, and more.
+  - Most write to `/tmp/fshots/`.
+
+## Build (ONLY when Vikas says)
+1. Set the version in `export_presets.cfg` (Android `version/code` and `version/name`, plus the iOS `short_version` and `version`).
+   Rule: versionCode = major*10000 + minor*100 + patch (0.12.0 → 1200, 0.13.0 → 1300).
+2. Export: `godot --headless --path . --export-release "Android" build/Wildmap-unsigned.apk`
+3. Sign:
+   `java -jar /tmp/uber.jar -a build/Wildmap-unsigned.apk --ks <keystore> --ksAlias wildmap --ksPass <pw> --ksKeyPass <pw> -o /tmp/sign/out`
+4. Send the signed APK to Vikas and write `docs/releases/vX.Y.Z.md`.
+5. Add the build to the memory.md change log and START_HERE section 2.
+
+## Signing key (critical)
+- Keystore file `wildmap.keystore`, alias `wildmap`. **It is not in the repo** (the repo is public).
+- **Vikas keeps the keystore file and its password.** A copy was sent to him in chat on 2026-12-16.
+  The last session also had it at `/opt/wildmap-keys/wildmap.keystore`.
+- Every update must be signed with this same key. Otherwise Android refuses the update, and uninstalling would delete
+  his saves.
+- A new session must ask Vikas for the keystore file and password (or use the GitHub secrets below) before building.
+
+## GitHub Actions release (optional)
+- Workflow: `.github/workflows/build.yml`. Version helper: `tools/ci/set_version.py`.
+- Push a tag `vX.Y.Z` (or Actions → "Build Wildmap" → Run workflow). The workflow builds the signed APK/AAB and
+  publishes a release with notes from `docs/releases/vX.Y.Z.md`.
+- The newest build is always at `https://github.com/gcloud-vikas/wildmap/releases/latest/download/Wildmap.apk`.
+- It needs these repo secrets, which Vikas sets: `WILDMAP_KEYSTORE_BASE64`, `WILDMAP_KEYSTORE_PASSWORD`. They were not
+  set as of 2026-12-16.
+- The chat sandbox could not trigger Actions or reach some Google/Maven hosts, so builds were done locally in the sandbox.

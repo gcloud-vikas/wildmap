@@ -1,0 +1,93 @@
+# Vikas's requests and decisions, in order
+
+Each entry says what he asked for, then what was decided or built. Newest at the bottom. Add new entries as they come.
+For the detail of what was built in each version, see the `memory.md` change log.
+
+## 2026-12-13 — Project start (0.1 → 0.6)
+- Wants a small, lightweight GTA-like open-world mobile game for his own use, with a story plus full freedom. Named it **Wildmap**.
+  - Repo github.com/gcloud-vikas/wildmap.
+  - It is separate from his multi-game app GameBox (github.com/gcloud-vikas/game).
+- Features asked for:
+  - cars, bikes, helicopter; GTA-like weapons; NPCs drop money
+  - swim, sit, jump, eat, trek and climb; no locked places
+  - one huge world with logical regions (snow, desert, city, farm, forest; snow never right next to desert)
+- Cheats are apps on an in-game touchscreen phone (swipe/tap), hidden until unlocked by tapping the build number.
+- Saves: only main + backup.
+- Size: best under 10 MB, acceptable 50–100 MB, as small as possible.
+- Wants `memory.md` in the repo as the record of everything locked and planned.
+- Wants more realistic movement, an avatar creator and everyday life:
+  - homes, shopping, part-time jobs, volunteering
+  - friends and dating (calls, dates, parties, dancing, beach, fishing)
+  - enemies to fight or escape
+  - multiplayer rooms over Wi-Fi/hotspot, with Bluetooth as backup
+- Package `com.vi6games.wildgame`.
+- Map as big as GTA's biggest, more villages, ports and snow houses, GPS routes with a pointer and destination marker.
+- Rare super cars and bikes hidden around the map, collected at home.
+- Approved the branding: rainbow block-letter logo, and "© VI [die] Games" on the splash.
+- Wants on-demand CI builds (APK/AAB/IPA) and GitHub Releases with a shareable link, with commits under his own account.
+  He keeps the signing key.
+- Wants all phases delivered together so he can test everything at once.
+
+## 2026-12-14 — Stories, life, multiplayer (0.7 → 0.10)
+- Wants a GTA-length story:
+  - main story (~70 missions, 8 chapters)
+  - parallel Island Challenge league with 4 endings, achievements and event outfits
+  - random mini stories
+  - people stories: best friend, gang of friends, relatives, several partners each with their own arc
+  - all saved in `docs/story.md`
+- Same stories for female and male characters; partner gender follows the "Interested in" setting.
+- Outfit and style types, non-sexual romantic moments.
+- Interiors (home, hospital, shops, cafés, mall with salon, supermarket and cinema).
+- Music, car radio, TTS voices, lifts, auto drive, parking bays.
+
+## 2026-12-15 — 0.11.0 / 0.12.0 and follow-ups
+- Partner scenes and invites, home life, several partners at once.
+- Scene library (`docs/scenes.md`); washroom in homes; covered bath/shower/love scenes (fade to black).
+- Breakups must be rare and low-key: only after long neglect and 2–3 warnings.
+- Zoomable phone map with a pin that snaps to the road.
+- Curved roads, bridges, vehicle stability, auto drive that parks at the marker.
+- **0.12.0 report, his points:**
+  - partner missions came one after another → now 1–2 a week per partner;
+  - ignoring one costs a heart only if repeated: the first "not now" is free, because he may want to do another mission;
+  - in the clothes shop he couldn't see the outfit → the camera now shows the whole body;
+  - mission routes went in straight lines and not along roads → dirt tracks joined to the road graph;
+  - scene people faced the wrong way → fixed;
+  - homes had no table → dining table in every home;
+  - the beach campfire was in the water → beach spots moved onto dry open-sea sand.
+- **New world features:**
+  - animals: pets, forest, snow, desert and farm animals, fish, dolphins, birds;
+  - a famous beach (Paradise Beach) and boats to ride (Island Marina);
+  - an airport where you can't fly yourself, with one flight off the island in one mission ("Family Calling");
+  - an intro film of the character arriving on the island, played before a new game starts.
+- **Phone:**
+  - Wi-Fi, Bluetooth, sounds, airplane mode, wallpaper, About phone;
+  - calls you can answer and talk through;
+  - opening one chat marks only that chat as read;
+  - Gallery holds only captured photos; Memories stays as it is;
+  - Calendar, Health, and a Rides app (cab/bus between places).
+- **Life:** gym membership, weekend plays with friends, toilet need.
+- **Looks:** outfits from his reference images; "hottest and sexiest" outfits done as glam fashion (gowns, bodycon, bikini) within the content line; better characters at the same cost (baked shading, face detail).
+- **Sleepwear:** he asked for "brief only" / babydoll / nothing-but-blankets. Declined; done as pyjamas, nightgowns and short summer sets.
+- **Accounts:** 2–3 players on one phone, each with their own saves (up to 3).
+- **Climbing:** the lighthouse and similar (radio tower, watchtowers, airport control tower).
+- **Background people:** pregnant women and kids at random, as scenery.
+- **Pregnancy story:** he proposed partner pregnancy, choice, loss, death of a child. Discussed, then decided: no player baby (a baby that never grows looks odd). Instead, friends Rohan & Meena's pregnancy, with care scenes:
+  - scan with a bare bump; birth under a sheet; the baby washed and wrapped;
+  - baby bath (bubbles) and nappy change (onesie, covered);
+  - you become the godparent.
+- **Cheat:** a mission picker to replay missions both ways and with both bodies (e.g. "fight to save Sam" as male and as female).
+
+## 2026-12-16
+- "Some mission locations show but nothing works (Marco's friend pickup behind the mall, the bus help mission). Verify all
+  missions before we build." → mission spots now snap to roads or open ground; all 1087 spots and 206 missions verified.
+  Also found and fixed a hard crash (a mission deleted the car the player was in).
+- Partners stood at their hangout (Elena at the park by the garage) and were at home at the same time. They should be
+  in one place at a time and not always at home. At home they should do varied things alone: cooking, bathing, laptop,
+  changing clothes, sleeping alone. Not always in the same spot, and the same goes for hangouts. Elena sat floating over
+  the sofa. → `people.whereabouts` and `home_activity`; float fixed.
+- A school for kids, and a playhouse where kids play and have fun, named after VI6 Games with the dice logo (6 = a die).
+  → Built.
+- "Why are the school and play area so far out of town? They're for kids." → moved into the city as blocks near the start park.
+- "Add a boundary or compound so kids are safe from the road." → compound walls with railings and one gate each.
+- "Save everything (memories, planning) in GitHub, so if the chat is lost or a new Claude starts, I can carry on from
+  exactly where I left off." → `START_HERE.md` and `docs/handover/` added. They are kept current every session.
