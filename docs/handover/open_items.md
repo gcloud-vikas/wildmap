@@ -12,13 +12,12 @@ Last updated 2026-12-16 (late evening).
 - For the GitHub release link, he needs to add the `WILDMAP_KEYSTORE_BASE64` and `WILDMAP_KEYSTORE_PASSWORD` secrets and run the workflow.
 
 ## Blocked by the sandbox
-- Nearby / Bluetooth multiplayer (Google Nearby plugin) needs dl.google.com, maven.google.com and repo1.maven.org,
-  which the chat sandbox blocks. Wi-Fi/hotspot LAN multiplayer works and is in the game.
+- Nearby plugin can't be built here (Google's Maven blocked) -> built by GitHub (nearby-plugin.yml). Done; see setup_build_test.md.
+- Nearby rooms need a real two-phone test (next GitHub build). Sandbox-built APKs have Wi-Fi rooms only.
 
 ## Small known things
 - The taxi test ("passenger gets in") failed once and passed on re-run. Watch it.
-- `mission_play` reports 2 swim steps (c4_6 and mini_test_boat) as "stuck" because of its time limit. Both pass with a longer wait.
-  Not a game bug.
+- "auto drive brakes and parks at the marker" failed once (2026-12-16 night), passed on re-run. Watch it.
 
 ## Performance plan for public release (agreed direction 2026-12-16, start when Vikas says)
 Goal: GTA-mobile smoothness on his phone, for a public release. Measured on 2026-12-16 with `tests/chunk_size.gd`:
@@ -68,6 +67,7 @@ counting server. Waiting for Vikas to say start, and which server to use.
 
 ## Just finished (2026-12-16 late evening, code only)
 - In-house ads (scripts/ads.gd), VI Games logo correction (VI + dice, with a gap), all logos from the real artwork (scripts/logo.gd).
+- Nearby rooms: Android plugin (GitHub-built AAR), NearbyPeer transport, room menu, privacy/terms v2.
 - Swimming: RUN = FAST, sinking car -> swim (fixes the 2 stuck swim steps).
 - Untitled Needleworks: boutique store, 8 pieces, patch picture on clothes, ads, wardrobe row; bare mannequin sheets (docs/fashion).
 

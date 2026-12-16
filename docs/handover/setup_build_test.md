@@ -60,3 +60,15 @@
 - It needs these repo secrets, which Vikas sets: `WILDMAP_KEYSTORE_BASE64`, `WILDMAP_KEYSTORE_PASSWORD`. They were not
   set as of 2026-12-16.
 - The chat sandbox could not trigger Actions or reach some Google/Maven hosts, so builds were done locally in the sandbox.
+
+## Nearby rooms (Bluetooth / Wi-Fi Direct multiplayer)
+- Plugin source: `android/nearby` (Java, Google Nearby Connections 19.3.0, compileOnly godot 4.5.1.stable, AGP 8.7.3, Gradle 8.11.1).
+- **Built only on GitHub** (`.github/workflows/nearby-plugin.yml`, runs on pushes that touch `android/nearby/**`): the sandbox can't
+  reach Google's Maven. CI commits `addons/wildmap_nearby/bin/WildmapNearby-release.aar` back to main. The full Gradle log is always
+  pushed to the `ci-logs` branch (`git fetch origin ci-logs && git show origin/ci-logs:nearby-plugin.log`). Check results without
+  the website: `gh api repos/<owner>/<repo>/commits/<sha>/check-runs` (works through the proxy; `actions/*` APIs don't).
+- `addons/wildmap_nearby/editor_plugin.gd` adds the AAR + `play-services-nearby` to **Gradle** Android exports only. The release
+  workflow switches the APK preset to Gradle so nearby rooms are in GitHub builds. Sandbox builds (plain template) have Wi-Fi rooms only.
+- Game side: `scripts/nearby_peer.gd` (MultiplayerPeerExtension; host = peer 1, star, SceneMultiplayer relays). net.gd uses it when
+  `Engine.has_singleton("WildmapNearby")`. Test without phones: `godot --headless --path . -- --tscript=nearby_test` (fake plugin, 12 checks).
+- Real test needs two Android phones close together, Bluetooth on, "Nearby devices" permission allowed.

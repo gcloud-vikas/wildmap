@@ -203,6 +203,11 @@ You need a Windows, Mac or Linux computer, about 10 GB of free space and an inte
    "Export With Debug", and click **Save**.
 7. Wait about a minute. Your `Wildmap.apk` is ready. Copy it to the phone and install it like in Part D.
 
+**Nearby rooms (Bluetooth play):** the APK from steps 1–7 has Wi-Fi rooms only. To include nearby rooms, before
+step 6 tick **Gradle Build → Use Gradle Build** in the Android export settings, and once use **Project → Install
+Android Build Template…**. The export then takes a few minutes longer (it downloads Google's Nearby library the
+first time). The GitHub build (Way 1) always includes nearby rooms.
+
 **About the password:** Godot keeps the keystore password in a hidden file, `.godot/export_credentials.cfg`, inside
 the project folder, and never in `export_presets.cfg`. The `.godot` folder is never uploaded to the repo (it's in
 `.gitignore`). Don't zip and share your whole project folder with anyone, because it contains that hidden file.

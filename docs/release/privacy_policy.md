@@ -20,10 +20,12 @@ no accounts and no in-app purchases.
 
 ## Network use
 - Wildmap works fully offline.
-- The **Play together** feature connects phones on the same local Wi-Fi network or hotspot. Only game data (where
+- The **Play together** feature connects phones on the same local Wi-Fi network or hotspot, or phones close to each
+  other over Bluetooth / Wi-Fi Direct ("nearby rooms", using Google Play services Nearby Connections). Only game data (where
   players are, what they're doing, chat you type) is sent, directly between the phones in the room. Nothing goes
   over the internet or to us.
-- The game asks for network permissions only for this local play.
+- The game asks for network and "Nearby devices" permissions only for this local play. On Android 12 and older,
+  Android calls Bluetooth scanning a "location" permission; Wildmap never reads or stores your location.
 
 ## Voices
 If "Voices" is on, the game uses your phone's built-in text-to-speech to read lines aloud. This runs on your

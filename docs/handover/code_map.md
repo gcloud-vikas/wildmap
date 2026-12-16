@@ -102,7 +102,7 @@ Public landmarks: Paradise Beach (the famous tourist beach: sunbathers, swimmers
 
 Functions: `setup`, `_find_climbs`, `_climb_actions`, `_climb`, `anchor`, `_pt`, `_near`, `actions`, `_build_logo`, `_school_menu`, `_play_menu`, `_update_kids`, `_snack_menu`, `_boat_menu`, `launch`, `_checkin`, `_update_families`, `_process`, `_build_tourists`, `_clear_tourists`, `_update_couples`, `_look_of`, `_update_street_life`, `_tip_busker`, `_buy_hotdog`
 
-### scripts/legal.gd (58 lines)
+### scripts/legal.gd (59 lines)
 Terms of Use and Privacy Policy, shown in the game. Before the first game the player must agree (asked again whenever POLICY_VERSION goes up). Also readable any time from About. Keep in step with docs/release/*.md.
 
 Functions: `accepted`, `accept`, `show_doc`
@@ -152,10 +152,15 @@ GPS: a road graph of the whole island (city streets, highways, ring road and bra
 
 Functions: `setup`, `_components`, `_join_islands`, `_node`, `_link`, `_nearest_city`, `nearest_node`, `find_route`, `set_destination`, `next_turn`, `clear_destination`, `distance_left`, `distance_text`, `_process`
 
-### scripts/net.gd (430 lines)
+### scripts/nearby_peer.gd (259 lines)
+A Godot MultiplayerPeer that runs over Google Nearby Connections (Bluetooth, BLE, Wi-Fi Direct; no internet, no router). Same star shape as ENet: the host is peer 1, everyone else talks only to the host, and Godot's SceneMultiplayer relays between clients. So net.gd works unchanged on top of it.  The Android side is the WildmapNearby plugin (android/nearby). On anything
+
+Functions: `available`, `_init`, `permissions_ok`, `ask_permissions`, `host`, `look_for_rooms`, `stop_looking`, `join`, `_fail`, `_on_connected`, `_on_disconnected`, `_on_payload`, `_get_available_packet_count`, `_get_packet_script`, `_put_packet_script`, `_get_max_packet_size`, `_get_packet_peer`, `_get_packet_mode`, `_get_packet_channel`, `_set_transfer_channel`, `_get_transfer_channel`, `_set_transfer_mode`, `_get_transfer_mode`, `_set_target_peer`, `_is_server`, `_is_server_relay_supported`, `_poll`, `_close`, `_disconnect_peer`, `_get_unique_id`, `_set_refuse_new_connections`, `_is_refusing_new_connections`, `_get_connection_status`
+
+### scripts/net.gd (514 lines)
 Local multiplayer over Wi-Fi or a phone hotspot (no internet needed). One phone hosts a room, up to 3 friends join. Each player sees the others walking, driving, emoting; you can share numbers, teleport to each other, and do moments together (wave, high five, hug, dance, and kiss with your partner). Each phone runs its own traffic and people; the host's clock and weather are shared.
 
-Functions: `online`, `_ready`, `local_ip`, `host`, `join`, `leave`, `start_listening`, `stop_listening`, `_process`, `_on_peer_connected`, `_on_peer_disconnected`, `_remove_player`, `_hello`, `_hello_to`, `_intro`, `_state`, `_clock`, `_animate_remote`, `nearest_player`, `is_friend`, `is_partner`, `player_menu`, `_together`, `_moment`, `_share`, `_ask_partner`, `_partner_yes`, `teleport_to`, `to_save`, `from_save`, `room_menu`
+Functions: `online`, `_ready`, `nearby_ok`, `_nearby`, `_nearby_ready`, `host_nearby`, `look_nearby`, `join_nearby`, `local_ip`, `host`, `join`, `leave`, `start_listening`, `stop_listening`, `_process`, `_on_peer_connected`, `_on_peer_disconnected`, `_remove_player`, `_hello`, `_hello_to`, `_intro`, `_state`, `_clock`, `_animate_remote`, `nearest_player`, `is_friend`, `is_partner`, `player_menu`, `_together`, `_moment`, `_share`, `_ask_partner`, `_partner_yes`, `teleport_to`, `to_save`, `from_save`, `room_menu`
 
 ### scripts/npc.gd (393 lines)
 A person in the street: civilian, cop or gang member. Civilians walk the pavements, cross streets and flee from danger. Cops and gang members chase, fight and shoot. Anyone can be fought or escaped.
@@ -372,6 +377,9 @@ Two-instance multiplayer check: run one with  -- --mp-host  and one with -- --mp
 ### tests/nav_comp.gd (33 lines)
 
 ### tests/navdbg.gd (27 lines)
+
+### tests/nearby_test.gd (135 lines)
+Two "phones" in one process: a fake Nearby plugin per phone, wired together, each with its own SceneMultiplayer. Checks hosting, finding, joining, ids, RPCs both ways, a third phone and leaving. godot --headless --path . -- --tscript=nearby_test
 
 ### tests/party_shot.gd (22 lines)
 

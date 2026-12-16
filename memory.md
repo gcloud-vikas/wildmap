@@ -697,3 +697,10 @@ Vikas said "include all these" for the 10-point list. Code done:
 - RUN in water = FAST (player.SWIM_FAST 2x); touch button label FAST while swimming.
 - Sinking car (VehicleBody3D below SEA-1.6): player gets out and swims (player._do_drive). Safety: NORMAL/SIT below SEA-1.15 always swims.
 - mission_play: coast minis use port villages (as the game does); swim steps hold RUN. All minis play, 0 stuck.
+
+## 2026-12-16 night: nearby rooms (Bluetooth / Wi-Fi Direct)
+- Vikas added WILDMAP_KEYSTORE_BASE64 / WILDMAP_KEYSTORE_PASSWORD secrets on GitHub.
+- android/nearby plugin (Java) built by GitHub -> addons/wildmap_nearby/bin AAR (CI commits it). Export plugin adds it to Gradle exports only.
+- scripts/nearby_peer.gd = MultiplayerPeerExtension over the plugin (note: _get_packet_peer must report the NEXT packet's sender).
+- Room menu: "Host a nearby room" / "Host a Wi-Fi room"; nearby rooms listed in blue. Release APK on GitHub uses Gradle so it has nearby.
+- Legal POLICY_VERSION 2 (nearby + permission wording); everyone re-accepts once.

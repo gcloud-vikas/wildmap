@@ -127,3 +127,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - "Add space between I and the dice; UN logo isn't visible; logos are identity, make them exactly the same; share a bare mannequin, not dressed" -> logos now use the real artwork pictures (scripts/logo.gd, branding/vi_games_logo.png, branding/un_logo.png); mannequin sheets re-rendered bare (no clothes, no face).
 - "Player 2 saves to main or save 2? how many saves?" -> each player has its own main + backup: 6 files.
 - "Fix the swim step; RUN button should work for swimming too" -> RUN shows FAST in water, 2x swim speed; a car that sinks in deep water now drops you out swimming (that was the real cause of the stuck swim mission in testing).
+- "What do I need for the Nearby plugin?" -> nothing to download; Vikas added the two keystore secrets on GitHub ("setup done"). Nearby rooms built: plugin compiled by GitHub, game transport, menu.
