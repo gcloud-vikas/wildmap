@@ -1211,30 +1211,50 @@ func _compute_chunk(k: Vector2i, res: int, col: bool) -> Dictionary:
 	out.all_city = all_city
 	if all_city:
 		return out
-	var hs := PackedFloat32Array()
-	hs.resize((n + 2) * (n + 2))
-	for j in n + 2:
-		for i in n + 2:
-			hs[j * (n + 2) + i] = height(ox + (i - 1) * step, oz + (j - 1) * step)
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var cols := PackedColorArray()
-	for j in n:
-		for i in n:
-			var x := ox + i * step
-			var z := oz + j * step
-			var h := hs[(j + 1) * (n + 2) + i + 1]
-			var hl := hs[(j + 1) * (n + 2) + i]
-			var hr := hs[(j + 1) * (n + 2) + i + 2]
-			var hd := hs[j * (n + 2) + i + 1]
-			var hu := hs[(j + 2) * (n + 2) + i + 1]
-			var nrm := Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
-			verts.append(Vector3(x, h, z))
-			norms.append(nrm)
-			var c := _color(x, z, h, nrm.y, biome_at(x, z))
-			if h > SEA and on_road(x, z):
-				c = Color("6b5038") if on_dirt(x, z) else Color("4a4c50")
-			cols.append(c.srgb_to_linear())
+	var hv := PackedFloat32Array()      # vertex heights (for collision)
+	hv.resize(n * n)
+	var bk := _baked_chunk(k)
+	if not bk.is_empty() and BAKE_RES % res == 0:
+		# Pre-built at export time: no noise maths here, just look it up.
+		var H: PackedFloat32Array = bk[0]
+		var C: PackedByteArray = bk[1]
+		var stride: int = BAKE_RES / res
+		var W := BAKE_RES + 3
+		var CW := BAKE_RES + 1
+		for j in n:
+			for i in n:
+				var fi := i * stride + 1
+				var fj := j * stride + 1
+				var h := H[fj * W + fi]
+				var nrm := Vector3(H[fj * W + fi - 1] - H[fj * W + fi + 1], 2.0 * BAKE_STEP, H[(fj - 1) * W + fi] - H[(fj + 1) * W + fi]).normalized()
+				verts.append(Vector3(ox + i * step, h, oz + j * step))
+				norms.append(nrm)
+				var ci := ((j * stride) * CW + i * stride) * 3
+				cols.append(Color8(C[ci], C[ci + 1], C[ci + 2]).srgb_to_linear())
+				hv[j * n + i] = h
+	else:
+		var hs := PackedFloat32Array()
+		hs.resize((n + 2) * (n + 2))
+		for j in n + 2:
+			for i in n + 2:
+				hs[j * (n + 2) + i] = height(ox + (i - 1) * step, oz + (j - 1) * step)
+		for j in n:
+			for i in n:
+				var x := ox + i * step
+				var z := oz + j * step
+				var h := hs[(j + 1) * (n + 2) + i + 1]
+				var hl := hs[(j + 1) * (n + 2) + i]
+				var hr := hs[(j + 1) * (n + 2) + i + 2]
+				var hd := hs[j * (n + 2) + i + 1]
+				var hu := hs[(j + 2) * (n + 2) + i + 1]
+				var nrm := Vector3(hl - hr, 2.0 * step, hd - hu).normalized()
+				verts.append(Vector3(x, h, z))
+				norms.append(nrm)
+				cols.append(_vertex_color(x, z, h, nrm).srgb_to_linear())
+				hv[j * n + i] = h
 	var idx := PackedInt32Array()
 	for j in res:
 		for i in res:
@@ -1263,7 +1283,7 @@ func _compute_chunk(k: Vector2i, res: int, col: bool) -> Dictionary:
 		data.resize(n * n)
 		for j in n:
 			for i in n:
-				data[j * n + i] = hs[(j + 1) * (n + 2) + i + 1] / step
+				data[j * n + i] = hv[j * n + i] / step
 		out.hdata = data
 	var props := MB.new()
 	var shapes: Array = []
@@ -1276,6 +1296,118 @@ func _compute_chunk(k: Vector2i, res: int, col: bool) -> Dictionary:
 	_add_roads(roads_mb, k, shapes if col else [])
 	out.roads = roads_mb
 	return out
+
+
+func _vertex_color(x: float, z: float, h: float, nrm: Vector3) -> Color:
+	var c := _color(x, z, h, nrm.y, biome_at(x, z))
+	if h > SEA and on_road(x, z):
+		c = Color("6b5038") if on_dirt(x, z) else Color("4a4c50")
+	return c
+
+
+# ---------------------------------------------------------------- pre-built (baked) terrain
+# tools/bake_world (run before every export) saves every chunk's heights and colours
+# at full detail into res://world/terrain.bin, so phones skip the noise maths.
+# A fingerprint of the generator is stored with it: if the terrain code or seed
+# changed and nobody re-baked, the file is ignored and chunks are computed as before.
+const BAKE_PATH := "res://world/terrain.bin"
+const BAKE_RES := 32
+const BAKE_STEP := CHUNK / BAKE_RES
+const BAKE_MAGIC := "WMT1"
+const BAKE_H0 := -400.0        # lowest height that can be stored
+const BAKE_HQ := 0.02          # 2 cm steps: -400 m .. +910 m
+var _bake_data := PackedByteArray()
+var _bake_index := {}          # Vector2i -> [offset, compressed length, raw length]
+var baked := false
+
+
+func bake_fingerprint() -> PackedFloat32Array:
+	var f := PackedFloat32Array()
+	var pts := [Vector2(0, 0), Vector2(1234, -987), Vector2(-3100, 2200), Vector2(2600, 2900), Vector2(-2000, -3500),
+		Vector2(400, 1800), Vector2(-4100, 300), Vector2(3900, -1500), Vector2(-800, -1200), Vector2(1700, 600)]
+	for p in pts:
+		var h := height(p.x, p.y)
+		f.append(h)
+		var c := _vertex_color(p.x, p.y, h, Vector3.UP)
+		f.append(c.r + c.g * 3.0 + c.b * 7.0)
+	f.append(float(seed_value))
+	f.append(city_half)
+	f.append(float(_pads.size()))
+	f.append(float(houses.size()))
+	return f
+
+
+func bake_chunk_bytes(k: Vector2i) -> PackedByteArray:
+	var W := BAKE_RES + 3
+	var CW := BAKE_RES + 1
+	var ox := k.x * CHUNK
+	var oz := k.y * CHUNK
+	var H := PackedFloat32Array()
+	H.resize(W * W)
+	for j in W:
+		for i in W:
+			H[j * W + i] = height(ox + (i - 1) * BAKE_STEP, oz + (j - 1) * BAKE_STEP)
+	var raw := PackedByteArray()
+	raw.resize(W * W * 2 + CW * CW * 3)
+	for q in W * W:
+		raw.encode_u16(q * 2, clampi(roundi((H[q] - BAKE_H0) / BAKE_HQ), 0, 65535))
+	var base := W * W * 2
+	for j in CW:
+		for i in CW:
+			var fi := i + 1
+			var fj := j + 1
+			var nrm := Vector3(H[fj * W + fi - 1] - H[fj * W + fi + 1], 2.0 * BAKE_STEP, H[(fj - 1) * W + fi] - H[(fj + 1) * W + fi]).normalized()
+			var c := _vertex_color(ox + i * BAKE_STEP, oz + j * BAKE_STEP, H[fj * W + fi], nrm)
+			var o := base + (j * CW + i) * 3
+			raw[o] = clampi(roundi(c.r * 255.0), 0, 255)
+			raw[o + 1] = clampi(roundi(c.g * 255.0), 0, 255)
+			raw[o + 2] = clampi(roundi(c.b * 255.0), 0, 255)
+	return raw
+
+
+func load_baked() -> void:
+	baked = false
+	_bake_index.clear()
+	if not FileAccess.file_exists(BAKE_PATH):
+		return
+	var data := FileAccess.get_file_as_bytes(BAKE_PATH)
+	if data.size() < 16 or data.slice(0, 4).get_string_from_ascii() != BAKE_MAGIC:
+		return
+	var nf := data.decode_u32(4)
+	var count := data.decode_u32(8)
+	var fp := bake_fingerprint()
+	if nf != fp.size():
+		push_warning("baked terrain ignored: generator changed (re-run tools/bake_world)")
+		return
+	var o := 12
+	for q in nf:
+		if absf(data.decode_float(o) - fp[q]) > 0.01:
+			push_warning("baked terrain ignored: generator changed (re-run tools/bake_world)")
+			return
+		o += 4
+	for q in count:
+		var kx := data.decode_s16(o)
+		var kz := data.decode_s16(o + 2)
+		_bake_index[Vector2i(kx, kz)] = [data.decode_u32(o + 4), data.decode_u32(o + 8), data.decode_u32(o + 12)]
+		o += 16
+	_bake_data = data
+	baked = true
+
+
+# Thread-safe: only reads the loaded bytes.
+func _baked_chunk(k: Vector2i) -> Array:
+	if not baked:
+		return []
+	var e = _bake_index.get(k, null)
+	if e == null:
+		return []
+	var raw := _bake_data.slice(e[0], e[0] + e[1]).decompress(e[2], FileAccess.COMPRESSION_ZSTD)
+	var W := BAKE_RES + 3
+	var H := PackedFloat32Array()
+	H.resize(W * W)
+	for q in W * W:
+		H[q] = raw.decode_u16(q * 2) * BAKE_HQ + BAKE_H0
+	return [H, raw.slice(W * W * 2)]
 
 
 # Main thread: turn computed data into nodes.

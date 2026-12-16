@@ -107,7 +107,7 @@ Night lighting: street lamp heads glow everywhere (one MultiMesh for the whole i
 
 Functions: `setup`, `_process`
 
-### scripts/main.gd (784 lines)
+### scripts/main.gd (788 lines)
 Wildmap entry point. Builds the world, player, people, camera, controls, phone, sky and saves, and runs cheats.
 
 Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `preview_avatar`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`
@@ -217,10 +217,10 @@ All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chap
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
 
-### scripts/terrain.gd (2073 lines)
+### scripts/terrain.gd (2205 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
-Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_instantiate`, `_add_roads`, `_add_bridge`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
+Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_baked_chunk`, `_instantiate`, `_add_roads`, `_add_bridge`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
 
 ### scripts/text_input.gd (62 lines)
 A small on-screen box for typing a line of text (the phone's keyboard pops up on Android). ask(title, current, done(text)).
@@ -272,14 +272,21 @@ Functions: `fill`
 ### tests/act_shot.gd (53 lines)
 [label, activities for elena & riya, cam pos, look at]
 
-### tests/auto_test.gd (1708 lines)
+### tests/auto_test.gd (1710 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
+
+### tests/bake_check.gd (48 lines)
+
+### tests/bake_world.gd (61 lines)
+Builds res://world/terrain.bin: every island chunk's heights and colours at full detail, so phones load them instead of computing noise. Run before every export:  godot --headless --path . -- --tscript=bake_world
 
 ### tests/beach_check.gd (21 lines)
 
 ### tests/bridge_shot.gd (29 lines)
 
 ### tests/cave_probe.gd (15 lines)
+
+### tests/chunk_perf.gd (37 lines)
 
 ### tests/chunk_size.gd (39 lines)
 

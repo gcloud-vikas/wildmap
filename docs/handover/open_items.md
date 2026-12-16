@@ -13,6 +13,7 @@ Last updated 2026-12-16.
   which the chat sandbox blocks. Wi-Fi/hotspot LAN multiplayer works and is in the game.
 
 ## Small known things
+- The taxi test ("passenger gets in") failed once and passed on re-run. Watch it.
 - `mission_play` reports 2 swim steps (c4_6 and mini_test_boat) as "stuck" because of its time limit. Both pass with a longer wait.
   Not a game bug.
 
@@ -20,7 +21,8 @@ Last updated 2026-12-16.
 Goal: GTA-mobile smoothness on his phone, for a public release. Measured on 2026-12-16 with `tests/chunk_size.gd`:
 a built world chunk (128 m) saves to about 5 KB compressed. The whole island is about 4,900 chunks, so roughly
 25–60 MB, plus collision data. APK today: about 27 MB.
-1. Cache the built world on the phone (build each chunk once, then load it), capped at about 100 MB, in the app's storage.
+1. DONE (2026-12-16) as a pre-built terrain shipped in the game (world/terrain.bin, 7.3 MB, 8.6x faster chunks).
+   Original idea: cache the built world on the phone (build each chunk once, then load it), capped at about 100 MB, in the app's storage.
    The APK stays about 27 MB.
 2. Build chunks on a worker thread, so driving never waits for them.
 3. Native C++ (GDExtension) for world building, traffic and crowds: about +2–4 MB of APK, roughly 10x faster loops.

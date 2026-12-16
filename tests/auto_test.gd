@@ -1646,6 +1646,8 @@ func _physics_process(delta: float) -> void:
 				var L2 = main.landmarks
 				_check("lighthouses and towers can be climbed", L2.climbs.size() >= 3 and L2.climbs.any(func(c): return c[2] == "the lighthouse"), str(L2.climbs.size()))
 				_target["climb"] = L2.climbs.filter(func(c): return c[2] == "the lighthouse")[0]
+				if FileAccess.file_exists(main.terrain.BAKE_PATH) and not "--no-bake" in OS.get_cmdline_user_args():
+					_check("pre-built terrain matches the generator (else re-run bake_world)", main.terrain.baked)
 				_check("there's a school and the VI6 Games Playhouse", L2.school != null and L2.playhouse != null)
 				if L2.playhouse != null:
 					main.sky.set_hour(11.0)

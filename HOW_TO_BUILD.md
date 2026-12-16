@@ -196,9 +196,12 @@ You need a Windows, Mac or Linux computer, about 10 GB of free space and an inte
    - **Code:** make it bigger than the last version. The rule: version 0.13.0 → `1300`, 0.14.0 → `1400`,
      1.0.0 → `10000`.
    - **Name:** for example `0.13.0`.
-5. At the bottom, click **Export Project…**. Choose where to save it, name it `Wildmap.apk`, **untick**
+5. **First, pre-build the island** (makes the game smoother; skip it and the game still works, just slower):
+   open a terminal in the project folder and run `godot --headless --path . -- --no-bake --tscript=bake_world`.
+   Wait about 2 minutes until it prints `BAKED`. (GitHub does this step for you automatically.)
+6. At the bottom, click **Export Project…**. Choose where to save it, name it `Wildmap.apk`, **untick**
    "Export With Debug", and click **Save**.
-6. Wait about a minute. Your `Wildmap.apk` is ready. Copy it to the phone and install it like in Part D.
+7. Wait about a minute. Your `Wildmap.apk` is ready. Copy it to the phone and install it like in Part D.
 
 **About the password:** Godot keeps the keystore password in a hidden file, `.godot/export_credentials.cfg`, inside
 the project folder, and never in `export_presets.cfg`. The `.godot` folder is never uploaded to the repo (it's in

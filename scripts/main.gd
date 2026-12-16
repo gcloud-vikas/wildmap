@@ -250,6 +250,10 @@ func _ready() -> void:
 	jobs.setup()
 	settings.load_settings()
 	settings.apply()
+	# Pre-built terrain (made at export time by tools/bake_world): checked against
+	# the generator now that every system has added its flat pads.
+	if not "--no-bake" in OS.get_cmdline_user_args():
+		terrain.load_baked()
 
 	var args := OS.get_cmdline_user_args()
 	var testing := false

@@ -36,10 +36,11 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
   - Rohan & Meena's baby arc, the mission picker cheat and the mission verification
   - the crash fix, partner routines and varied home activities, the sofa float fix
   - the school and the VI6 Games Playhouse in town, behind compound walls
+  - performance step 1: the pre-built terrain (`world/terrain.bin`, made by `bake_world` before every build)
 - **Standing order: do NOT export, sign or deliver an APK until Vikas says "build".** Keep coding, testing, committing and pushing.
 - **The next build should be 0.13.0** (versionCode 1300). See `setup_build_test.md`.
 - **Last verification:**
-  - Main suite: 291/291 passed.
+  - Main suite: 292/292 passed.
   - Mission spots: 1087, with 0 bad.
   - Mission play: all 206 missions played. The only 2 "stuck" are slow swim steps that pass with a longer wait.
 - **Crash status:** the likely cause of the crashes while driving (a mission deleted the car while the player was in it) is fixed. The next build's crash report needs to confirm it.

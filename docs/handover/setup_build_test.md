@@ -25,6 +25,9 @@
   - Most write to `/tmp/fshots/`.
 
 ## Build (ONLY when Vikas says)
+0. **Pre-build the terrain first:** `godot --headless --path . -- --no-bake --tscript=bake_world` (about 2 min). This writes
+   `world/terrain.bin` (not in git). Without it the game still works, but is slower. Re-run it after any terrain change.
+   After exporting, `unzip -l <apk> | grep terrain` should list it (inside the .pck).
 1. Set the version in `export_presets.cfg` (Android `version/code` and `version/name`, plus the iOS `short_version` and `version`).
    Rule: versionCode = major*10000 + minor*100 + patch (0.12.0 → 1200, 0.13.0 → 1300).
 2. Export: `godot --headless --path . --export-release "Android" build/Wildmap-unsigned.apk`

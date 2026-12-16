@@ -102,3 +102,5 @@ For the detail of what was built in each version, see the `memory.md` change log
 - "How much % ready is it?" → Claude's estimate (2026-12-16): about 75% for Vikas's own use, about 50–55% for a public release.
   Features and content about 85%, stability about 60% (crash fix unconfirmed on device), performance about 40%,
   polish/feel about 50%, public-release items (store listing, privacy policy, rating, testing on many phones) about 15%.
+- "Our cap is 100 MB, so why not use it for more performance, polish and stability?" → agreed. Started the performance
+  work with step 1: the pre-built terrain shipped inside the game (7.3 MB, 8.6x faster world loading).

@@ -2,3 +2,4 @@
 *.apk
 *.aab
 build/
+world/terrain.bin

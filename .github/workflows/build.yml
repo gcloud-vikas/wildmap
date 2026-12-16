@@ -149,6 +149,9 @@ jobs:
       - name: Import project
         run: ~/godot/godot --headless --path . --import || true
 
+      - name: Pre-build the island terrain (world/terrain.bin)
+        run: timeout 900 ~/godot/godot --headless --path . -- --no-bake --tscript=bake_world
+
       - name: Export APK
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ runner.temp }}/wildmap.keystore
@@ -219,6 +222,7 @@ jobs:
         run: |
           G=~/godot/Godot.app/Contents/MacOS/Godot
           $G --headless --path . --import || true
+          $G --headless --path . -- --no-bake --tscript=bake_world
           mkdir -p build/ios
           $G --headless --path . --export-release "iOS" build/ios/Wildmap.ipa
           ls build/ios

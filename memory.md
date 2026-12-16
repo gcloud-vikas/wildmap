@@ -593,3 +593,18 @@ Next: Phase 6 (relationships + life director).
 - Interiors partner spawn sets global_position after _spawn (seats/bed/tub no longer snapped to the floor = sofa float fix). Bath yaw 0.
 - School (SCHOOL_BLOCK) and VI6 Games Playhouse (PLAYHOUSE_BLOCK) are city blocks in city_gen near the start park, each inside a compound wall with one gate. world.school_info / playhouse_info feed landmarks.
 - landmarks: VI [dice-6] GAMES logo, SCHOOL menu (weekend fair), PLAY menu, kids scenery (no physics; school weekdays 8-15, playhouse 9-19).
+
+## Performance step 1: pre-built terrain (2026-12-16, code only)
+- Vikas agreed to use the size budget (100 MB cap) for performance, stability and polish for a public release.
+- Measured: a full-detail chunk took about 24 ms to compute on desktop (heights/noise ~40%, colours/props the rest); turning it into nodes takes 0.2 ms.
+- tests/bake_world.gd (`godot --headless --path . -- --no-bake --tscript=bake_world`, about 110 s) writes world/terrain.bin:
+  6,400 chunks, heights (2 cm steps, u16) + vertex colours (sRGB bytes) at 32x32, zstd per chunk, 7.3 MB.
+- terrain.load_baked() runs at the end of main._ready (after every system added its flat pads). It checks a generator fingerprint
+  (heights/colours at 10 points, seed, city size, pad and house counts); if anything changed without a re-bake, the file
+  is ignored and chunks are computed as before. `--no-bake` turns it off.
+- Chunk terrain from the bake: 2.5 ms instead of 22 ms (8.6x). Heights match within 1 cm and colours within 0.3%.
+- world/terrain.bin is NOT committed (.gitignore). CI bakes it before exporting (Android and iOS jobs); local builds must
+  run bake_world first. Export presets have include_filter="world/*.bin". At the next build, check that the APK
+  contains world/terrain.bin.
+- Tests 292/292 (adds "pre-built terrain matches the generator"). mission_check 1087/0.
+- Flaky test seen once: the taxi "passenger gets in" (passed on re-run).
