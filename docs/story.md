@@ -167,3 +167,28 @@ plays differently; some have a choice with two outcomes; repeatable with variati
 the country's real calling code plus 10 generated digits (e.g. +91 98765 43210) — in-game only,
 never real contacts. Friends and partners join Contacts automatically; you can share your
 number; real players swap numbers over Wi-Fi/Bluetooth with multiplayer.
+
+
+## Rohan & Meena's baby (friends' story, you become godparent) — updated 2026-12-16
+Not straight after the wedding: newlywed life first, then the news, and the bump grows over the missions.
+| Mission | Day | What happens | Meena's bump |
+|---|---|---|---|
+| bf_5 Best Man | 15 | Rohan and Meena's wedding at Lighthouse Point | — |
+| rb_0 Newlyweds | 20 | Housewarming; their first dance at home, a kiss | — |
+| rb_1 Big News | 32 | At the pub: "we're having a baby", you're asked to be godparent | none yet |
+| rb_2 First Scan | 36 | Hospital scan, heartbeat | small (stage 1) |
+| rb_2b The Bump | 44 | Sunny Bay beach walk, first bump photo, a kiss | showing (stage 2) |
+| rb_3 Maternity Shopping | 49 | Threads Clothing | showing |
+| rb_3b Baby Shower | 55 | Party at home: couples dancing (Priya & Kabir, a guest couple, Rohan & Meena), kisses | big (stage 3) |
+| rb_4 The Nursery | 59 | Build the crib | big |
+| rb_5 Cravings | 63 | Pickles and ice cream | big |
+| rb_6 It's Time! | 68 | Rush to hospital, birth (under a sheet) | — |
+| rb_7–rb_10 | 70–78 | Nappy lesson, first bath (bubbles), night feed, naming day: you're godparent | — |
+
+Bump stages: story flags meena_bump1/2/3 → people.gd gives Meena look "pregnant": 1..3. Humanoid draws a bump that
+grows with the stage ("pregnant": true still means the full bump).
+
+## Couples around the island (scenery) — 2026-12-16
+Not only the player kisses: couples are out in the park, on beaches and in villages (8am–11pm). They stroll hand in hand,
+kiss (a kiss, a cuddle, a kiss...), hug, or slow-dance (beaches, and everywhere in the evening). Mostly a man and a woman,
+sometimes two women or two men. They leave when there's trouble. Code: landmarks._update_couples.

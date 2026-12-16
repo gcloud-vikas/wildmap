@@ -105,3 +105,6 @@ For the detail of what was built in each version, see the `memory.md` change log
 - "Our cap is 100 MB, so why not use it for more performance, polish and stability?" → agreed. Started the performance
   work with step 1: the pre-built terrain shipped inside the game (7.3 MB, 8.6x faster world loading).
 - "ok keep going" → performance step 2: profiled per system, removed the spawn hitches (cached meshes, pooled looks, one car at a time).
+- "Don't put the pregnancy mission just after marriage; show the phases with a growing belly over missions; other couples
+  should also kiss and dance, not only the main character." → re-paced the baby arc (rb_0, rb_2b, rb_3b added), bump stages
+  1–3, couples scenery (landmarks._update_couples), baby shower and newlywed scenes with couples dancing.

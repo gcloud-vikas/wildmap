@@ -452,6 +452,7 @@ func _process(delta: float) -> void:
 	if main == null or main.in_menu or main.player == null:
 		return
 	_update_families(delta)
+	_update_couples(delta)
 	_update_kids(delta)
 	if paradise == null:
 		return
@@ -527,3 +528,129 @@ func _clear_tourists() -> void:
 		if is_instance_valid(hm):
 			hm.queue_free()
 	_tourists.clear()
+
+
+
+# ---------------------------------------------------------------- couples
+# Couples out together (scenery, like the families): in the park, on the
+# beaches and in the villages. They stroll hand in hand, stop for a kiss now
+# and then, or slow-dance (at the beaches in the evening, with music in their
+# heads). They leave when there's trouble.
+var couples: Array = []      # {a, b, act, t, dir}
+var _cpl_t := 0.0
+
+
+func _update_couples(delta: float) -> void:
+	for c in couples:
+		var a: Node3D = c.a
+		var b: Node3D = c.b
+		if not is_instance_valid(a) or not is_instance_valid(b):
+			continue
+		c.t -= delta
+		if c.t <= 0.0:
+			# Change what they're doing every few seconds.
+			c.t = randf_range(5.0, 10.0)
+			var opts: Array = ["stroll", "stroll", "kiss", "hug"]
+			var h: float = main.sky.hour
+			if c.dancer or h >= 18.0:
+				opts.append("dance")
+			c.act = opts[randi() % opts.size()]
+			c.dir = c.dir.rotated(Vector3.UP, randf_range(-1.0, 1.0))
+			a.clear()
+			b.clear()
+		match c.act:
+			"stroll":
+				var np: Vector3 = a.global_position + c.dir * 0.9 * delta
+				if main.terrain.is_water(np.x, np.z):
+					c.dir = -c.dir
+				else:
+					np.y = main.people._ground(np).y
+					a.global_position = np
+				a.rotation.y = atan2(-c.dir.x, -c.dir.z)
+				var side := Vector3(c.dir.z, 0, -c.dir.x)
+				var bp: Vector3 = a.global_position + side * 0.55
+				bp.y = a.global_position.y
+				b.global_position = bp
+				b.rotation.y = a.rotation.y
+				a.mode = "walk"
+				b.mode = "walk"
+				a.speed = 0.9
+				b.speed = 0.9
+				if a.overlay != "hold_hand":
+					a.hold("hold_hand")
+					b.hold("hold_hand_l")
+			_:
+				# Face each other, close together.
+				a.mode = "idle"
+				b.mode = "idle"
+				a.speed = 0.0
+				b.speed = 0.0
+				var fwd := Vector3(-sin(a.rotation.y), 0, -cos(a.rotation.y))
+				var gap: float = 0.42 if c.act in ["kiss", "hug"] else 0.5
+				var bp2: Vector3 = a.global_position + fwd * gap
+				bp2.y = a.global_position.y
+				b.global_position = bp2
+				b.rotation.y = a.rotation.y + PI
+				var want: String = {"kiss": "kiss", "hug": "hug", "dance": "slow_dance"}[c.act]
+				if c.act == "kiss" and fmod(c.t, 3.0) < 1.2:
+					want = "hug"        # a kiss, a cuddle, a kiss...
+				if a.overlay != want:
+					a.hold(want)
+					b.hold(want)
+		a.animate(delta)
+		b.animate(delta)
+	_cpl_t -= delta
+	if _cpl_t > 0.0:
+		return
+	_cpl_t = 2.5
+	var pp: Vector3 = main.player.global_position
+	var danger: bool = main.npcs.wanted > 0
+	for i in range(couples.size() - 1, -1, -1):
+		var c2: Dictionary = couples[i]
+		var far: bool = not is_instance_valid(c2.a) or c2.a.global_position.distance_to(pp) > 120.0
+		if far or danger:
+			for n in [c2.a, c2.b]:
+				if is_instance_valid(n):
+					n.queue_free()
+			couples.remove_at(i)
+	var h2: float = main.sky.hour
+	if danger or h2 < 8.0 or h2 > 23.0 or main.interiors.inside() or couples.size() >= 2 or main.player.is_driving():
+		return
+	var T = main.terrain
+	var ch: float = main.world.city_half()
+	var in_city: bool = absf(pp.x) < ch and absf(pp.z) < ch
+	var park: bool = in_city and pp.distance_to(main.world.spawn_point) < 90.0
+	var beach: bool = (paradise != null and pp.distance_to(paradise.pos) < 120.0) or (not in_city and T.biome_at(pp.x, pp.z) == "coast")
+	var village: bool = not in_city and T.near_settlement(pp.x, pp.z, 120.0)
+	if not (park or beach or village) or randf() > 0.5:
+		return
+	var ang := randf() * TAU
+	var at: Vector3 = pp + Vector3(cos(ang), 0, sin(ang)) * randf_range(12.0, 30.0)
+	if T.is_water(at.x, at.z) or (not in_city and T.on_road(at.x, at.z)):
+		return
+	at = main.people._ground(at)
+	# Mostly a man and a woman, sometimes two women or two men.
+	var r := randf()
+	var wa: bool = r < 0.1
+	var wb: bool = r < 0.1 or r >= 0.2
+	var la: Dictionary = _look_of(wa, at)
+	var lb: Dictionary = _look_of(wb, at)
+	var na = Humanoid.new()
+	add_child(na)
+	na.build(la)
+	na.global_position = at
+	na.rotation.y = randf() * TAU
+	var nb = Humanoid.new()
+	add_child(nb)
+	nb.build(lb)
+	nb.global_position = at + Vector3(0.5, 0, 0)
+	couples.append({"a": na, "b": nb, "act": "stroll", "t": randf_range(3.0, 7.0), "dir": Vector3(cos(ang + 1.6), 0, sin(ang + 1.6)), "dancer": beach})
+
+
+func _look_of(female: bool, at: Vector3) -> Dictionary:
+	var l: Dictionary = {}
+	for k in 12:
+		l = main.npcs._look("civ", -1, at)
+		if bool(l.get("female", false)) == female:
+			return l
+	return l

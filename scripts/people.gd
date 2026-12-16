@@ -381,7 +381,10 @@ func look_of(id: String) -> Dictionary:
 		l.merge({"skin": Color("b07a52"), "hair": Color("1a120b"), "hair_style": 1, "top": 5, "shirt": Color("ffb300"), "pants": Color("f8f1e5"), "shoe": 2, "acc": {"earrings": true, "necklace": true}}, true)
 		var F: Dictionary = main.story.flags if main != null and main.story != null else {}
 		if F.get("meena_pregnant", false) and not F.get("baby_born", false):
-			l["pregnant"] = true
+			# The bump grows through the story: 0 early on, then small, showing, big.
+			var st := 3 if F.get("meena_bump3", false) else (2 if F.get("meena_bump2", false) else (1 if F.get("meena_bump1", false) else 0))
+			if st > 0:
+				l["pregnant"] = st
 			l["top"] = 7
 			l["shirt"] = Color("f48fb1")
 	match id:

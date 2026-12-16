@@ -628,3 +628,12 @@ Next: Phase 6 (relationships + life director).
 - npcs.prewarm(pos) at load builds the city and start-area looks up front (npc frames over 2 ms 9 → 2).
 - Result (desktop, driving): average 2.86 → 2.25 ms, 95th percentile 4.66 → 2.92 ms; traffic frames over 2 ms 11 → 0.
   Tests 292/292.
+
+## Baby story pacing, growing bump, couples (2026-12-16, code only)
+- Vikas: don't put the pregnancy right after the marriage; show the phases with a growing belly over missions; other couples
+  should kiss and dance too, not only the player.
+- The rb_ arc has been re-timed: news on day 32 (wedding is day 15). New missions rb_0 Newlyweds (day 20), rb_2b The Bump
+  (day 44, beach photo) and rb_3b Baby Shower (day 55, couples dancing). Bump stage flags meena_bump1..3. The full table is in docs/story.md.
+- Humanoid "pregnant" accepts a stage 1..3 (true = 3). New scenes: rb_newlyweds, rb_bump, rb_shower. The scan uses stage 1.
+- landmarks._update_couples: up to 2 couples near the park, beaches and villages: stroll holding hands, kiss, hug, slow-dance.
+- Tests 296/296; mission_check 1090/0; mission_play --only=rb_ 13 played, 0 stuck.

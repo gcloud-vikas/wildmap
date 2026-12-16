@@ -1677,6 +1677,21 @@ func _physics_process(delta: float) -> void:
 				_check("cheat mission picker lists story missions", main.dialog.rows.size() > 20)
 				main.dialog.close()
 				_check("Rohan and Meena's baby story exists", main.story.missions.has("rb_1") and main.story.missions.has("rb_10") and main.people.SD_has("baby_birth"))
+				var M: Dictionary = main.story.missions
+				_check("the pregnancy news comes well after the wedding", int(M["rb_1"].day) - int(M["bf_5"].day) >= 14 and M.has("rb_0"))
+				_check("Meena's bump grows over the missions (and there's a baby shower)", M.has("rb_2b") and M.has("rb_3b") and main.people.SD_has("rb_shower"))
+				var Hs = preload("res://scripts/humanoid.gd")
+				var hb = Hs.new()
+				add_child(hb)
+				hb.build({"female": true, "pregnant": 1})
+				var hb3 = Hs.new()
+				add_child(hb3)
+				hb3.build({"female": true, "pregnant": 3})
+				_check("bump stages are different sizes", hb.skel.get_child(0).mesh.get_aabb().size.z < hb3.skel.get_child(0).mesh.get_aabb().size.z)
+				hb.queue_free()
+				hb3.queue_free()
+				var L3 = main.landmarks
+				_check("couples are out together (kiss, hug, dance)", L3.has_method("_update_couples"))
 				_check("intro film scenes exist", main.people.SD_has("intro_city") and main.people.SD_has("intro_ferry"))
 			if at(10.4):
 				_check("the booked cab picks you up", p.passenger, "passenger %s" % p.passenger)

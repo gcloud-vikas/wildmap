@@ -77,7 +77,7 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (1004 lines)
+### scripts/humanoid.gd (1011 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
 Functions: `build`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`
@@ -92,10 +92,10 @@ Part-time jobs (for money and food) and volunteering (for reputation). Each job 
 
 Functions: `setup`, `rows`, `_name`, `start`, `stop`, `_aim`, `_village`, `_nearest`, `_random_house`, `_road_spot`, `_next_fare`, `status_text`, `_physics_process`, `_reach`, `_spawn_items`, `_add_item`, `_aim_item`, `_finish`
 
-### scripts/landmarks.gd (529 lines)
+### scripts/landmarks.gd (656 lines)
 Public landmarks: Paradise Beach (the famous tourist beach: sunbathers, swimmers, a snack bar, restrooms), the Island Marina (rent a jet ski or a speedboat) and Wildmap Airport (one flight off the island, in a mission).
 
-Functions: `setup`, `_find_climbs`, `_climb_actions`, `_climb`, `anchor`, `_pt`, `_near`, `actions`, `_build_logo`, `_school_menu`, `_play_menu`, `_update_kids`, `_snack_menu`, `_boat_menu`, `launch`, `_checkin`, `_update_families`, `_process`, `_build_tourists`, `_clear_tourists`
+Functions: `setup`, `_find_climbs`, `_climb_actions`, `_climb`, `anchor`, `_pt`, `_near`, `actions`, `_build_logo`, `_school_menu`, `_play_menu`, `_update_kids`, `_snack_menu`, `_boat_menu`, `launch`, `_checkin`, `_update_families`, `_process`, `_build_tourists`, `_clear_tourists`, `_update_couples`, `_look_of`
 
 ### scripts/life.gd (721 lines)
 Everyday life: homes to buy, shops, food, reputation, and (optional) hunger and energy. Also decides what the context button does near these places.
@@ -107,7 +107,7 @@ Night lighting: street lamp heads glow everywhere (one MultiMesh for the whole i
 
 Functions: `setup`, `_process`
 
-### scripts/main.gd (788 lines)
+### scripts/main.gd (789 lines)
 Wildmap entry point. Builds the world, player, people, camera, controls, phone, sky and saves, and runs cheats.
 
 Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `preview_avatar`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`
@@ -147,12 +147,12 @@ A person in the street: civilian, cop or gang member. Civilians walk the pavemen
 
 Functions: `setup`, `is_dead`, `start_wander`, `_roam_point`, `attack`, `flee_from`, `take_damage`, `_die`, `_corner_pos`, `_next_wander_goal`, `_line_of_sight`, `_physics_process`, `_do_attack`, `_try_step`
 
-### scripts/npc_manager.gd (701 lines)
+### scripts/npc_manager.gd (710 lines)
 Spawns and directs everyone in the streets: pedestrians, cops, gangs. Also handles the wanted level, cash drops, ambushes and car hits.
 
-Functions: `_ready`, `npcs`, `hostiles`, `cheat`, `_look`, `_make_look`, `spawn`, `_random_corner_near`, `_road_point_around`, `set_wanted`, `on_gunshot`, `on_player_attack`, `_gang_war`, `on_npc_killed`, `on_lost_target`, `_drop`, `reset_after_death`, `_warm_looks`, `_physics_process`, `_update_villagers`, `_update_turf`, `_update_cops`, `_update_ambush`, `_point_near_player`, `start_event`, `_check_event`, `_update_pickups`, `_update_car_hits`
+Functions: `_ready`, `npcs`, `hostiles`, `cheat`, `_look`, `_make_look`, `spawn`, `_random_corner_near`, `_road_point_around`, `set_wanted`, `on_gunshot`, `on_player_attack`, `_gang_war`, `on_npc_killed`, `on_lost_target`, `_drop`, `reset_after_death`, `_warm_looks`, `prewarm`, `_physics_process`, `_update_villagers`, `_update_turf`, `_update_cops`, `_update_ambush`, `_point_near_player`, `start_event`, `_check_event`, `_update_pickups`, `_update_car_hits`
 
-### scripts/people.gd (1203 lines)
+### scripts/people.gd (1206 lines)
 The people of Wildmap: story characters, friends, relatives and people you can date. Tracks who you know (Contacts), how close you are, partners, living together, birthdays, gifts and memories; puts people in the world at their hangouts; lets them follow you (on foot, in cars, indoors); and does the moments: chat, hug, hold hands, slow dance, kiss, selfies, dates. On screen romance stays at hugs, holding hands, dancing and kissing.
 
 Functions: `setup`, `_new_rel`, `reset`, `to_save`, `from_save`, `id_for_name`, `name_of`, `is_female`, `day`, `know`, `add_close`, `remember`, `message`, `unread`, `partner_id`, `partners`, `home_partners`, `scene`, `sleep_look`, `SD_has`, `parents_of`, `number_of`, `look_of`, `whereabouts`, `home_activity`, `hangout`, `_spawn`, `_despawn`, `node_of`, `_ground`, `_process`, `_update_hangouts`, `nearest`, `context_label`, `activate`, `_meet`, `_hearts`, `talk_menu`, `_limit`, `_chat`, `_compliment`, `_gift_menu`, `_give`, `ignored_invite`, `_check_neglect`, `break_up`, `_ask_out`, `_move_in`, `_doy`, `_make_dog`, `_update_dog`, `moment`, `_play_both`, `follow`, `stop_follow`, `is_following`, `_update_followers`, `bring_followers`, `_new_day`, `_hourly`, `together`, `bedtime_lines`, `good_morning_together`
@@ -187,7 +187,7 @@ Exactly two save files: save_main.json   - overwritten on every save save_backup
 
 Functions: `_ready`, `set_slot`, `main_path`, `backup_path`, `delete_slot`, `save_game`, `load_game`, `read_slot`, `slot_info`, `has_save`, `_write`, `_read`
 
-### scripts/scenes_data.gd (471 lines)
+### scripts/scenes_data.gd (491 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
 Functions: `scene_for`
@@ -212,7 +212,7 @@ The story engine. Missions are data (scripts/story_data.gd): a list of steps run
 
 Functions: `note`, `setup`, `to_save`, `from_save`, `reset`, `on_new_game`, `play_intro`, `anchor`, `_in_city`, `blocked_at`, `nearest_road`, `_ground_y`, `vehicle_spot`, `_needs_snap`, `foot_spot`, `_shore`, `where_text`, `is_done`, `available`, `offers`, `offers_from`, `busy_with`, `debug_menu`, `start`, `fail`, `cancel`, `_scene_who`, `_complete`, `_cleanup`, `_step`, `_next`, `_jump`, `_say`, `_mark`, `_begin_step`, `_physics_process`, `context_label`, `activate`, `status_text`, `_make_vehicle`, `_make_rival`, `_make_item`, `_path_len`, `_along`, `_place_mover`, `_run_race`, `_drive_target`, `_send_offers`, `date_menu`, `_start_date`, `_partner_invites`, `_skipped_invite`, `invite`, `_mini_stories`, `unlock_outfit`, `_bump`, `give_trophy`, `_check_trophies`, `_process`
 
-### scripts/story_data.gd (1079 lines)
+### scripts/story_data.gd (1103 lines)
 All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chapters, ~70 missions 2. The Island Challenge — adventure league with choices and 4 endings 3. People stories — best friend, friends gang, relatives, partners 4. Random mini stories — made from templates at runtime Plus event outfits and trophies. Text tokens ({name}, {he}, {sibling}...)
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
@@ -272,7 +272,7 @@ Functions: `fill`
 ### tests/act_shot.gd (53 lines)
 [label, activities for elena & riya, cam pos, look at]
 
-### tests/auto_test.gd (1710 lines)
+### tests/auto_test.gd (1725 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
 
 ### tests/bake_check.gd (48 lines)
@@ -284,11 +284,16 @@ Builds res://world/terrain.bin: every island chunk's heights and colours at full
 
 ### tests/bridge_shot.gd (29 lines)
 
+### tests/bump_probe.gd (20 lines)
+
 ### tests/cave_probe.gd (15 lines)
 
 ### tests/chunk_perf.gd (37 lines)
 
 ### tests/chunk_size.gd (39 lines)
+
+### tests/couple_shot.gd (52 lines)
+Poses check: a kissing couple, a dancing couple and the four bump stages, set up on the open floor of a home interior (known, clear layout).
 
 ### tests/face_audit.gd (27 lines)
 
@@ -365,7 +370,7 @@ Renders a few views to PNG for a visual check. Run with a display: godot --path 
 ### tests/soak.gd (48 lines)
 Stress test: travel all over the island, drive, fight, day and night, for a few minutes, printing memory as it goes. Run: godot --path . -- --soak [minutes]
 
-### tests/spawn_cost.gd (51 lines)
+### tests/spawn_cost.gd (58 lines)
 
 ### tests/splash_scene.gd (62 lines)
 Stages a bright street scene and renders it for the splash screen background.

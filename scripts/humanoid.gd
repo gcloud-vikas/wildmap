@@ -198,10 +198,17 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 	box.call("chest", Vector3(0, 0.15, 0), Vector3(chest_w, 0.32, 0.28 * j), torso_col)
 	if female:
 		box.call("chest", Vector3(0, 0.12, -0.15), Vector3(chest_w * 0.72, 0.13, 0.06), top_col)
-	if female and look.get("pregnant", false) and not (top in [9, 18]):
-		# Baby bump, under whatever she's wearing.
-		box.call("spine", Vector3(0, 0.1, -0.15), Vector3(waist * 0.8, 0.24, 0.12), mid_col)
-		box.call("spine", Vector3(0, 0.08, -0.205), Vector3(waist * 0.55, 0.16, 0.05), mid_col)
+	# "pregnant": true (= 3) or a stage 1..3 (small, showing, big).
+	var pv = look.get("pregnant", false)
+	var bump: float = (3.0 if pv else 0.0) if pv is bool else float(pv)
+	if female and bump > 0.0 and not (top in [9, 18]):
+		# Baby bump, under whatever she's wearing; grows with the stage.
+		var s3 := clampf(bump / 3.0, 0.0, 1.0)
+		var front := -0.125 - 0.085 * s3
+		var dep := 0.06 + 0.06 * s3
+		box.call("spine", Vector3(0, 0.1, front + dep / 2.0), Vector3(waist * (0.6 + 0.2 * s3), 0.16 + 0.08 * s3, dep), mid_col)
+		if s3 > 0.5:
+			box.call("spine", Vector3(0, 0.08, front - 0.025 * s3 + 0.025), Vector3(waist * 0.55 * s3, 0.16 * s3, 0.05), mid_col)
 	if bare_chest or open_front:
 		# A bit of definition: chest line and stomach.
 		var sk2 := skin.darkened(0.1)
