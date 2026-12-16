@@ -91,3 +91,7 @@ For the detail of what was built in each version, see the `memory.md` change log
 - "Add a boundary or compound so kids are safe from the road." → compound walls with railings and one gate each.
 - "Save everything (memories, planning) in GitHub, so if the chat is lost or a new Claude starts, I can carry on from
   exactly where I left off." → `START_HERE.md` and `docs/handover/` added. They are kept current every session.
+- Asked whether AAB and IPA are still built along with the APK, on demand. → Yes, via GitHub Actions (APK only from the
+  chat sandbox). Asked for very simple manual build steps → `HOW_TO_BUILD.md`.
+- "Always keep the docs updated, add it as an instruction to read always." → `CLAUDE.md` (Claude Code reads it
+  automatically) and `AGENTS.md` (same text, for other AI tools), plus a note at the top of START_HERE.

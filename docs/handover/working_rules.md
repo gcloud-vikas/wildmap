@@ -1,6 +1,8 @@
 # Working rules (how Vikas wants Wildmap work done)
 
 ## Process
+- **Always read START_HERE.md first, and always keep the docs updated after every piece of work** (checklist in
+  `CLAUDE.md`). Vikas asked for this on 2026-12-16 so a lost chat never loses anything.
 - Never hard-code the GitHub owner or repo URL anywhere (code, CI, docs). The repo may move to a VI6 Games
   organisation. Use `git remote get-url origin`, or `${{ github.repository }}` in workflows.
 - **No APK build, export, signing or delivery until Vikas says so.** He said "do not build app until i say" and

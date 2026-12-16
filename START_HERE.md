@@ -1,5 +1,9 @@
 # START HERE — Wildmap handover
 
+> **ALWAYS:** read this file first in every session. **ALWAYS** keep the docs updated: after every piece of work,
+> update START_HERE section 2, memory.md, docs/handover/requests_log.md, open_items.md and the code map, then push.
+> The full checklist is in `CLAUDE.md`. A task is not done until the docs are pushed.
+
 This file is for **any new Claude session** (or anyone) picking up Wildmap. Everything needed to carry
 on from exactly where the last session stopped is in this repo. The chat is not needed.
 
