@@ -583,3 +583,10 @@ Next: Phase 6 (relationships + life director).
   CRASH FOUND + FIXED: story._cleanup freed mission vehicles even with the player inside -> player used a freed
   vehicle -> engine signal 11. Now kept as parked cars; player._vehicle_gone() exits safely if any vehicle vanishes;
   is_driving() checks the vehicle is valid. Likely the phone crash while driving; confirm with the next build.
+
+## Partners' routine, school, VI6 Playhouse (Dec 16)
+- people.whereabouts(id): "home" / "hangout" / "out", per 3-hour block and day; one place at a time. Hangouts only spawn when "hangout"; home only when "home". Hangout spot and pose change per day.
+- people.home_activity(): cook, eat, tv, phone, laptop, desk, read, nap, sleep, bath (foam, swimwear), shower (frosted glass), changing, workout. No two partners do the same; one on the bed in the daytime. force_acts is for tests/screenshots only.
+- Interiors partner spawn sets global_position after _spawn (seats/bed/tub no longer snapped to the floor = sofa float fix). Bath yaw 0.
+- School (SCHOOL_BLOCK) and VI6 Games Playhouse (PLAYHOUSE_BLOCK) are city blocks in city_gen near the start park, each inside a compound wall with one gate. world.school_info / playhouse_info feed landmarks.
+- landmarks: VI [dice-6] GAMES logo, SCHOOL menu (weekend fair), PLAY menu, kids scenery (no physics; school weekdays 8-15, playhouse 9-19).

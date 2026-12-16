@@ -174,7 +174,8 @@ func _physics_process(delta: float) -> void:
 		10:
 			if t > 3.0:
 				var spd: float = _car.linear_velocity.length()
-				_check("car brakes", spd < 4.0, "%.1f m/s" % spd)
+				# Holding brake stops the car, then it starts to reverse.
+				_check("car brakes", _car.forward_speed() < 4.0, "%.1f m/s" % _car.forward_speed())
 				ui.test_move = Vector2.ZERO
 				ui.test_held["jump"] = true
 				_next()
@@ -1443,7 +1444,22 @@ func _physics_process(delta: float) -> void:
 				main.interiors.enter("home", main.life.homes[0].door, Vector3.BACK, {"id": main.life.homes[0].id, "name": "Home"})
 			if at(2.2):
 				var g = P._nodes.get("riya", null)
-				_check("partner is at home on the sofa in the evening", g != null and g.get_meta("pose", "") == "sit_bench")
+				var w: String = P.whereabouts("riya")
+				if w == "home":
+					_check("partner at home is doing something (%s)" % (g.get_meta("activity", "") if g != null else "-"), g != null and g.get_meta("activity", "") != "")
+				else:
+					_check("partner who is out (%s) isn't also at home" % w, g == null)
+				# Over a few days and times a partner is not always home, nor in one spot.
+				var seen := {}
+				var acts := {}
+				for d in 6:
+					for hh in [8.0, 12.0, 15.0, 19.0]:
+						main.sky.day = 3 + d
+						main.sky.set_hour(hh)
+						seen[P.whereabouts("riya")] = true
+						acts[P.home_activity("riya")] = true
+				_check("partners have their own routine (home, out, hangout)", seen.size() >= 2, str(seen.keys()))
+				_check("and do different things at home", acts.size() >= 4, str(acts.keys()))
 				main.interiors.leave()
 				# Breakups: rare, after warnings, any contact resets.
 				P.rel.riya.partner = true
@@ -1630,6 +1646,18 @@ func _physics_process(delta: float) -> void:
 				var L2 = main.landmarks
 				_check("lighthouses and towers can be climbed", L2.climbs.size() >= 3 and L2.climbs.any(func(c): return c[2] == "the lighthouse"), str(L2.climbs.size()))
 				_target["climb"] = L2.climbs.filter(func(c): return c[2] == "the lighthouse")[0]
+				_check("there's a school and the VI6 Games Playhouse", L2.school != null and L2.playhouse != null)
+				if L2.playhouse != null:
+					main.sky.set_hour(11.0)
+					main.run_cheat("clear_wanted")
+					main.teleport(L2.playhouse.door + Vector3(0, 0.3, 0))
+					L2._kids_at = ""
+					L2._update_kids(0.1)
+					_check("kids play at the playhouse", L2._kids.size() >= 6, "%d wanted=%d inside=%s d=%.0f" % [L2._kids.size(), main.npcs.wanted, main.interiors.inside(), main.player.global_position.distance_to(L2.playhouse.pos)])
+					_check("the playhouse has a PLAY action", L2.actions().any(func(x): return x[0] == "PLAY"))
+					main.sky.set_hour(21.0)
+					L2._update_kids(0.1)
+					_check("and they go home in the evening", L2._kids.is_empty())
 				# Regression: a mission ending while you sit in its car used to delete
 				# the car under you (a hard crash).
 				if main.story.active != "":

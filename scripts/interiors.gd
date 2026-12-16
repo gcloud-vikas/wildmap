@@ -383,48 +383,115 @@ func _build_home() -> void:
 	_box(Vector3(-6.0, 0.95, 5.55), Vector3(0.45, 0.3, 0.03), Color("263238"), false, Basis(Vector3.RIGHT, -0.3))
 	_station(Vector3(-6.0, 0, 4.4), 1.4, "LAPTOP", _laptop_menu)
 	_label(main.life.home_name(place.get("id", "")).to_upper(), Vector3(0, 2.6, 5.88), Vector3.FORWARD, 0.35, Color("5d4037"))
-	# Partners who live here, doing their own thing depending on the time.
+	# Partners who live here, if they're home right now, each doing their own
+	# thing: cooking, eating, TV, laptop, reading, a nap, a bath or shower,
+	# getting changed, a workout... (it changes through the day).
 	var spot := 0
-	for pid in main.people.home_partners(place.get("id", "")):
+	var used: Array = []
+	var hid: String = place.get("id", "")
+	var notes: Array = []
+	for pid in main.people.home_partners(hid):
 		if main.people.is_following(pid):
 			continue
+		if main.people.whereabouts(pid) != "home" and main.people.force_acts.is_empty():
+			continue
 		main.people._despawn(pid)
+		var act: String = main.people.home_activity(pid, used)
+		used.append(act)
+		var look: Dictionary = main.people.look_of(pid)
 		var h: float = main.sky.hour
-		var pos := ORIGIN + Vector3(-3.0 - spot * 1.0, 0.3, 1.0)
-		var yaw := -PI * 0.5
+		if act in ["sleep", "nap", "changing"] or h < 8.5 or h >= 22.0:
+			look = main.people.sleep_look(look, pid)
+		if act in ["bath", "shower"]:
+			look = look.duplicate(true)
+			look["top"] = 9
+			look["bottom"] = 5
+			look["shoe"] = 5
+			look["hat"] = 0
+			look["glasses"] = 0
+		var pos := ORIGIN
+		var yaw := 0.0
 		var mode := "idle"
 		var ov := ""
-		if h >= 6.0 and h < 10.0:
-			pos = ORIGIN + Vector3(W - 1.25 - spot * 0.9, 0.0, -2.6)
-			yaw = -PI * 0.5
-			ov = "cook"
-		elif h >= 10.0 and h < 17.0:
-			pos = ORIGIN + Vector3(-4.15, -0.38, 0.4 + spot * 0.9)
-			yaw = PI * 0.5
-			mode = "sit_bench"
-			ov = "phone"
-		elif h >= 17.0 and h < 22.5:
-			pos = ORIGIN + Vector3(-4.15, -0.38, 0.6 + spot * 0.9)
-			yaw = PI * 0.5
-			mode = "sit_bench"
-		else:
-			pos = ORIGIN + Vector3(3.0 - bed_w * 0.25 + spot * 0.5, 0.72, 3.75)
-			mode = "sleeping"
-			# Tucked in under the blanket.
-			_box(Vector3(3.0 - bed_w * 0.25 + spot * 0.5, 0.86, 4.35), Vector3(0.62, 0.1, 1.5), bed_col.darkened(0.1), false)
-		var night_clothes: bool = mode == "sleeping" or h < 9.0 or h >= 22.0
-		var g = main.people._spawn(pid, pos, main.people.sleep_look(main.people.look_of(pid), pid) if night_clothes else {})
+		var hold_ov := ""
+		var sx: float = spot * 0.9
+		match act:
+			"cook":
+				pos += Vector3(W - 1.25 - sx, 0.0, -2.6)
+				yaw = -PI * 0.5
+				hold_ov = "cook"
+			"eat", "laptop":
+				# On a dining chair, at the table.
+				var cz: float = -2.8 if spot % 2 == 0 else -1.2
+				pos += Vector3(3.5 + (0.45 * (spot / 2) if lv >= 2 else 0.0), -0.4, cz)
+				yaw = PI if cz < -2.0 else 0.0
+				mode = "sit_bench"
+				hold_ov = "eat" if act == "eat" else "cook"
+				if act == "laptop":
+					_box(Vector3(3.5, 0.8, cz + (0.45 if cz < -2.0 else -0.45)), Vector3(0.4, 0.03, 0.3), Color("37474f"), false)
+					_box(Vector3(3.5, 0.94, cz + (0.62 if cz < -2.0 else -0.62)), Vector3(0.4, 0.28, 0.03), Color("263238"), false)
+			"tv", "phone":
+				pos += Vector3(-3.8, -0.38, 0.4 + sx)
+				yaw = PI * 0.5
+				mode = "sit_bench"
+				hold_ov = "phone" if act == "phone" else ""
+			"read":
+				pos += Vector3(3.0 - bed_w * 0.25 + spot * 0.5, -0.22, 3.9)
+				yaw = 0.0
+				mode = "sit_bench"
+				hold_ov = "phone"
+			"desk":
+				pos += Vector3(-6.0 + sx * 0.5, 0.0, 4.55)
+				yaw = PI
+				hold_ov = "cook"
+			"workout":
+				pos += Vector3(-1.2 - sx, 0.0, -0.4)
+				yaw = randf() * TAU
+				_box(Vector3(-1.2 - sx, 0.01, -0.4), Vector3(0.7, 0.02, 1.8), Color("ab47bc"), false)
+				ov = ["dance1", "dance2", "cheer"][spot % 3]
+			"bath":
+				# In the tub, covered by foam.
+				pos += Vector3(-5.5, 0.1, -5.45)
+				yaw = 0.0
+				mode = "sit_ground"
+				for k in 7:
+					_box(Vector3(-6.05 + k * 0.18, 0.66 + (k % 2) * 0.05, -5.45 + (0.12 if k % 3 == 0 else -0.1)), Vector3(0.3, 0.16, 0.5), Color("fafafa"), false)
+				notes.append("%s is having a bubble bath" % main.people.name_of(pid))
+			"shower":
+				# Behind the frosted glass.
+				pos += Vector3(-7.3, 0.04, -5.3)
+				yaw = randf() * TAU
+				notes.append("%s is in the shower" % main.people.name_of(pid))
+			"changing":
+				pos += Vector3(W - 1.25, 0.0, 3.5 + sx * 0.5)
+				yaw = -PI * 0.5
+				hold_ov = "carry"
+				notes.append("%s is getting changed" % main.people.name_of(pid))
+			_:
+				# Sleeping (at night) or a nap (in the day), under the blanket.
+				pos += Vector3(3.0 - bed_w * 0.25 + spot * 0.5, 0.72, 3.75)
+				mode = "sleeping"
+				_box(Vector3(3.0 - bed_w * 0.25 + spot * 0.5, 0.86, 4.35), Vector3(0.62, 0.1, 1.5), bed_col.darkened(0.1), false)
+		var g = main.people._spawn(pid, pos, look)
+		# _spawn drops people onto the floor: put them on the seat / bed / in the tub.
+		g.global_position = pos
 		g.rotation.y = yaw
 		if mode == "sleeping":
 			g.rotation = Vector3(PI * 0.5, 0, 0)
 		else:
 			g.mode = mode
 		g.set_meta("pose", mode)
-		if ov != "":
-			g.hold(ov)
+		g.set_meta("activity", act)
+		if hold_ov != "":
+			g.hold(hold_ov)
+		elif ov != "":
+			g.play(ov, 9999.0)
 		main.people._home_guest = pid
 		main.people._home_guests.append(pid)
 		spot += 1
+	if not notes.is_empty():
+		var nt: String = ", ".join(notes)
+		get_tree().create_timer(0.8).timeout.connect(func(): main.ui.toast(nt))
 	_end()
 
 

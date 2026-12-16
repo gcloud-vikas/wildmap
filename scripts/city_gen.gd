@@ -35,6 +35,11 @@ const GANGS := [
 const HOSPITAL_BLOCK := Vector2i(BLOCKS / 2 + 1, BLOCKS / 2)
 const GARAGE_BLOCK := Vector2i(BLOCKS / 2 - 2, BLOCKS / 2 - 1)
 const POLICE_BLOCK := Vector2i(BLOCKS / 2 + 1, BLOCKS / 2 - 2)
+# In town, a short walk from the starting park.
+const SCHOOL_BLOCK := Vector2i(BLOCKS / 2 - 2, BLOCKS / 2 + 1)
+const PLAYHOUSE_BLOCK := Vector2i(BLOCKS / 2, BLOCKS / 2 - 2)
+var school_info = null       # {pos, yaw, gate}
+var playhouse_info = null    # {pos, yaw, door, logo}
 var police_point := Vector3.ZERO
 var kiosk_centers: Array = []      # counter centre for each kiosk (vendor stands behind)
 var _signs: Array = []             # [text, pos, normal, height, colour] made after generate()
@@ -224,7 +229,7 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool, chunk: Node3D, mb
 	for g in GANGS.size():
 		if idx in GANGS[g].blocks:
 			gang = g
-	var is_park := forced_park or (not (idx in [HOSPITAL_BLOCK, GARAGE_BLOCK, POLICE_BLOCK]) and rng.randf() < 0.13 and _shop_type(idx) == "")
+	var is_park := forced_park or (not (idx in [HOSPITAL_BLOCK, GARAGE_BLOCK, POLICE_BLOCK, SCHOOL_BLOCK, PLAYHOUSE_BLOCK]) and rng.randf() < 0.13 and _shop_type(idx) == "")
 	blocks[idx] = {"center": c, "park": is_park, "gang": gang}
 	if is_park:
 		_make_park(chunk, mb, body, c, forced_park)
@@ -235,6 +240,10 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool, chunk: Node3D, mb
 		_make_garage(mb, body, c)
 	elif idx == POLICE_BLOCK:
 		_make_police(mb, body, c)
+	elif idx == SCHOOL_BLOCK:
+		_make_school(mb, body, c)
+	elif idx == PLAYHOUSE_BLOCK:
+		_make_playhouse(mb, body, c)
 	elif _shop_type(idx) != "":
 		_make_shop_block(mb, bb, body, c, idx)
 	else:
@@ -344,6 +353,149 @@ func _make_police(mb, body: StaticBody3D, c: Vector3) -> void:
 
 
 var police_cars: Array = []        # indexes into car_spawns that are police cars
+
+
+# Box helper for the school and playhouse blocks (block-local, on the curb).
+func _pb(mb, body, c: Vector3, local: Vector3, size: Vector3, col: Color, solid := true, bas := Basis.IDENTITY) -> void:
+	var p := c + Vector3(0, CURB_H, 0) + local
+	mb.add_box(p, size, col, bas)
+	if solid:
+		_add_col(body, p, size, bas)
+
+
+func _make_school(mb, body: StaticBody3D, c: Vector3) -> void:
+	# Two-storey classrooms at the back, the playground and a court in front.
+	var front := 0.0
+	_pb(mb, body, c, Vector3(0, 4.5, -11.0), Vector3(32, 9, 12), Color("ffe0b2"))
+	_pb(mb, body, c, Vector3(0, 9.25, -11.0), Vector3(33, 0.5, 13), Color("c62828"), false)
+	for k in 8:
+		for fl in [1.6, 5.0]:
+			_pb(mb, body, c, Vector3(-14.0 + k * 4.0, fl + 0.4, -4.95), Vector3(2.2, 1.4, 0.1), Color("90caf9"), false)
+	_pb(mb, body, c, Vector3(0, 1.4, -4.92), Vector3(3.0, 2.8, 0.12), Color("5d4037"), false)
+	_signs.append(["WILDMAP SCHOOL", c + Vector3(0, CURB_H + 4.0, -4.85), Vector3.BACK, 1.3, Color("c62828")])
+	# Yard, basketball court, slide, swings, flagpole.
+	_pb(mb, body, c, Vector3(0, 0.02, 7.0), Vector3(38, 0.02, 22), Color("90a4ae"), false)
+	_pb(mb, body, c, Vector3(-9, 0.04, 7.5), Vector3(13, 0.02, 15), Color("ef6c00"), false)
+	for bz in [1.0, 14.0]:
+		_pb(mb, body, c, Vector3(-9, 1.6, bz), Vector3(0.2, 3.2, 0.2), Color("eeeeee"))
+		_pb(mb, body, c, Vector3(-9, 3.2, bz + (0.5 if bz < 5.0 else -0.5)), Vector3(1.2, 0.8, 0.08), Color("ffffff"), false)
+	_slide(mb, body, c + Vector3(8, 0, 4), Color("fdd835"))
+	_swings(mb, body, c + Vector3(9, 0, 13), Color("e53935"))
+	_pb(mb, body, c, Vector3(15, 5.0, -3), Vector3(0.2, 10, 0.2), Color("bdbdbd"))
+	_pb(mb, body, c, Vector3(16.2, 9.0, -3), Vector3(2.2, 1.4, 0.06), Color("1565c0"), false)
+	_compound(mb, body, c, Color("c62828"), "WILDMAP SCHOOL")
+	school_info = {"pos": c + Vector3(0, CURB_H, 0), "yaw": 0.0, "gate": c + Vector3(0, CURB_H, 19.0), "front": front}
+
+
+func _make_playhouse(mb, body: StaticBody3D, c: Vector3) -> void:
+	# VI6 Games Playhouse: a bright play centre with rides outside.
+	_pb(mb, body, c, Vector3(0, 3.5, -12.0), Vector3(26, 7, 12), Color("7e57c2"))
+	_pb(mb, body, c, Vector3(0, 7.2, -12.0), Vector3(27, 0.4, 13), Color("311b92"), false)
+	var stripes := [Color("ef5350"), Color("ffca28"), Color("66bb6a"), Color("29b6f6"), Color("ec407a"), Color("ffa726")]
+	for k in 6:
+		_pb(mb, body, c, Vector3(-10.5 + k * 4.2, 3.5, -5.95), Vector3(3.8, 7, 0.1), stripes[k], false)
+	_pb(mb, body, c, Vector3(0, 1.5, -5.88), Vector3(3.2, 3.0, 0.1), Color("fafafa"), false)
+	_pb(mb, body, c, Vector3(0, 0.02, 6.0), Vector3(38, 0.02, 24), Color("a5d6a7"), false)
+	_bouncy(mb, body, c + Vector3(-10, 0, 6), Color("e53935"))
+	_ballpit(mb, body, c + Vector3(10, 0, 5))
+	_carousel(mb, body, c + Vector3(0, 0, 7), Color("ec407a"))
+	_slide(mb, body, c + Vector3(11, 0, 14), Color("66bb6a"))
+	_swings(mb, body, c + Vector3(-4, 0, 15), Color("ffca28"))
+	_compound(mb, body, c, Color("7e57c2"), "")
+	playhouse_info = {"pos": c + Vector3(0, CURB_H, 0), "yaw": 0.0, "door": c + Vector3(0, CURB_H, -4.6),
+		"logo": c + Vector3(0, CURB_H + 8.6, -5.8)}
+
+
+# A compound wall all round the block (kids stay off the road), with one
+# gate in the middle of the front (+z) side.
+func _compound(mb, body, c: Vector3, col: Color, arch: String) -> void:
+	var e := 18.9
+	var hgt := 1.5
+	var wall := Color("eceff1")
+	var gate := 3.0
+	for side in 4:
+		var bas := Basis(Vector3.UP, side * PI / 2.0)
+		var segs: Array = [[0.0, e * 2.0]]
+		if side == 0:
+			var half := (e * 2.0 - gate) / 2.0
+			segs = [[-(gate / 2.0 + half / 2.0), half], [gate / 2.0 + half / 2.0, half]]
+		for sg in segs:
+			var x: float = sg[0]
+			var w: float = sg[1]
+			# Solid lower wall, railing on top, coloured coping.
+			_pb(mb, body, c, bas * Vector3(x, 0.45, e), Vector3(w, 0.9, 0.25), wall, false, bas)
+			_pb(mb, body, c, bas * Vector3(x, 0.94, e), Vector3(w, 0.08, 0.3), col, false, bas)
+			_pb(mb, body, c, bas * Vector3(x, hgt - 0.04, e), Vector3(w, 0.06, 0.08), Color("546e7a"), false, bas)
+			_add_col(body, c + Vector3(0, CURB_H, 0) + bas * Vector3(x, hgt / 2.0, e), Vector3(w, hgt, 0.25), bas)
+			var n := int(w / 0.5)
+			for k in n:
+				_pb(mb, body, c, bas * Vector3(x - w / 2.0 + 0.25 + k * 0.5, 1.2, e), Vector3(0.05, 0.55, 0.05), Color("546e7a"), false, bas)
+			for px in [x - w / 2.0, x + w / 2.0]:
+				_pb(mb, body, c, bas * Vector3(px, hgt / 2.0 + 0.05, e), Vector3(0.4, hgt + 0.1, 0.4), col, false, bas)
+	# Gate posts and an arch over the way in.
+	for gx in [-gate / 2.0 - 0.2, gate / 2.0 + 0.2]:
+		_pb(mb, body, c, Vector3(gx, 1.6, e), Vector3(0.45, 3.2, 0.45), col)
+	_pb(mb, body, c, Vector3(0, 3.3, e), Vector3(gate + 0.9, 0.5, 0.45), col, false)
+	if arch != "":
+		_signs.append([arch, c + Vector3(0, CURB_H + 3.3, e + 0.24), Vector3.BACK, 0.45, Color("ffffff")])
+
+
+func _slide(mb, body, p: Vector3, col: Color) -> void:
+	var b := p + Vector3(0, CURB_H, 0)
+	mb.add_box(b + Vector3(0, 1.2, -2.0), Vector3(0.9, 2.4, 0.9), col.darkened(0.2))
+	_add_col(body, b + Vector3(0, 1.2, -2.0), Vector3(0.9, 2.4, 0.9))
+	var ang := atan2(2.4, 4.0)
+	mb.add_box(b + Vector3(0, 1.2, 0.2), Vector3(1.2, 0.12, sqrt(2.4 * 2.4 + 16.0)), col, Basis(Vector3.RIGHT, ang))
+	for k in 5:
+		mb.add_box(b + Vector3(0, 0.4 + k * 0.45, -2.55), Vector3(0.7, 0.06, 0.06), Color("eeeeee"))
+
+
+func _swings(mb, body, p: Vector3, col: Color) -> void:
+	var b := p + Vector3(0, CURB_H, 0)
+	for ex in [-2.5, 2.5]:
+		mb.add_box(b + Vector3(ex, 1.3, 0), Vector3(0.15, 2.6, 0.15), Color("616161"))
+		_add_col(body, b + Vector3(ex, 1.3, 0), Vector3(0.15, 2.6, 0.15))
+	mb.add_box(b + Vector3(0, 2.6, 0), Vector3(5.2, 0.15, 0.15), Color("616161"))
+	for xx in [-1.6, 0.0, 1.6]:
+		mb.add_box(b + Vector3(xx, 1.55, 0), Vector3(0.03, 2.1, 0.03), Color("bdbdbd"))
+		mb.add_box(b + Vector3(xx, 0.5, 0), Vector3(0.5, 0.06, 0.25), col)
+
+
+func _bouncy(mb, body, p: Vector3, col: Color) -> void:
+	var b := p + Vector3(0, CURB_H, 0)
+	mb.add_box(b + Vector3(0, 0.6, 0), Vector3(7, 1.2, 7), col)
+	_add_col(body, b + Vector3(0, 0.6, 0), Vector3(7, 1.2, 7))
+	mb.add_box(b + Vector3(0, 1.25, 0), Vector3(6, 0.1, 6), Color("ffca28"))
+	for cx in [-3.5, 3.5]:
+		for cz in [-3.5, 3.5]:
+			mb.add_box(b + Vector3(cx, 2.0, cz), Vector3(0.9, 4.0, 0.9), Color("1e88e5"))
+			mb.add_box(b + Vector3(cx, 4.4, cz), Vector3(1.1, 0.8, 1.1), Color("ffca28"))
+	for wz in [-3.5, 3.5]:
+		mb.add_box(b + Vector3(0, 2.2, wz), Vector3(7, 2.0, 0.3), col.lightened(0.15))
+
+
+func _ballpit(mb, body, p: Vector3) -> void:
+	var b := p + Vector3(0, CURB_H, 0)
+	var col := Color("29b6f6")
+	for e in [[Vector3(0, 0.4, -2.5), Vector3(6, 0.8, 0.3)], [Vector3(0, 0.4, 2.5), Vector3(6, 0.8, 0.3)], [Vector3(-3, 0.4, 0), Vector3(0.3, 0.8, 5)], [Vector3(3, 0.4, 0), Vector3(0.3, 0.8, 5)]]:
+		mb.add_box(b + e[0], e[1], col)
+		_add_col(body, b + e[0], e[1])
+	var bcols := [Color("ef5350"), Color("ffca28"), Color("66bb6a"), Color("29b6f6"), Color("ec407a")]
+	for k in 40:
+		var bx: float = -2.6 + float(k % 8) * 5.2 / 7.0
+		var bz: float = -2.1 + float(k / 8) * 4.2 / 4.0
+		mb.add_box(b + Vector3(bx, 0.45 + float(k % 3) * 0.08, bz), Vector3(0.3, 0.3, 0.3), bcols[k % 5])
+
+
+func _carousel(mb, body, p: Vector3, col: Color) -> void:
+	var b := p + Vector3(0, CURB_H, 0)
+	mb.add_box(b + Vector3(0, 0.25, 0), Vector3(5, 0.3, 5), col)
+	_add_col(body, b + Vector3(0, 0.25, 0), Vector3(5, 0.3, 5))
+	mb.add_box(b + Vector3(0, 1.5, 0), Vector3(0.3, 3.0, 0.3), Color("ffca28"))
+	mb.add_box(b + Vector3(0, 3.0, 0), Vector3(5.4, 0.3, 5.4), Color("ffca28"))
+	for k in 6:
+		var aa := k * TAU / 6.0
+		mb.add_box(b + Vector3(cos(aa) * 1.8, 0.9, sin(aa) * 1.8), Vector3(0.35, 0.6, 0.8), [Color("fafafa"), Color("8d6e63")][k % 2])
 
 
 func _make_garage(mb, body: StaticBody3D, c: Vector3) -> void:

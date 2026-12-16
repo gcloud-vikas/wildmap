@@ -10,6 +10,10 @@ var main
 var paradise = null
 var marina = null
 var airport = null
+var school = null
+var playhouse = null
+var _kids: Array = []
+var _kids_at := ""
 var _tourists: Array = []
 var _built := false
 var _t := 0.0
@@ -25,7 +29,10 @@ func setup() -> void:
 				marina = pl
 			"airport":
 				airport = pl
+	school = main.world.school_info
+	playhouse = main.world.playhouse_info
 	_find_climbs()
+	_build_logo()
 	var B = main.boards
 	if B == null:
 		return
@@ -36,6 +43,9 @@ func setup() -> void:
 	if marina != null:
 		var b2 := Basis(Vector3.UP, marina.yaw)
 		B.add("lm_marina", marina.pos + b2 * Vector3(4, 0, -12), b2 * Vector3(0, 0, -1), "ISLAND MARINA", "Boat rental", 5.0, 1.2, 1.6, Color("01579b"))
+	if school != null:
+		var b4 := Basis(Vector3.UP, school.yaw)
+		B.add("lm_school", school.pos + b4 * Vector3(-15, 0, 17.5), b4 * Vector3(0, 0, 1), "WILDMAP SCHOOL", "Classes Mon-Fri 8:00-15:00", 6.0, 1.4, 1.8, Color("c62828"))
 	if airport != null:
 		var b3 := Basis(Vector3.UP, airport.yaw)
 		B.add("lm_airport", airport.pos + b3 * Vector3(0, 0, -60), b3 * Vector3(0, 0, -1), "WILDMAP AIRPORT", "Departures", 7.0, 1.6, 2.0, Color("1565c0"))
@@ -127,7 +137,155 @@ func actions() -> Array:
 		out.append(["RENT A BOAT", _boat_menu])
 	if airport != null and _near(airport.get("checkin"), 3.5):
 		out.append(["CHECK-IN", _checkin])
+	if school != null and _near(school.get("gate"), 3.5):
+		out.append(["SCHOOL", _school_menu])
+	if playhouse != null and _near(playhouse.get("door"), 3.5):
+		out.append(["PLAY", _play_menu])
 	return out
+
+
+# ---------------------------------------------------------------- school and playhouse
+
+# The VI6 Games logo over the playhouse door: "VI", a dice showing six, "GAMES".
+func _build_logo() -> void:
+	if playhouse == null:
+		return
+	var root := Node3D.new()
+	add_child(root)
+	root.global_position = playhouse.logo
+	root.rotation.y = playhouse.yaw
+	var mk := func(t: String, x: float, size: int, col: Color) -> void:
+		var l := Label3D.new()
+		l.text = t
+		l.font_size = size
+		l.pixel_size = 0.02
+		l.modulate = col
+		l.outline_size = 18
+		l.outline_modulate = Color("1a1a1a")
+		l.position = Vector3(x, 0, 0)
+		root.add_child(l)
+	mk.call("VI", -4.6, 150, Color.WHITE)
+	mk.call("GAMES", 3.2, 110, Color("ffca28"))
+	mk.call("PLAYHOUSE", 0.0, 60, Color.WHITE)
+	root.get_child(root.get_child_count() - 1).position = Vector3(0, -2.2, 0)
+	# The dice: a white cube with six pips.
+	var mb = preload("res://scripts/mesh_builder.gd").new()
+	mb.add_box(Vector3.ZERO, Vector3(2.4, 2.4, 2.4), Color("fafafa"))
+	for col_x in [-0.6, 0.6]:
+		for row_y in [-0.7, 0.0, 0.7]:
+			mb.add_box(Vector3(col_x, row_y, 1.21), Vector3(0.42, 0.42, 0.04), Color("1a1a1a"))
+	var mi := MeshInstance3D.new()
+	mi.mesh = mb.build(preload("res://scripts/mesh_builder.gd").vc_material())
+	mi.position = Vector3(-2.0, 0.1, -0.4)
+	mi.rotation = Vector3(0.12, 0.2, 0)
+	root.add_child(mi)
+
+
+func _school_menu() -> void:
+	var day: int = (main.game_day - 1) % 7
+	var open: bool = day < 5 and main.sky.hour >= 8.0 and main.sky.hour < 15.0
+	main.dialog.open("Wildmap School", [
+		{"label": "Help at the school fair", "sub": "Weekends: run a stall for an hour (+$40, +reputation)", "enabled": day >= 5 and main.sky.hour > 9.0 and main.sky.hour < 17.0, "call": func():
+			main.dialog.close()
+			main.interiors.fade(func():
+				main.money += 40
+				main.life.reputation += 2
+				main.sky.set_hour(main.sky.hour + 1.0)
+				main.ui.toast("The kids loved your stall! +$40"), 1.4)},
+		{"label": "OK", "call": func(): main.dialog.close()},
+	], ("Classes are on. The playground is busy at break time." if open else "Classes run Monday to Friday, 8:00 to 15:00."))
+
+
+func _play_menu() -> void:
+	var rows: Array = []
+	for it in [["Dice Dash arcade", 5, "Roll, dash, high score!"], ["Trampolines", 8, "Bounce for half an hour"], ["Ball pit dive", 3, "Yes, adults too"], ["Mini golf", 6, "Nine crazy holes"]]:
+		var item: Array = it
+		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
+			main.money -= int(item[1])
+			main.dialog.close()
+			main.interiors.fade(func():
+				main.sky.set_hour(fmod(main.sky.hour + 0.5, 24.0))
+				main.life.energy = maxf(0.0, main.life.energy - 6.0)
+				var msg: String = ["New high score on Dice Dash: %d!" % randi_range(4000, 9999), "Boing! Your legs are jelly.", "You found a ball pit sock. Not yours.", "Hole in one on the windmill hole!"][rows.size() % 4]
+				if String(item[0]).begins_with("Dice"):
+					msg = "New high score on Dice Dash: %d!" % randi_range(4000, 9999)
+				elif String(item[0]).begins_with("Tramp"):
+					msg = "Boing! Your legs are jelly."
+				elif String(item[0]).begins_with("Ball"):
+					msg = "Diving into a sea of balls. Pure joy."
+				else:
+					msg = "Hole in one on the windmill hole!"
+				main.ui.toast(msg), 1.2)})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("VI6 Games Playhouse", rows, "Games, bouncy castle, ball pit and slides. Kids play free!")
+
+
+# Kids playing at the school (weekday daytime) and the playhouse (every day).
+# Pure scenery: no physics, nothing can hit or hurt them.
+func _update_kids(delta: float) -> void:
+	for k in _kids:
+		if is_instance_valid(k):
+			k.animate(delta)
+	var pp: Vector3 = main.player.global_position
+	var where := ""
+	var h: float = main.sky.hour
+	var wd: int = (main.game_day - 1) % 7
+	if school != null and pp.distance_to(school.pos) < 90.0 and wd < 5 and h >= 8.0 and h < 15.0:
+		where = "school"
+	elif playhouse != null and pp.distance_to(playhouse.pos) < 90.0 and h >= 9.0 and h < 19.0:
+		where = "playhouse"
+	if main.npcs.wanted > 0 or main.interiors.inside():
+		where = ""
+	if where == _kids_at:
+		return
+	for k in _kids:
+		if is_instance_valid(k):
+			k.queue_free()
+	_kids.clear()
+	_kids_at = where
+	if where == "":
+		return
+	var pl: Dictionary = school if where == "school" else playhouse
+	var b := Basis(Vector3.UP, pl.yaw)
+	var r := RandomNumberGenerator.new()
+	r.seed = main.game_day * 7 + (1 if where == "school" else 2)
+	var n: int = [6, 9, 12][clampi(main.settings.quality, 0, 2)]
+	for i in n:
+		var lk: Dictionary = main.npcs._look("civ", -1, pl.pos)
+		lk["pregnant"] = false
+		lk["facial"] = 0
+		lk["acc"] = {}
+		lk["hat"] = 0
+		lk["top"] = [0, 6, 2, 0][i % 4]
+		lk["bottom"] = [1, 0, 2][i % 3] if lk.get("female", false) else [1, 0][i % 2]
+		lk["shoe"] = 0
+		var kid = Humanoid.new()
+		add_child(kid)
+		kid.build(lk)
+		kid.scale = Vector3.ONE * r.randf_range(0.55, 0.68)
+		var local := Vector3(r.randf_range(-14, 14), 0, r.randf_range(1, 17))
+		kid.global_position = main.people._ground(pl.pos + b * local)
+		kid.rotation.y = r.randf() * TAU
+		match i % 4:
+			0:
+				kid.play("cheer", 9999.0)
+			1:
+				kid.play(["dance1", "dance2"][i % 2], 9999.0)
+			2:
+				kid.mode = "sit_ground"
+			3:
+				kid.play("kick", 9999.0)
+		_kids.append(kid)
+	if where == "school":
+		var tl: Dictionary = main.npcs._look("civ", -1, pl.pos)
+		tl["pregnant"] = false
+		var t = Humanoid.new()
+		add_child(t)
+		t.build(tl)
+		t.global_position = main.people._ground(pl.pos + b * Vector3(0, 0, 0))
+		t.rotation.y = pl.yaw + PI
+		t.hold("point")
+		_kids.append(t)
 
 
 func _snack_menu() -> void:
@@ -294,6 +452,7 @@ func _process(delta: float) -> void:
 	if main == null or main.in_menu or main.player == null:
 		return
 	_update_families(delta)
+	_update_kids(delta)
 	if paradise == null:
 		return
 	for hm in _tourists:

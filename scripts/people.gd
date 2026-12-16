@@ -432,6 +432,56 @@ func look_of(id: String) -> Dictionary:
 # ---------------------------------------------------------------- the world
 
 # Where someone hangs out (Vector3) or null if the place doesn't exist.
+# Where someone is right now: "home" (partners who live with you), their
+# "hangout" spot, or "out" (at work, shopping, wherever: not on the map).
+# Worked out per 3-hour block, so it changes through the day but stays put
+# while you look around. Only ever one place at a time.
+func whereabouts(id: String) -> String:
+	var h: float = main.sky.hour
+	var block: int = int(h / 3.0)
+	var r: float = float(absi(hash("%s:%d:%d" % [id, main.game_day, block])) % 1000) / 1000.0
+	var lives: bool = rel.has(id) and rel[id].get("living", false)
+	if lives:
+		if h >= 22.5 or h < 6.0:
+			return "home"
+		if h < 9.0:
+			return "home" if r < 0.8 else "out"
+		if h < 17.0:
+			return "hangout" if r < 0.4 else ("out" if r < 0.7 else "home")
+		return "home" if r < 0.6 else ("hangout" if r < 0.85 else "out")
+	if h < 8.0 or h >= 22.0:
+		return "out"
+	return "hangout" if r < 0.75 else "out"
+
+
+# What a partner is up to at home (never the same as someone else there).
+var force_acts: Array = []   # tests/screenshots only
+
+
+func home_activity(id: String, taken: Array = []) -> String:
+	if not force_acts.is_empty():
+		return force_acts.pop_front()
+	var h: float = main.sky.hour
+	var opts: Array
+	if h >= 22.5 or h < 6.0:
+		return "sleep"
+	elif h < 10.0:
+		opts = ["cook", "eat", "shower", "changing", "workout", "phone"]
+	elif h < 17.0:
+		opts = ["tv", "laptop", "desk", "read", "workout", "nap", "bath", "phone", "cook"]
+	else:
+		opts = ["cook", "eat", "tv", "bath", "shower", "laptop", "read", "phone"]
+	var r: int = absi(hash("%s:%d:%d:act" % [id, main.game_day, int(h / 2.0)]))
+	for k in opts.size():
+		var a: String = opts[(r + k) % opts.size()]
+		# One on the bed at a time in the daytime.
+		if a in ["read", "nap"] and ("read" in taken or "nap" in taken):
+			continue
+		if not (a in taken):
+			return a
+	return opts[r % opts.size()]
+
+
 func hangout(id: String):
 	var a: String = CAST[id][3]
 	if a == "home":
@@ -440,7 +490,7 @@ func hangout(id: String):
 	if p == null:
 		return null
 	var r := RandomNumberGenerator.new()
-	r.seed = id.hash()
+	r.seed = hash("%s:%d" % [id, main.game_day])
 	var ang := r.randf() * TAU
 	var q: Vector3 = (p as Vector3) + Vector3(cos(ang), 0, sin(ang)) * r.randf_range(9.0, 15.0)
 	# Never stand in the sea: step back toward the spot until it's dry.
@@ -514,7 +564,7 @@ func _update_hangouts() -> void:
 			continue
 		if main.story != null and main.story.busy_with(id):
 			continue
-		var h = hangout(id) if awake else null
+		var h = hangout(id) if awake and whereabouts(id) == "hangout" else null
 		var near: bool = h != null and Vector2(h.x - pp.x, h.z - pp.z).length() < 70.0 and not main.interiors.inside()
 		# Strangers you could meet only appear once the story has introduced the place.
 		if near and not rel[id].known and not CAST[id][5]:
@@ -522,6 +572,17 @@ func _update_hangouts() -> void:
 		if near and not _nodes.has(id):
 			var hm := _spawn(id, h)
 			hm.rotation.y = randf() * TAU
+			# Doing something while they hang out.
+			var dr: int = absi(hash("%s:%d:pose" % [id, main.game_day]))
+			match dr % 5:
+				1:
+					hm.hold("phone")
+				2:
+					hm.mode = "sit_ground"
+				3:
+					hm.hold("eat")
+				4:
+					hm.hold("photo")
 		elif not near and _nodes.has(id):
 			_despawn(id)
 
