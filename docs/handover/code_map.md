@@ -2,12 +2,12 @@
 
 ## scripts/
 
-### scripts/audio.gd (625 lines)
+### scripts/audio.gd (735 lines)
 Sound effects, all made in code at start-up (no audio files): gunshots, punches, car engine, horn, police siren, ambulance, phone ringtone and message ping, people talking (babble), splash, birds, waves and party music. Sounds are built on a background thread so the game starts straight away.
 
-Functions: `_ready`, `_mdb`, `next_station`, `scene_music`, `sting`, `_db`, `at`, `ui`, `talk`, `shot`, `ambulance`, `_process`, `_update_siren`, `_update_menu_music`, `_update_radio`, `_update_music`, `_update_ambience`, `_wav`, `_buf`, `_generate_all`, `_generate_music`, `_wav16`, `_shot`, `_punch`, `_horn`, `_siren_wail`, `_hilo`, `_note`, `_ringtone`, `_ringback`, `_notify`, `_engine_loop`, `_rotor`, `_flush`, `_bark`, `_jet`, `_splash`, `_bird`, `_waves_loop`, `_babble`, `_reson`
+Functions: `_ready`, `_mdb`, `next_station`, `scene_music`, `sting`, `_db`, `at`, `ui`, `talk`, `shot`, `ambulance`, `_process`, `_update_siren`, `_update_menu_music`, `_update_radio`, `_loop`, `_update_music`, `_update_ambience`, `_wav`, `_buf`, `_generate_all`, `_exit_tree`, `_generate_music`, `_wav16`, `_shot`, `_punch`, `_horn`, `_siren_wail`, `_hilo`, `_note`, `_ringtone`, `_ringback`, `_notify`, `_engine_loop`, `_rotor`, `_flush`, `_bark`, `_jet`, `_splash`, `_bird`, `_gravel_loop`, `_screech_loop`, `_city_loop`, `_waves_loop`, `_babble`, `_reson`
 
-### scripts/avatar.gd (204 lines)
+### scripts/avatar.gd (215 lines)
 Avatar creator: pick skin, hair, clothes and build. Live preview on the player.
 
 Functions: `current_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`
@@ -27,15 +27,15 @@ Boats you rent at the Island Marina: a jet ski and a speedboat. They ride on the
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/camera_rig.gd (114 lines)
+### scripts/camera_rig.gd (137 lines)
 Third-person camera. Drag on the right side of the screen to look around. In a vehicle it follows the vehicle's turns but keeps the angle you chose (drag once to look over a bus roof, and it stays that way).
 
 Functions: `_ready`, `set_target`, `forward_flat`, `aim_dir`, `_is_car`, `_veh_size`, `_focus`, `_process`
 
-### scripts/car.gd (494 lines)
+### scripts/car.gd (552 lines)
 Drivable low-poly car. Built entirely in code: no model or texture files. Drives along its +Z axis.
 
-Functions: `_ready`, `_body_mesh`, `_build_bike`, `_lights`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
+Functions: `_ready`, `_body_mesh`, `_build_bike`, `_lights`, `set_indicator`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
 
 ### scripts/city_gen.gd (762 lines)
 Procedural city. Everything is generated from a seed, so the map costs almost no storage: the same seed always gives the same city.
@@ -57,7 +57,7 @@ Crash diagnostics. Logs to user://logs (file logging is on for phones too), writ
 
 Functions: `_ready`, `_set_flag`, `_notification`, `log_event`, `_process`, `_android_ctx`, `read_exit_reasons`, `used_mb`, `heartbeat`, `report`, `copy_report`
 
-### scripts/dialog_ui.gd (223 lines)
+### scripts/dialog_ui.gd (224 lines)
 A simple touch dialog: a title, an optional message and a list of buttons. Used by the main menu, pause menu, settings, shops, homes and jobs. open(title, rows, message := "", on_close := Callable()) rows: [{label, sub, call: Callable, enabled := true, value := ""}]
 
 Functions: `_ready`, `_s`, `open`, `close`, `_stop_voice`, `_back_home`, `_wrap`, `refresh`, `_input`, `_visible_rows`, `_process`, `_draw`, `_text`
@@ -67,17 +67,17 @@ Tiny visual effects: bullet tracers, muzzle flashes, hit puffs.
 
 Functions: `_ready`, `_mat`, `_spawn`, `tracer`, `blood`, `_process`
 
-### scripts/glow.gd (42 lines)
+### scripts/glow.gd (51 lines)
 Shared glowing materials (street lamps, headlights, tail lights) that turn on at night. One material each, so every lamp and car switches together.
 
-Functions: `_make`, `lamp`, `head`, `tail`, `set_night`
+Functions: `_make`, `lamp`, `head`, `tail`, `indicator`, `set_night`
 
 ### scripts/heli.gd (114 lines)
 Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons climb and descend. Lands anywhere flat.
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (1011 lines)
+### scripts/humanoid.gd (1159 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
 Functions: `build`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`
@@ -92,10 +92,15 @@ Part-time jobs (for money and food) and volunteering (for reputation). Each job 
 
 Functions: `setup`, `rows`, `_name`, `start`, `stop`, `_aim`, `_village`, `_nearest`, `_random_house`, `_road_spot`, `_next_fare`, `status_text`, `_physics_process`, `_reach`, `_spawn_items`, `_add_item`, `_aim_item`, `_finish`
 
-### scripts/landmarks.gd (656 lines)
+### scripts/landmarks.gd (747 lines)
 Public landmarks: Paradise Beach (the famous tourist beach: sunbathers, swimmers, a snack bar, restrooms), the Island Marina (rent a jet ski or a speedboat) and Wildmap Airport (one flight off the island, in a mission).
 
-Functions: `setup`, `_find_climbs`, `_climb_actions`, `_climb`, `anchor`, `_pt`, `_near`, `actions`, `_build_logo`, `_school_menu`, `_play_menu`, `_update_kids`, `_snack_menu`, `_boat_menu`, `launch`, `_checkin`, `_update_families`, `_process`, `_build_tourists`, `_clear_tourists`, `_update_couples`, `_look_of`
+Functions: `setup`, `_find_climbs`, `_climb_actions`, `_climb`, `anchor`, `_pt`, `_near`, `actions`, `_build_logo`, `_school_menu`, `_play_menu`, `_update_kids`, `_snack_menu`, `_boat_menu`, `launch`, `_checkin`, `_update_families`, `_process`, `_build_tourists`, `_clear_tourists`, `_update_couples`, `_look_of`, `_update_street_life`, `_tip_busker`, `_buy_hotdog`
+
+### scripts/legal.gd (58 lines)
+Terms of Use and Privacy Policy, shown in the game. Before the first game the player must agree (asked again whenever POLICY_VERSION goes up). Also readable any time from About. Keep in step with docs/release/*.md.
+
+Functions: `accepted`, `accept`, `show_doc`
 
 ### scripts/life.gd (721 lines)
 Everyday life: homes to buy, shops, food, reputation, and (optional) hunger and energy. Also decides what the context button does near these places.
@@ -107,15 +112,15 @@ Night lighting: street lamp heads glow everywhere (one MultiMesh for the whole i
 
 Functions: `setup`, `_process`
 
-### scripts/main.gd (789 lines)
+### scripts/main.gd (794 lines)
 Wildmap entry point. Builds the world, player, people, camera, controls, phone, sky and saves, and runs cheats.
 
 Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `preview_avatar`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`
 
-### scripts/menu.gd (177 lines)
+### scripts/menu.gd (216 lines)
 Home screen (over a slow camera flight around the city) and the pause menu.
 
-Functions: `show_home`, `_who`, `_players`, `_describe`, `_load`, `_load_menu`, `_confirm_new`, `_settings`, `_invite`, `_collection`, `_about`, `pause`, `_process`
+Functions: `show_home`, `_who`, `_players`, `_describe`, `_load`, `_load_menu`, `_confirm_new`, `_settings`, `_invite`, `_collection`, `_consent`, `_about`, `pause`, `_process`
 
 ### scripts/mesh_builder.gd (91 lines)
 Builds low-poly vertex-coloured meshes from boxes. Many props are merged into one mesh so the game needs very few draw calls and no texture files at all.
@@ -142,17 +147,17 @@ Local multiplayer over Wi-Fi or a phone hotspot (no internet needed). One phone 
 
 Functions: `online`, `_ready`, `local_ip`, `host`, `join`, `leave`, `start_listening`, `stop_listening`, `_process`, `_on_peer_connected`, `_on_peer_disconnected`, `_remove_player`, `_hello`, `_hello_to`, `_intro`, `_state`, `_clock`, `_animate_remote`, `nearest_player`, `is_friend`, `is_partner`, `player_menu`, `_together`, `_moment`, `_share`, `_ask_partner`, `_partner_yes`, `teleport_to`, `to_save`, `from_save`, `room_menu`
 
-### scripts/npc.gd (299 lines)
+### scripts/npc.gd (393 lines)
 A person in the street: civilian, cop or gang member. Civilians walk the pavements, cross streets and flee from danger. Cops and gang members chase, fight and shoot. Anyone can be fought or escaped.
 
-Functions: `setup`, `is_dead`, `start_wander`, `_roam_point`, `attack`, `flee_from`, `take_damage`, `_die`, `_corner_pos`, `_next_wander_goal`, `_line_of_sight`, `_physics_process`, `_do_attack`, `_try_step`
+Functions: `setup`, `is_dead`, `start_wander`, `_roam_point`, `_wet`, `attack`, `flee_from`, `take_damage`, `_die`, `_corner_pos`, `_next_wander_goal`, `_line_of_sight`, `_physics_process`, `_do_attack`, `flee_from_hurt`, `_line_blocked`, `_try_step`
 
-### scripts/npc_manager.gd (710 lines)
+### scripts/npc_manager.gd (773 lines)
 Spawns and directs everyone in the streets: pedestrians, cops, gangs. Also handles the wanted level, cash drops, ambushes and car hits.
 
-Functions: `_ready`, `npcs`, `hostiles`, `cheat`, `_look`, `_make_look`, `spawn`, `_random_corner_near`, `_road_point_around`, `set_wanted`, `on_gunshot`, `on_player_attack`, `_gang_war`, `on_npc_killed`, `on_lost_target`, `_drop`, `reset_after_death`, `_warm_looks`, `prewarm`, `_physics_process`, `_update_villagers`, `_update_turf`, `_update_cops`, `_update_ambush`, `_point_near_player`, `start_event`, `_check_event`, `_update_pickups`, `_update_car_hits`
+Functions: `_ready`, `npcs`, `hostiles`, `cheat`, `_look`, `_make_look`, `spawn`, `_random_corner_near`, `_road_point_around`, `set_wanted`, `on_gunshot`, `on_player_attack`, `_gang_war`, `on_npc_killed`, `on_lost_target`, `_drop`, `reset_after_death`, `_warm_looks`, `prewarm`, `_physics_process`, `_update_villagers`, `_update_turf`, `_update_cops`, `_update_ambush`, `_point_near_player`, `start_event`, `_check_event`, `_update_pickups`, `_update_car_hits`, `crowd_target`, `raining`, `_pick_role`
 
-### scripts/people.gd (1206 lines)
+### scripts/people.gd (1213 lines)
 The people of Wildmap: story characters, friends, relatives and people you can date. Tracks who you know (Contacts), how close you are, partners, living together, birthdays, gifts and memories; puts people in the world at their hangouts; lets them follow you (on foot, in cars, indoors); and does the moments: chat, hug, hold hands, slow dance, kiss, selfies, dates. On screen romance stays at hugs, holding hands, dancing and kissing.
 
 Functions: `setup`, `_new_rel`, `reset`, `to_save`, `from_save`, `id_for_name`, `name_of`, `is_female`, `day`, `know`, `add_close`, `remember`, `message`, `unread`, `partner_id`, `partners`, `home_partners`, `scene`, `sleep_look`, `SD_has`, `parents_of`, `number_of`, `look_of`, `whereabouts`, `home_activity`, `hangout`, `_spawn`, `_despawn`, `node_of`, `_ground`, `_process`, `_update_hangouts`, `nearest`, `context_label`, `activate`, `_meet`, `_hearts`, `talk_menu`, `_limit`, `_chat`, `_compliment`, `_gift_menu`, `_give`, `ignored_invite`, `_check_neglect`, `break_up`, `_ask_out`, `_move_in`, `_doy`, `_make_dog`, `_update_dog`, `moment`, `_play_both`, `follow`, `stop_follow`, `is_following`, `_update_followers`, `bring_followers`, `_new_day`, `_hourly`, `together`, `bedtime_lines`, `good_morning_together`
@@ -162,17 +167,17 @@ The phone's everyday side: phone calls you can answer and talk through, message 
 
 Functions: `reset`, `to_save`, `from_save`, `wall_color`, `tone_pitch`, `_process`, `_remind`, `add_plan`, `events_on`, `calendar_open`, `day_name`, `is_weekend`, `health_open`, `run_speed_bonus`, `snap`, `_snap`, `photo_tex`, `messages_open`, `thread_open`, `incoming_call`, `_ring_loop`, `_answer`, `_decline`, `set_airplane`, `call_out`, `chat_calls`, `_ride_places`, `rides_open`, `_ride_choose`, `_book`, `_ride_arrives`, `_ride_go`
 
-### scripts/phone_ui.gd (1047 lines)
+### scripts/phone_ui.gd (1067 lines)
 In-game touchscreen smartphone. Every cheat is an app. Swipe left/right between home pages, tap apps, swipe down (or tap PHONE) to close. The game slows right down while the phone is open.
 
-Functions: `home_pages`, `_ready`, `_s`, `show_phone`, `hide_phone`, `_apply_time_scale`, `phone_rect`, `_screen_rect`, `_input`, `_gesture`, `tap`, `open_app`, `_contacts`, `_contact`, `_messages`, `_missions`, `_trophies`, `_memories`, `run_cheat`, `_text`, `_settings_row`, `_toggle_cheat_apps`, `_tap_build`, `back`, `_process`, `_draw`, `_title`, `_draw_grid`, `_draw_list`, `_set_span`, `_clamp_center`, `_draw_zoom_map`, `_draw_map`, `_button`, `_draw_markers`, `_draw_nav`, `_draw_island`, `_draw_garage`, `_round_rect`, `_round_rect_outline`, `_text_at`, `_draw_gallery`, `_draw_photo`, `settings_menu`
+Functions: `home_pages`, `_ready`, `_s`, `show_phone`, `hide_phone`, `_apply_time_scale`, `phone_rect`, `_screen_rect`, `_input`, `_gesture`, `tap`, `open_app`, `_contacts`, `_contact`, `_messages`, `_missions`, `_replay_list`, `_trophies`, `_memories`, `run_cheat`, `_text`, `_settings_row`, `_toggle_cheat_apps`, `_tap_build`, `back`, `_process`, `_draw`, `_title`, `_draw_grid`, `_draw_list`, `_set_span`, `_clamp_center`, `_draw_zoom_map`, `_draw_map`, `_button`, `_draw_markers`, `_draw_nav`, `_draw_island`, `_draw_garage`, `_round_rect`, `_round_rect_outline`, `_text_at`, `_draw_gallery`, `_draw_photo`, `settings_menu`
 
 ### scripts/places.gd (306 lines)
 Special places around the island: discovery, name signs, hidden stashes, guards (gangs, soldiers, security), restricted areas, and campsites where you can cook a meal and sleep in a tent.
 
 Functions: `setup`, `_fix`, `places`, `info`, `reset`, `to_save`, `from_save`, `count_found`, `count_total`, `map_markers`, `_near_point`, `context_label`, `activate`, `_sleep_menu`, `sleep_until_morning`, `_open_stash`, `_process`, `_update_guards`
 
-### scripts/player.gd (1014 lines)
+### scripts/player.gd (1039 lines)
 The player: walk, run, jump, climb, mantle, sit, drive, fight, shoot, eat, emote and dance. Uses the shared skinned humanoid body.
 
 Functions: `_ready`, `rebuild_body`, `facing_dir`, `is_driving`, `is_sitting`, `is_dead`, `cheat`, `_ray`, `_ray_forward`, `nearest_vehicle`, `nearest_kiosk`, `context_actions`, `context_label`, `_take_action`, `board_lift`, `leave_lift`, `set_auto`, `_find_ledge`, `heading`, `take_damage`, `heal`, `_die`, `revive_at`, `give_weapon`, `next_weapon`, `eat_meal`, `emote`, `_vehicle_gone`, `_physics_process`, `respawn`, `_aim_target`, `_do_attack`, `_do_normal`, `is_swimming`, `_update_swimwear`, `_start_swim`, `_do_swim`, `_try_step`, `_ground_below`, `_climbable`, `_start_climb`, `_do_climb`, `_start_mantle`, `_do_mantle`, `_start_sit`, `_do_sit`, `_try_enter_vehicle`, `_do_drive`, `_autopilot`, `_exit_vehicle`, `_animate`
@@ -182,17 +187,17 @@ Your profile: name, country and an in-game phone number (country calling code + 
 
 Functions: `_ready`, `new_digits`, `code`, `number`, `format`, `local_number`, `to_save`, `from_save`, `reset`, `open_setup`
 
-### scripts/save_system.gd (91 lines)
+### scripts/save_system.gd (137 lines)
 Exactly two save files: save_main.json   - overwritten on every save save_backup.json - the previous main save Loading uses the main save, or the backup if the main one is damaged.
 
-Functions: `_ready`, `set_slot`, `main_path`, `backup_path`, `delete_slot`, `save_game`, `load_game`, `read_slot`, `slot_info`, `has_save`, `_write`, `_read`
+Functions: `_ready`, `set_slot`, `main_path`, `backup_path`, `delete_slot`, `save_game`, `load_game`, `read_slot`, `slot_info`, `has_save`, `_write`, `backup_code`, `restore_code`, `_read`
 
 ### scripts/scenes_data.gd (491 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
 Functions: `scene_for`
 
-### scripts/settings.gd (140 lines)
+### scripts/settings.gd (152 lines)
 Player settings, stored in user://settings.cfg (separate from the two save files).
 
 Functions: `load_settings`, `save_settings`, `apply`, `rows`, `_changed`
@@ -202,17 +207,17 @@ Readable 3D name signs (shops, buildings, villages). The text faces +Z of the no
 
 Functions: `make`, `on_wall`
 
-### scripts/sky_weather.gd (126 lines)
+### scripts/sky_weather.gd (152 lines)
 Day/night cycle and weather. One in-game hour = one real minute.
 
 Functions: `setup`, `set_hour`, `set_weather`, `is_night`, `_process`, `_apply`
 
-### scripts/story.gd (1520 lines)
+### scripts/story.gd (1582 lines)
 The story engine. Missions are data (scripts/story_data.gd): a list of steps run one after another. Missions arrive as phone messages from the people of the island once they unlock (after earlier missions, a number of in-game days and enough reputation), and start from the Missions app or by talking to the person. Also runs dates, random mini stories and the Island Challenge (choices, alternate endings), and trophies.
 
 Functions: `note`, `setup`, `to_save`, `from_save`, `reset`, `on_new_game`, `play_intro`, `anchor`, `_in_city`, `blocked_at`, `nearest_road`, `_ground_y`, `vehicle_spot`, `_needs_snap`, `foot_spot`, `_shore`, `where_text`, `is_done`, `available`, `offers`, `offers_from`, `busy_with`, `debug_menu`, `start`, `fail`, `cancel`, `_scene_who`, `_complete`, `_cleanup`, `_step`, `_next`, `_jump`, `_say`, `_mark`, `_begin_step`, `_physics_process`, `context_label`, `activate`, `status_text`, `_make_vehicle`, `_make_rival`, `_make_item`, `_path_len`, `_along`, `_place_mover`, `_run_race`, `_drive_target`, `_send_offers`, `date_menu`, `_start_date`, `_partner_invites`, `_skipped_invite`, `invite`, `_mini_stories`, `unlock_outfit`, `_bump`, `give_trophy`, `_check_trophies`, `_process`
 
-### scripts/story_data.gd (1103 lines)
+### scripts/story_data.gd (1112 lines)
 All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chapters, ~70 missions 2. The Island Challenge — adventure league with choices and 4 endings 3. People stories — best friend, friends gang, relatives, partners 4. Random mini stories — made from templates at runtime Plus event outfits and trophies. Text tokens ({name}, {he}, {sibling}...)
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
@@ -227,25 +232,30 @@ A small on-screen box for typing a line of text (the phone's keyboard pops up on
 
 Functions: `_ready`, `ask`, `_ok`
 
-### scripts/touch_ui.gd (480 lines)
+### scripts/touch_ui.gd (494 lines)
 On-screen touch controls, drawn in code (no image files). Left side:  floating joystick (move / steer + throttle in a car) Right side: drag to look around Buttons:    ATTACK, JUMP (BRAKE in car), RUN, context (ENTER/EXIT/EAT), SIT, PHONE, SAVE; tap the weapon box to switch weapons Keyboard also works for testing on a PC:
 
 Functions: `_ready`, `_s`, `_set_btn`, `_layout`, `_hit_btn`, `_joy_radius`, `_weapon_rect`, `_input`, `_release`, `release_all`, `get_move`, `is_held`, `consume`, `press`, `take_cam_delta`, `toast`, `_draw_hud`, `_draw_minimap`, `_star`, `_process`, `_draw`
 
-### scripts/traffic.gd (602 lines)
+### scripts/traffic.gd (618 lines)
 Road traffic: cars, taxis, vans, buses, trucks and bikes driving the city streets and the island roads around the player. They keep to their lane, round the corners, slow down for bends and stop for people and cars ahead. Traffic is moved kinematically (cheap); when you crash into one or take it, it turns into a normal physics vehicle. Dirt tracks are left to the player.
 
 Functions: `setup`, `_node`, `_link`, `clear_all`, `_in_city`, `_spawn`, `_dir`, `_right`, `_seg_len`, `_lane_point`, `_corner_r`, `_pick_next`, `_start_turn`, `_bez`, `_advance`, `_place`, `_blocked`, `_physics_process`, `lift_candidate`, `ask_lift`, `_update_lift`, `end_lift`, `_opposite_clear`, `_cleanup_abandoned`, `_drop_rider`, `_check_crash`, `release`, `info_for`, `carjack`
+
+### scripts/tutorial.gd (147 lines)
+First-time tutorial: a short card at the top of the screen, one tip at a time, that moves on by itself when you've done the thing (walk, look, run and jump, get in a car, drive, open the phone, missions, the map, money). Skippable; can be replayed from Settings. Done state is kept in story.flags.
+
+Functions: `_ready`, `active`, `start`, `finish`, `note`, `_enter`, `_process`
 
 ### scripts/voice.gd (76 lines)
 Characters speak their lines with the phone's own text-to-speech (works offline). Each person gets a steady voice: pitch and speed from who they are.
 
 Functions: `_check`, `available`, `stop`, `say`
 
-### scripts/water.gd (42 lines)
+### scripts/water.gd (54 lines)
 Sea, rivers and lakes share one water surface at sea level. The plane follows the camera so it always reaches the horizon.
 
-Functions: `_ready`, `_process`
+Functions: `_ready`, `set_sky`, `_process`
 
 ### scripts/weapons.gd (68 lines)
 Weapon data shared by the player and NPCs.
@@ -272,7 +282,7 @@ Functions: `fill`
 ### tests/act_shot.gd (53 lines)
 [label, activities for elena & riya, cam pos, look at]
 
-### tests/auto_test.gd (1725 lines)
+### tests/auto_test.gd (1768 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
 
 ### tests/bake_check.gd (48 lines)
@@ -300,8 +310,11 @@ Poses check: a kissing couple, a dancing couple and the four bump stages, set up
 ### tests/fix_shots.gd (106 lines)
 Renders the scenes from Vikas's bug report: -- --fix-shots
 
-### tests/flip_test.gd (44 lines)
+### tests/flip_test.gd (49 lines)
 Speed + full steering: does the vehicle stay on its wheels?   -- --flip
+
+### tests/gfx_shot.gd (47 lines)
+Sunset over the sea, and the air in desert / snow / forest at midday.
 
 ### tests/home_shot.gd (17 lines)
 
@@ -309,11 +322,13 @@ Speed + full steering: does the vehicle stay on its wheels?   -- --flip
 
 ### tests/kids_shot.gd (32 lines)
 
+### tests/legal_shot.gd (14 lines)
+
 ### tests/lineup.gd (49 lines)
 
 ### tests/lineup_glam.gd (105 lines)
 
-### tests/lineup_outfits.gd (93 lines)
+### tests/lineup_outfits.gd (121 lines)
 
 ### tests/lineup_swim.gd (52 lines)
 
@@ -329,7 +344,7 @@ Screenshots of the home screen, character creator, shop, home and jobs: godot --
 ### tests/mission_check.gd (125 lines)
 Checks every mission step that uses a place: the spot the game will use must be reachable (not inside a building, not in water unless swimming), and vehicles must have room on a road.
 
-### tests/mission_play.gd (178 lines)
+### tests/mission_play.gd (180 lines)
 Plays every mission start to finish the way a player would (teleporting between places to save time): walks/drives to markers, gets in vehicles, picks things up, fights, answers dialogs. Reports any step that never completes. Time-based steps (wait for night, escape the police, survive, races and chases) are skipped forward and listed separately.
 
 ### tests/mission_routes.gd (34 lines)
@@ -356,11 +371,16 @@ Drives through the city and out along the east road at 30 m/s and reports frame 
 ### tests/profile_sys.gd (76 lines)
 Per-system CPU time while driving (each system's _process/_physics_process is called from here with a timer around it). Run with --fixed-fps 60: godot --headless --fixed-fps 60 --path . -- --tscript=profile_sys
 
+### tests/quit_probe.gd (7 lines)
+
 ### tests/route_check.gd (18 lines)
+
+### tests/scene_audit.gd (116 lines)
+Flags scene actors that (a) hug/kiss/dance with someone they don't face, or (b) have their back to the opening camera while talking or posing.
 
 ### tests/scene_shots.gd (36 lines)
 
-### tests/scene_shots2.gd (41 lines)
+### tests/scene_shots2.gd (44 lines)
 
 ### tests/screenshots.gd (68 lines)
 Renders a few views to PNG for a visual check. Run with a display: godot --path . --rendering-driver opengl3 -- --shots <out_dir>
@@ -375,6 +395,13 @@ Stress test: travel all over the island, drive, fight, day and night, for a few 
 ### tests/splash_scene.gd (62 lines)
 Stages a bright street scene and renders it for the splash screen background.
 
+### tests/street_shot.gd (26 lines)
+
+### tests/swim_npc.gd (38 lines)
+You swim off the beach with a wanted level and a partner following: nobody on foot may end up in the water.
+
+### tests/tut_shot.gd (11 lines)
+
 ### tests/vehicle_shots.gd (56 lines)
 Renders bikes and the helicopter: -- --vehicle-shots <dir>
 
@@ -382,4 +409,6 @@ Renders bikes and the helicopter: -- --vehicle-shots <dir>
 
 ### tests/world_shots.gd (57 lines)
 Renders each region of the island for a visual check: godot --path . --rendering-driver opengl3 -- --world-shots <out_dir>
+
+### tests/yaw_probe.gd (26 lines)
 

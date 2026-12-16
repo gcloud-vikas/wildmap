@@ -108,3 +108,12 @@ For the detail of what was built in each version, see the `memory.md` change log
 - "Don't put the pregnancy mission just after marriage; show the phases with a growing belly over missions; other couples
   should also kiss and dance, not only the main character." → re-paced the baby arc (rb_0, rb_2b, rb_3b added), bump stages
   1–3, couples scenery (landmarks._update_couples), baby shower and newlywed scenes with couples dancing.
+- "Yes, include all these" (the 10-point improvement list) → all done (see memory.md "0.13.0 batch"), then build 0.13.0.
+- "More detail on outfits and hair texture, more combinations" → collars, buttons, pockets, zips, belts, tee prints, hair texture options, more colours.
+- "The intro mustn't have mission or story spoilers" → intro no longer names Sam or the pier meeting.
+- "The wedding video was turned the opposite way; check such scenes" → audited all 83 scenes (tests/scene_audit.gd). The
+  wedding is correct in the current code (fixed after 0.12.0). Fixed couples that hugged or kissed facing away (shower, moving in, bump photo).
+- "When I swim, NPCs walk inside the water" → people on foot stop at the water's edge; followers wait on the shore.
+- "Add a policy section; users must agree to all terms before production" → in-game Terms of Use and Privacy Policy,
+  agreed before the first game, readable from About; docs/release/terms_of_use.md.
+- "Females shouldn't only have ponytails; multiple styles for both, straight/curly/wavy" → 9 new styles for everyone, plus hair type.

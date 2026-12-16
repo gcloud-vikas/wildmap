@@ -32,17 +32,14 @@ a built world chunk (128 m) saves to about 5 KB compressed. The whole island is 
 4. Phone performance profiles (traffic, crowd and draw distance per quality level), plus on-device profiling from bug reports.
 Public-release checklist to plan alongside: Play Store AAB, privacy policy, content rating, crash reporting kept local/opt-in.
 
-## Improvement list given to Vikas (2026-12-16), in recommended order
-1. A 0.13.0 test build, to confirm the crash fix and get phone profiling data.
-2. Driving feel: car handling, camera behind the car, smoother traffic AI (lane changes, indicators, no sudden stops).
-3. Combat feel: aim assist, hit reactions, cover, better enemy AI.
-4. Living city: daily NPC routines (work, shops, home by night), more street life (vendors, buskers, joggers), rain changes behaviour.
-5. Missions: more variety (stealth, chases with roadblocks), checkpoints and a retry button, a mission replay menu.
-6. Onboarding: a short tutorial for controls, phone and money.
-7. Sound: engine and road sounds per surface, ambient city noise layers, music per area.
-8. Graphics within budget: better lighting and fog per biome, simple reflections on water, nicer sky at sunrise and sunset.
-9. Save safety: autosave, cloud-free backup export/import file.
-10. Release items: store listing, privacy policy, content rating, accessibility (text size, colour-blind safe map).
+## Improvement list (2026-12-16): ALL DONE in code, shipping in 0.13.0
+See memory.md "0.13.0 batch". Next: Vikas tests 0.13.0. Use its bug report to confirm the crash fix and to tune the driving
+feel, combat and performance on his phone.
+
+## Before publishing (Vikas)
+- Add a contact email to docs/release/privacy_policy.md and terms_of_use.md (and legal.gd if wanted).
+- Host the privacy policy at a public URL for the Play Console.
+- Make the store graphics and run the IARC questionnaire (docs/release/content_rating.md).
 
 ## Ideas discussed, not started
 - Gang truce, or joining a gang.

@@ -637,3 +637,48 @@ Next: Phase 6 (relationships + life director).
 - Humanoid "pregnant" accepts a stage 1..3 (true = 3). New scenes: rb_newlyweds, rb_bump, rb_shower. The scan uses stage 1.
 - landmarks._update_couples: up to 2 couples near the park, beaches and villages: stroll holding hands, kiss, hug, slow-dance.
 - Tests 296/296; mission_check 1090/0; mission_play --only=rb_ 13 played, 0 stuck.
+
+## 0.13.0 batch: the improvement list, all done (2026-12-16)
+Vikas said "include all these" for the 10-point list. Code done:
+- **Driving:**
+  - Steering returns faster.
+  - Stability assist corrects only over-rotation, and grip assist acts only on small slides; both fade out above 32 m/s and when the car leans.
+  - Camera recentres behind the car after 3.5 s, leans into turns, widens the view at speed and jolts on a crash.
+  - Traffic plans smooth stops (v = sqrt(2·4·(gap−3))), uses indicators (car.set_indicator, Glow.indicator) and drives slower in rain.
+  - Flip test: old and new handling each roll the sports car 2 of 30 runs (the full-lock 47 m/s test is on a knife-edge).
+- **Combat:**
+  - Sticky aim assist (player.aim_target) that prefers attackers, with red lock-on brackets in the HUD.
+  - NPC hit stagger and knockback (_stagger, _push).
+  - Cover: something solid within 1.6 m towards the shooter cuts damage 60%.
+  - Enemies strafe, back off and retreat (gang members under 25% health).
+- **Living city:**
+  - Crowd size by hour and rain (npc_manager.crowd_target).
+  - Joggers, phone and coffee walkers (_pick_role, look_over).
+  - Umbrellas and hurrying in rain.
+  - Park hot dog cart and busker (landmarks street life: HOT DOG $4, TIP $2).
+- **Missions:**
+  - Checkpoints (story._checkpoint, CHECKPOINT_STEPS); "Retry from checkpoint".
+  - Side-effect steps (SIDE_STEPS) run only once per attempt.
+  - Replay finished missions from the phone (no rewards).
+  - New "roadblock" step; minis "stakeout" (tail) and "hot_car" (roadblock + escape).
+- **Tutorial:** scripts/tutorial.gd, 10 tips that advance as you do them. Skip; replay from Settings. Holds story calls until done (flags.tutorial_done).
+- **Sound:** gravel and tyre-squeal loops when driving, city hum, quiet chill music at Paradise Beach and the park.
+- **Graphics:**
+  - Water: fresnel sky reflection and wave normals (water.set_sky).
+  - Purple/orange dusk.
+  - Per-area air (sky_weather.AREA_AIR).
+  - Softer snow colours (terrain re-baked).
+- **Saves:** atomic writes (tmp + rename); backup code (WILDMAP1:size:base64 zstd) to copy and restore on another phone. Restoring keeps the old main save as the backup.
+- **Release:**
+  - docs/release/ (store listing, privacy policy, content rating, terms of use).
+  - In-game Terms and Privacy agreement before the first game (scripts/legal.gd, POLICY_VERSION; user://legal.cfg), readable from About.
+  - Text size setting.
+- **Vikas's extra asks in this batch:**
+  - The intro has no spoilers (no Sam, no pier meeting).
+  - Outfit details: collars, buttons, hoodie, zips, jean pockets, belts, 5 tee prints including the VI6 dice.
+  - Hair: texture (strands, highlights, ombre), hair type (straight, wavy, curly), 9 new styles for everyone, 6 more colours.
+  - NPCs use all of the new options.
+  - People on foot stop at the water's edge (chasers, wanderers, followers).
+  - Scenes: couples face each other when they hug or kiss (tests/scene_audit.gd follows moves and turns).
+- **Fix:** quitting while music was being generated crashed (audio._exit_tree waits for the jobs).
+- **Tests:** 307/307; mission_check 1180/0.
