@@ -35,7 +35,7 @@ func show_home() -> void:
 	rows.append({"label": "Load saved game", "sub": "Main save or backup", "call": _load_menu})
 	rows.append({"label": "Switch player", "sub": "Player %d of %d on this phone  ·  each has their own game" % [saves.slot, saves.SLOTS], "call": _players})
 	rows.append({"label": "Settings", "call": func(): _settings(show_home)})
-	rows.append({"label": "Invite a friend", "sub": "Play together over Wi-Fi or a phone hotspot", "call": _invite})
+	rows.append({"label": "Invite a friend", "sub": "Play together: phones close by, or on the same Wi-Fi", "call": _invite})
 	rows.append({"label": "My collection", "sub": "%d / %d rare vehicles found" % [main.collection.found.size(), main.collection.RARE.size()], "call": _collection})
 	rows.append({"label": "About", "call": _about})
 	d.open("WILDMAP", rows, "", Callable())

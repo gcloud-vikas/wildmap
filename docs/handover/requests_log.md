@@ -128,3 +128,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - "Player 2 saves to main or save 2? how many saves?" -> each player has its own main + backup: 6 files.
 - "Fix the swim step; RUN button should work for swimming too" -> RUN shows FAST in water, 2x swim speed; a car that sinks in deep water now drops you out swimming (that was the real cause of the stuck swim mission in testing).
 - "What do I need for the Nearby plugin?" -> nothing to download; Vikas added the two keystore secrets on GitHub ("setup done"). Nearby rooms built: plugin compiled by GitHub, game transport, menu.
+- "Friends join while I play; partner can be NPC or real: hug, kiss, gift, take home, etc." -> real-player partners: gifts, hug/dance/kiss/slow dance (other must say yes), selfie, home visits, cook/TV together, break up, block; each player keeps their own time/weather unless the host shares it.

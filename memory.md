@@ -704,3 +704,9 @@ Vikas said "include all these" for the 10-point list. Code done:
 - scripts/nearby_peer.gd = MultiplayerPeerExtension over the plugin (note: _get_packet_peer must report the NEXT packet's sender).
 - Room menu: "Host a nearby room" / "Host a Wi-Fi room"; nearby rooms listed in blue. Release APK on GitHub uses Gradle so it has nearby.
 - Legal POLICY_VERSION 2 (nearby + permission wording); everyone re-accepts once.
+
+## 2026-12-16 night: real-player partners (Play together)
+- Joining never moves anyone or changes saves; same island on every phone. Each phone keeps its own time/weather (host can turn "Share my time and weather" on).
+- net.player_menu: wave, high five, selfie; friends: gift (from your gifts; lands in theirs), hug, dance, invite to my home; partners: kiss, slow dance, cook/TV together at home, break up; Block.
+- Two-person moments ask the other phone (Yes / Not now): net.ask -> _req -> _req_yes -> _do on both phones; each moves only its own player.
+- Home visits: interiors.enter("home", ..., {guest_level}) shows host's furniture, only EXIT works (interiors.is_guest). Players see each other only in the same place: net.where() = "" / kind / "home:<id>". Leaving the room walks a guest out.

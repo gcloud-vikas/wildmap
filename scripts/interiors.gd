@@ -227,6 +227,8 @@ func _end() -> void:
 
 
 func _station(local: Vector3, r: float, label: String, call: Callable) -> void:
+	if current == "home" and place.has("guest_level") and label != "EXIT":
+		return
 	stations.append([ORIGIN + local, r, label, call])
 
 
@@ -302,7 +304,15 @@ func station_pos(label: String) -> Vector3:
 # ---------------------------------------------------------------- home
 
 func home_level() -> int:
+	if place.has("guest_level"):
+		return int(place.guest_level)
 	return int(main.life.furniture.get(place.get("id", ""), 0))
+
+
+# Visiting a real player's home (Play together): you see their furniture, but
+# their fridge, bed, wardrobe and laptop are theirs, so only the door works.
+func is_guest() -> bool:
+	return current == "home" and place.has("guest_level")
 
 
 func _build_home() -> void:
@@ -393,7 +403,7 @@ func _build_home() -> void:
 	var used: Array = []
 	var hid: String = place.get("id", "")
 	var notes: Array = []
-	for pid in main.people.home_partners(hid):
+	for pid in ([] if place.has("guest_level") else main.people.home_partners(hid)):
 		if main.people.is_following(pid):
 			continue
 		if main.people.whereabouts(pid) != "home" and main.people.force_acts.is_empty():

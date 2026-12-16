@@ -28,6 +28,8 @@ var room_name := ""
 var players := {}            # peer id -> {name, number, look, female, node, car, pos, ...}
 var rooms := {}              # ip -> {name, players, seen}
 var friends := {}            # number -> {name, close, partner}
+var blocked := {}            # number -> true: their requests and gifts are ignored
+var share_sky := false       # host: send my time and weather to everyone (off = each keeps their own)
 var _udp: PacketPeerUDP
 var _listen: PacketPeerUDP
 var _bcast_t := 0.0
@@ -158,6 +160,9 @@ func leave() -> void:
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	hosting = false
 	via_nearby = false
+	# Visiting someone's home when the room ends: walk out of their door.
+	if main != null and main.interiors != null and main.interiors.is_guest():
+		main.interiors.leave()
 	if _udp != null:
 		_udp.close()
 		_udp = null
@@ -210,8 +215,8 @@ func _process(delta: float) -> void:
 		if p.is_driving():
 			drive_t = p.vehicle.vtype
 			vt = p.vehicle.global_transform
-		_state.rpc(p.global_position, p.facing, p.human.mode, p.human.overlay, drive_t, vt, main.interiors.current)
-		if hosting:
+		_state.rpc(p.global_position, p.facing, p.human.mode, p.human.overlay, drive_t, vt, where())
+		if hosting and share_sky:
 			_clock.rpc(main.sky.hour, main.sky.weather)
 	for id in players:
 		_animate_remote(players[id], delta)
@@ -317,7 +322,7 @@ func _animate_remote(pl: Dictionary, delta: float) -> void:
 	if hm == null or not is_instance_valid(hm):
 		return
 	# Only show people who are in the same place as you (outside, or the same room).
-	var same: bool = pl.inside == main.interiors.current
+	var same: bool = pl.inside == where()
 	hm.visible = same
 	if pl.car != null and is_instance_valid(pl.car):
 		pl.car.visible = same
@@ -342,6 +347,15 @@ func _animate_remote(pl: Dictionary, delta: float) -> void:
 
 
 # ---------------------------------------------------------------- together
+
+# Where you are, so two players only see each other in the same place:
+# "" outside, "cafe", or "home:<id>" (two homes are never the same room).
+func where() -> String:
+	var c: String = main.interiors.current
+	if c == "home":
+		return "home:" + String(main.interiors.place.get("id", ""))
+	return c
+
 
 func nearest_player(r := 3.0) -> int:
 	var pp: Vector3 = main.player.global_position
@@ -368,26 +382,205 @@ func is_partner(id: int) -> bool:
 func player_menu(id: int) -> void:
 	var pl: Dictionary = players[id]
 	var rows: Array = []
-	if not is_friend(id):
+	var friend := is_friend(id)
+	var partner := is_partner(id)
+	if not friend:
 		rows.append({"label": "Share my number", "sub": main.profile.number(), "call": func():
 			_share.rpc_id(id, main.profile.player_name, main.profile.number())
 			main.ui.toast("Sent your number to %s" % pl.name)
 			main.dialog.close()})
 	rows.append({"label": "Wave", "call": func(): _together(id, "wave")})
 	rows.append({"label": "High five", "call": func(): _together(id, "high_five")})
-	rows.append({"label": "Hug", "enabled": is_friend(id), "call": func(): _together(id, "hug")})
-	rows.append({"label": "Dance together", "call": func(): _together(id, "dance2")})
-	if is_friend(id) and main.avatar.can_date(pl.look.get("female", false)):
-		if is_partner(id):
-			rows.append({"label": "Slow dance", "call": func(): _together(id, "slow_dance")})
-			rows.append({"label": "Kiss", "call": func(): _together(id, "kiss")})
-		else:
-			rows.append({"label": "Ask to be your partner", "call": func():
-				_ask_partner.rpc_id(id, main.profile.player_name, main.profile.number())
-				main.ui.toast("Asked %s..." % pl.name)
-				main.dialog.close()})
+	rows.append({"label": "Take a selfie", "call": func(): _selfie(id)})
+	if friend:
+		rows.append({"label": "Give a gift", "sub": "From the gifts you carry", "call": func(): _gift_menu(id)})
+		rows.append({"label": "Hug", "call": func(): ask(id, "hug")})
+		rows.append({"label": "Dance together", "call": func(): ask(id, "dance2")})
+		if main.interiors.current == "home" and not main.interiors.is_guest():
+			rows.append({"label": "Invite to my home", "sub": main.life.home_name(main.interiors.place.get("id", "")), "call": func(): ask(id, "home")})
+	if partner:
+		rows.append({"label": "Kiss", "call": func(): ask(id, "kiss")})
+		rows.append({"label": "Slow dance", "call": func(): ask(id, "slow_dance")})
+		if main.interiors.current == "home" and pl.get("inside", "") == where():
+			rows.append({"label": "Cook together", "sub": "A meal for two", "call": func(): ask(id, "cook")})
+			rows.append({"label": "Watch TV together", "call": func(): ask(id, "tv")})
+		rows.append({"label": "Break up", "sub": "End it, calmly", "color": Color("5d4037"), "call": func():
+			main.dialog.open("Break up with %s?" % pl.name, [
+				{"label": "Yes, end it", "color": Color("6d4c41"), "call": func():
+					_set_partner(pl.number, false)
+					_broke_up.rpc_id(id, main.profile.number())
+					main.ui.toast("You and %s broke up" % pl.name)
+					main.dialog.close()},
+				{"label": "No", "call": func(): player_menu(id)}], "")})
+	elif friend and main.avatar.can_date(pl.look.get("female", false)):
+		rows.append({"label": "Ask to be your partner", "call": func():
+			_ask_partner.rpc_id(id, main.profile.player_name, main.profile.number())
+			main.ui.toast("Asked %s..." % pl.name)
+			main.dialog.close()})
+	rows.append({"label": "Block", "sub": "Ignore their requests and gifts", "color": Color("5d4037"), "call": func():
+		blocked[pl.number] = true
+		main.ui.toast("Blocked %s" % pl.name)
+		main.dialog.close()})
 	rows.append({"label": "Bye", "call": func(): main.dialog.close()})
-	main.dialog.open(pl.name, rows, pl.number + ("   ♥ partner" if is_partner(id) else ("   friend" if is_friend(id) else "")))
+	var close: int = int(friends.get(pl.number, {}).get("close", 0))
+	main.dialog.open(pl.name, rows, pl.number + ("   ♥ partner" if partner else ("   friend · close %d" % close if friend else "")))
+
+
+# Things two real people do together need both to agree: the other phone gets
+# a Yes / Not now question. Wave, high five and selfies don't ask.
+const ASK_TEXT := {"hug": "wants a hug", "dance2": "wants to dance with you", "kiss": "wants to kiss you",
+	"slow_dance": "wants a slow dance", "home": "invites you to their home", "cook": "wants to cook dinner together",
+	"tv": "wants to watch TV together"}
+
+
+func ask(id: int, kind: String) -> void:
+	main.dialog.close()
+	var info := {}
+	if kind == "home":
+		var pl2: Dictionary = main.interiors.place
+		info = {"door": pl2.get("pos", Vector3.ZERO), "face": pl2.get("face", Vector3.FORWARD), "id": pl2.get("id", ""),
+			"level": main.interiors.home_level(), "name": main.life.home_name(pl2.get("id", ""))}
+	_req.rpc_id(id, kind, main.profile.player_name, main.profile.number(), main.player.global_position, info)
+	main.ui.toast("Asked %s..." % players[id].name)
+
+
+@rpc("any_peer", "reliable")
+func _req(kind: String, pname: String, number: String, at: Vector3, info: Dictionary) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if blocked.has(number) or not ASK_TEXT.has(kind) or not players.has(from):
+		_req_no.rpc_id(from, kind)
+		return
+	main.dialog.open(pname, [
+		{"label": "Yes", "color": Color("00695c"), "call": func():
+			main.dialog.close()
+			_req_yes.rpc_id(from, kind)
+			_do(from, kind, false, at, info)},
+		{"label": "Not now", "call": func():
+			main.dialog.close()
+			_req_no.rpc_id(from, kind)},
+	], "%s %s." % [pname, ASK_TEXT[kind]])
+
+
+@rpc("any_peer", "reliable")
+func _req_yes(kind: String) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if players.has(from):
+		_do(from, kind, true, players[from].get("pos", main.player.global_position), {})
+
+
+@rpc("any_peer", "reliable")
+func _req_no(_kind: String) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if players.has(from):
+		main.ui.toast("%s said not now" % players[from].name)
+
+
+# Both phones run this: each moves only its own player. The one who said yes
+# steps up to the other; the one who asked turns to face them.
+func _do(id: int, kind: String, asker: bool, other_at: Vector3, info: Dictionary) -> void:
+	var pl: Dictionary = players[id]
+	match kind:
+		"hug", "kiss", "slow_dance", "dance2":
+			var me: Vector3 = main.player.global_position
+			var d := Vector3(me.x - other_at.x, 0, me.z - other_at.z)
+			if d.length() < 0.1:
+				d = Vector3(0, 0, 1)
+			d = d.normalized()
+			if not asker and main.player.state == main.player.NORMAL:
+				main.player.global_position = Vector3(other_at.x, me.y, other_at.z) + d * (0.75 if kind != "dance2" else 1.2)
+			main.player.facing = atan2(d.x, d.z)
+			var len := 6.0 if kind in ["slow_dance", "dance2"] else (3.0 if kind == "kiss" else 2.0)
+			main.player.human.play(kind, len)
+			_add_close(pl.number, 4 if kind == "hug" else 2)
+			if kind == "kiss":
+				main.people.remember("Kissed %s" % pl.name)
+		"home":
+			if not asker:
+				if main.player.is_driving():
+					main.player._exit_vehicle()
+				main.interiors.enter("home", info.door, info.face, {"id": info.id, "guest_level": int(info.level), "guest_of": pl.name})
+				main.ui.toast("Welcome to %s's place" % pl.name)
+				main.people.remember("Visited %s's home" % pl.name)
+			else:
+				main.ui.toast("%s is coming over" % pl.name)
+		"cook", "tv":
+			var pp := {"look": pl.look, "female": bool(pl.look.get("female", false)), "name": pl.name, "id": ""}
+			var lines: Array = [[1, "You chop, I'll stir. Deal?"], [0, "Deal!"], [-1, "Dinner for two."]] if kind == "cook" else [[1, "Okay, one episode. Just one."], [-1, "Three episodes later..."]]
+			main.people.scene(kind, "", lines, func():
+				if kind == "cook":
+					main.life.hunger = 100.0
+				_add_close(pl.number, 6)
+				main.people.remember(("Cooked dinner with %s" if kind == "cook" else "Watched TV with %s") % pl.name), [pp])
+
+
+func _add_close(number: String, n: int) -> void:
+	if friends.has(number):
+		friends[number].close = mini(100, int(friends[number].get("close", 0)) + n)
+
+
+func _set_partner(number: String, on: bool) -> void:
+	if friends.has(number):
+		friends[number].partner = on
+
+
+@rpc("any_peer", "reliable")
+func _broke_up(number: String) -> void:
+	if friends.has(number):
+		friends[number].partner = false
+		main.ui.toast("%s ended things with you" % friends[number].name)
+
+
+# ---------------------------------------------------------------- gifts and selfies
+
+func _gift_menu(id: int) -> void:
+	var rows: Array = []
+	for g in main.people.GIFTS:
+		var gid: String = g[0]
+		if int(main.people.gifts.get(gid, 0)) > 0:
+			rows.append({"label": g[1], "value": "x%d" % main.people.gifts[gid], "call": func():
+				main.people.gifts[gid] = int(main.people.gifts[gid]) - 1
+				if main.people.gifts[gid] <= 0:
+					main.people.gifts.erase(gid)
+				_gift.rpc_id(id, gid, main.profile.player_name, main.profile.number())
+				_add_close(players[id].number, 8)
+				main.people.remember("Gave %s %s" % [players[id].name, String(g[1]).to_lower()])
+				main.player.human.play("give", 1.5)
+				main.ui.toast("You gave %s %s" % [players[id].name, String(g[1]).to_lower()])
+				main.dialog.close()})
+	if rows.is_empty():
+		rows.append({"label": "You have no gifts", "sub": "Buy flowers, chocolates and more at shops", "enabled": false})
+	rows.append({"label": "Back", "call": func(): player_menu(id)})
+	main.dialog.open("Give %s a gift" % players[id].name, rows, "")
+
+
+@rpc("any_peer", "reliable")
+func _gift(gid: String, pname: String, number: String) -> void:
+	if blocked.has(number):
+		return
+	var gname := ""
+	for g in main.people.GIFTS:
+		if g[0] == gid:
+			gname = String(g[1]).to_lower()
+	if gname == "":
+		return
+	main.people.gifts[gid] = int(main.people.gifts.get(gid, 0)) + 1
+	_add_close(number, 8)
+	main.people.remember("%s gave you %s" % [pname, gname])
+	main.dialog.open(pname, [{"label": "Thank you ♥", "call": func(): main.dialog.close()}], "%s gave you %s!\n(It's in your gifts now.)" % [pname, gname])
+
+
+func _selfie(id: int) -> void:
+	main.dialog.close()
+	main.player.human.play("selfie", 2.0)
+	main.people.remember("Selfie with %s" % players[id].name)
+	_selfie_too.rpc_id(id, main.profile.player_name)
+	main.ui.toast("Selfie with %s saved to memories" % players[id].name)
+
+
+@rpc("any_peer", "reliable")
+func _selfie_too(pname: String) -> void:
+	main.people.remember("Selfie with %s" % pname)
+	main.ui.toast("%s took a selfie with you" % pname)
 
 
 func _together(id: int, anim: String) -> void:
@@ -417,6 +610,8 @@ var _shared_back := {}
 @rpc("any_peer", "reliable")
 func _ask_partner(pname: String, number: String) -> void:
 	var from := multiplayer.get_remote_sender_id()
+	if blocked.has(number):
+		return
 	main.dialog.open(pname, [
 		{"label": "Yes ♥", "call": func():
 			if friends.has(number):
@@ -442,12 +637,15 @@ func teleport_to(id: int) -> void:
 
 
 func to_save() -> Dictionary:
-	return {"friends": friends.duplicate(true)}
+	return {"friends": friends.duplicate(true), "blocked": blocked.duplicate(), "share_sky": share_sky}
 
 
 func from_save(d) -> void:
 	var f = d.get("friends", {}) if d is Dictionary else {}
 	friends = f.duplicate(true) if f is Dictionary else {}
+	var b = d.get("blocked", {}) if d is Dictionary else {}
+	blocked = b.duplicate() if b is Dictionary else {}
+	share_sky = bool(d.get("share_sky", false)) if d is Dictionary else false
 
 
 # ---------------------------------------------------------------- menu
@@ -463,6 +661,10 @@ func room_menu(back: Callable) -> void:
 				teleport_to(pid)
 				if main.in_menu:
 					main.exit_menu()})
+		if hosting:
+			rows.append({"label": "Share my time and weather", "value": "On" if share_sky else "Off", "sub": "Off: everyone keeps their own sky", "call": func():
+				share_sky = not share_sky
+				room_menu(back)})
 		rows.append({"label": "Leave the room", "call": func():
 			leave()
 			room_menu(back)})

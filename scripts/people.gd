@@ -243,6 +243,10 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 				"you":
 					cast.append(you)
 				"partner":
+					if vars.has("pp"):
+						# A real player (Play together) as your partner in the scene.
+						cast.append(vars.pp)
+						continue
 					var pid: String = id if id != "" else partner_id()
 					if pid == "":
 						pid = "riya"

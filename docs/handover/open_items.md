@@ -67,6 +67,7 @@ counting server. Waiting for Vikas to say start, and which server to use.
 
 ## Just finished (2026-12-16 late evening, code only)
 - In-house ads (scripts/ads.gd), VI Games logo correction (VI + dice, with a gap), all logos from the real artwork (scripts/logo.gd).
+- Real-player partners (gifts, moments with consent, home visits, own sky).
 - Nearby rooms: Android plugin (GitHub-built AAR), NearbyPeer transport, room menu, privacy/terms v2.
 - Swimming: RUN = FAST, sinking car -> swim (fixes the 2 stuck swim steps).
 - Untitled Needleworks: boutique store, 8 pieces, patch picture on clothes, ads, wardrobe row; bare mannequin sheets (docs/fashion).
