@@ -36,6 +36,7 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
   - Rohan & Meena's baby arc, the mission picker cheat and the mission verification
   - the crash fix, partner routines and varied home activities, the sofa float fix
   - the school and the VI6 Games Playhouse in town, behind compound walls
+  - performance step 2: cached person and car meshes, pooled street looks, traffic spawns spread out (fewer hitches)
   - performance step 1: the pre-built terrain (`world/terrain.bin`, made by `bake_world` before every build)
 - **Standing order: do NOT export, sign or deliver an APK until Vikas says "build".** Keep coding, testing, committing and pushing.
 - **The next build should be 0.13.0** (versionCode 1300). See `setup_build_test.md`.

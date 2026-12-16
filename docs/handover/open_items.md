@@ -24,7 +24,10 @@ a built world chunk (128 m) saves to about 5 KB compressed. The whole island is 
 1. DONE (2026-12-16) as a pre-built terrain shipped in the game (world/terrain.bin, 7.3 MB, 8.6x faster chunks).
    Original idea: cache the built world on the phone (build each chunk once, then load it), capped at about 100 MB, in the app's storage.
    The APK stays about 27 MB.
-2. Build chunks on a worker thread, so driving never waits for them.
+2. IN PROGRESS: removing hitches. DONE so far: cached person/car meshes, pooled looks, spread-out traffic spawns
+   (p95 frame -37%). Still to do: NPC spawn spikes (npc _ready), warming meshes on a worker thread, and phone render
+   settings (shadows, draw distance) checked on device.
+   Original idea: build chunks on a worker thread, so driving never waits for them.
 3. Native C++ (GDExtension) for world building, traffic and crowds: about +2–4 MB of APK, roughly 10x faster loops.
 4. Phone performance profiles (traffic, crowd and draw distance per quality level), plus on-device profiling from bug reports.
 Public-release checklist to plan alongside: Play Store AAB, privacy policy, content rating, crash reporting kept local/opt-in.

@@ -61,6 +61,49 @@ func build(look: Dictionary) -> void:
 		_cur[b[0]] = Vector3.ZERO
 		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + b[2]
 
+	# The body mesh depends only on the look, so each look is built once and
+	# shared: spawning a person who looks like someone seen before costs almost
+	# nothing (building it was a 2-5 ms hitch on phones' CPUs x6-10).
+	var key := var_to_str(look)
+	var mesh: ArrayMesh = _mesh_cache.get(key, null)
+	if mesh == null:
+		mesh = _build_mesh(look, global_rest)
+		if _mesh_cache.size() > 400:
+			_mesh_cache.clear()
+		_mesh_cache[key] = mesh
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	skel.add_child(mi)
+	mi.skeleton = NodePath("..")
+
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = "la_r"
+	skel.add_child(ba)
+	_held_item = MeshInstance3D.new()
+	ba.add_child(_held_item)
+
+
+static var _mesh_cache := {}
+
+
+# Builds and caches the body mesh for a look ahead of time (no scene needed),
+# so the first person seen with that look spawns without a hitch.
+static func warm(look: Dictionary) -> void:
+	var key := var_to_str(look)
+	if _mesh_cache.has(key):
+		return
+	var h = load("res://scripts/humanoid.gd").new()
+	var global_rest := {}
+	var i := 0
+	for b in BONES:
+		h._idx[b[0]] = i
+		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + b[2]
+		i += 1
+	_mesh_cache[key] = h._build_mesh(look, global_rest)
+	h.free()
+
+
+func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 	var skin: Color = look.get("skin", Color("d9a77e"))
 	var shirt: Color = look.get("shirt", Color("2f6db5"))
 	var pants: Color = look.get("pants", Color("2c3240"))
@@ -506,16 +549,7 @@ func build(look: Dictionary) -> void:
 				box.call("ft_" + s, Vector3(0, -0.055, -0.06), Vector3(0.185, 0.02, 0.305), Color("fafafa"))
 		box.call("chest", Vector3(0.18 * sx * (0.9 if female else 1.0), 0.26, 0), Vector3(0.14 * j, 0.1, 0.26 * j), skin if sleeveless else top_col)
 
-	var mi := MeshInstance3D.new()
-	mi.mesh = mb.build(MB.vc_material())
-	skel.add_child(mi)
-	mi.skeleton = NodePath("..")
-
-	var ba := BoneAttachment3D.new()
-	ba.bone_name = "la_r"
-	skel.add_child(ba)
-	_held_item = MeshInstance3D.new()
-	ba.add_child(_held_item)
+	return mb.build(MB.vc_material())
 
 
 # Shows a small weapon mesh in the right hand ("" = empty hand).

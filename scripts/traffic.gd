@@ -136,7 +136,7 @@ func _spawn(near: Vector3) -> void:
 		if car.is_bike or car.is_open:
 			var h = Humanoid.new()
 			main.add_child(h)
-			h.build({"shirt": COLORS[_rng.randi() % COLORS.size()], "skin": [Color("f1c7a5"), Color("b07a52"), Color("8a5a3b")][_rng.randi() % 3], "hair_style": _rng.randi() % 3})
+			h.build(main.npcs._look("civ", -1, pa))
 			h.mode = "ride"
 			c.rider = h
 		_place(c, 0.0)
@@ -359,10 +359,10 @@ func _physics_process(delta: float) -> void:
 	var pp: Vector3 = main.player.global_position
 	_spawn_t -= delta
 	if _spawn_t <= 0.0:
-		_spawn_t = 0.5
-		for k in 3:
-			if cars.size() < count:
-				_spawn(pp)
+		# One car at a time (spread out) so spawning never piles up into one slow frame.
+		_spawn_t = 0.17
+		if cars.size() < count:
+			_spawn(pp)
 	_cleanup_abandoned(pp)
 	for i in range(cars.size() - 1, -1, -1):
 		var c: Dictionary = cars[i]

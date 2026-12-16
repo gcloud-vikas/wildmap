@@ -67,7 +67,27 @@ const BEACH_SHIRTS := [Color("ff7043"), Color("29b6f6"), Color("ffee58"), Color(
 const WINTER := [Color("b71c1c"), Color("0d47a1"), Color("263238"), Color("1b5e20"), Color("4a148c"), Color("ef6c00")]
 
 
+# Passers-by come from a set of 20 looks per kind and area, so their body meshes
+# are built once and shared (Humanoid caches meshes per look).
+const LOOK_POOL := 20
+var _look_pool := {}
+
+
 func _look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
+	var ch: float = world.city_half()
+	var area: String = "city" if (absf(pos.x) < ch and absf(pos.z) < ch) else main.terrain.biome_at(pos.x, pos.z)
+	var pk := "%s:%d:%s" % [kind, gang, area]
+	var pool: Array = _look_pool.get(pk, [])
+	if pool.size() < LOOK_POOL:
+		var l := _make_look(kind, gang, pos)
+		l["width"] = snappedf(l.get("width", 1.0), 0.05)
+		pool.append(l)
+		_look_pool[pk] = pool
+		return l.duplicate(true)
+	return pool[_rng.randi() % pool.size()].duplicate(true)
+
+
+func _make_look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 	var l := {
 		"skin": SKINS[_rng.randi() % SKINS.size()],
 		"hair": HAIRS[_rng.randi() % HAIRS.size()],
@@ -330,7 +350,26 @@ func reset_after_death() -> void:
 
 # ---------------------------------------------------------------- update
 
+# One look per frame for the area you're in, until its set of 20 is ready:
+# spreads the mesh building out instead of paying it when people spawn.
+func _warm_looks() -> void:
+	if main == null or main.player == null:
+		return
+	var p: Vector3 = main.player.global_position
+	var ch: float = world.city_half()
+	var area: String = "city" if (absf(p.x) < ch and absf(p.z) < ch) else main.terrain.biome_at(p.x, p.z)
+	for kind in ["civ", "cop"]:
+		var pool: Array = _look_pool.get("%s:%d:%s" % [kind, -1, area], [])
+		if pool.size() < LOOK_POOL:
+			HumanoidScript.warm(_look(kind, -1, p))
+			return
+
+
+const HumanoidScript := preload("res://scripts/humanoid.gd")
+
+
 func _physics_process(delta: float) -> void:
+	_warm_looks()
 	if player == null:
 		return
 	var ppos: Vector3 = player.global_position

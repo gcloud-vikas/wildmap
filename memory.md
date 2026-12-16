@@ -608,3 +608,22 @@ Next: Phase 6 (relationships + life director).
   contains world/terrain.bin.
 - Tests 292/292 (adds "pre-built terrain matches the generator"). mission_check 1087/0.
 - Flaky test seen once: the taxi "passenger gets in" (passed on re-run).
+
+## Performance step 2: spawn hitches (2026-12-16, code only)
+- New profilers:
+  - tests/profile_drive.gd: frame CPU while driving 45 s through the city and out. Run it as
+    `godot --headless --fixed-fps 60 --path . -- --tscript=profile_drive [--off=traffic,npcs,...]`. --fixed-fps is needed:
+    headless otherwise sleeps about 7 ms per frame.
+  - tests/profile_sys.gd: per-system ms/frame, worst frame and frames over 2 ms.
+  - tests/spawn_cost.gd: spawn and build costs.
+- Found: script logic is about 1.3 ms of the 2.9 ms frame (desktop); the rest is engine/physics. Hitches came from spawning:
+  a person's body mesh took about 1.35 ms to build, and traffic spawned up to 3 cars in one frame.
+- Humanoid body meshes are cached per look (Humanoid._mesh_cache, static, capped at 400). The same look builds in 0.05 ms instead of 1.35 ms.
+- npc_manager._look gives passers-by one of 20 looks per kind and area (city or biome), so the cache hits.
+  _warm_looks() builds one look per frame for the current area before anyone needs it. Humanoid.warm(look) builds
+  without a scene.
+- Car bodies and lights are cached per type+colour (car._mesh_cache). Fixed an old bug: the muscle/rally/monster/hypercar
+  extra stripes were added after the mesh was built and never showed; they show now.
+- Traffic spawns one car every 0.17 s instead of up to 3 at once; traffic bike/convertible riders use pooled looks.
+- Result (desktop, driving): average 2.86 → 2.25 ms, 95th percentile 4.66 → 2.92 ms; traffic frames over 2 ms 11 → 0.
+  Tests 292/292.

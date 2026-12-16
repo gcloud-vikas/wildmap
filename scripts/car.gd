@@ -104,6 +104,58 @@ func _ready() -> void:
 		mass = 2600.0
 		center_of_mass = Vector3(0, 0.25, 0)
 
+	var bkey := "%s:%s" % [vtype, body_color.to_html()]
+	var bmesh: ArrayMesh = _mesh_cache.get(bkey, null)
+	if bmesh == null:
+		bmesh = _body_mesh(sz, cb, body_y, cab_y, hl)
+		_mesh_cache[bkey] = bmesh
+	var mi := MeshInstance3D.new()
+	mi.mesh = bmesh
+	add_child(mi)
+	# Head and tail lights that glow at night.
+	var hy := body_y + 0.08
+	var hw := sz.x / 2.0 - 0.35
+	_lights([Vector3(hw, hy, hl + 0.04), Vector3(-hw, hy, hl + 0.04)], [Vector3(hw, hy, -hl - 0.04), Vector3(-hw, hy, -hl - 0.04)], Vector3(0.4, 0.18, 0.04), self)
+
+	var wr: float = T.wheel
+	var wx := sz.x / 2.0 - 0.05
+	var wz := sz.z / 2.0 - (1.6 if vtype in ["bus", "truck"] else 0.75)
+	var wheel_mesh := CylinderMesh.new()
+	wheel_mesh.top_radius = wr
+	wheel_mesh.bottom_radius = wr
+	wheel_mesh.height = 0.28
+	wheel_mesh.radial_segments = 10
+	wheel_mesh.rings = 1
+	var wmat := StandardMaterial3D.new()
+	wmat.albedo_color = Color("222222")
+	wheel_mesh.material = wmat
+	for p in [Vector3(wx, 0.5, wz), Vector3(-wx, 0.5, wz), Vector3(wx, 0.5, -wz), Vector3(-wx, 0.5, -wz)]:
+		var w := VehicleWheel3D.new()
+		w.position = p if vtype != "monster" else p + Vector3(0, 0.3, 0)
+		w.wheel_radius = wr
+		w.wheel_rest_length = 0.22
+		w.suspension_travel = 0.25
+		w.suspension_stiffness = 45.0
+		w.suspension_max_force = 20000.0
+		w.damping_compression = 1.2
+		w.damping_relaxation = 1.6
+		w.wheel_friction_slip = float(T.get("grip", 3.0))
+		w.wheel_roll_influence = 0.06
+		w.use_as_steering = p.z > 0.0
+		w.use_as_traction = p.z < 0.0
+		var wm := MeshInstance3D.new()
+		wm.mesh = wheel_mesh
+		wm.rotation.z = PI / 2.0
+		w.add_child(wm)
+		add_child(w)
+
+
+# Car bodies depend only on type and colour: build each once and share it
+# (spawning traffic no longer rebuilds the mesh every time).
+static var _mesh_cache := {}
+
+
+func _body_mesh(sz: Vector3, cb: Vector4, body_y: float, cab_y: float, hl: float) -> ArrayMesh:
 	var mb := MB.new()
 	var dark := Color("1d2329")
 	mb.add_box(Vector3(0, body_y, 0), sz, body_color)
@@ -149,14 +201,6 @@ func _ready() -> void:
 	for sx in [-0.65, 0.65]:
 		mb.add_box(Vector3(sx, body_y + 0.08, hl + 0.01), Vector3(0.36, 0.16, 0.06), Color("fff6c8"))
 		mb.add_box(Vector3(sx, body_y + 0.08, -hl - 0.01), Vector3(0.36, 0.16, 0.06), Color("d0201a"))
-	var mi := MeshInstance3D.new()
-	mi.mesh = mb.build(MB.vc_material())
-	add_child(mi)
-	# Head and tail lights that glow at night.
-	var hy := body_y + 0.08
-	var hw := sz.x / 2.0 - 0.35
-	_lights([Vector3(hw, hy, hl + 0.04), Vector3(-hw, hy, hl + 0.04)], [Vector3(hw, hy, -hl - 0.04), Vector3(-hw, hy, -hl - 0.04)], Vector3(0.4, 0.18, 0.04), self)
-
 	if vtype == "muscle":
 		mb.add_box(Vector3(0, body_y + sz.y / 2.0 + 0.08, hl * 0.55), Vector3(0.6, 0.16, 1.0), dark)
 		for sx in [-0.35, 0.35]:
@@ -168,37 +212,7 @@ func _ready() -> void:
 		mb.add_box(Vector3(0, body_y - sz.y / 2.0 - 0.3, 0), Vector3(1.2, 0.3, sz.z * 0.8), Color("333333"))
 	if vtype == "hypercar":
 		mb.add_box(Vector3(0, body_y + 0.05, 0), Vector3(sz.x + 0.02, 0.06, sz.z * 0.9), Color("111111"))
-	var wr: float = T.wheel
-	var wx := sz.x / 2.0 - 0.05
-	var wz := sz.z / 2.0 - (1.6 if vtype in ["bus", "truck"] else 0.75)
-	var wheel_mesh := CylinderMesh.new()
-	wheel_mesh.top_radius = wr
-	wheel_mesh.bottom_radius = wr
-	wheel_mesh.height = 0.28
-	wheel_mesh.radial_segments = 10
-	wheel_mesh.rings = 1
-	var wmat := StandardMaterial3D.new()
-	wmat.albedo_color = Color("222222")
-	wheel_mesh.material = wmat
-	for p in [Vector3(wx, 0.5, wz), Vector3(-wx, 0.5, wz), Vector3(wx, 0.5, -wz), Vector3(-wx, 0.5, -wz)]:
-		var w := VehicleWheel3D.new()
-		w.position = p if vtype != "monster" else p + Vector3(0, 0.3, 0)
-		w.wheel_radius = wr
-		w.wheel_rest_length = 0.22
-		w.suspension_travel = 0.25
-		w.suspension_stiffness = 45.0
-		w.suspension_max_force = 20000.0
-		w.damping_compression = 1.2
-		w.damping_relaxation = 1.6
-		w.wheel_friction_slip = float(T.get("grip", 3.0))
-		w.wheel_roll_influence = 0.06
-		w.use_as_steering = p.z > 0.0
-		w.use_as_traction = p.z < 0.0
-		var wm := MeshInstance3D.new()
-		wm.mesh = wheel_mesh
-		wm.rotation.z = PI / 2.0
-		w.add_child(wm)
-		add_child(w)
+	return mb.build(MB.vc_material())
 
 
 func _build_bike(T: Dictionary) -> void:
@@ -276,12 +290,18 @@ func _build_bike(T: Dictionary) -> void:
 
 
 func _lights(heads: Array, tails: Array, size: Vector3, parent: Node3D) -> void:
-	for pair in [[heads, Glow.head()], [tails, Glow.tail()]]:
-		var mb := MB.new()
-		for p in pair[0]:
-			mb.add_box(p, size, Color.WHITE)
+	var lk := var_to_str([heads, tails, size])
+	var meshes: Array = _mesh_cache.get(lk, [])
+	if meshes.is_empty():
+		for pair in [[heads, Glow.head()], [tails, Glow.tail()]]:
+			var mb := MB.new()
+			for p in pair[0]:
+				mb.add_box(p, size, Color.WHITE)
+			meshes.append(mb.build(pair[1]))
+		_mesh_cache[lk] = meshes
+	for mesh in meshes:
 		var m := MeshInstance3D.new()
-		m.mesh = mb.build(pair[1])
+		m.mesh = mesh
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(m)
 

@@ -32,10 +32,10 @@ Third-person camera. Drag on the right side of the screen to look around. In a v
 
 Functions: `_ready`, `set_target`, `forward_flat`, `aim_dir`, `_is_car`, `_veh_size`, `_focus`, `_process`
 
-### scripts/car.gd (474 lines)
+### scripts/car.gd (494 lines)
 Drivable low-poly car. Built entirely in code: no model or texture files. Drives along its +Z axis.
 
-Functions: `_ready`, `_build_bike`, `_lights`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
+Functions: `_ready`, `_body_mesh`, `_build_bike`, `_lights`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
 
 ### scripts/city_gen.gd (762 lines)
 Procedural city. Everything is generated from a seed, so the map costs almost no storage: the same seed always gives the same city.
@@ -77,10 +77,10 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (970 lines)
+### scripts/humanoid.gd (1004 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
-Functions: `build`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`
+Functions: `build`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`
 
 ### scripts/interiors.gd (961 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
@@ -147,10 +147,10 @@ A person in the street: civilian, cop or gang member. Civilians walk the pavemen
 
 Functions: `setup`, `is_dead`, `start_wander`, `_roam_point`, `attack`, `flee_from`, `take_damage`, `_die`, `_corner_pos`, `_next_wander_goal`, `_line_of_sight`, `_physics_process`, `_do_attack`, `_try_step`
 
-### scripts/npc_manager.gd (662 lines)
+### scripts/npc_manager.gd (701 lines)
 Spawns and directs everyone in the streets: pedestrians, cops, gangs. Also handles the wanted level, cash drops, ambushes and car hits.
 
-Functions: `_ready`, `npcs`, `hostiles`, `cheat`, `_look`, `spawn`, `_random_corner_near`, `_road_point_around`, `set_wanted`, `on_gunshot`, `on_player_attack`, `_gang_war`, `on_npc_killed`, `on_lost_target`, `_drop`, `reset_after_death`, `_physics_process`, `_update_villagers`, `_update_turf`, `_update_cops`, `_update_ambush`, `_point_near_player`, `start_event`, `_check_event`, `_update_pickups`, `_update_car_hits`
+Functions: `_ready`, `npcs`, `hostiles`, `cheat`, `_look`, `_make_look`, `spawn`, `_random_corner_near`, `_road_point_around`, `set_wanted`, `on_gunshot`, `on_player_attack`, `_gang_war`, `on_npc_killed`, `on_lost_target`, `_drop`, `reset_after_death`, `_warm_looks`, `_physics_process`, `_update_villagers`, `_update_turf`, `_update_cops`, `_update_ambush`, `_point_near_player`, `start_event`, `_check_event`, `_update_pickups`, `_update_car_hits`
 
 ### scripts/people.gd (1203 lines)
 The people of Wildmap: story characters, friends, relatives and people you can date. Tracks who you know (Contacts), how close you are, partners, living together, birthdays, gifts and memories; puts people in the world at their hangouts; lets them follow you (on foot, in cars, indoors); and does the moments: chat, hug, hold hands, slow dance, kiss, selfies, dates. On screen romance stays at hugs, holding hands, dancing and kissing.
@@ -345,6 +345,12 @@ Drive along the east highway and report CPU time per frame. godot --headless --p
 
 ### tests/place_probe.gd (20 lines)
 
+### tests/profile_drive.gd (75 lines)
+Drives through the city and out along the east road at 30 m/s and reports frame CPU time (avg, p95, worst). Switch systems off to see what they cost: godot --headless --path . -- --tscript=profile_drive [--off=traffic,npcs,wildlife,people,landmarks,audio]
+
+### tests/profile_sys.gd (76 lines)
+Per-system CPU time while driving (each system's _process/_physics_process is called from here with a timer around it). Run with --fixed-fps 60: godot --headless --fixed-fps 60 --path . -- --tscript=profile_sys
+
 ### tests/route_check.gd (18 lines)
 
 ### tests/scene_shots.gd (36 lines)
@@ -358,6 +364,8 @@ Renders a few views to PNG for a visual check. Run with a display: godot --path 
 
 ### tests/soak.gd (48 lines)
 Stress test: travel all over the island, drive, fight, day and night, for a few minutes, printing memory as it goes. Run: godot --path . -- --soak [minutes]
+
+### tests/spawn_cost.gd (51 lines)
 
 ### tests/splash_scene.gd (62 lines)
 Stages a bright street scene and renders it for the splash screen background.
