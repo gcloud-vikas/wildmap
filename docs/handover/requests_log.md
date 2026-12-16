@@ -95,3 +95,7 @@ For the detail of what was built in each version, see the `memory.md` change log
   chat sandbox). Asked for very simple manual build steps → `HOW_TO_BUILD.md`.
 - "Always keep the docs updated, add it as an instruction to read always." → `CLAUDE.md` (Claude Code reads it
   automatically) and `AGENTS.md` (same text, for other AI tools), plus a note at the top of START_HERE.
+- "GTA VC/SA run smooth on the same phone, why does this small game lag?" → explained: Wildmap builds its world while you
+  play (that's why it's small), uses script code and full vehicle physics. A 4-step performance plan is in open_items.md.
+- "How much will it go? I need performance; it may go to production for public use." → measured: the cached world is
+  about 25–60 MB (≤100 MB cap) on the phone; the APK stays about 27–31 MB. Plan recorded; starts when Vikas says.

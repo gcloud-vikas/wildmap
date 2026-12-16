@@ -281,6 +281,8 @@ Automated gameplay test. Run with: godot --headless --path . -- --test Drives th
 
 ### tests/cave_probe.gd (15 lines)
 
+### tests/chunk_size.gd (39 lines)
+
 ### tests/face_audit.gd (27 lines)
 
 ### tests/fix_shots.gd (106 lines)
