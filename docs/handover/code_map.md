@@ -57,10 +57,10 @@ Short in-game "videos" for moments with people: cooking together, a TV night, th
 
 Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_glass`, `_walls`, `_build_set`
 
-### scripts/diag.gd (216 lines)
+### scripts/diag.gd (360 lines)
 Crash diagnostics. Logs to user://logs (file logging is on for phones too), writes a heartbeat with memory and object counts every 15 s, and notices when the previous run ended without closing properly, so the player can copy a report (device, memory trend, last errors) and send it to the developer.
 
-Functions: `_ready`, `_set_flag`, `_notification`, `log_event`, `_process`, `_android_ctx`, `read_exit_reasons`, `used_mb`, `heartbeat`, `report`, `copy_report`
+Functions: `_ready`, `_set_flag`, `_notification`, `log_event`, `_process`, `_android_ctx`, `read_exit_reasons`, `_tombstone`, `_decode_tombstone`, `_pb`, `_varint`, `used_mb`, `heartbeat`, `report`, `copy_report`
 
 ### scripts/dialog_ui.gd (226 lines)
 A simple touch dialog: a title, an optional message and a list of buttons. Used by the main menu, pause menu, settings, shops, homes and jobs. open(title, rows, message := "", on_close := Callable()) rows: [{label, sub, call: Callable, enabled := true, value := ""}]
@@ -172,7 +172,7 @@ A person in the street: civilian, cop or gang member. Civilians walk the pavemen
 
 Functions: `setup`, `is_dead`, `start_wander`, `_roam_point`, `_wet`, `attack`, `flee_from`, `take_damage`, `_die`, `_corner_pos`, `_next_wander_goal`, `_line_of_sight`, `_physics_process`, `_do_attack`, `flee_from_hurt`, `_line_blocked`, `_try_step`
 
-### scripts/npc_manager.gd (773 lines)
+### scripts/npc_manager.gd (774 lines)
 Spawns and directs everyone in the streets: pedestrians, cops, gangs. Also handles the wanted level, cash drops, ambushes and car hits.
 
 Functions: `_ready`, `npcs`, `hostiles`, `cheat`, `_look`, `_make_look`, `spawn`, `_random_corner_near`, `_road_point_around`, `set_wanted`, `on_gunshot`, `on_player_attack`, `_gang_war`, `on_npc_killed`, `on_lost_target`, `_drop`, `reset_after_death`, `_warm_looks`, `prewarm`, `_physics_process`, `_update_villagers`, `_update_turf`, `_update_cops`, `_update_ambush`, `_point_near_player`, `start_event`, `_check_event`, `_update_pickups`, `_update_car_hits`, `crowd_target`, `raining`, `_pick_role`
@@ -242,7 +242,7 @@ All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chap
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
 
-### scripts/terrain.gd (2216 lines)
+### scripts/terrain.gd (2221 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
 Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `_add_bridge`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
@@ -257,7 +257,7 @@ On-screen touch controls, drawn in code (no image files). Left side:  floating j
 
 Functions: `_ready`, `_s`, `_set_btn`, `_layout`, `_hit_btn`, `_joy_radius`, `_weapon_rect`, `_input`, `_release`, `release_all`, `get_move`, `is_held`, `consume`, `press`, `take_cam_delta`, `toast`, `_draw_hud`, `_draw_minimap`, `_star`, `_process`, `_draw`
 
-### scripts/traffic.gd (620 lines)
+### scripts/traffic.gd (623 lines)
 Road traffic: cars, taxis, vans, buses, trucks and bikes driving the city streets and the island roads around the player. They keep to their lane, round the corners, slow down for bends and stop for people and cars ahead. Traffic is moved kinematically (cheap); when you crash into one or take it, it turns into a normal physics vehicle. Dirt tracks are left to the player.
 
 Functions: `setup`, `_node`, `_link`, `clear_all`, `_in_city`, `_spawn`, `_dir`, `_right`, `_seg_len`, `_lane_point`, `_corner_r`, `_pick_next`, `_start_turn`, `_bez`, `_advance`, `_place`, `_blocked`, `_physics_process`, `lift_candidate`, `ask_lift`, `_update_lift`, `end_lift`, `_opposite_clear`, `_cleanup_abandoned`, `_drop_rider`, `_check_crash`, `release`, `info_for`, `carjack`
@@ -433,6 +433,8 @@ Stages a bright street scene and renders it for the splash screen background.
 
 ### tests/swim_npc.gd (38 lines)
 You swim off the beach with a wanted level and a partner following: nobody on foot may end up in the water.
+
+### tests/tomb_test.gd (6 lines)
 
 ### tests/tut_shot.gd (11 lines)
 

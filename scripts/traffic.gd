@@ -360,6 +360,9 @@ func _physics_process(delta: float) -> void:
 		return
 	var pp: Vector3 = main.player.global_position
 	_spawn_t -= delta
+	# Let the ground around you finish loading before cars come (spreads the work).
+	if main.terrain.pending_jobs() > 6:
+		_spawn_t = maxf(_spawn_t, 0.3)
 	if _spawn_t <= 0.0:
 		# One car at a time (spread out) so spawning never piles up into one slow frame.
 		_spawn_t = 0.17

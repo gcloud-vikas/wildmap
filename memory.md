@@ -731,3 +731,10 @@ Vikas said "include all these" for the 10-point list. Code done:
   into the report: signal, crashed thread name, frames (library +offset, Godot build id). Symbolize libgodot_android.so
   offsets with Godot 4.5.1's Android debug symbols. tests/tomb_test.gd checks the decoder.
 - A 0.12.0 worktree for comparisons: `git worktree add /tmp/w012 330fe22`.
+- Code review (2026-12-17, everything changed since 0.12.0, looking for engine-crash patterns): no deep recursion;
+  terrain worker threads only build plain data and no gameplay code changes terrain data at runtime; textures/meshes
+  are made on the main thread; traffic riders are freed. Person meshes are 1.6x heavier than in 0.12 (~2000 vs ~1200 verts).
+  Found and fixed a big load spike: entering a building or a cutscene (staged off the map) unloaded all land and rebuilt
+  it on return (that's what reports show right before crashes: chunks 49 -> 32, jobs 14-20). Terrain now keeps its land
+  while you're off the map; traffic waits until the ground around you has loaded. Not proven to be THE crash: the
+  tombstone in the next report will say.

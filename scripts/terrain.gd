@@ -1084,6 +1084,11 @@ func _process(_delta: float) -> void:
 	if focus == null:
 		return
 	var fp := focus.global_position
+	# Inside a building or a cutscene (staged far off the map): keep the land
+	# around you as it is. Unloading it all and rebuilding it on the way back
+	# was a big burst of work right when the world fills up again.
+	if absf(fp.x) > HALF + 1500.0 or absf(fp.z) > HALF + 1500.0:
+		return
 	var c := Vector2i(floori(fp.x / CHUNK), floori(fp.z / CHUNK))
 	if c != _last_center:
 		_last_center = c

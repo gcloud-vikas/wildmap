@@ -200,8 +200,9 @@ func _make_look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 	# Now and then a mum-to-be, in a comfy maternity dress.
 	if female and kind == "civ" and _rng.randf() < 0.05:
 		l["pregnant"] = true
-		l["top"] = 7
-		l["shoe"] = 2
+		if l.get("top", 0) != 11:       # in the snow she keeps her winter coat
+			l["top"] = 7
+			l["shoe"] = 2
 	return l
 
 
