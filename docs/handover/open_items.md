@@ -2,7 +2,8 @@
 
 Last updated 2026-12-16 (late evening).
 
-## Waiting on Vikas
+## Waiting
+- **CRASH (top priority):** 0.13/0.14 crash on Vikas's phone after traffic appears. Crash-location capture is in code; needs his "build", then the report shows the exact place. See memory.md 2026-12-17. on Vikas
 - **0.14.0 sent (sandbox build, Wi-Fi rooms only).** Vikas to test: crashes gone? Needleworks pieces. For nearby rooms: he runs Actions -> Build Wildmap -> Run workflow (sandbox cannot push tags or start workflows).
 - **0.13.0 crashes on his Samsung (SM-E346B):** fixes in code, unconfirmed (no GPU here). Meanwhile suggested: Settings -> Background loading Off, Voices Off. Next bug report will show the breadcrumbs.
 - **More Needleworks designs:** he draws on docs/fashion/*_template*.png; add to tools/fashion/items.json + avatar.UN_ITEMS, run the importer (docs/fashion/README.md).

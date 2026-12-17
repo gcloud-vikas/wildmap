@@ -722,3 +722,12 @@ Vikas said "include all these" for the 10-point list. Code done:
 - avatar: UN_ITEMS (26, f_/m_), slots exclusive (dress = top+bottom, tuxedo = top+bottom+shoes), worn + colours saved as text (un_wear, un_cols), try-on in store.
   Changing basics in a wardrobe takes the piece over them off; saved outfits remember pieces. Swimming takes them off.
 - Only sold at Untitled Needleworks (interiors._build_boutique, 12 mannequin looks). Export: include fashion/*.bin, fashion/*.json.
+
+## 2026-12-17: 0.13/0.14 crash investigation (Samsung SM-E346B, Mali-G68)
+- Pattern in all 4 reports: 60 fps for minutes in menus; right after the intro, the first 6 traffic vehicles spawn,
+  fps falls to 17-35, terrain jobs 14-20, mem +100 MB, then native crash (reason 5, status 11). Two "killed by signal 9" too.
+- 0.12.0 vs now, same scene, headless: static memory 82 MB vs 121 MB (+40 MB); not enough alone to explain it.
+- Not reproducible here (no phone GPU). Next step: diag.gd decodes Android's tombstone (getTraceInputStream, tombstone.proto)
+  into the report: signal, crashed thread name, frames (library +offset, Godot build id). Symbolize libgodot_android.so
+  offsets with Godot 4.5.1's Android debug symbols. tests/tomb_test.gd checks the decoder.
+- A 0.12.0 worktree for comparisons: `git worktree add /tmp/w012 330fe22`.

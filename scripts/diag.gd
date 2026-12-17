@@ -149,7 +149,151 @@ func read_exit_reasons() -> String:
 			Time.get_datetime_string_from_unix_time(when),
 			int(e.getPss()) / 1024, int(e.getRss()) / 1024,
 			str(desc) if desc != null else ""]
+		# Native crash: Android keeps the crash record ("tombstone") with the thread
+		# and the code it crashed in. Pull the readable parts into the report.
+		if r == 5 and crash_where == "":
+			crash_where = _tombstone(e)
+			if crash_where != "":
+				out += "crash location (%s):\n%s\n" % [Time.get_datetime_string_from_unix_time(when), crash_where]
 	return out
+
+
+var crash_where := ""
+
+
+func _tombstone(e) -> String:
+	var ins = e.getTraceInputStream()
+	if ins == null:
+		return "(no crash record kept by Android)"
+	var bytes = ins.readAllBytes()
+	ins.close()
+	if not (bytes is PackedByteArray) or bytes.is_empty():
+		return "(crash record unreadable)"
+	return _decode_tombstone(bytes)
+
+
+# Android's tombstone.proto (the parts we need):
+#   Tombstone: tid=6, signal_info=10 {name=2, code_name=4, fault_address=9}, abort_message=14,
+#              threads=16 (map entry {key=1, value=2 Thread})
+#   Thread: id=1, name=2, current_backtrace=4 (BacktraceFrame)
+#   BacktraceFrame: rel_pc=1, function_name=4, function_offset=5, file_name=6, build_id=8
+func _decode_tombstone(b: PackedByteArray) -> String:
+	var top := _pb(b, 0, b.size())
+	var tid := 0
+	var out := ""
+	for f in top:
+		if f[0] == 6 and f[1] == 0:
+			tid = f[2]
+		elif f[0] == 10 and f[1] == 2:
+			var sig := _pb(b, f[2], f[3])
+			var name := ""
+			var code := ""
+			var addr := 0
+			for g in sig:
+				if g[0] == 2 and g[1] == 2:
+					name = b.slice(g[2], g[3]).get_string_from_utf8()
+				elif g[0] == 4 and g[1] == 2:
+					code = b.slice(g[2], g[3]).get_string_from_utf8()
+				elif g[0] == 9 and g[1] == 0:
+					addr = g[2]
+			out += "signal %s %s fault 0x%x\n" % [name, code, addr]
+		elif f[0] == 14 and f[1] == 2:
+			out += "abort: %s\n" % b.slice(f[2], f[3]).get_string_from_utf8().substr(0, 200)
+	var crashed := ""
+	var others: Array = []
+	for f in top:
+		if f[0] != 16 or f[1] != 2:
+			continue
+		var key := 0
+		var th: Array = []
+		for g in _pb(b, f[2], f[3]):
+			if g[0] == 1 and g[1] == 0:
+				key = g[2]
+			elif g[0] == 2 and g[1] == 2:
+				th = [g[2], g[3]]
+		if th.is_empty():
+			continue
+		var tname := ""
+		var frames: Array = []
+		for g in _pb(b, th[0], th[1]):
+			if g[0] == 2 and g[1] == 2:
+				tname = b.slice(g[2], g[3]).get_string_from_utf8()
+			elif g[0] == 4 and g[1] == 2 and frames.size() < 16:
+				var pc := 0
+				var fn := ""
+				var fo := 0
+				var file := ""
+				var bid := ""
+				for h in _pb(b, g[2], g[3]):
+					match h[0]:
+						1:
+							pc = h[2]
+						4:
+							fn = b.slice(h[2], h[3]).get_string_from_utf8()
+						5:
+							fo = h[2]
+						6:
+							file = b.slice(h[2], h[3]).get_string_from_utf8().get_file()
+						8:
+							bid = b.slice(h[2], h[3]).get_string_from_utf8()
+				frames.append("  %s +0x%x %s%s%s" % [file, pc, fn, ("+%d" % fo) if fn != "" else "", (" [%s]" % bid.substr(0, 16)) if file.contains("godot") and bid != "" else ""])
+		var txt := "thread %d '%s'\n%s" % [key, tname, "\n".join(frames)]
+		if key == tid:
+			crashed = txt
+		elif others.size() < 3 and (tname.to_lower().contains("godot") or tname.to_lower().contains("gl")):
+			others.append("thread %d '%s' (also running)" % [key, tname])
+	out += "crashed in " + (crashed if crashed != "" else "(thread %d not found)" % tid) + "\n"
+	for o in others:
+		out += o + "\n"
+	return out
+
+
+# Minimal protobuf reader: [field, wire type, value or start, end] for one message.
+func _pb(b: PackedByteArray, from: int, to: int) -> Array:
+	var out: Array = []
+	var i := from
+	while i < to:
+		var r := _varint(b, i)
+		if r[1] <= i:
+			break
+		i = r[1]
+		var field: int = r[0] >> 3
+		var wt: int = r[0] & 7
+		match wt:
+			0:
+				var v := _varint(b, i)
+				out.append([field, 0, v[0]])
+				i = v[1]
+			1:
+				out.append([field, 1, 0])
+				i += 8
+			2:
+				var ln := _varint(b, i)
+				var st: int = ln[1]
+				var en: int = st + ln[0]
+				if en > to or ln[0] < 0:
+					break
+				out.append([field, 2, st, en])
+				i = en
+			5:
+				out.append([field, 5, 0])
+				i += 4
+			_:
+				break
+	return out
+
+
+func _varint(b: PackedByteArray, i: int) -> Array:
+	var v := 0
+	var shift := 0
+	while i < b.size() and shift < 64:
+		var c: int = b[i]
+		v |= (c & 0x7f) << shift
+		i += 1
+		if c < 0x80:
+			return [v, i]
+		shift += 7
+	return [v, i]
 
 
 # Real memory use of the game on Android (MB), or -1.
