@@ -42,17 +42,17 @@ Drivable low-poly car. Built entirely in code: no model or texture files. Drives
 
 Functions: `_ready`, `_body_mesh`, `_build_bike`, `_lights`, `set_indicator`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
 
-### scripts/city_gen.gd (768 lines)
+### scripts/city_gen.gd (777 lines)
 Procedural city. Everything is generated from a seed, so the map costs almost no storage: the same seed always gives the same city.
 
-Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material`, `_flat`, `_add_mesh`, `_add_col`, `_make_ground`, `_make_roads`, `gang_at`, `block_index`, `block_center_of`, `has_block`, `city_half`, `_make_block`, `_make_park`, `_make_hospital`, `_make_police`, `_pb`, `_make_school`, `_make_playhouse`, `_compound`, `_slide`, `_swings`, `_bouncy`, `_ballpit`, `_carousel`, `_make_garage`, `_add_kiosk`, `_add_bench`, `_add_tree`, `_add_low_wall`, `_add_rock`, `_shop_type`, `_make_shop_block`, `_make_buildings`, `_add_ladder`, `_make_car_spawns`, `_make_parking_marks`, `_nearest_road_axis`, `_car_xform`
+Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material`, `_flat`, `_add_mesh`, `_add_col`, `_make_ground`, `_make_roads`, `gang_at`, `block_index`, `block_center_of`, `has_block`, `on_street`, `city_half`, `_make_block`, `_make_park`, `_make_hospital`, `_make_police`, `_pb`, `_make_school`, `_make_playhouse`, `_compound`, `_slide`, `_swings`, `_bouncy`, `_ballpit`, `_carousel`, `_make_garage`, `_add_kiosk`, `_add_bench`, `_add_tree`, `_add_low_wall`, `_add_rock`, `_shop_type`, `_make_shop_block`, `_make_buildings`, `_add_ladder`, `_make_car_spawns`, `_make_parking_marks`, `_nearest_road_axis`, `_car_xform`
 
 ### scripts/collection.gd (159 lines)
 20 rare cars hidden around the island. Find one, drive it into your garage (next to the starting park) and it joins your collection for good. Collected cars wait in the garage; the phone's Garage app can deliver them.
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1398 lines)
+### scripts/cutscene.gd (1402 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
 Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_glass`, `_walls`, `_build_set`
@@ -107,10 +107,10 @@ Part-time jobs (for money and food) and volunteering (for reputation). Each job 
 
 Functions: `setup`, `rows`, `_name`, `start`, `stop`, `_aim`, `_village`, `_nearest`, `_random_house`, `_road_spot`, `_next_fare`, `status_text`, `_physics_process`, `_reach`, `_spawn_items`, `_add_item`, `_aim_item`, `_finish`
 
-### scripts/landmarks.gd (786 lines)
+### scripts/landmarks.gd (865 lines)
 Public landmarks: Paradise Beach (the famous tourist beach: sunbathers, swimmers, a snack bar, restrooms), the Island Marina (rent a jet ski or a speedboat) and Wildmap Airport (one flight off the island, in a mission).
 
-Functions: `setup`, `_find_climbs`, `_climb_actions`, `_climb`, `anchor`, `_pt`, `_near`, `actions`, `_build_logo`, `_school_menu`, `_play_menu`, `_update_kids`, `_kid_spot`, `_kid_body`, `_snack_menu`, `_boat_menu`, `launch`, `_checkin`, `_update_families`, `_process`, `_build_tourists`, `_clear_tourists`, `_update_couples`, `_look_of`, `_update_street_life`, `_tip_busker`, `_buy_hotdog`
+Functions: `setup`, `_find_climbs`, `_climb_actions`, `_climb`, `anchor`, `_pt`, `_near`, `actions`, `_build_logo`, `_school_menu`, `_play_menu`, `_update_kids`, `_kid_spot`, `_kid_body`, `_snack_menu`, `_boat_menu`, `launch`, `_checkin`, `_update_families`, `_process`, `_build_tourists`, `_clear_tourists`, `_update_couples`, `_road_here`, `_couple_bump`, `_couple_hit`, `_look_of`, `_update_street_life`, `_tip_busker`, `_buy_hotdog`
 
 ### scripts/legal.gd (59 lines)
 Terms of Use and Privacy Policy, shown in the game. Before the first game the player must agree (asked again whenever POLICY_VERSION goes up). Also readable any time from About. Keep in step with docs/release/*.md.
@@ -217,6 +217,11 @@ Exactly two save files: save_main.json   - overwritten on every save save_backup
 
 Functions: `_ready`, `set_slot`, `main_path`, `backup_path`, `delete_slot`, `save_game`, `load_game`, `read_slot`, `slot_info`, `has_save`, `_write`, `backup_code`, `restore_code`, `_read`
 
+### scripts/scenery_body.gd (10 lines)
+A solid body for scenery people (street couples): you bump into them, and a punch or a shot reaches them (on_hit), but they have no health.
+
+Functions: `take_damage`
+
 ### scripts/scenes_data.gd (525 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
@@ -247,10 +252,10 @@ All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chap
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
 
-### scripts/terrain.gd (2270 lines)
+### scripts/terrain.gd (2454 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
-Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `_add_bridge`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
+Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `_add_bridge`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
 
 ### scripts/text_input.gd (62 lines)
 A small on-screen box for typing a line of text (the phone's keyboard pops up on Android). ask(title, current, done(text)).
@@ -297,8 +302,8 @@ Animals around you: deer, rabbits and boars in the forest, goats and snow foxes 
 
 Functions: `_ready`, `_mesh`, `_bird_mesh`, `_max_land`, `_process`, `_count`, `_spawn_land`, `_spawn_water`, `_add`, `_ground_y`, `_update_animals`, `_spawn_birds`, `_update_birds`
 
-### scripts/words.gd (27 lines)
-Story text that fits your character. Write story lines with tokens and they come out right for a woman or a man: {name} {he} {him} {his} {He} {His} {sibling} {child} {grandchild} {title} (Ms/Mr) {guy} (girl/guy) {partner} (girlfriend/boyfriend, for the player's partner as seen by others)
+### scripts/words.gd (30 lines)
+Story text that fits your character. Write story lines with tokens and they come out right for a woman or a man: {name} {he} {him} {his} {He} {His} {sibling} {child} {grandchild} {title} (Ms/Mr) {guy} (girl/guy) {partner} (girlfriend/boyfriend, for the player's partner as seen by others) {Bro} (friends greeting you: Bro / Hey you) {Brothers} (Brothers / Best friends)
 
 Functions: `fill`
 
@@ -353,6 +358,9 @@ After a mission the next job's giver rings: a real "Incoming call" you can answe
 
 ### tests/couple_shot.gd (52 lines)
 Poses check: a kissing couple, a dancing couple and the four bump stages, set up on the open floor of a home interior (known, clear layout).
+
+### tests/couples_test.gd (60 lines)
+Street couples: never spawn or walk on roads; solid (you can't walk through); a punch makes them run off (and calls the police).
 
 ### tests/face_audit.gd (27 lines)
 
@@ -439,6 +447,12 @@ Drives through the city and out along the east road at 30 m/s and reports frame 
 Per-system CPU time while driving (each system's _process/_physics_process is called from here with a timer around it). Run with --fixed-fps 60: godot --headless --fixed-fps 60 --path . -- --tscript=profile_sys
 
 ### tests/quit_probe.gd (7 lines)
+
+### tests/road_check.gd (71 lines)
+Every road, every 2 m, across its width: no ground above the road surface (hills), no stretch too steep to drive, nothing built on it.
+
+### tests/road_drive.gd (120 lines)
+Drive every road end to end against the real collision: at car height (0.6 m) nothing may be in the way, and the ground must be under the wheels.
 
 ### tests/route_check.gd (18 lines)
 

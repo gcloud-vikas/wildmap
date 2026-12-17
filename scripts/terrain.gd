@@ -180,10 +180,17 @@ func height(x: float, z: float) -> float:
 		return -0.1      # under the city's own ground
 	var h := base_height(x, z)
 	var rd = _road_info(x, z)
+	if rd != null and rd[3] and h > rd[1] - 0.1:
+		# Where a bridge starts in a hillside, cut the bank back beside and
+		# under the deck (only ever lowers ground, so the river stays).
+		var bw2: float = rd[2] * 0.5
+		h = lerpf(h, rd[1] - 0.1, 1.0 - smoothstep(bw2 + 4.0, bw2 + 14.0, rd[0]))
 	if rd != null and not rd[3]:      # bridges leave the river under them alone
+		# Flat to 2.5 m past the edge, then a wide bank: the ground sits a
+		# touch under the solid road surface.
 		var hw: float = rd[2] * 0.5
-		var k := 1.0 - smoothstep(hw + 1.0, hw + (12.0 if rd[2] > 8.0 else 7.0), rd[0])
-		h = lerpf(h, rd[1], k)
+		var k := 1.0 - smoothstep(hw + 2.5, hw + (16.0 if rd[2] > 8.0 else 11.0), rd[0])
+		h = lerpf(h, rd[1] - 0.05, k)
 	var key := Vector2i(floori(x / CHUNK), floori(z / CHUNK))
 	if _pad_grid.has(key):
 		for pi in _pad_grid[key]:
@@ -191,6 +198,11 @@ func height(x: float, z: float) -> float:
 			var d := Vector2(x, z).distance_to(pd[0])
 			if d < pd[1] + pd[3]:
 				h = lerpf(h, pd[2], 1.0 - smoothstep(pd[1], pd[1] + pd[3], d))
+		# The road surface itself always wins over a flattened site next to
+		# it (villages, landmarks): no bumps or steps on the asphalt.
+		if rd != null and not rd[3]:
+			var hw2: float = rd[2] * 0.5
+			h = lerpf(h, rd[1] - 0.05, 1.0 - smoothstep(hw2 + 2.5, hw2 + 5.0, rd[0]))
 	return h
 
 
@@ -417,18 +429,33 @@ func _build_roads() -> void:
 			raw.append(_avg_h(p, 8.0 if dirt else 30.0))
 		if dirt and lines[li].size() > 3 and lines[li][3] != null:
 			raw[raw.size() - 1] = lines[li][3]
+			_grade_fixed[_gkey(pts[pts.size() - 1])] = true
 		var hs: Array = raw.duplicate()
 		for k in (1 if dirt else 2):
 			for i in range(1, hs.size() - 1):
 				hs[i] = (hs[i - 1] + hs[i] * 2.0 + hs[i + 1]) / 4.0
 		# Junctions and ring corners use the same unsmoothed height on every road.
+		var pinned: Array = []
 		for i in pts.size():
 			var shared := false
 			for c in cuts[li]:
 				if (pts[i] as Vector2).distance_to(c) < 1.0:
 					shared = true
-			if shared or i == 0 or i == pts.size() - 1:
+			pinned.append(shared or i == 0 or i == pts.size() - 1)
+			if pinned[i]:
 				hs[i] = raw[i]
+		# Never steeper than a car can climb: the road cuts through ridges and
+		# runs on a bank over dips (max 16% roads, 24% dirt tracks).
+		var g: float = 0.24 if dirt else 0.16
+		for rep_i in 3:
+			for i in range(1, hs.size()):
+				if not pinned[i]:
+					var dd: float = (pts[i] as Vector2).distance_to(pts[i - 1])
+					hs[i] = clampf(hs[i], hs[i - 1] - g * dd, hs[i - 1] + g * dd)
+			for i in range(hs.size() - 2, -1, -1):
+				if not pinned[i]:
+					var dd2: float = (pts[i] as Vector2).distance_to(pts[i + 1])
+					hs[i] = clampf(hs[i], hs[i + 1] - g * dd2, hs[i + 1] + g * dd2)
 		if _city_k(pts[0].x, pts[0].y) > 0.5:
 			hs[0] = 0.02
 		# Bridge decks: level, above the water, meeting the road on each bank.
@@ -467,6 +494,145 @@ func _build_roads() -> void:
 						_road_grid[key] = []
 					_road_grid[key].append(idx)
 	_ring_pts = ring
+	_limit_grades()
+
+
+# ---- road grades across the whole network
+# Tracks are built from many short pieces whose ends are shared, so a per-piece
+# limit can't fix a steep hillside. This evens heights over every connected
+# piece (max 16% roads, 24% dirt), keeping bridge decks, the city edge and
+# track destinations (summits, sites) where they are.
+var _grade_fixed := {}
+
+
+func _gkey(p: Vector2) -> Vector2i:
+	return Vector2i(roundi(p.x * 2.0), roundi(p.y * 2.0))
+
+
+# Pieces that run within reach of another piece (beyond the junction they may
+# share): a solid surface would overlap the other road's lanes, so those use
+# the ground. A dirt track beside a main road is held at the road's level
+# there (then climbs once it has turned away), so no cliff edges the road.
+func _find_crowded() -> Dictionary:
+	var pins := {}
+	for i in roads.size():
+		var a: Vector3 = roads[i][0]
+		var b: Vector3 = roads[i][1]
+		var wi: float = TRACK_W if road_dirt[i] else ROAD_W
+		for t in [0.0, 0.25, 0.5, 0.75, 1.0]:
+			var p3: Vector3 = a.lerp(b, t)
+			var pp := Vector2(p3.x, p3.z)
+			var key := Vector2i(floori(p3.x / CHUNK), floori(p3.z / CHUNK))
+			if not _road_grid.has(key):
+				continue
+			for j in _road_grid[key]:
+				if j == i:
+					continue
+				var c: Vector3 = roads[j][0]
+				var e: Vector3 = roads[j][1]
+				var wj: float = TRACK_W if road_dirt[j] else ROAD_W
+				var near_shared := false
+				for sv in [a, b]:
+					for ov in [c, e]:
+						if Vector2(sv.x, sv.z).distance_to(Vector2(ov.x, ov.z)) < 1.0 and pp.distance_to(Vector2(sv.x, sv.z)) < (wi + wj) * 0.5 + 4.0:
+							near_shared = true
+				if near_shared:
+					continue
+				var c2 := Vector2(c.x, c.z)
+				var ce := Vector2(e.x, e.z) - c2
+				var tt := clampf((pp - c2).dot(ce) / maxf(ce.length_squared(), 0.001), 0.0, 1.0)
+				if pp.distance_to(c2 + ce * tt) < (wi + wj) * 0.5 + 1.5:
+					_crowded[i] = true
+					if road_dirt[i] and not road_dirt[j] and (t == 0.0 or t == 1.0):
+						pins[_gkey(pp)] = lerpf(c.y, e.y, tt)
+	return pins
+
+
+var _junctions := {}       # road vertex keys where 3+ road pieces meet
+var _crowded := {}         # road pieces running right beside another one (no solid surface)
+
+
+func _limit_grades() -> void:
+	var h := {}
+	var deg := {}
+	var dirs := {}
+	var fixed := _grade_fixed.duplicate()
+	var edges: Array = []
+	for i in roads.size():
+		var a: Vector3 = roads[i][0]
+		var b: Vector3 = roads[i][1]
+		var ka := _gkey(Vector2(a.x, a.z))
+		var kb := _gkey(Vector2(b.x, b.z))
+		h[ka] = a.y
+		h[kb] = b.y
+		deg[ka] = int(deg.get(ka, 0)) + 1
+		deg[kb] = int(deg.get(kb, 0)) + 1
+		var dir2 := Vector2(b.x - a.x, b.z - a.z).normalized()
+		dirs[ka] = dirs.get(ka, []) + [dir2]
+		dirs[kb] = dirs.get(kb, []) + [-dir2]
+		if road_bridge[i]:
+			fixed[ka] = true
+			fixed[kb] = true
+		for k in [[ka, a], [kb, b]]:
+			if _city_k((k[1] as Vector3).x, (k[1] as Vector3).z) > 0.5:
+				fixed[k[0]] = true
+		var d := Vector2(a.x, a.z).distance_to(Vector2(b.x, b.z))
+		edges.append([ka, kb, (0.24 if road_dirt[i] else 0.16) * d])
+	for kk in deg:
+		if int(deg[kk]) >= 3:
+			_junctions[kk] = true
+		elif int(deg[kk]) == 2:
+			# a sharp bend (the two pieces leave at less than ~145 degrees apart)
+			var dd: Array = dirs[kk]
+			if (dd[0] as Vector2).dot(dd[1]) > -0.82:
+				_junctions[kk] = true
+	_relax(h, fixed, edges)
+	_write_heights(h)
+	# Tracks right beside a main road: held at the road's (now final) level,
+	# then everything is evened out once more around those points.
+	var pins := _find_crowded()
+	for pk in pins:
+		if h.has(pk):
+			h[pk] = pins[pk]
+			fixed[pk] = true
+	if not pins.is_empty():
+		_relax(h, fixed, edges)
+		_write_heights(h)
+
+
+func _relax(h: Dictionary, fixed: Dictionary, edges: Array) -> void:
+	for it in 60:
+		var moved := false
+		for e in edges:
+			var dh: float = h[e[1]] - h[e[0]]
+			var ex: float = absf(dh) - float(e[2])
+			if ex <= 0.01:
+				continue
+			var fa: bool = fixed.has(e[0])
+			var fb: bool = fixed.has(e[1])
+			if fa and fb:
+				continue
+			var sg := signf(dh)
+			if fa:
+				h[e[1]] -= sg * ex
+			elif fb:
+				h[e[0]] += sg * ex
+			else:
+				h[e[0]] += sg * ex * 0.5
+				h[e[1]] -= sg * ex * 0.5
+			moved = true
+		if not moved:
+			break
+
+
+func _write_heights(h: Dictionary) -> void:
+	for i in roads.size():
+		var a: Vector3 = roads[i][0]
+		var b: Vector3 = roads[i][1]
+		if not road_bridge[i]:
+			a.y = maxf(float(h[_gkey(Vector2(a.x, a.z))]), SEA + 0.3)
+			b.y = maxf(float(h[_gkey(Vector2(b.x, b.z))]), SEA + 0.3)
+		roads[i] = [a, b]
 
 
 var _ring_pts: Array = []
@@ -1546,6 +1712,24 @@ func _add_roads(mb, k: Vector2i, shapes: Array = []) -> void:
 		if i < road_bridge.size() and road_bridge[i]:
 			_add_bridge(mb, shapes, a, b, side, road_dirt[i])
 			continue
+		# A solid road surface (like a bridge deck): the car drives on this,
+		# never on the coarse ground grid under it, which could poke up at the
+		# edges of cuts and at bridge ends.
+		var top: float = 0.08 if road_dirt[i] else 0.12
+		var rw: float = (TRACK_W if road_dirt[i] else ROAD_W) + 1.0
+		# Not across junctions: there the flattened ground joins the roads.
+		var a_c: Vector3 = a
+		var b_c: Vector3 = b
+		var l0 := d.length()
+		if l0 > 0.3:
+			if _junctions.has(_gkey(Vector2(a.x, a.z))):
+				a_c = a + d / l0 * minf(12.0, l0 * 0.5)
+			if _junctions.has(_gkey(Vector2(b.x, b.z))):
+				b_c = b - d / l0 * minf(12.0, l0 * 0.5)
+		var dc := b_c - a_c
+		var l3 := dc.length()
+		if l3 > 1.0 and not _crowded.has(i):
+			_box_col(shapes, (a_c + b_c) * 0.5 + Vector3.UP * (top - 0.2), Vector3(rw, 0.4, l3 + 0.3), Basis.looking_at(dc / l3, Vector3.UP))
 		var up := Vector3.UP * 0.12
 		var hw := ROAD_W * 0.5
 		var col := Color("3b3d40")
@@ -2139,8 +2323,8 @@ func _place_parts(pl: Dictionary) -> void:
 			_part(pl, Vector3(-48, 0, -14), 0.0, "warehouse", Color("90a4ae"), Vector3(26, 11, 22))
 			_part(pl, Vector3(0, 0, -45), 0.0, "deco", Color("616161"), Vector3(60, 0.06, 14))
 			_part(pl, Vector3(0, 0, 12), 0.0, "deco", Color("546e7a"), Vector3(70, 0.08, 28))
-			_part(pl, Vector3(12, 0, 10), PI / 2.0, "jet", Color("fafafa"), Vector3(3, 3, 26))
-			_part(pl, Vector3(-20, 0, 12), PI / 2.0, "jet", Color("fafafa"), Vector3(3, 3, 22))
+			_part(pl, Vector3(32, 0, 10), PI / 2.0, "jet", Color("fafafa"), Vector3(3, 3, 26))      # clear of the road in
+			_part(pl, Vector3(-22, 0, 1), PI / 2.0, "jet", Color("fafafa"), Vector3(3, 3, 22))     # clear of the track across the apron
 			_part(pl, Vector3(0, 0, 40), 0.0, "runway", Color("37474f"), Vector3(520, 0.1, 30))
 			pl["checkin"] = _pp(pl, Vector3(0, 0, -11.5))
 			stash = Vector3(-30, 0, -40)
@@ -2188,7 +2372,7 @@ func _register(hd: Array) -> void:
 
 func _add_lamp(p: Vector2, toward: Vector2) -> void:
 	var h := height(p.x, p.y)
-	if h < SEA + 0.8:
+	if h < SEA + 0.8 or on_road(p.x, p.y):
 		return
 	var yaw := atan2(-toward.x, -toward.y)
 	_register([Vector3(p.x, h, p.y), yaw, Color("3d4249"), Vector3(0.4, 6.0, 1.6), "lamp"])

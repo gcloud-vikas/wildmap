@@ -789,3 +789,9 @@ Vikas said "include all these" for the 10-point list. Code done:
 - story._track_money: per-frame money diff while a mission is active -> _earned/_spent; "Mission complete" shows "Earned +$X  Spent -$Y" (reward included in earned). Trophy bonuses are paid after, separately.
 - City Loft price 1200. Chapter 1: c1_5 after c1_2, c1_4 after c1_7 (day 3), c1_8 after c1_4.
 - Waiting: an "hour" step outside its hours calls _park() (waiting[id] = step, side-steps, checkpoint, earned/spent, hours); _check_waiting every 2 s resumes when in hours and you're free, else messages once. Saved in to_save "waiting". start(id) on a waiting id resumes it. Missions app lists ⏳ waiting missions.
+
+## 2026-12-17 (night): gender words, street couples, roads (code only)
+- words.gd: {Bro}, {Brothers}; cutscene captions are filled (Words.fill) like mission text.
+- Couples (landmarks): spawn and walk only off roads (_road_here = terrain.on_road or world.on_street); acts weighted to stroll/hug, kiss ~1.5 s; each member has a SceneryBody (AnimatableBody3D, group damageable, on_hit) -> act "flee" 7 s then removed; punching sets wanted 1. city_gen.on_street(x, z) = on asphalt.
+- Roads (terrain): _limit_grades relaxes heights over the whole network (fixed: bridge decks, city edge, track destinations), then pins dirt tracks that run beside main roads to the road level and relaxes again. _junctions = deg>=3 or sharp bends; _crowded = pieces within reach of another. Each non-crowded piece gets a solid BoxShape surface (top +0.12 road / +0.08 dirt), trimmed 12 m off junctions. height(): road flat to edge+2.5 m (ground 5 cm under the surface), wide banks; asphalt wins over pads; bridge banks cut back to deck-0.1. Lamps skip roads. Airport jets moved.
+- Checks: tests/road_check.gd (heights) and tests/road_drive.gd (raycasts on real collision; dirt tolerance 0.8 m). Terrain must be re-baked after terrain.gd changes (bake_world).

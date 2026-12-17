@@ -4,6 +4,7 @@
 # characters act them out in their own outfits, with a moving camera, black
 # bars, captions and voices. Tap to skip. The world is paused meanwhile.
 extends Node3D
+const Words = preload("res://scripts/words.gd")
 
 const MB = preload("res://scripts/mesh_builder.gd")
 const SD = preload("res://scripts/scenes_data.gd")
@@ -174,6 +175,9 @@ func _process(delta: float) -> void:
 			var ln: Array = _lines[li]
 			var who: int = ln[0]
 			var txt: String = ln[1]
+			# Words that fit your character ({him}, {Bro}, {sibling}...).
+			if main != null and main.profile != null and main.avatar != null:
+				txt = Words.fill(txt, main.profile.player_name, main.avatar.is_female())
 			if who >= 0 and who < _cast.size():
 				var nm: String = _cast[who].name if _cast[who].name != "" else ("Kid" if _cast[who].get("kid", false) else "")
 				_caption.text = ("%s: %s" % [nm, txt]) if nm != "" else txt

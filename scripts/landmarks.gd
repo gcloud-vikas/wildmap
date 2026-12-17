@@ -464,7 +464,7 @@ func _update_families(delta: float) -> void:
 		return
 	var a := randf() * TAU
 	var at: Vector3 = pp + Vector3(cos(a), 0, sin(a)) * randf_range(18.0, 35.0)
-	if T.is_water(at.x, at.z) or (not in_city and T.on_road(at.x, at.z)):
+	if T.is_water(at.x, at.z) or _road_here(at) or _road_here(at + Vector3(0.5, 0, 0)):
 		return
 	at = main.people._ground(at)
 	var plook: Dictionary = main.npcs._look("civ", -1, at)
@@ -576,10 +576,11 @@ func _clear_tourists() -> void:
 
 
 # ---------------------------------------------------------------- couples
-# Couples out together (scenery, like the families): in the park, on the
-# beaches and in the villages. They stroll hand in hand, stop for a kiss now
-# and then, or slow-dance (at the beaches in the evening, with music in their
-# heads). They leave when there's trouble.
+# Couples out together: in the park, on the beaches and in the villages, never
+# on a road. Mostly strolling hand in hand or a hug; a quick kiss now and then;
+# a slow dance at the beach in the evening. They're solid: bump into them and
+# they say so; push your luck (a punch, a shot) and they run off, and hitting
+# people in public brings the police. They leave when there's trouble.
 var couples: Array = []      # {a, b, act, t, dir}
 var _cpl_t := 0.0
 
@@ -591,10 +592,12 @@ func _update_couples(delta: float) -> void:
 		if not is_instance_valid(a) or not is_instance_valid(b):
 			continue
 		c.t -= delta
-		if c.t <= 0.0:
+		if c.t <= 0.0 and c.act == "flee":
+			c["gone"] = true        # ran off: removed below
+		elif c.t <= 0.0:
 			# Change what they're doing every few seconds.
 			c.t = randf_range(5.0, 10.0)
-			var opts: Array = ["stroll", "stroll", "kiss", "hug"]
+			var opts: Array = ["stroll", "stroll", "stroll", "hug", "kiss"]
 			var h: float = main.sky.hour
 			if c.dancer or h >= 18.0:
 				opts.append("dance")
@@ -603,15 +606,29 @@ func _update_couples(delta: float) -> void:
 			a.clear()
 			b.clear()
 		match c.act:
+			"flee":
+				# Upset: hurry away from you, then go home.
+				var away: Vector3 = a.global_position - main.player.global_position
+				away.y = 0.0
+				var dn: Vector3 = away.normalized() if away.length() > 0.1 else c.dir
+				for n in [a, b]:
+					var q: Vector3 = n.global_position + dn * 3.6 * delta
+					q.y = main.people._ground(q).y
+					n.global_position = q
+					n.rotation.y = atan2(-dn.x, -dn.z)
+					n.mode = "run"
+					n.speed = 3.6
 			"stroll":
 				var np: Vector3 = a.global_position + c.dir * 0.9 * delta
-				if main.terrain.is_water(np.x, np.z):
+				if main.terrain.is_water(np.x, np.z) or _road_here(np) or _road_here(np + Vector3(c.dir.z, 0, -c.dir.x) * 0.55):
 					c.dir = -c.dir
 				else:
 					np.y = main.people._ground(np).y
 					a.global_position = np
 				a.rotation.y = atan2(-c.dir.x, -c.dir.z)
 				var side := Vector3(c.dir.z, 0, -c.dir.x)
+				if _road_here(a.global_position + side * 0.55):
+					side = -side            # partner walks on the pavement side
 				var bp: Vector3 = a.global_position + side * 0.55
 				bp.y = a.global_position.y
 				b.global_position = bp
@@ -631,18 +648,29 @@ func _update_couples(delta: float) -> void:
 				b.speed = 0.0
 				var fwd := Vector3(-sin(a.rotation.y), 0, -cos(a.rotation.y))
 				var gap: float = 0.42 if c.act in ["kiss", "hug"] else 0.5
+				if _road_here(a.global_position + fwd * gap):
+					a.rotation.y += PI      # turn so both stand off the road
+					fwd = -fwd
 				var bp2: Vector3 = a.global_position + fwd * gap
 				bp2.y = a.global_position.y
 				b.global_position = bp2
 				b.rotation.y = a.rotation.y + PI
 				var want: String = {"kiss": "kiss", "hug": "hug", "dance": "slow_dance"}[c.act]
-				if c.act == "kiss" and fmod(c.t, 3.0) < 1.2:
-					want = "hug"        # a kiss, a cuddle, a kiss...
+				if c.act == "kiss":
+					# Just a quick kiss, then a hug and on their way.
+					want = "kiss" if c.t > 4.0 and c.t < 5.5 else "hug"
+					if c.t < 2.5:
+						c.t = 0.0
 				if a.overlay != want:
 					a.hold(want)
 					b.hold(want)
 		a.animate(delta)
 		b.animate(delta)
+		for k in 2:
+			var body = c.bodies[k]
+			if is_instance_valid(body):
+				body.global_position = [a, b][k].global_position + Vector3.UP * 0.9
+		_couple_bump(c)
 	_cpl_t -= delta
 	if _cpl_t > 0.0:
 		return
@@ -652,8 +680,8 @@ func _update_couples(delta: float) -> void:
 	for i in range(couples.size() - 1, -1, -1):
 		var c2: Dictionary = couples[i]
 		var far: bool = not is_instance_valid(c2.a) or c2.a.global_position.distance_to(pp) > 120.0
-		if far or danger:
-			for n in [c2.a, c2.b]:
+		if far or c2.get("gone", false) or (danger and c2.act != "flee"):
+			for n in [c2.a, c2.b] + c2.bodies:
 				if is_instance_valid(n):
 					n.queue_free()
 			couples.remove_at(i)
@@ -670,7 +698,7 @@ func _update_couples(delta: float) -> void:
 		return
 	var ang := randf() * TAU
 	var at: Vector3 = pp + Vector3(cos(ang), 0, sin(ang)) * randf_range(12.0, 30.0)
-	if T.is_water(at.x, at.z) or (not in_city and T.on_road(at.x, at.z)):
+	if T.is_water(at.x, at.z) or _road_here(at) or _road_here(at + Vector3(0.6, 0, 0)) or _road_here(at - Vector3(0.6, 0, 0)):
 		return
 	at = main.people._ground(at)
 	# Mostly a man and a woman, sometimes two women or two men.
@@ -688,7 +716,58 @@ func _update_couples(delta: float) -> void:
 	add_child(nb)
 	nb.build(lb)
 	nb.global_position = at + Vector3(0.5, 0, 0)
-	couples.append({"a": na, "b": nb, "act": "stroll", "t": randf_range(3.0, 7.0), "dir": Vector3(cos(ang + 1.6), 0, sin(ang + 1.6)), "dancer": beach})
+	var c := {"a": na, "b": nb, "act": "stroll", "t": randf_range(3.0, 7.0), "dir": Vector3(cos(ang + 1.6), 0, sin(ang + 1.6)), "dancer": beach, "bodies": [], "bumped": 0.0}
+	for n in [na, nb]:
+		var sb = SceneryBody.new()
+		var cs := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.25
+		cap.height = 1.75
+		cs.shape = cap
+		sb.add_child(cs)
+		sb.add_to_group("damageable")
+		add_child(sb)
+		sb.global_position = n.global_position + Vector3.UP * 0.9
+		sb.on_hit = func(_amt, from): _couple_hit(c, from)
+		c.bodies.append(sb)
+	couples.append(c)
+
+
+const SceneryBody = preload("res://scripts/scenery_body.gd")
+
+
+# Roads and city streets: couples keep to the pavement, the grass, the sand.
+func _road_here(p: Vector3) -> bool:
+	return main.terrain.on_road(p.x, p.z) or main.world.on_street(p.x, p.z)
+
+
+# Walking into them: "Excuse us!" (they're solid; you can't walk through).
+func _couple_bump(c: Dictionary) -> void:
+	if c.act == "flee":
+		return
+	c.bumped = maxf(0.0, float(c.bumped) - get_process_delta_time())
+	var pp: Vector3 = main.player.global_position
+	for n in [c.a, c.b]:
+		if is_instance_valid(n) and n.global_position.distance_to(pp) < 0.75 and main.player.velocity.length() > 1.0 and c.bumped <= 0.0:
+			c.bumped = 6.0
+			n.play("point", 1.0)
+			main.ui.toast(["Excuse us!", "Hey, watch where you're going!", "Do you mind?"][randi() % 3])
+			return
+
+
+# A punch or a shot: they run off; hitting people in public is a crime.
+func _couple_hit(c: Dictionary, from) -> void:
+	if c.act == "flee":
+		return
+	c.act = "flee"
+	c.t = 7.0
+	for n in [c.a, c.b]:
+		if is_instance_valid(n):
+			n.clear()
+			n.play("hit", 0.4)
+	main.ui.toast("Hey! Leave us alone!")
+	if from == main.player and main.npcs.wanted == 0:
+		main.npcs.set_wanted(1)
 
 
 func _look_of(female: bool, at: Vector3) -> Dictionary:

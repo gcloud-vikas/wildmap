@@ -583,7 +583,7 @@ static func people_stories() -> Array:
 	var L: Array = []
 	var ex := {"kind": "people"}
 	# Best friend: Rohan
-	L.append(_m("bf_1", "Old Friend", "rohan", ["c1_3"], 2, "Bro! It's Rohan. Heard you moved here! Pub, now!", [
+	L.append(_m("bf_1", "Old Friend", "rohan", ["c1_3"], 2, "{Bro}! It's Rohan. Heard you moved here! Pub, now!", [
 		["goto", "pub", "Meet Rohan at the pub"],
 		["talk", "rohan", "Look at you, island life! I've been here two years. Let me show you the good spots."],
 		["know", "rohan"],
@@ -617,7 +617,7 @@ static func people_stories() -> Array:
 		["moment", "rohan", "hug"],
 		["label", "end"],
 	], 0, 1, ex))
-	L.append(_m("bf_5", "Best Man", "rohan", ["bf_4"], 15, "Big news: I'm getting married! And you're my best friend. Be there?", [
+	L.append(_m("bf_5", "Rohan's Wedding", "rohan", ["bf_4"], 15, "Big news: I'm getting married! And you're my best friend. Be there?", [
 		["outfit", "wedding"],
 		["goto", "v:Lighthouse Point", "Go to Rohan's wedding at the lighthouse"],
 		["talk", "rohan", "I wouldn't be here without you. To my best friend!"],

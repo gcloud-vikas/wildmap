@@ -216,6 +216,15 @@ func has_block(idx: Vector2i) -> bool:
 	return blocks.has(idx)
 
 
+# True on a city street's asphalt (not the pavement or the blocks).
+func on_street(x: float, z: float) -> bool:
+	if absf(x) > _total / 2.0 or absf(z) > _total / 2.0:
+		return false
+	var mx := fposmod(x - _origin, _pitch)
+	var mz := fposmod(z - _origin, _pitch)
+	return mx < ROAD + 0.4 or mz < ROAD + 0.4
+
+
 func city_half() -> float:
 	return _total / 2.0
 
