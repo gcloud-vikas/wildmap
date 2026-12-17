@@ -390,11 +390,22 @@ func _update_ambience(p, dt: float) -> void:
 
 # ---------------------------------------------------------------- making sounds
 
+# Godot 4.5.1 mixes a looping sound up to AND INCLUDING the sample at
+# loop_end, and doesn't pad the data. With loop_end = size it read 2 bytes past
+# the buffer; when the buffer ended on a memory page boundary Android killed the
+# game (SIGSEGV in the AudioTrack thread, AudioStreamPlaybackWAV::decode_samples
+# - the 0.13/0.14 crash). So every buffer gets PAD spare samples after the end:
+# the start of the sound again for loops (a seamless wrap), silence otherwise.
+const PAD := 8
+
+
 func _wav(s: PackedFloat32Array, loop := false) -> AudioStreamWAV:
+	var n := s.size()
 	var b := PackedByteArray()
-	b.resize(s.size() * 2)
-	for i in s.size():
-		b.encode_s16(i * 2, int(clampf(s[i], -1.0, 1.0) * 32000.0))
+	b.resize((n + PAD) * 2)
+	for i in n + PAD:
+		var v: float = s[i] if i < n else (s[(i - n) % n] if loop and n > 0 else 0.0)
+		b.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 32000.0))
 	var w := AudioStreamWAV.new()
 	w.format = AudioStreamWAV.FORMAT_16_BITS
 	w.mix_rate = RATE
@@ -403,7 +414,7 @@ func _wav(s: PackedFloat32Array, loop := false) -> AudioStreamWAV:
 	if loop:
 		w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		w.loop_begin = 0
-		w.loop_end = s.size()
+		w.loop_end = n
 	return w
 
 

@@ -757,3 +757,15 @@ Vikas said "include all these" for the 10-point list. Code done:
   quit_on_go_back quit the app, which on Samsung left it frozen on the last frame.
 - Now project.godot config/quit_on_go_back=false and main._on_back(): console -> close; dialog -> close (home pages go
   home); home screen -> "Leave Wildmap?"; phone -> close; menu -> home; in game -> pause menu. tests/back_test.gd.
+
+## 2026-12-17: THE crash found - looping sounds read past their buffer
+- 0.14.1 reports (2 crashes) had the tombstone: SIGSEGV SEGV_ACCERR in thread 'AudioTrack', page-aligned fault address.
+  Symbolised with Godot's own `Godot_native_debug_symbols.4.5.1.stable.template_release.android.zip` (GitHub release
+  godotengine/godot-builds 4.5.1-stable; build id 51ca91226c11fafc matches): AudioStreamPlaybackWAV::decode_samples<short>
+  <- _mix_internal <- AudioStreamPlaybackResampled::mix <- AudioServer::_mix_step <- AudioDriverOpenSL::_buffer_callback.
+- Cause: Godot 4.5.1 mixes a loop up to and including sample loop_end and does not pad AudioStreamWAV data. audio.gd set
+  loop_end = sample count, so every loop read 2 bytes past the buffer. Harmless unless the buffer ends on a page
+  boundary -> Android kills the app. Random timing, typically right after the intro when the city hum loop starts.
+- Fix: audio.gd `_wav` appends PAD=8 samples (start of the sound again for loops = seamless wrap; silence for one-shots).
+  tests/audio_pad_test.gd checks all 33 sounds (12 loops). Rule: any AudioStreamWAV made in code must be padded.
+- How to symbolise next time: download the symbols zip above, `llvm-symbolizer --obj=arm64-v8a/libgodot_android.so <offsets>`.

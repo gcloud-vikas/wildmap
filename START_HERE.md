@@ -28,9 +28,9 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 
 ## 2. Where things stand (update this block at the end of every session)
 
-- **Last updated:** 2026-12-16 (late evening).
-- **Last APK Vikas has:** 0.13.0 (versionCode 1300), sent 2026-12-16. Everything listed below is in it.
-- **Next: 0.14.1 (versionCode 1401)**, built by Vikas from GitHub Actions (Build Wildmap -> Run workflow, version 0.14.1). Crash fixes + crash capture + console + back button.
+- **Last updated:** 2026-12-17 (afternoon).
+- **Last APK Vikas has:** 0.14.1 (versionCode 1401), built by Vikas from GitHub Actions on 2026-12-17. Crash capture + console + back button.
+- **CRASH FOUND AND FIXED IN CODE (not built yet):** the 0.13/0.14 crash is Godot 4.5.1 reading 2 bytes past our made-in-code looping sounds (scripts/audio.gd `_wav`, PAD). Needs a version bump to 0.14.2 and a build when Vikas says. Tests: main suite 331/331, tests/audio_pad_test.gd PASS.
 - **0.14.0 (versionCode 1400): built in the sandbox 2026-12-17 and sent to Vikas (no nearby rooms: plain template).** The GitHub build (with nearby rooms) needs Vikas to run Actions -> Build Wildmap -> Run workflow: tag pushes are refused from the sandbox. Contents:
   - crash work for Vikas's 0.13.0 reports: terrain bake bytes read on the main thread, voice retries capped, breadcrumbs (traffic, dialogs, scenes, saves, voice) in bug reports
   - in-house ads: billboards, murals, mall posters (scripts/ads.gd); brands VI Games, GameBox, Playhouse, Untitled Needleworks, movie posters

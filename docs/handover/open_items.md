@@ -1,12 +1,12 @@
 # Open items and next steps (keep this current)
 
-Last updated 2026-12-16 (late evening).
+Last updated 2026-12-17 (afternoon).
 
 ## Before a public release
 - Turn the developer console off: dev_console.gd ENABLED_DEFAULT = false and settings.gd dev_console = false.
 
 ## Waiting
-- **CRASH (top priority):** 0.13/0.14 crash on Vikas's phone after traffic appears. Crash-location capture is in code; needs his "build", then the report shows the exact place. See memory.md 2026-12-17. on Vikas
+- **CRASH: cause found and fixed in code (2026-12-17), needs a build.** 0.14.1's tombstone, symbolised with Godot's 4.5.1 debug symbols, showed AudioStreamPlaybackWAV::decode_samples reading past a looping sound. Fix: audio.gd pads every sound. Next: when Vikas says build, bump to 0.14.2 (versionCode 1402) + release notes, he runs the workflow, then confirm with his next report. See memory.md 2026-12-17 (sound crash).
 - **0.14.0 sent (sandbox build, Wi-Fi rooms only).** Vikas to test: crashes gone? Needleworks pieces. For nearby rooms: he runs Actions -> Build Wildmap -> Run workflow (sandbox cannot push tags or start workflows).
 - **0.13.0 crashes on his Samsung (SM-E346B):** fixes in code, unconfirmed (no GPU here). Meanwhile suggested: Settings -> Background loading Off, Voices Off. Next bug report will show the breadcrumbs.
 - **More Needleworks designs:** he draws on docs/fashion/*_template*.png; add to tools/fashion/items.json + avatar.UN_ITEMS, run the importer (docs/fashion/README.md).

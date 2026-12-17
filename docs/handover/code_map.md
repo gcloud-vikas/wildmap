@@ -7,7 +7,7 @@ In-world advertising: billboards by the highways and landmarks, a big VI6 Games 
 
 Functions: `ad`, `setup`, `_process`, `_build`, `_text`, `_ad_art`, `_art`, `_movie_art`
 
-### scripts/audio.gd (735 lines)
+### scripts/audio.gd (746 lines)
 Sound effects, all made in code at start-up (no audio files): gunshots, punches, car engine, horn, police siren, ambulance, phone ringtone and message ping, people talking (babble), splash, birds, waves and party music. Sounds are built on a background thread so the game starts straight away.
 
 Functions: `_ready`, `_mdb`, `next_station`, `scene_music`, `sting`, `_db`, `at`, `ui`, `talk`, `shot`, `ambulance`, `_process`, `_update_siren`, `_update_menu_music`, `_update_radio`, `_loop`, `_update_music`, `_update_ambience`, `_wav`, `_buf`, `_generate_all`, `_exit_tree`, `_generate_music`, `_wav16`, `_shot`, `_punch`, `_horn`, `_siren_wail`, `_hilo`, `_note`, `_ringtone`, `_ringback`, `_notify`, `_engine_loop`, `_rotor`, `_flush`, `_bark`, `_jet`, `_splash`, `_bird`, `_gravel_loop`, `_screech_loop`, `_city_loop`, `_waves_loop`, `_babble`, `_reson`
@@ -311,6 +311,9 @@ Functions: `fill`
 
 ### tests/ahead_test.gd (29 lines)
 Marker far away -> its land is built ahead, then teleporting there needs no building.
+
+### tests/audio_pad_test.gd (32 lines)
+Every made-in-code sound must have sample data past the last sample Godot reads (looping: index loop_end is read; one-shot: index len-1). Without it Godot 4.5.1 read past the buffer and Android crashed the game (0.13/0.14).
 
 ### tests/auto_test.gd (1884 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
