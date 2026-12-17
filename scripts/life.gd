@@ -86,6 +86,91 @@ func setup() -> void:
 
 
 	_find_fish_spots()
+	_build_public_toilets()
+
+
+# ---------------------------------------------------------------- public toilets
+# Small WC blocks: in the city parks, at fuel stations and in every village.
+# On the map as "WC"; walk up and tap RESTROOM.
+var toilets: Array = []          # door points
+
+
+func _build_public_toilets() -> void:
+	var t = main.terrain
+	var w = main.world
+	var spots: Array = []         # [ground point, facing]
+	for idx in w.blocks:
+		var bl: Dictionary = w.blocks[idx]
+		if bl.park:
+			var c: Vector3 = bl.center
+			spots.append([c + Vector3(w.BLOCK / 2.0 - 5.0, 0, w.BLOCK / 2.0 - 5.0), Vector3(-1, 0, 0)])
+	for fs in t.fuel_stations:
+		spots.append([fs, Vector3.ZERO])
+	for v in t.villages:
+		spots.append([Vector3(v.pos.x, 0, v.pos.y), Vector3.ZERO])
+	var root := Node3D.new()
+	root.name = "PublicToilets"
+	add_child(root)
+	var MBs = preload("res://scripts/mesh_builder.gd")
+	var mb = MBs.new()
+	var body := StaticBody3D.new()
+	root.add_child(body)
+	for sp in spots:
+		var p: Vector3 = sp[0]
+		var face: Vector3 = sp[1]
+		var in_city: bool = absf(p.x) < t.city_half and absf(p.z) < t.city_half
+		if not in_city:
+			# a free spot near it: off the road, away from buildings, dry
+			var found := false
+			for tries in 16:
+				var ang := tries * 0.785 + 0.3
+				var r := 14.0 + tries * 2.0
+				var q := p + Vector3(cos(ang), 0, sin(ang)) * r
+				if t.is_water(q.x, q.z) or t.on_road(q.x, q.z) or t.on_road(q.x + 3.0, q.z) or t.on_road(q.x - 3.0, q.z):
+					continue
+				var clear := true
+				var gk := Vector2i(floori(q.x / t.CHUNK), floori(q.z / t.CHUNK))
+				for hi in t._house_grid.get(gk, []):
+					var hd: Array = t.houses[hi]
+					var hp: Vector3 = hd[0]
+					if Vector2(hp.x - q.x, hp.z - q.z).length() < maxf(hd[3].x, hd[3].z) * 0.6 + 4.0:
+						clear = false
+						break
+				if clear:
+					p = q
+					found = true
+					break
+			if not found:
+				continue
+			# door toward the nearest road (or the spot it belongs to)
+			face = (sp[0] - p)
+			face.y = 0
+			face = face.normalized() if face.length() > 0.1 else Vector3.BACK
+		p.y = t.ground_height(p.x, p.z)
+		var yaw := atan2(-face.x, -face.z)
+		var bas := Basis(Vector3.UP, yaw)
+		mb.add_box(p + Vector3.UP * 1.3, Vector3(2.6, 2.6, 2.2), Color("e3f2fd"), bas)
+		mb.add_box(p + Vector3.UP * 2.68, Vector3(2.9, 0.16, 2.5), Color("1565c0"), bas)
+		mb.add_box(p + bas * Vector3(0, 1.0, -1.11), Vector3(0.9, 2.0, 0.04), Color("42a5f5"), bas)
+		mb.add_box(p + bas * Vector3(0, 2.25, -1.12), Vector3(1.4, 0.4, 0.04), Color("0d47a1"), bas)
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(2.6, 2.6, 2.2)
+		cs.shape = bx
+		cs.transform = Transform3D(bas, p + Vector3.UP * 1.3)
+		body.add_child(cs)
+		var sign := Label3D.new()
+		sign.text = "WC"
+		sign.font_size = 72
+		sign.pixel_size = 0.006
+		sign.modulate = Color.WHITE
+		sign.outline_size = 0
+		sign.transform = Transform3D(bas.rotated(Vector3.UP, PI), p + bas * Vector3(0, 2.25, -1.15))
+		root.add_child(sign)
+		toilets.append(p + bas * Vector3(0, 0.1, -2.4))
+	var mi := MeshInstance3D.new()
+	mi.mesh = mb.build(MBs.vc_material())
+	root.add_child(mi)
 
 func _village_pos(name: String) -> Vector2:
 	for v in main.terrain.villages:
@@ -180,6 +265,8 @@ func actions() -> Array:
 		out.append(["DANCE", func(): main.party.activate()])
 	if _near(food, "") != null:
 		out.append(["EAT $5", func(): main.player.eat_meal()])
+	if _near(toilets, "", 2.6) != null:
+		out.append(["RESTROOM", func(): use_toilet()])
 	var pl: String = main.places.context_label()
 	if pl != "":
 		out.append([pl, func(): main.places.activate()])
@@ -363,6 +450,8 @@ func _build_markers() -> Array:
 		m.append([fsp, "Fi", Color("0288d1"), "fish"])
 	for fs in main.terrain.fuel_stations:
 		m.append([fs, "Fu", Color("e53935"), "fuel"])
+	for wc in toilets:
+		m.append([wc, "WC", Color("1565c0"), "toilet"])
 	m.append_array(main.places.map_markers())
 	var L = main.landmarks
 	if L != null:
@@ -390,7 +479,7 @@ func _process(delta: float) -> void:
 		_pee_warn_t -= delta
 		if _pee_warn_t <= 0.0:
 			_pee_warn_t = 45.0
-			main.ui.toast("You need the toilet! Try home, the mall, a café, the pub, the gym or Paradise Beach" if bladder >= 95.0 else "You'll need a toilet soon")
+			main.ui.toast("You need the toilet! Public WCs are on the map (blue WC), or home, the mall, a café, the pub" if bladder >= 95.0 else "You'll need a toilet soon")
 	var rest: bool = main.player.is_sitting()
 	energy = clampf(energy + delta * (100.0 / 300.0 if rest else -100.0 / 1800.0), 0.0, 100.0)
 	if hunger <= 0.0:
@@ -516,9 +605,16 @@ func use_toilet() -> void:
 	if bladder < 15.0:
 		main.ui.toast("You don't need to go right now")
 		return
-	main.interiors.fade(func():
+	# A short, decent scene: into the cubicle, the door shuts, a flush,
+	# hands washed at the sink. (Just a blink if you're in a scene already.)
+	if main.cutscene == null or main.cutscene.playing:
+		main.interiors.fade(func():
+			bladder = 0.0
+			main.audio.ui("flush", -2.0)
+			main.ui.toast("Much better"))
+		return
+	main.people.scene("toilet", "", [], func():
 		bladder = 0.0
-		main.audio.ui("flush", -2.0)
 		main.ui.toast("Much better"))
 
 

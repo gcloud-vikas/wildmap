@@ -664,6 +664,18 @@ func _beat(who: int, act: String, arg) -> void:
 			var twb := create_tween().set_loops(int(arg))
 			twb.tween_property(hm, "position:y", y0 + 0.9, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 			twb.tween_property(hm, "position:y", y0, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		"hide":
+			hm.visible = false
+			_moving.erase(hm)
+		"show":
+			hm.visible = true
+		"place":
+			_moving.erase(hm)
+			hm.position = arg
+			hm.mode = "idle"
+		"sound":
+			if main != null and main.audio != null:
+				main.audio.ui(String(arg), -2.0)
 		"turn":
 			hm.rotation.y = deg_to_rad(float(arg))
 		"turn_lie":
@@ -939,6 +951,23 @@ func _walls(size: Vector3, wall: Color, floor_c: Color, ceiling := true) -> void
 func _build_set(set_name: String, time: String) -> void:
 	var night := time == "night" or time == "storm"
 	match set_name:
+		"restroom":
+			# Public restroom: three cubicles at the back, sinks and a mirror
+			# on the right wall.
+			_walls(Vector3(6, 2.8, 6), Color("e3f2fd"), Color("b0bec5"))
+			for k in 4:
+				_box(Vector3(-2.4 + k * 1.3, 1.0, -1.9), Vector3(0.06, 2.0, 2.2), Color("90caf9"))
+			for k in 3:
+				var cx := -1.75 + k * 1.3
+				_box(Vector3(cx, 0.4, -2.6), Vector3(0.45, 0.8, 0.55), Color("fafafa"))     # bowl, inside the cubicle
+				if k != 1:
+					_box(Vector3(cx, 1.0, -0.82), Vector3(1.2, 1.8, 0.05), Color("42a5f5"))  # closed doors
+			_box(Vector3(-0.45, 1.0, -0.5), Vector3(0.05, 1.8, 0.65), Color("42a5f5"))       # the open door
+			for k in 2:
+				_box(Vector3(2.75, 0.85, 0.4 + k * 1.2), Vector3(0.5, 0.12, 0.7), Color("fafafa"))
+				_box(Vector3(2.98, 1.0, 0.4 + k * 1.2), Vector3(0.04, 0.25, 0.04), Color("bdbdbd"))
+			_box(Vector3(2.97, 1.6, 1.0), Vector3(0.04, 0.8, 2.2), Color("cfd8dc"))
+			_main_light = _light(Vector3(0, 2.6, 0), Color("ffffff"), 1.1, 9.0)
 		"washroom":
 			_walls(Vector3(6, 2.8, 5), Color("e0f2f1"), Color("b0bec5"))
 			for i in 12:

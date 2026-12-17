@@ -11,6 +11,7 @@ var main
 var animals: Array = []      # {node, kind, state, t, target, speed, home}
 var birds: Array = []        # flocks: {node, wings, vel, t}
 var _meshes := {}
+var _legs := {}              # kind -> {mesh, hips: [Vector3], h}
 var _t := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -116,10 +117,16 @@ func _mesh(kind: String) -> ArrayMesh:
 				mb.add_box(Vector3(0, head_y, head_z), Vector3(0.26 * s, 0.26 * s, 0.38 * s), Color("37474f"))
 			if kind == "horse":
 				mb.add_box(Vector3(0, leg_h + body.y + 0.3 * s, body.z / 2.0 - 0.05), Vector3(0.06, 0.5 * s, 0.2 * s), Color("3e2723"), Basis(Vector3.RIGHT, -0.5))
+			# Legs are separate parts hinged at the hip, so they can walk.
 			var lw := 0.12 * s if kind != "rabbit" else 0.08
+			var hips: Array = []
 			for lx in [-body.x / 2.0 + lw, body.x / 2.0 - lw]:
 				for lz in [-body.z / 2.0 + lw * 1.5, body.z / 2.0 - lw * 1.5]:
-					mb.add_box(Vector3(lx, leg_h / 2.0, lz), Vector3(lw, leg_h, lw), dark if kind != "cow" else c)
+					hips.append(Vector3(lx, leg_h, lz))
+			var lmb := MB.new()
+			lmb.add_box(Vector3(0, -leg_h / 2.0, 0), Vector3(lw, leg_h, lw), dark if kind != "cow" else c)
+			lmb.add_box(Vector3(0, -leg_h + 0.03, 0.01), Vector3(lw * 1.1, 0.06, lw * 1.2), c.darkened(0.6))
+			_legs[kind] = {"mesh": lmb.build(MB.vc_material()), "hips": hips, "h": leg_h}
 			mb.add_box(Vector3(0, leg_h + body.y * 0.7, -body.z / 2.0 - 0.1 * s), Vector3(0.07 * s, 0.07 * s, 0.3 * s), c if kind != "horse" else Color("3e2723"), Basis(Vector3.RIGHT, 0.6))
 	var m := mb.build(MB.vc_material())
 	_meshes[kind] = m
@@ -243,7 +250,17 @@ func _add(kind: String, p: Vector3) -> Dictionary:
 		p.y = main.terrain.height(p.x, p.z) if absf(p.x) > main.world.city_half() or absf(p.z) > main.world.city_half() else 0.05
 	mi.global_position = p
 	mi.rotation.y = _rng.randf() * TAU
-	var d := {"node": mi, "kind": kind, "state": "idle", "t": _rng.randf_range(1.0, 4.0), "target": p, "speed": 0.0, "home": p, "bark": _rng.randf_range(4.0, 12.0)}
+	var legs: Array = []
+	if _legs.has(kind):
+		var li: Dictionary = _legs[kind]
+		for hp in li.hips:
+			var lg := MeshInstance3D.new()
+			lg.mesh = li.mesh
+			lg.position = hp
+			lg.cast_shadow = mi.cast_shadow
+			mi.add_child(lg)
+			legs.append(lg)
+	var d := {"node": mi, "kind": kind, "state": "idle", "t": _rng.randf_range(1.0, 4.0), "target": p, "speed": 0.0, "home": p, "bark": _rng.randf_range(4.0, 12.0), "legs": legs, "phase": _rng.randf() * TAU}
 	animals.append(d)
 	return d
 
@@ -357,12 +374,18 @@ func _update_animals(frame_dt: float, pp: Vector3) -> void:
 				a.target = p - step * 20.0
 				continue
 			np2.y = _ground_y(np2)
-			# A little hop in the stride.
-			var hop := absf(sin(Time.get_ticks_msec() * 0.012 * maxf(1.0, a.speed))) * (0.1 if a.kind != "rabbit" else 0.25) * clampf(a.speed / 3.0, 0.0, 1.0)
+			# Stride: legs swing in diagonal pairs, faster and wider when running.
+			var lh: float = float(_legs[a.kind].h) if _legs.has(a.kind) else 0.5
+			a.phase = fmod(float(a.phase) + float(a.speed) / maxf(0.2, lh) * 2.2 * delta, TAU)
+			var amp := clampf(float(a.speed) / maxf(0.5, float(k[2])), 0.0, 1.6) * 0.45
+			_swing(a, amp)
+			# A little bounce in the stride (bigger for a running or hopping animal).
+			var hop := absf(sin(float(a.phase))) * (0.06 if a.kind != "rabbit" else 0.25) * clampf(a.speed / 3.0, 0.0, 1.0)
 			n.global_position = np2 + Vector3.UP * hop
 			var want_yaw := atan2(dir.x, dir.z)
 			n.rotation.y = lerp_angle(n.rotation.y, want_yaw, 1.0 - exp(-8.0 * delta))
 		else:
+			_swing(a, 0.0)
 			# Grazing: dip the head now and then (a small nod of the body).
 			n.rotation.x = sin(Time.get_ticks_msec() * 0.002 + p.x) * 0.05 if a.kind in ["cow", "sheep", "horse", "deer", "goat", "camel"] else 0.0
 
@@ -421,3 +444,16 @@ func _update_birds(delta: float, _pp: Vector3) -> void:
 		for w in f.wings:
 			var wi: MeshInstance3D = w[0]
 			wi.rotation.z = sin(f.t * 9.0 + w[2]) * 0.6 * w[1]
+
+
+func _swing(a: Dictionary, amp: float) -> void:
+	var legs: Array = a.get("legs", [])
+	if legs.is_empty():
+		return
+	var ph: float = a.phase
+	# hips order: (left back, left front, right back, right front)
+	var offs := [0.0, PI, PI, 0.0]
+	for i in legs.size():
+		var lg: MeshInstance3D = legs[i]
+		var want: float = sin(ph + offs[i]) * amp
+		lg.rotation.x = lerpf(lg.rotation.x, want, 0.5) if amp > 0.0 else lg.rotation.x * 0.8

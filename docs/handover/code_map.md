@@ -52,7 +52,7 @@ Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1402 lines)
+### scripts/cutscene.gd (1431 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
 Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_glass`, `_walls`, `_build_set`
@@ -97,10 +97,10 @@ A low-poly human body on a skeleton, animated entirely in code. One skinned mesh
 
 Functions: `build`, `_wear`, `_un_patches`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`
 
-### scripts/interiors.gd (1057 lines)
+### scripts/interiors.gd (1237 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
 
-Functions: `setup`, `inside`, `enter`, `_spawn_local`, `leave`, `outside_pos`, `_clear`, `fade`, `_flash`, `_size`, `_begin`, `max_cam_dist`, `_box`, `_end`, `_station`, `_label`, `_person`, `_process`, `context_label`, `activate`, `station_pos`, `home_level`, `is_guest`, `_build_home`, `_frosted`, `_washroom_menu`, `_sleep_menu`, `_fridge_menu`, `_wardrobe_menu`, `_laptop_menu`, `_watch_tv`, `_build_hospital`, `_hospital_menu`, `_build_shop`, `_build_boutique`, `_logo`, `preview_spot`, `_shop_menu`, `_build_cafe`, `_cafe_counter`, `_table`, `_cafe_menu`, `_build_pub`, `_pub_menu`, `_dance_menu`, `_build_mall`, `_gift_menu`, `_grocery_menu`, `_food_court`, `_cinema_menu`
+Functions: `setup`, `inside`, `enter`, `_spawn_local`, `leave`, `outside_pos`, `_clear`, `fade`, `_flash`, `_size`, `_begin`, `max_cam_dist`, `_box`, `_end`, `_station`, `_label`, `_person`, `_walker`, `_walker_next`, `_diner`, `_upset`, `_update_life`, `_process`, `context_label`, `activate`, `station_pos`, `home_level`, `is_guest`, `_build_home`, `_frosted`, `_washroom_menu`, `_sleep_menu`, `_fridge_menu`, `_wardrobe_menu`, `_laptop_menu`, `_watch_tv`, `_build_hospital`, `_hospital_menu`, `_build_shop`, `_build_boutique`, `_logo`, `preview_spot`, `_shop_menu`, `_build_cafe`, `_cafe_counter`, `_table`, `_cafe_menu`, `_build_pub`, `_pub_menu`, `_dance_menu`, `_build_mall`, `_gift_menu`, `_grocery_menu`, `_food_court`, `_cinema_menu`
 
 ### scripts/jobs.gd (402 lines)
 Part-time jobs (for money and food) and volunteering (for reputation). Each job is a chain of checkpoints shown with a glowing ring and the GPS.
@@ -117,10 +117,10 @@ Terms of Use and Privacy Policy, shown in the game. Before the first game the pl
 
 Functions: `accepted`, `accept`, `show_doc`
 
-### scripts/life.gd (727 lines)
+### scripts/life.gd (823 lines)
 Everyday life: homes to buy, shops, food, reputation, and (optional) hunger and energy. Also decides what the context button does near these places.
 
-Functions: `setup`, `_village_pos`, `_door`, `_add_home`, `add_boards`, `owned_homes`, `_near`, `actions`, `context_label`, `_short`, `activate`, `_activate_old`, `_buy_menu`, `_home_menu`, `_gun_shop`, `_update_sign`, `map_markers`, `_build_markers`, `_process`, `_label`, `_update_labels_and_vendors`, `_update_refuel`, `_commas`, `on_ate`, `on_drink`, `use_toilet`, `toilet_row`, `too_full`, `gym_menu`, `_workout`, `to_save`, `from_save`, `_find_fish_spots`, `fish_label`, `_fish`, `_update_fishing`, `store_outfit`, `home_name`, `reset`
+Functions: `setup`, `_build_public_toilets`, `_village_pos`, `_door`, `_add_home`, `add_boards`, `owned_homes`, `_near`, `actions`, `context_label`, `_short`, `activate`, `_activate_old`, `_buy_menu`, `_home_menu`, `_gun_shop`, `_update_sign`, `map_markers`, `_build_markers`, `_process`, `_label`, `_update_labels_and_vendors`, `_update_refuel`, `_commas`, `on_ate`, `on_drink`, `use_toilet`, `toilet_row`, `too_full`, `gym_menu`, `_workout`, `to_save`, `from_save`, `_find_fish_spots`, `fish_label`, `_fish`, `_update_fishing`, `store_outfit`, `home_name`, `reset`
 
 ### scripts/lights.gd (93 lines)
 Night lighting: street lamp heads glow everywhere (one MultiMesh for the whole island), a few real lights follow the lamps nearest to you, and the vehicle you drive gets real headlights. Cheap enough for phones.
@@ -182,10 +182,10 @@ Spawns and directs everyone in the streets: pedestrians, cops, gangs. Also handl
 
 Functions: `_ready`, `npcs`, `hostiles`, `cheat`, `_look`, `_make_look`, `spawn`, `_random_corner_near`, `_road_point_around`, `set_wanted`, `on_gunshot`, `on_player_attack`, `_gang_war`, `on_npc_killed`, `on_lost_target`, `_drop`, `reset_after_death`, `_warm_looks`, `prewarm`, `_physics_process`, `_update_villagers`, `_update_turf`, `_update_cops`, `_update_ambush`, `_point_near_player`, `start_event`, `_check_event`, `_update_pickups`, `_update_car_hits`, `crowd_target`, `raining`, `_pick_role`
 
-### scripts/people.gd (1219 lines)
+### scripts/people.gd (1245 lines)
 The people of Wildmap: story characters, friends, relatives and people you can date. Tracks who you know (Contacts), how close you are, partners, living together, birthdays, gifts and memories; puts people in the world at their hangouts; lets them follow you (on foot, in cars, indoors); and does the moments: chat, hug, hold hands, slow dance, kiss, selfies, dates. On screen romance stays at hugs, holding hands, dancing and kissing.
 
-Functions: `setup`, `_new_rel`, `reset`, `to_save`, `from_save`, `id_for_name`, `name_of`, `is_female`, `day`, `know`, `add_close`, `remember`, `message`, `unread`, `partner_id`, `partners`, `home_partners`, `scene`, `sleep_look`, `SD_has`, `parents_of`, `number_of`, `look_of`, `whereabouts`, `home_activity`, `hangout`, `_spawn`, `_despawn`, `node_of`, `_ground`, `_process`, `_update_hangouts`, `nearest`, `context_label`, `activate`, `_meet`, `_hearts`, `talk_menu`, `_limit`, `_chat`, `_compliment`, `_gift_menu`, `_give`, `ignored_invite`, `_check_neglect`, `break_up`, `_ask_out`, `_move_in`, `_doy`, `_make_dog`, `_update_dog`, `moment`, `_play_both`, `follow`, `stop_follow`, `is_following`, `_update_followers`, `bring_followers`, `_new_day`, `_hourly`, `together`, `bedtime_lines`, `good_morning_together`
+Functions: `setup`, `_new_rel`, `reset`, `to_save`, `from_save`, `id_for_name`, `name_of`, `is_female`, `day`, `know`, `add_close`, `remember`, `message`, `unread`, `partner_id`, `partners`, `home_partners`, `scene`, `sleep_look`, `SD_has`, `parents_of`, `number_of`, `look_of`, `whereabouts`, `home_activity`, `hangout`, `_spawn`, `_despawn`, `node_of`, `_ground`, `_process`, `_update_hangouts`, `nearest`, `context_label`, `activate`, `_meet`, `_hearts`, `talk_menu`, `_limit`, `_chat`, `_compliment`, `_gift_menu`, `_give`, `ignored_invite`, `_check_neglect`, `break_up`, `_ask_out`, `_move_in`, `_doy`, `_make_dog`, `_dog_stride`, `_update_dog`, `moment`, `_play_both`, `follow`, `stop_follow`, `is_following`, `_update_followers`, `bring_followers`, `_new_day`, `_hourly`, `together`, `bedtime_lines`, `good_morning_together`
 
 ### scripts/phone_apps.gd (657 lines)
 The phone's everyday side: phone calls you can answer and talk through, message threads, phone settings (Wi-Fi, Bluetooth, sounds, airplane mode, wallpaper), the Gallery (real photos of your moments), the Calendar (birthdays, anniversaries, plans, with reminders) and the Health app.
@@ -222,7 +222,7 @@ A solid body for scenery people (street couples): you bump into them, and a punc
 
 Functions: `take_damage`
 
-### scripts/scenes_data.gd (525 lines)
+### scripts/scenes_data.gd (532 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
 Functions: `scene_for`
@@ -297,10 +297,10 @@ Weekend plans: on Saturdays and Sundays friends (or your partner) suggest someth
 
 Functions: `reset`, `to_save`, `from_save`, `_process`, `_pick_host`, `_pick_plan`, `_friends`, `offer`, `accept`
 
-### scripts/wildlife.gd (423 lines)
+### scripts/wildlife.gd (459 lines)
 Animals around you: deer, rabbits and boars in the forest, goats and snow foxes up in the snow, camels and lizards in the desert, cows and sheep on the farms, wild horses on the dry plains, a stray dog or cat in town, fish in rivers, dolphins out at sea and birds in the sky. They're spawned near you and removed when you're far away, so they cost almost nothing.
 
-Functions: `_ready`, `_mesh`, `_bird_mesh`, `_max_land`, `_process`, `_count`, `_spawn_land`, `_spawn_water`, `_add`, `_ground_y`, `_update_animals`, `_spawn_birds`, `_update_birds`
+Functions: `_ready`, `_mesh`, `_bird_mesh`, `_max_land`, `_process`, `_count`, `_spawn_land`, `_spawn_water`, `_add`, `_ground_y`, `_update_animals`, `_spawn_birds`, `_update_birds`, `_swing`
 
 ### scripts/words.gd (30 lines)
 Story text that fits your character. Write story lines with tokens and they come out right for a woman or a man: {name} {he} {him} {his} {He} {His} {sibling} {child} {grandchild} {title} (Ms/Mr) {guy} (girl/guy) {partner} (girlfriend/boyfriend, for the player's partner as seen by others) {Bro} (friends greeting you: Bro / Hey you) {Brothers} (Brothers / Best friends)
@@ -380,9 +380,15 @@ Sunset over the sea, and the air in desert / snow / forest at midday.
 
 ### tests/hud_shot.gd (26 lines)
 
+### tests/indoor_test.gd (55 lines)
+Indoor people have life: mall shoppers walk, diners eat, shopkeepers greet you, everyone is solid and reacts to a punch; mannequins stay still.
+
 ### tests/kids_shot.gd (32 lines)
 
 ### tests/legal_shot.gd (14 lines)
+
+### tests/legs_test.gd (32 lines)
+Walking animals move their legs (diagonal pairs swing opposite ways).
 
 ### tests/lineup.gd (49 lines)
 
@@ -486,6 +492,9 @@ Needleworks store: shopkeeper and mannequins facing, close-ups of the clothes.
 
 ### tests/swim_npc.gd (38 lines)
 You swim off the beach with a wanted level and a partner following: nobody on foot may end up in the water.
+
+### tests/toilet_test.gd (38 lines)
+Public toilets exist, are on the map, have a RESTROOM button, and a visit plays the restroom scene (not a black screen) and empties the bladder.
 
 ### tests/tomb_test.gd (6 lines)
 

@@ -437,6 +437,13 @@ const SCENES := {
 		"shots": [[0.0, Vector3(0, 2.2, -11.0), Vector3(0.4, 2.1, -10.4), Vector3(0, 1.2, -5.0)]],
 		"beats": [[0.5, 1, "play", "point"]],
 		"lines": [[1, "Dolphins! Over there, look!"], [2, "Got it! Best photo ever."], [0, "We should do this every weekend."]]},
+	# ---------------------------------------------------------------- restroom (any toilet visit)
+	# In through the cubicle door, it closes, a flush, then hands washed.
+	"toilet": {"set": "restroom", "time": "indoor", "cast": ["you"],
+		"actors": [[0, Vector3(-0.45, 0, 1.2), 180, "walk", ""]],
+		"shots": [[0.0, Vector3(1.8, 1.7, 2.6), Vector3(1.5, 1.65, 2.2), Vector3(-0.45, 1.0, -1.2)], [0.62, Vector3(-1.2, 1.9, 2.7), Vector3(-0.9, 1.85, 2.4), Vector3(2.5, 1.1, 0.8)]],
+		"beats": [[0.02, 0, "move_to", Vector3(-0.45, 0, -2.0)], [0.24, 0, "hide", ""], [0.42, -1, "sound", "flush"], [0.6, 0, "show", ""], [0.61, 0, "place", Vector3(2.3, 0, 0.8)], [0.62, 0, "turn", -90], [0.64, 0, "hold", "cook"]],
+		"lines": [[-1, "Restroom."], [-1, "Flush."], [-1, "Hands washed."]]},
 	# ---------------------------------------------------------------- VI Games Playhouse (one per game)
 	"ph_arcade": {"set": "playhouse", "time": "indoor", "cast": ["you", "kid", "kid"],
 		"actors": [[0, Vector3(-6.2, 0, -4.4), 0, "idle", ""], [1, Vector3(-5.4, 0, -3.5), -30, "idle", ""], [2, Vector3(-7.0, 0, -3.4), 30, "idle", ""]],

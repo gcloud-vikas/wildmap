@@ -130,6 +130,7 @@ func _clear() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	_people.clear()
+	_life.clear()
 	if _root != null and is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
@@ -245,13 +246,173 @@ func _person(local: Vector3, yaw: float, look: Dictionary, mode := "idle") -> No
 	hm.rotation.y = yaw
 	hm.mode = mode
 	_people.append(hm)
+	# Solid, and they react: bump = a look and a word, a punch = they back off.
+	var sb = SceneryBody.new()
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.25
+	cap.height = 1.7
+	cs.shape = cap
+	sb.add_child(cs)
+	sb.add_to_group("damageable")
+	_root.add_child(sb)
+	sb.position = local + Vector3.UP * 0.9
+	var lf := {"hm": hm, "body": sb, "kind": "statue" if look.get("mannequin", false) else "keeper", "yaw0": yaw, "t": randf_range(2.0, 6.0), "target": local, "pts": [], "bumped": 0.0, "upset": 0.0, "waved": false}
+	sb.on_hit = func(_a, _f):
+		if lf.kind != "statue":
+			_upset(lf)
+	_life.append(lf)
 	return hm
+
+
+const SceneryBody = preload("res://scripts/scenery_body.gd")
+var _life: Array = []        # {hm, body, kind: keeper/walker/diner, ...}
+
+
+# A shopper who walks the loop round the fountain, steps off to look in a
+# shop window (from the nearest point of the loop), checks a phone, pauses.
+func _walker(ring: Array, fronts: Array, look: Dictionary) -> void:
+	var i0 := randi() % ring.size()
+	var hm := _person(ring[i0], randf() * TAU, look)
+	var lf: Dictionary = _life[_life.size() - 1]
+	lf.kind = "walker"
+	lf.pts = ring
+	lf["fronts"] = fronts
+	lf["idx"] = i0
+	lf["dir"] = 1 if randf() < 0.5 else -1
+	lf["queue"] = []
+	lf.target = ring[(i0 + int(lf.dir) + ring.size()) % ring.size()]
+	lf.t = 0.0
+	hm.mode = "walk"
+
+
+func _walker_next(lf: Dictionary) -> void:
+	var ring: Array = lf.pts
+	var q: Array = lf.queue
+	if not q.is_empty():
+		lf.target = q.pop_front()
+		return
+	var here: Vector3 = ring[int(lf.idx)]
+	if randf() < 0.35:
+		# the shop window nearest to this point of the loop, and back
+		var best = null
+		var bd := 1e9
+		for fp in lf.fronts:
+			var dd: float = (fp as Vector3).distance_to(here)
+			if dd < bd:
+				bd = dd
+				best = fp
+		var back_i := 0
+		var bd2 := 1e9
+		for k in ring.size():
+			var d2: float = (ring[k] as Vector3).distance_to(best)
+			if d2 < bd2:
+				bd2 = d2
+				back_i = k
+		if back_i == int(lf.idx):
+			lf.target = best
+			lf.queue = [here]
+			return
+	lf.idx = (int(lf.idx) + int(lf.dir) + ring.size()) % ring.size()
+	lf.target = ring[int(lf.idx)]
+
+
+# Someone eating at a table (sits on the chair at side -1 or 1 of _table).
+func _diner(table: Vector3, side: int, look: Dictionary) -> void:
+	var seat := table + Vector3(0.8 * side, 0, 0)
+	var hm := _person(seat + Vector3(0, 0.46 - 0.88, 0), -PI / 2.0 * -side if side != 0 else 0.0, look)
+	hm.rotation.y = (-PI / 2.0) if side < 0 else (PI / 2.0)
+	hm.mode = "sit_bench"
+	hm.hold("eat")
+	var lf: Dictionary = _life[_life.size() - 1]
+	lf.kind = "diner"
+	lf.body.position = seat + Vector3.UP * 0.6
+
+
+func _upset(lf: Dictionary) -> void:
+	if float(lf.upset) > 0.0:
+		return
+	lf.upset = 4.0
+	var hm: Node3D = lf.hm
+	hm.play("hit", 0.4)
+	main.ui.toast(["Hey! Security!", "What is wrong with you?!", "Get away from me!"][randi() % 3])
+	if lf.kind == "walker":
+		# back away from you
+		var away: Vector3 = hm.position - (main.player.global_position - ORIGIN)
+		away.y = 0
+		lf.target = hm.position + away.normalized() * 4.0
+		lf.t = 0.0
+
+
+func _update_life(delta: float) -> void:
+	if main == null or main.player == null:
+		return
+	var pp: Vector3 = main.player.global_position - ORIGIN
+	var moving: bool = main.player.velocity.length() > 1.0
+	for lf in _life:
+		var hm: Node3D = lf.hm
+		if not is_instance_valid(hm):
+			continue
+		lf.upset = maxf(0.0, float(lf.upset) - delta)
+		lf.bumped = maxf(0.0, float(lf.bumped) - delta)
+		var to_me: Vector3 = pp - hm.position
+		to_me.y = 0
+		var d: float = to_me.length()
+		if lf.kind == "statue":
+			continue
+		if d < 0.8 and moving and lf.bumped <= 0.0 and lf.upset <= 0.0:
+			lf.bumped = 6.0
+			hm.play("point", 1.0)
+			main.ui.toast(["Excuse me!", "Watch it!", "Oh! Sorry..."][randi() % 3])
+		match lf.kind:
+			"keeper":
+				# Turn to greet you when you come up to the counter.
+				if d < 4.0:
+					hm.rotation.y = lerp_angle(hm.rotation.y, atan2(to_me.x, to_me.z) + PI, 1.0 - exp(-4.0 * delta))
+					if not lf.waved:
+						lf.waved = true
+						hm.play("wave", 1.2)
+				else:
+					lf.waved = false if d > 6.0 else lf.waved
+					hm.rotation.y = lerp_angle(hm.rotation.y, float(lf.yaw0), 1.0 - exp(-2.0 * delta))
+					lf.t = float(lf.t) - delta
+					if lf.t <= 0.0:
+						lf.t = randf_range(4.0, 9.0)
+						hm.play(["point", "laugh", "wave"][randi() % 3], 1.0)
+			"walker":
+				var tg: Vector3 = lf.target
+				var dv := tg - hm.position
+				dv.y = 0
+				if lf.t > 0.0:
+					lf.t = float(lf.t) - delta
+					hm.mode = "idle"
+					if lf.t <= 0.0:
+						hm.clear()
+						_walker_next(lf)
+				elif dv.length() < 0.3:
+					if randf() < 0.3 or not (lf.queue as Array).is_empty():
+						lf.t = randf_range(2.0, 6.0)        # a pause (or a look in the window)
+						hm.mode = "idle"
+						if randf() < 0.4:
+							hm.hold("phone")
+					else:
+						_walker_next(lf)
+				else:
+					var spd := 1.2 if lf.upset <= 0.0 else 2.6
+					hm.position += dv.normalized() * minf(dv.length(), spd * delta)
+					hm.rotation.y = lerp_angle(hm.rotation.y, atan2(-dv.x, -dv.z), 1.0 - exp(-8.0 * delta))
+					hm.mode = "walk" if lf.upset <= 0.0 else "run"
+					hm.speed = spd
+				var body: Node3D = lf.body
+				body.position = hm.position + Vector3.UP * 0.9
 
 
 func _process(delta: float) -> void:
 	for hm in _people:
 		if is_instance_valid(hm) and hm.has_method("animate"):
 			hm.animate(delta)
+	if current != "":
+		_update_life(delta)
 	# Safety net: if you ever slip out of a room, you're put back inside.
 	if main == null or current == "" or main.player == null or main.player.is_driving():
 		return
@@ -821,6 +982,9 @@ func _build_cafe() -> void:
 	_cafe_counter(Vector3(0, 0, 3.0), Vector3.FORWARD)
 	for t in [Vector3(-4, 0, -1.5), Vector3(4, 0, -1.5), Vector3(-4, 0, 1.0), Vector3(4, 0, 1.0)]:
 		_table(t)
+	_diner(Vector3(-4, 0, -1.5), -1, {"shirt": Color("8d6e63"), "female": true, "hair_style": 5})
+	_diner(Vector3(-4, 0, -1.5), 1, {"shirt": Color("5c6bc0"), "female": false, "hair_style": 2})
+	_diner(Vector3(4, 0, 1.0), 1, {"shirt": Color("26a69a"), "female": true, "hair_style": 7})
 	_label(place.get("name", "CAFE").to_upper(), Vector3(0, 2.6, 4.88), Vector3.FORWARD, 0.45, Color("4e342e"))
 	_end()
 
@@ -885,9 +1049,12 @@ func _build_pub() -> void:
 	_box(Vector3(-7.5, 0.8, 2.5), Vector3(0.6, 1.6, 1.0), Color("ff6f00"))
 	for t in [Vector3(4, 0, -2), Vector3(4, 0, 0.5)]:
 		_table(t)
+	_diner(Vector3(4, 0, -2), -1, {"shirt": Color("455a64"), "female": false, "hair_style": 1, "facial": 2})
+	_diner(Vector3(4, 0, -2), 1, {"shirt": Color("c2185b"), "female": true, "hair_style": 4})
 	for i in 4:
 		var hm := _person(Vector3(-5.5 + (i % 2) * 2.0, 0, -2.5 + int(i / 2) * 2.0), randf() * TAU, {"shirt": Color.from_hsv(randf(), 0.6, 0.85), "female": i % 2 == 0, "hair_style": randi() % 8, "top": randi() % 8})
 		hm.hold(["dance1", "dance2", "dance3"][i % 3])
+		_life[_life.size() - 1].kind = "dancer"
 	_label(place.get("name", "PUB").to_upper(), Vector3(0, 2.7, 5.88), Vector3.FORWARD, 0.4, Color("ffcc80"))
 	_end()
 
@@ -989,13 +1156,26 @@ func _build_mall() -> void:
 	_box(vp, Vector3(1.7, 2.5, 0.06), Color("311b92"), false, cbas)
 	_logo(Logo.VI, vp + cn * 0.05 + Vector3(0, 0.2, 0), cn, 0.3, 1.5)
 	_label("Playhouse in the city centre", vp + cn * 0.1 + Vector3(0, -0.75, 0), cn, 0.09, Color("ffca28"))
+	# Food court tables (clear of the shoppers' paths to the shop windows).
+	for t in [Vector3(15.5, 0, 0.5), Vector3(14.5, 0, -2.8), Vector3(16.0, 0, 10.8)]:
+		_table(t)
 	_end()
-	# Shoppers.
-	for i in 6:
-		var a := i * TAU / 6.0
-		var hm := _person(Vector3(cos(a) * 9.0, 0, 2 + sin(a) * 7.0), a, {"shirt": Color.from_hsv(randf(), 0.6, 0.85), "female": i % 2 == 0, "hair_style": randi() % 8, "bottom": randi() % 3 if i % 2 == 0 else 0})
-		if i % 2 == 0:
-			hm.hold("phone")
+	# Shoppers walk round the fountain, stop at shop windows and benches.
+	var ring: Array = []
+	for k in 12:
+		var a := k * TAU / 12.0
+		ring.append(Vector3(cos(a) * 11.0, 0, 2 + sin(a) * 8.5))
+	var windows: Array = []
+	for f in fronts:
+		windows.append((f[2] as Vector3) + (f[3] as Vector3) * 4.0)
+	for i in 8:
+		_walker(ring, windows, {"shirt": Color.from_hsv(randf(), 0.6, 0.85), "female": i % 2 == 0, "hair_style": randi() % 8, "bottom": randi() % 3 if i % 2 == 0 else 0})
+	# Food court: tables with people eating.
+	# (clear of the shoppers' paths to the shop windows)
+	_diner(Vector3(15.5, 0, 0.5), -1, {"shirt": Color("ef5350"), "female": true, "hair_style": 2})
+	_diner(Vector3(15.5, 0, 0.5), 1, {"shirt": Color("42a5f5"), "female": false, "hair_style": 1})
+	_diner(Vector3(14.5, 0, -2.8), 1, {"shirt": Color("66bb6a"), "female": true, "hair_style": 6})
+	_diner(Vector3(16.0, 0, 10.8), -1, {"shirt": Color("ffa726"), "female": false, "hair_style": 3})
 
 
 func _gift_menu() -> void:

@@ -16,6 +16,7 @@ Content rule (agreed with Vikas, 2026-12-15): romance stays non-explicit.
 | arrival (+1 line) | Opening, after the ferry: Sam waves you in at the pier (no longer replayed by c1_1) |
 | pickup_drive | Opening: Sam drives you into town (set "car") |
 | park_lunch | Opening: samosas in the park; Sam gives you the taxi keys -> game starts with c1_3 |
+| toilet | Any toilet visit (homes, shops, public WCs): set "restroom", cubicle door, flush, hands washed |
 | ph_arcade, ph_trampoline, ph_ballpit, ph_golf | VI Games Playhouse: each game you pay for plays its own scene (set "playhouse": arcade, trampolines, ball pit, mini golf). Beat "bounce" added. |
 
 ## Done (0.11.0)

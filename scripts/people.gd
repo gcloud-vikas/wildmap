@@ -915,14 +915,37 @@ func _make_dog() -> Node3D:
 	mb.add_box(Vector3(0, 0.5, -0.58), Vector3(0.12, 0.1, 0.12), c.darkened(0.3))
 	for e in [-0.08, 0.08]:
 		mb.add_box(Vector3(e, 0.7, -0.4), Vector3(0.06, 0.12, 0.06), c.darkened(0.4))
-	for lx in [-0.1, 0.1]:
-		for lz in [-0.25, 0.25]:
-			mb.add_box(Vector3(lx, 0.13, lz), Vector3(0.08, 0.26, 0.08), c.darkened(0.15))
 	mb.add_box(Vector3(0, 0.5, 0.4), Vector3(0.06, 0.06, 0.25), c, Basis(Vector3.RIGHT, 0.6))
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.build(preload("res://scripts/mesh_builder.gd").vc_material())
 	main.add_child(mi)
+	# Legs hinged at the hip, so it trots.
+	var lmb = preload("res://scripts/mesh_builder.gd").new()
+	lmb.add_box(Vector3(0, -0.13, 0), Vector3(0.08, 0.26, 0.08), c.darkened(0.15))
+	var lmesh = lmb.build(preload("res://scripts/mesh_builder.gd").vc_material())
+	_dog_legs.clear()
+	for lz in [0.25, -0.25]:
+		for lx in [-0.1, 0.1]:
+			var lg := MeshInstance3D.new()
+			lg.mesh = lmesh
+			lg.position = Vector3(lx, 0.26, lz)
+			mi.add_child(lg)
+			_dog_legs.append(lg)
 	return mi
+
+
+var _dog_legs: Array = []
+var _dog_phase := 0.0
+
+
+func _dog_stride(speed: float, delta: float) -> void:
+	_dog_phase = fmod(_dog_phase + speed * 9.0 * delta, TAU)
+	var amp := clampf(speed / 3.0, 0.0, 1.4) * 0.5
+	var offs := [0.0, PI, PI, 0.0]
+	for i in _dog_legs.size():
+		var lg: MeshInstance3D = _dog_legs[i]
+		if is_instance_valid(lg):
+			lg.rotation.x = sin(_dog_phase + offs[i]) * amp if speed > 0.1 else lg.rotation.x * 0.8
 
 
 func _update_dog(delta: float) -> void:
@@ -945,7 +968,10 @@ func _update_dog(delta: float) -> void:
 		var spd := 2.0 if d.length() < 3.0 else 7.5
 		_dog_node.global_position = _ground(_dog_node.global_position + d.normalized() * minf(d.length(), spd * delta))
 		_dog_node.rotation.y = atan2(-d.x, -d.z)
-		_dog_node.position.y += absf(sin(Time.get_ticks_msec() * 0.02)) * 0.05
+		_dog_stride(spd, delta)
+		_dog_node.position.y += absf(sin(_dog_phase)) * 0.04
+	else:
+		_dog_stride(0.0, delta)
 
 
 func moment(id: String, kind: String) -> void:
