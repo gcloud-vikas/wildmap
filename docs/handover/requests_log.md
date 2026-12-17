@@ -158,3 +158,14 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-17 night) "Mall NPCs are statues: no movement, can't hit; give them life; add people eating" -> every indoor person is solid and reacts (bump: a word; punch: "Security!" and backs off); mall shoppers walk the fountain loop and visit shop windows, pause, check phones; shopkeepers turn and wave when you come up; food court tables with diners; diners in the café and the pub. Mannequins and pub dancers excluded.
 - (2026-12-17 night) "Public toilets? On the map? Toilet shows a black screen" -> 48 public WCs (city parks, fuel stations, villages), blue WC map icon, RESTROOM button; a toilet visit is now a short restroom scene (cubicle door, flush, hands washed) instead of a blackout.
 - (2026-12-17 night) "Animals walk without leg movement" -> four-legged animals have hinged legs that swing in diagonal pairs (speed-matched); the pet dog trots too.
+
+- (2026-12-17 night) "Add a tattoo shop, any part of body, choose designs; now it's a black box" -> Ink Studio: 12 spots, 19 designs, 6 inks, try-on with turn-around, laser removal; designs drawn as real line art on the skin, hidden under clothes.
+- (2026-12-17 night) "Mobile messages can't scroll" + "volleyball players turned opposite" -> chat bubbles with drag scrolling, opens at newest; both volleyball teams face the net.
+- (2026-12-17 night) "Theatre movie must be in a theatre, home movie at home" -> cinema movies play in a cinema hall scene, home TV on your sofa, Movie Marathon moved to the cinema.
+- (2026-12-17 night) "Gym not in the mall; no keeper for restroom" / "not a whole huge building for gym" / "tattoo, gym, yoga can fit in 1 huge building, like the mall" -> Wildmap Life centre: Ink Studio, Juice Bar, Iron Gym, Yoga Studio over two floors; mall restrooms have no keeper.
+- (2026-12-17 night) "Multiple floors in the mall, stairs and escalators" -> two-floor mall (food court, gift shop, cinema upstairs), moving escalators and stairs.
+- (2026-12-17 night) "One huge bridge with poles and wires?" -> red suspension bridge on the western main road (258 m): two towers, main cables, hangers.
+- (2026-12-17 night) Q: "Graphics: more real shapes than blocks?" -> answered (plan offered, not started).
+- (2026-12-17 night) "Inside any place I see the ocean; check changing clothes" -> indoors shows a plain backdrop (no sea/sky); the try-on camera stays inside the room, you are always visible.
+- (2026-12-17 night) Q: "Have you changed all shop people to face me?" -> yes; fixed the remaining café and mall/Life counters; verified in all room types.
+- (2026-12-18) Q: "Tattoos on the butt?" -> no: always covered (content line), so it could never be seen; nearest visible spots are lower back / hip (offered, not added).

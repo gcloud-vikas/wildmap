@@ -1,5 +1,6 @@
 # Avatar creator: pick skin, hair, clothes and build. Live preview on the player.
 extends Node
+const Tattoo = preload("res://scripts/tattoo.gd")
 
 const SKINS := [Color("f6d7bd"), Color("f1c7a5"), Color("d9a77e"), Color("b07a52"), Color("8a5a3b"), Color("5e3b26")]
 const HAIRS := [Color("1a120b"), Color("3b2414"), Color("6b4a2b"), Color("b8915a"), Color("d9c27a"), Color("a33a2a"), Color("777777"),
@@ -252,8 +253,21 @@ var _price := 0
 
 
 # Your look, with the Needleworks pieces you're wearing (cutscenes use this too).
+# Tattoos you have ({spot: [design, ink]}) and the one being tried in the studio.
+var tattoos := {}
+var _ink_try := {}
+
+
 func current_look() -> Dictionary:
 	var d := _base_look()
+	var tt := tattoos.duplicate()
+	for k in _ink_try:
+		if _ink_try[k] == null:
+			tt.erase(k)
+		else:
+			tt[k] = _ink_try[k]
+	if not tt.is_empty():
+		d["tattoos"] = tt
 	var g := []
 	for p in un_worn():
 		if un_female(p[0]) == is_female() and Garment.exists(UN_ITEMS[p[0]].id):
@@ -288,6 +302,7 @@ func to_save() -> Dictionary:
 	var d := _idx.duplicate()
 	d["un_wear"] = _un.wear
 	d["un_cols"] = _un.cols
+	d["tattoos"] = tattoos
 	return d
 
 
@@ -297,6 +312,13 @@ func from_save(d) -> void:
 			if d.has(k):
 				_idx[k] = int(d[k])
 		_un = {"wear": String(d.get("un_wear", "")), "cols": String(d.get("un_cols", ""))}
+		tattoos = {}
+		var tsv = d.get("tattoos", {})
+		if tsv is Dictionary:
+			for k in tsv:
+				var v = tsv[k]
+				if v is Array and v.size() >= 2:
+					tattoos[String(k)] = [String(v[0]), int(v[1])]
 	_apply()
 
 
@@ -353,6 +375,8 @@ func wear(o: Dictionary) -> void:
 
 
 func reset() -> void:
+	tattoos = {}
+	_ink_try = {}
 	_idx = {"skin": 2, "hair": 0, "style": 0, "shirt": 0, "pants": 0, "shoes": 0, "build": 1, "female": 0, "bottom": 0, "hat": 0, "hatc": 0, "beard": 0, "interest": 0, "top": 0, "shoe": 0, "glasses": 0, "lips": -1, "eyes": 0, "earrings": 0, "necklace": 0, "watch": 0, "backpack": 0, "scarf": 0, "gloves": 0, "tattoo": 0, "pattern": 0, "hair_tex": 0, "print": 0, "belt": 0, "hair_type": 0, "un_item": -1, "un_owned": 0}
 	_un = {"wear": "", "cols": ""}
 	_apply()
@@ -492,3 +516,108 @@ func _finish() -> void:
 	main.dialog.close()
 	if _done.is_valid():
 		_done.call()
+
+
+# ---------------------------------------------------------------- Ink Studio
+# Pick a place on the body, browse designs and inks (shown on you while you
+# choose), then pay. Laser removal too. Places under your clothes are marked.
+var _ink_turned := false
+
+
+func ink_menu() -> void:
+	_ink_clear_try()
+	var rows: Array = []
+	var bare := preload("res://scripts/humanoid.gd").bare_zones(current_look())
+	for sp in Tattoo.SPOTS:
+		var sid: String = sp[0]
+		var has: bool = tattoos.has(sid)
+		var sub := ("%s, %s ink" % [Tattoo.design_name(tattoos[sid][0]), Tattoo.INKS[int(tattoos[sid][1])][0]]) if has else "From $%d" % int(sp[5])
+		if not bare.get(sp[3], false):
+			sub += " · under your clothes right now"
+		rows.append({"label": sp[1], "value": "✓" if has else "", "sub": sub, "call": func(): _ink_spot(sid)})
+	rows.append({"label": "Turn around", "sub": "See your back", "call": func():
+		_ink_turn()
+		ink_menu()})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	_ink_open("Ink Studio", rows, "Pick a place for your tattoo. You'll see it on you before you pay.")
+
+
+func _ink_spot(sid: String) -> void:
+	var sp: Array = Tattoo.spot(sid)
+	var cur = _ink_try.get(sid, tattoos.get(sid, null))
+	if cur == null:
+		cur = [Tattoo.DESIGNS[0][0], 0]
+	_ink_try[sid] = cur
+	_apply()
+	var di: int = Tattoo.design_index(String(cur[0]))
+	var ink := int(cur[1])
+	var nd := Tattoo.DESIGNS.size()
+	var ni := Tattoo.INKS.size()
+	var same: bool = tattoos.has(sid) and tattoos[sid][0] == cur[0] and int(tattoos[sid][1]) == ink
+	var rows: Array = []
+	rows.append({"label": "Design", "value": Tattoo.DESIGNS[di][1], "sub": "%d of %d" % [di + 1, nd], "call": func():
+		_ink_try[sid] = [Tattoo.DESIGNS[(di + 1) % nd][0], ink]
+		_ink_spot(sid),
+		"prev": func():
+			_ink_try[sid] = [Tattoo.DESIGNS[(di - 1 + nd) % nd][0], ink]
+			_ink_spot(sid)})
+	rows.append({"label": "Ink", "value": Tattoo.INKS[ink][0], "call": func():
+		_ink_try[sid] = [cur[0], (ink + 1) % ni]
+		_ink_spot(sid),
+		"prev": func():
+			_ink_try[sid] = [cur[0], (ink - 1 + ni) % ni]
+			_ink_spot(sid)})
+	var price: int = int(sp[5])
+	if not same:
+		rows.append({"label": "Get this tattoo", "value": "$%d" % price, "color": Color("2e7d32"), "enabled": main.money >= price, "call": func():
+			main.money -= price
+			tattoos[sid] = [String(cur[0]), ink]
+			_ink_try.erase(sid)
+			_apply()
+			main.save_now(false)
+			main.ui.toast("New tattoo: %s on your %s!  -$%d" % [Tattoo.design_name(String(cur[0])), String(sp[1]).to_lower(), price])
+			ink_menu()})
+	if tattoos.has(sid):
+		rows.append({"label": "Laser removal", "value": "$%d" % Tattoo.REMOVE_PRICE, "enabled": main.money >= Tattoo.REMOVE_PRICE, "call": func():
+			main.money -= Tattoo.REMOVE_PRICE
+			tattoos.erase(sid)
+			_ink_try.erase(sid)
+			_apply()
+			main.save_now(false)
+			main.ui.toast("Tattoo removed  -$%d" % Tattoo.REMOVE_PRICE)
+			ink_menu()})
+	rows.append({"label": "Turn around", "sub": "See your back", "call": func():
+		_ink_turn()
+		_ink_spot(sid)})
+	rows.append({"label": "Back", "call": func():
+		_ink_try.erase(sid)
+		_apply()
+		ink_menu()})
+	var note := "" if preload("res://scripts/humanoid.gd").bare_zones(current_look()).get(sp[3], false) else "\n(Hidden under what you're wearing now: it shows with lighter clothes.)"
+	_ink_open(String(sp[1]), rows, "Browse with < >: it's shown on you." + note)
+
+
+func _ink_turn() -> void:
+	_ink_turned = not _ink_turned
+	if main.player != null and main.player.human != null:
+		main.player.human.rotation.y = PI if _ink_turned else 0.0
+
+
+func _ink_clear_try() -> void:
+	if not _ink_try.is_empty():
+		_ink_try.clear()
+		_apply()
+
+
+func _ink_open(title: String, rows: Array, msg: String) -> void:
+	var d = main.dialog
+	d.big_title = false
+	d.transparent = true
+	d.left = true
+	d.open(title, rows, msg, func():
+		main.preview_avatar(false)
+		if _ink_turned:
+			_ink_turn()
+		_ink_clear_try())
+	if not main.avatar_preview:
+		main.preview_avatar(true)

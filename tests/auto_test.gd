@@ -1031,10 +1031,10 @@ func _physics_process(delta: float) -> void:
 				_target = {"h": main.sky.hour}
 				main.life.activate()
 				main.dialog.rows[0].call.call()
-				_check("cinema shows a movie", main.interiors._movie.visible)
-				main.interiors._movie._t = 99.0
+				_check("cinema plays the movie in the cinema hall", main.cutscene.last_kind == "cinema_show", main.cutscene.last_kind)
+				main.cutscene._finish()
 			if at(1.5):
-				_check("after the movie, time has passed", not main.interiors._movie.visible and fmod(main.sky.hour - float(_target.h) + 24.0, 24.0) > 1.5, "%.1f -> %.1f" % [float(_target.h), main.sky.hour])
+				_check("after the movie, time has passed", not main.cutscene.playing and fmod(main.sky.hour - float(_target.h) + 24.0, 24.0) > 1.5, "%.1f -> %.1f" % [float(_target.h), main.sky.hour])
 				var cafe: Dictionary = main.life.shops.filter(func(x): return x.type == "cafe")[0]
 				main.teleport(cafe.door)
 			if at(2.5):

@@ -332,14 +332,15 @@ func thread_open(who: String) -> void:
 		if m.from == who:
 			lines.append(m)
 			m.read = true
-	var shown := lines.slice(maxi(0, lines.size() - 6))
-	var body := ""
-	for m in shown:
-		body += "Day %d, %02d:00\n%s\n\n" % [m.day, int(m.get("hour", 12)), m.text]
+	# Each message is its own bubble; the chat scrolls and opens at the newest.
+	var rows: Array = []
+	for m in lines.slice(maxi(0, lines.size() - 40)):
+		rows.append({"bubble": String(m.text), "sub": "Day %d, %02d:00" % [m.day, int(m.get("hour", 12))], "label": ""})
+	if lines.is_empty():
+		rows.append({"bubble": "No messages yet.", "sub": "", "label": ""})
 	if P.rel.has(who) and P.rel[who].partner:
 		P.rel[who]["pending"] = 0
 	var partner: bool = P.rel.get(who, {}).get("partner", false)
-	var rows: Array = []
 	if P.rel.has(who):
 		for rep in (["Love you ❤️", "Miss you! See you soon", "Can't wait 😘"] if partner else ["👍", "Thanks! Talk soon", "Haha, nice"]):
 			var r: String = rep
@@ -349,7 +350,8 @@ func thread_open(who: String) -> void:
 				messages_open()})
 		rows.append({"label": "Call %s" % P.name_of(who), "call": func(): call_out(who)})
 	rows.append({"label": "Back", "call": messages_open})
-	main.dialog.open("Chat · " + P.name_of(who), rows, body.strip_edges())
+	main.dialog.open("Chat · " + P.name_of(who), rows, "")
+	main.dialog.scroll_to_end()
 
 
 # ---------------------------------------------------------------- calls

@@ -188,11 +188,23 @@ const SCENES := {
 		"shots": [[0.0, Vector3(0, 1.6, 4.2), Vector3(0, 1.55, 3.6), Vector3(0.3, 1.4, -1.1)], [0.5, Vector3(-1.6, 1.6, 0.4), Vector3(-1.4, 1.6, 0.6), Vector3(1.2, 1.5, -1.0)]],
 		"beats": [[0.6, 3, "play", "laugh"], [0.6, 5, "play", "clap"]],
 		"lines": [[0, "I've known Rohan since we were kids..."], [0, "...and he's still terrible at cooking."], [-1, "Everyone laughs. Rohan pretends not to cry."]]},
-	"movie_marathon": {"set": "sofa", "time": "night", "cast": ["you", "priya", "kabir", "tara"],
-		"actors": [[0, Vector3(-0.9, 0, 1.4), 0, "sit", "eat"], [1, Vector3(-0.3, 0, 1.4), 0, "sit", ""], [2, Vector3(0.3, 0, 1.4), 0, "sit", "eat"], [3, Vector3(0.9, 0, 1.4), 0, "sit", ""]],
-		"shots": [[0.0, Vector3(0, 1.35, -1.8), Vector3(0, 1.3, -1.3), Vector3(0, 1.0, 1.4)], [0.5, Vector3(-0.3, 2.1, 4.0), Vector3(0.3, 2.0, 3.7), Vector3(0, 1.2, -2.7)]],
-		"beats": [[0.4, 1, "play", "laugh"], [0.6, 3, "play", "laugh"]],
+	"movie_marathon": {"set": "cinema", "time": "indoor", "cast": ["you", "priya", "kabir", "tara", "x", "xf"],
+		"actors": [[0, Vector3(-0.75, 0, 1.4), 0, "sit", "eat"], [1, Vector3(0, 0, 1.4), 0, "sit", ""], [2, Vector3(0.75, 0, 1.4), 0, "sit", "eat"], [3, Vector3(1.5, 0, 1.4), 0, "sit", ""], [4, Vector3(-1.5, 0.3, 2.6), 0, "sit", ""], [5, Vector3(2.25, 0.3, 2.6), 0, "sit", "eat"]],
+		"shots": [[0.0, Vector3(0.4, 1.5, -1.4), Vector3(0.4, 1.45, -0.9), Vector3(0.4, 1.0, 1.4)], [0.5, Vector3(1.4, 2.9, 5.6), Vector3(0.8, 2.8, 5.2), Vector3(0, 1.8, -6.0)]],
+		"beats": [[0.4, 1, "play", "laugh"], [0.6, 3, "play", "laugh"], [0.7, 4, "play", "laugh"]],
 		"lines": [[2, "Who picked this movie?"], [1, "You did!"], [3, "Shh! This is the good part!"]]},
+	# A movie at Starlight Cinema (mall, upstairs), with strangers in the hall.
+	"cinema_show": {"set": "cinema", "time": "indoor", "cast": ["you", "x", "xf", "x", "xf"],
+		"actors": [[0, Vector3(0, 0, 1.4), 0, "sit", "eat"], [1, Vector3(-1.5, 0, 1.4), 0, "sit", ""], [2, Vector3(2.25, 0, 1.4), 0, "sit", "eat"], [3, Vector3(-0.75, 0.3, 2.6), 0, "sit", ""], [4, Vector3(1.5, 0.3, 2.6), 0, "sit", ""]],
+		"shots": [[0.0, Vector3(1.4, 2.9, 5.6), Vector3(0.8, 2.8, 5.2), Vector3(0, 1.8, -6.0)], [0.45, Vector3(0.3, 1.5, -1.4), Vector3(0.3, 1.45, -0.9), Vector3(0, 1.0, 1.4)]],
+		"beats": [[0.5, 3, "play", "laugh"], [0.6, 0, "play", "laugh"], [0.75, 2, "play", "laugh"]],
+		"lines": [[-1, "Starlight Cinema - now showing: {movie}"], [-1, "The lights go down..."], [-1, "Two hours later..."]]},
+	# Watching TV on your own sofa at home.
+	"home_tv": {"set": "sofa", "time": "indoor", "cast": ["you"],
+		"actors": [[0, Vector3(0, 0, 1.4), 0, "sit", "eat"]],
+		"shots": [[0.0, Vector3(-0.4, 2.1, 4.0), Vector3(0.3, 2.0, 3.7), Vector3(0, 1.2, -2.7)], [0.5, Vector3(0, 1.35, -1.8), Vector3(0, 1.3, -1.3), Vector3(0, 1.0, 1.4)]],
+		"beats": [[0.6, 0, "play", "laugh"]],
+		"lines": [[-1, "Feet up, snacks out."], [0, "Just one episode..."], [-1, "An hour later..."]]},
 	"beach_party": {"set": "beach", "time": "night", "cast": ["you", "tara", "kabir", "priya", "x", "xf"], "music": true,
 		"actors": [[0, Vector3(-1.0, 0, 1.0), -54, "idle", "dance1"], [1, Vector3(1.0, 0, 1.2), 47, "idle", "dance2"], [2, Vector3(-1.6, 0, -0.6), -118, "idle", "dance3"], [3, Vector3(1.6, 0, -0.4), 113, "idle", "dance1"], [4, Vector3(0, 0, 2.2), 0, "idle", "dance2"], [5, Vector3(0, 0, -1.8), -180, "idle", "dance3"]],
 		"shots": [[0.0, Vector3(0, 2.2, 5.0), Vector3(0.8, 2.0, 4.2), Vector3(0, 1.0, 0)], [0.5, Vector3(-2.4, 1.2, 2.4), Vector3(-2.0, 1.2, 2.0), Vector3(0, 1.2, 0)]],
@@ -399,7 +411,8 @@ const SCENES := {
 		"lines": [[1, "And step, and clap, and turn!"], [3, "I can't feel my legs."], [1, "Great class everyone! See you Thursday!"]], "music": true},
 	# ---------------------------------------------------------------- weekend plans
 	"wk_volleyball": {"set": "beach_court", "time": "day", "cast": ["you", "f1", "f2", "f3"],
-		"actors": [[0, Vector3(-1.2, 0, 2.0), 180, "idle", "raise_hand"], [1, Vector3(1.2, 0, 2.0), 180, "idle", ""], [2, Vector3(-1.2, 0, -2.0), 0, "idle", "raise_hand"], [3, Vector3(1.2, 0, -2.0), 0, "idle", ""]],
+		# both teams face the net (yaw 0 faces -Z, toward the net from the near side)
+		"actors": [[0, Vector3(-1.2, 0, 2.0), 0, "idle", "raise_hand"], [1, Vector3(1.2, 0, 2.0), 0, "idle", ""], [2, Vector3(-1.2, 0, -2.0), 180, "idle", "raise_hand"], [3, Vector3(1.2, 0, -2.0), 180, "idle", ""]],
 		"props": [["ball", Vector3(0, 2.6, 1.0)]],
 		"shots": [[0.0, Vector3(6.0, 2.2, 0.5), Vector3(5.4, 2.0, 0.4), Vector3(0, 1.2, 0)], [0.5, Vector3(-1.5, 1.6, 5.4), Vector3(-1.2, 1.5, 4.8), Vector3(0, 1.6, -1.0)]],
 		"beats": [[0.15, -1, "prop_to", Vector3(0, 3.2, -1.2)], [0.3, 2, "play", "raise_hand"], [0.35, -1, "prop_to", Vector3(-0.6, 3.0, 1.4)], [0.5, 0, "play", "raise_hand"], [0.55, -1, "prop_to", Vector3(0.8, 0.15, -2.6)], [0.6, 0, "play", "cheer"], [0.6, 1, "play", "cheer"], [0.62, 3, "play", "laugh"]],
@@ -437,6 +450,15 @@ const SCENES := {
 		"shots": [[0.0, Vector3(0, 2.2, -11.0), Vector3(0.4, 2.1, -10.4), Vector3(0, 1.2, -5.0)]],
 		"beats": [[0.5, 1, "play", "point"]],
 		"lines": [[1, "Dolphins! Over there, look!"], [2, "Got it! Best photo ever."], [0, "We should do this every weekend."]]},
+	# ---------------------------------------------------------------- yoga class (Wildmap Life)
+	"yoga_class": {"set": "yoga", "time": "indoor", "cast": ["you", "xf", "xm", "xf", "xf"],
+		"actors": [[0, Vector3(-1.0, 0, 0.8), 0, "idle", ""], [1, Vector3(-3.0, 0, 0.8), 0, "idle", ""], [2, Vector3(1.0, 0, 0.8), 0, "idle", ""], [3, Vector3(3.0, 0, 0.8), 0, "idle", ""], [4, Vector3(0, 0, -2.6), 180, "idle", ""]],
+		"shots": [[0.0, Vector3(0, 2.4, 4.0), Vector3(0, 2.3, 3.6), Vector3(0, 0.9, -0.5)], [0.4, Vector3(-3.6, 1.2, 2.6), Vector3(-3.3, 1.2, 2.3), Vector3(-1.0, 1.0, 0.8)], [0.72, Vector3(2.8, 1.6, -1.6), Vector3(2.5, 1.55, -1.3), Vector3(-0.5, 0.9, 0.8)]],
+		"beats": [[0.05, 4, "hold", "hands_up"], [0.08, 0, "hold", "hands_up"], [0.08, 1, "hold", "hands_up"], [0.08, 2, "hold", "hands_up"], [0.08, 3, "hold", "hands_up"],
+			[0.3, 4, "hold", "yoga_tree"], [0.33, 0, "hold", "yoga_tree"], [0.33, 1, "hold", "yoga_tree"], [0.33, 2, "hold", "yoga_tree"], [0.33, 3, "hold", "yoga_tree"],
+			[0.6, 4, "hold", "yoga_warrior"], [0.63, 0, "hold", "yoga_warrior"], [0.63, 1, "hold", "yoga_warrior"], [0.63, 2, "hold", "yoga_warrior"], [0.63, 3, "hold", "yoga_warrior"],
+			[0.88, 0, "clear", ""], [0.88, 1, "clear", ""], [0.88, 2, "clear", ""], [0.88, 3, "clear", ""], [0.88, 4, "clear", ""]],
+		"lines": [[4, "Breathe in... arms up... and breathe out."], [4, "Tree pose. Find a point, stay steady."], [-1, "Wobbling. Everyone's wobbling."], [4, "Warrior two. Strong legs, soft face."], [4, "Lovely. Namaste, everyone."]]},
 	# ---------------------------------------------------------------- restroom (any toilet visit)
 	# In through the cubicle door, it closes, a flush, then hands washed.
 	"toilet": {"set": "restroom", "time": "indoor", "cast": ["you"],

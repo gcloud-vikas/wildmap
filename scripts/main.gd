@@ -570,6 +570,8 @@ func preview_avatar(on: bool) -> void:
 		cam_rig.cam.fov = clampf(rad_to_deg(2.0 * atan(1.5 / dist)), 45.0, 100.0)
 		var side: float = dist * 0.32
 		cam_rig.global_position = player.global_position + f * dist + Vector3.UP * 1.0 + right * side
+		if interiors.inside():
+			cam_rig.global_position = interiors.clamp_inside(cam_rig.global_position)
 		cam_rig.look_at(player.global_position + Vector3.UP * 0.95 + right * (side + dist * 0.17))
 	elif not in_menu:
 		cam_rig.cam.fov = 70.0

@@ -71,6 +71,11 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - More school life: parent-teacher day, the sports day in the story.
 - Playhouse arcade mini-games as real playable games (right now PLAY just passes the time with a fun result).
 
+## Just finished (2026-12-18, code only, not built)
+- Tattoos (Ink Studio), phone chat scrolling, volleyball facing, Wildmap Life centre, two-floor mall, all keepers facing you, no sea indoors + try-on camera inside rooms, cinema/home movie scenes, the big suspension bridge.
+- Next build when Vikas says "build": 0.14.3 (versionCode 1403).
+- Offered, waiting on Vikas: a graphics upgrade plan (rounder shapes); lower-back / hip tattoo spots; an animated climb.
+
 ## Just finished (2026-12-16 late evening, code only)
 - In-house ads (scripts/ads.gd), VI Games logo correction (VI + dice, with a gap), all logos from the real artwork (scripts/logo.gd).
 - Real-player partners (gifts, moments with consent, home visits, own sky).

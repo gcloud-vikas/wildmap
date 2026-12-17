@@ -17,6 +17,10 @@ Content rule (agreed with Vikas, 2026-12-15): romance stays non-explicit.
 | pickup_drive | Opening: Sam drives you into town (set "car") |
 | park_lunch | Opening: samosas in the park; Sam gives you the taxi keys -> game starts with c1_3 |
 | toilet | Any toilet visit (homes, shops, public WCs): set "restroom", cubicle door, flush, hands washed |
+| yoga_class | Yoga Studio in Wildmap Life: set "yoga", tree and warrior poses |
+| cinema_show | A movie at Starlight Cinema: set "cinema" (stepped seats, big screen), strangers in the hall, {movie} title |
+| home_tv | Watching TV at home: set "sofa", feet up with snacks |
+| movie_marathon | (changed) now set "cinema" with Priya, Kabir, Tara and two strangers |
 | ph_arcade, ph_trampoline, ph_ballpit, ph_golf | VI Games Playhouse: each game you pay for plays its own scene (set "playhouse": arcade, trampolines, ball pit, mini golf). Beat "bounce" added. |
 
 ## Done (0.11.0)

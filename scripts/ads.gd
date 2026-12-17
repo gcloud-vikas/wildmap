@@ -23,7 +23,7 @@ const ADS := [
 	["fm", "WILDMAP FM", "The island's sound. Tune in on your car radio", Color("e65100"), Color.WHITE, "radio"],
 	["beach", "PARADISE BEACH", "Sun, sea and snacks. Follow the coast road", Color("0288d1"), Color("fff59d"), "wave"],
 	["bean", "BEAN & BREW", "The island's best coffee. By the park", Color("5d4037"), Color("ffe0b2"), "cup"],
-	["gym", "IRON GYM", "Get fit at Wildmap Mall. Join today", Color("263238"), Color("ff5252"), "dumbbell"],
+	["gym", "IRON GYM", "Get fit at Iron Gym in Wildmap Life. Join today", Color("263238"), Color("ff5252"), "dumbbell"],
 	["marina", "ISLAND MARINA", "Jet skis and speedboats for rent", Color("01579b"), Color.WHITE, "boat"],
 	["fresh", "FRESHMART", "Fresh food daily at Wildmap Mall", Color("2e7d32"), Color.WHITE, "cart"],
 	["needleworks", "UNTITLED NEEDLEWORKS", "Handmade fashion. The store is by the park", Color("f3e9dc"), Color("3e2723"), "patch"],

@@ -10,6 +10,9 @@ var title := ""
 var message := ""
 var rows: Array = []
 var scroll := 0
+var _max_scroll := 0       # worked out while drawing (rows can be taller: chat bubbles)
+var _drag_acc := 0.0
+var _dragged := false
 var on_close := Callable()
 var big_title := false           # main menu style
 var transparent := false         # draw over the live world without dimming much
@@ -46,7 +49,7 @@ func open(t: String, r: Array, msg := "", close_cb := Callable()) -> void:
 	title = t
 	rows = r
 	message = msg
-	scroll = clampi(scroll, 0, maxi(0, rows.size() - _visible_rows())) if keep else 0
+	scroll = clampi(scroll, 0, maxi(0, rows.size() - 1)) if keep else 0
 	on_close = close_cb
 	is_open = true
 	visible = true
@@ -124,12 +127,13 @@ func _input(event: InputEvent) -> void:
 		if event.pressed and _press_i == -1:
 			_press_i = event.index
 			_press = event.position
+			_drag_acc = 0.0
+			_dragged = false
 		elif not event.pressed and event.index == _press_i:
 			_press_i = -1
 			var d: Vector2 = event.position - _press
-			if absf(d.y) > 40.0 * _s() and absf(d.y) > absf(d.x):
-				scroll = clampi(scroll + (1 if d.y < 0.0 else -1) * 3, 0, maxi(0, rows.size() - _visible_rows()))
-				queue_redraw()
+			if _dragged:
+				pass                  # it was a scroll, not a tap
 			elif d.length() < 25.0 * _s():
 				for h in _hits:
 					if (h[0] as Rect2).has_point(event.position):
@@ -137,6 +141,18 @@ func _input(event: InputEvent) -> void:
 						break
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
+		# The list follows your finger, a row at a time.
+		if event.index == _press_i:
+			_drag_acc += event.relative.y
+			var step := 44.0 * _s()
+			while absf(_drag_acc) >= step:
+				_dragged = true
+				var dir := -1 if _drag_acc > 0.0 else 1
+				_drag_acc -= step * -dir
+				scroll = clampi(scroll + dir, 0, _max_scroll)
+			if (event.position - _press).length() > 25.0 * _s():
+				_dragged = true
+			queue_redraw()
 		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE and not big_title:
 		close()
@@ -194,10 +210,41 @@ func _draw() -> void:
 		y += 10.0 * s
 	var rh := 52.0 * s
 	var shown := 0
-	for i in range(scroll, rows.size()):
-		if y + rh > size.y - 40.0 * s:
+	var bottom := size.y - 40.0 * s
+	# How far you can scroll: until the last rows fill the space.
+	var room := bottom - y
+	var acc := 0.0
+	_max_scroll = 0
+	for i in range(rows.size() - 1, -1, -1):
+		acc += _row_h(rows[i], pw)
+		if acc > room:
+			_max_scroll = i + 1
 			break
+	scroll = clampi(scroll, 0, _max_scroll)
+	for i in range(scroll, rows.size()):
 		var r: Dictionary = rows[i]
+		if r.has("bubble"):
+			var bh := _row_h(r, pw)
+			if y + bh > bottom:
+				break
+			var lines := _wrap(String(r.bubble), pw * 0.78 - 28 * s, int(17 * s))
+			var mine: bool = r.get("mine", false)
+			var bw := pw * 0.8
+			var bx := px + (pw - bw if mine else 0.0)
+			var sbb := StyleBoxFlat.new()
+			sbb.bg_color = Color("1b5e20") if mine else Color("37474f")
+			sbb.set_corner_radius_all(int(14 * s))
+			draw_style_box(sbb, Rect2(Vector2(bx, y), Vector2(bw, bh - 8 * s)))
+			var ly := y + 24 * s
+			for ln in lines:
+				_text(Vector2(bx + 14 * s, ly), ln, 17, Color.WHITE)
+				ly += 23 * s
+			_text(Vector2(bx + 14 * s, ly - 2 * s), String(r.get("sub", "")), 11, Color(1, 1, 1, 0.55))
+			y += bh
+			shown += 1
+			continue
+		if y + rh > bottom:
+			break
 		var en: bool = r.get("enabled", true)
 		var rr := Rect2(Vector2(px, y), Vector2(pw, rh - 8 * s))
 		var sb2 := StyleBoxFlat.new()
@@ -240,6 +287,18 @@ func _draw() -> void:
 		shown += 1
 	if scroll > 0 or scroll + shown < rows.size():
 		_text(Vector2(px, size.y - 30 * s), "swipe up/down for more", 13, Color(1, 1, 1, 0.45))
+
+
+func _row_h(r: Dictionary, pw: float) -> float:
+	var s := _s()
+	if r.has("bubble"):
+		return (_wrap(String(r.bubble), pw * 0.78 - 28 * s, int(17 * s)).size() * 23.0 + 30.0) * s
+	return 52.0 * s
+
+
+func scroll_to_end() -> void:
+	scroll = 1 << 20          # clamped to the last page when drawn
+	queue_redraw()
 
 
 func _text(p: Vector2, t: String, fs: int, col: Color) -> void:

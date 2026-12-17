@@ -15,6 +15,7 @@ const SIT := -0.88            # sitting pose: hips sit this far above the seat t
 var main
 var playing := false
 var kind := ""
+var last_kind := ""          # the last scene asked for (also when skipped)
 var _t := 0.0
 var _len := 8.0
 var _lines: Array = []
@@ -49,6 +50,7 @@ var skip_all := false          # tests: scenes finish at once
 
 
 func play(k: String, cast: Array, lines: Array, done: Callable = Callable()) -> void:
+	last_kind = k
 	if skip_all:
 		if done.is_valid():
 			done.call()
@@ -951,6 +953,18 @@ func _walls(size: Vector3, wall: Color, floor_c: Color, ceiling := true) -> void
 func _build_set(set_name: String, time: String) -> void:
 	var night := time == "night" or time == "storm"
 	match set_name:
+		"yoga":
+			# A calm studio: wooden floor, mats, plants, a big window.
+			_walls(Vector3(10, 3.2, 9), Color("f1f8e9"), Color("d7b98e"))
+			for k in 4:
+				var mx := -3.0 + k * 2.0
+				_box(Vector3(mx, 0.015, 0.8), Vector3(0.9, 0.03, 2.0), [Color("80cbc4"), Color("ce93d8"), Color("ffcc80"), Color("90caf9")][k])
+			_box(Vector3(0, 0.015, -2.6), Vector3(1.0, 0.03, 2.0), Color("a5d6a7"))
+			_box(Vector3(0, 1.7, -4.45), Vector3(6, 2.0, 0.05), Color("b3e5fc"))
+			for o in [Vector3(-4.3, 0, -3.8), Vector3(4.3, 0, -3.8)]:
+				_box(o + Vector3(0, 0.3, 0), Vector3(0.6, 0.6, 0.6), Color("8d6e63"))
+				_box(o + Vector3(0, 1.0, 0), Vector3(0.9, 0.9, 0.9), Color("66bb6a"))
+			_main_light = _light(Vector3(0, 3.0, 0), Color("fff8e1"), 1.2, 10.0)
 		"restroom":
 			# Public restroom: three cubicles at the back, sinks and a mirror
 			# on the right wall.
@@ -1178,6 +1192,24 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(4, 4.0, -3), Vector3(3.5, 3.0, 3.5), Color("43a047"))
 			_box(Vector3(0, 0.03, 0), Vector3(1.4, 0.02, 1.2), Color("e57373"))
 			_box(Vector3(0, 0.15, 0.2), Vector3(0.4, 0.25, 0.3), Color("a1887f"))
+		"cinema":
+			# A cinema hall: big glowing screen in front (-Z), three stepped rows
+			# of red seats. Seats sit 0.1 m behind where actors are placed, like
+			# the sofa; row floors rise 0.3 m per row (rows at z 1.5, 2.7, 3.9).
+			_walls(Vector3(12, 4.2, 13), Color("2a1f3d"), Color("3b2a4a"))
+			for row in 3:
+				var rz := 1.5 + row * 1.2
+				var ry := row * 0.3
+				if row > 0:
+					_box(Vector3(0, ry / 2.0, rz + 0.1), Vector3(11.8, ry, 1.2), Color("33244a"))
+				for sx in range(-5, 6):
+					_box(Vector3(sx * 0.75, ry + 0.25, rz), Vector3(0.65, 0.5, 0.6), Color("b71c1c"))
+					_box(Vector3(sx * 0.75, ry + 0.75, rz + 0.33), Vector3(0.65, 0.6, 0.12), Color("8e0000"))
+			_box(Vector3(0, 2.1, -6.35), Vector3(9.6, 3.6, 0.05), Color("1a1a1a"))
+			_screen(Vector3(0, 2.1, -6.3), Vector2(9.2, 3.3), 2.4, 14.0)
+			for sx in [-5.8, 5.8]:
+				_box(Vector3(sx, 0.1, -1.0), Vector3(0.3, 0.05, 6.0), Color("ffb300"))
+			_main_light = _light(Vector3(0, 3.9, 3.0), Color("ffe0b2"), 0.6, 10.0)
 		"sofa":
 			_walls(Vector3(9, 3.0, 9), Color("efe6d8"), Color("b08968"))
 			_box(Vector3(0, 0.25, 1.5), Vector3(2.8, 0.5, 1.0), Color("1e88e5"))

@@ -66,7 +66,7 @@ func setup() -> void:
 		if best != null:
 			_add_home(tg[0], tg[1], tg[2], _door(best), Basis(Vector3.UP, best[1]) * Vector3(0, 0, -1))
 	# Shops: two in the city next to the start, plus every town shop.
-	var city_names := {"gun": "Bullseye Guns", "clothes": "Threads Clothing", "cafe": "Bean & Brew Cafe", "mall": "Wildmap Mall", "pub": "The Rusty Anchor Pub", "boutique": "Untitled Needleworks"}
+	var city_names := {"gun": "Bullseye Guns", "clothes": "Threads Clothing", "cafe": "Bean & Brew Cafe", "mall": "Wildmap Mall", "pub": "The Rusty Anchor Pub", "boutique": "Untitled Needleworks", "life": "Wildmap Life"}
 	for sf in w.shop_fronts:
 		shops.append({"type": sf.type, "name": city_names.get(sf.type, "Shop"), "door": sf.door, "front": sf.normal})
 	var n := 0
@@ -440,7 +440,7 @@ func _build_markers() -> Array:
 	m.append([w.garage_zone.get_center(), "Ga", Color("f9a825"), "garage"])
 	for h in homes:
 		m.append([h.door, "H", Color("43a047") if h.owned else Color("fdd835"), "home"])
-	var icon := {"gun": ["G", Color("c62828")], "clothes": ["C", Color("8e24aa")], "cafe": ["Cf", Color("6d4c41")], "mall": ["M", Color("00838f")], "pub": ["Pb", Color("1b5e20")], "boutique": ["UN", Color("c77d2e")]}
+	var icon := {"gun": ["G", Color("c62828")], "clothes": ["C", Color("8e24aa")], "cafe": ["Cf", Color("6d4c41")], "mall": ["M", Color("00838f")], "pub": ["Pb", Color("1b5e20")], "boutique": ["UN", Color("c77d2e")], "life": ["L", Color("2e7d32")]}
 	for s in shops:
 		var ic: Array = icon.get(s.type, ["S", Color.GRAY])
 		m.append([s.door, ic[0], ic[1], s.type])
@@ -630,6 +630,21 @@ func too_full() -> bool:
 # ---------------------------------------------------------------- gym
 
 const GYM_FEE := 250
+
+
+# Yoga studio (Wildmap Life, upstairs): a class calms you and gives energy.
+func yoga_menu() -> void:
+	main.dialog.open("Yoga Studio", [
+		{"label": "Yoga class", "value": "$10", "sub": "An hour of stretching and calm: energy +30", "enabled": main.money >= 10, "call": func():
+			main.money -= 10
+			main.dialog.close()
+			main.people.scene("yoga_class", "", [], func():
+				energy = minf(100.0, energy + 30.0)
+				main.sky.set_hour(fmod(main.sky.hour + 1.0, 24.0))
+				main.papps.fitness = minf(100.0, main.papps.fitness + 1.0)
+				main.ui.toast("Stretched and calm. Energy +30"))},
+		{"label": "Close", "call": func(): main.dialog.close()},
+	], "Classes every hour. Mats provided.")
 
 
 func gym_menu() -> void:

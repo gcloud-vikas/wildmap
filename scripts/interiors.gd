@@ -81,6 +81,8 @@ func enter(kind: String, door: Vector3, face: Vector3, info := {}) -> void:
 			_build_shop("clothes")
 		"boutique":
 			_build_boutique()
+		"life":
+			_build_life()
 		"cafe":
 			_build_cafe()
 		"pub":
@@ -94,6 +96,7 @@ func enter(kind: String, door: Vector3, face: Vector3, info := {}) -> void:
 	p.facing = PI
 	main.cam_rig.yaw = PI
 	main.cam_rig.pitch = -0.25
+	_indoor_view(true)
 	main.ui.toast(place.get("name", ""))
 
 
@@ -108,6 +111,7 @@ func leave() -> void:
 	var p = main.player
 	_clear()
 	current = ""
+	_indoor_view(false)
 	var f: Vector3 = place.face
 	main.teleport((place.pos as Vector3) + f * 1.2)
 	p.facing = atan2(-f.x, -f.z)
@@ -131,10 +135,12 @@ func _clear() -> void:
 			n.queue_free()
 	_people.clear()
 	_life.clear()
+	_escalators.clear()
 	if _root != null and is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
 	stations.clear()
+	_indoor_view(false)
 
 
 # Black out for a moment (a toilet visit, a quick nap), run cb in the dark.
@@ -144,6 +150,41 @@ func fade(cb: Callable, hold := 1.2) -> void:
 	tw.tween_callback(cb)
 	tw.tween_interval(hold)
 	tw.tween_property(_fade, "color:a", 0.0, 0.45)
+
+
+# Indoors you must never see the sea or the sky: the rooms are built far out
+# over the water, so the camera gets a plain indoor backdrop and the sea is
+# hidden until you step out again.
+func _indoor_view(on: bool) -> void:
+	if main == null or main.cam_rig == null:
+		return
+	var cam: Camera3D = main.cam_rig.cam
+	if on:
+		var e: Environment = null
+		if main.sky != null and main.sky.env != null:
+			e = (main.sky.env as Environment).duplicate()
+		else:
+			e = Environment.new()
+		e.background_mode = Environment.BG_COLOR
+		e.background_color = Color("2a2622")
+		e.fog_enabled = false
+		cam.environment = e
+	else:
+		cam.environment = null
+	if main.water != null and main.water is Node3D:
+		(main.water as Node3D).visible = not on
+
+
+# Keep a point inside the current room (for the try-on camera).
+func clamp_inside(pt: Vector3, margin := 0.35) -> Vector3:
+	if current == "":
+		return pt
+	var l := pt - ORIGIN
+	var hs := _size() / 2.0
+	l.x = clampf(l.x, -hs.x + margin, hs.x - margin)
+	l.z = clampf(l.z, -hs.z + margin, hs.z - margin)
+	l.y = clampf(l.y, 0.4, _size().y - margin)
+	return ORIGIN + l
 
 
 func _flash() -> void:
@@ -413,6 +454,7 @@ func _process(delta: float) -> void:
 			hm.animate(delta)
 	if current != "":
 		_update_life(delta)
+		_update_escalators(delta)
 	# Safety net: if you ever slip out of a room, you're put back inside.
 	if main == null or current == "" or main.player == null or main.player.is_driving():
 		return
@@ -432,7 +474,7 @@ func context_label() -> String:
 	var bd := INF
 	for st in stations:
 		var d := Vector2(st[0].x - pp.x, st[0].z - pp.z).length()
-		if d < st[1] and d < bd:
+		if d < st[1] and d < bd and absf(st[0].y - pp.y) < 2.0:      # same floor
 			bd = d
 			best = st[2]
 	return best
@@ -446,7 +488,7 @@ func activate() -> bool:
 	var bd := INF
 	for st in stations:
 		var d := Vector2(st[0].x - pp.x, st[0].z - pp.z).length()
-		if d < st[1] and d < bd:
+		if d < st[1] and d < bd and absf(st[0].y - pp.y) < 2.0:      # same floor
 			bd = d
 			best = st
 	if best == null:
@@ -831,9 +873,11 @@ func _watch_tv() -> void:
 	main.dialog.open("TV", [
 		{"label": "Watch for an hour", "sub": "Relax: energy up, time passes", "call": func():
 			main.dialog.close()
-			main.sky.set_hour(fmod(main.sky.hour + 1.0, 24.0))
-			main.life.energy = minf(100.0, main.life.energy + 15.0)
-			main.ui.toast("That was a good show")},
+			# On your own sofa at home.
+			main.people.scene("home_tv", "", [], func():
+				main.sky.set_hour(fmod(main.sky.hour + 1.0, 24.0))
+				main.life.energy = minf(100.0, main.life.energy + 15.0)
+				main.ui.toast("That was a good show"))},
 		{"label": "Not now", "call": func(): main.dialog.close()},
 	], "")
 
@@ -899,6 +943,56 @@ func _build_shop(kind: String) -> void:
 
 # Untitled Needleworks: Vikas's fashion house. Warm cream and tan, the leather
 # patch on the back wall, the collection on mannequins, rails of denim and linen.
+# ---------------------------------------------------------------- Wildmap Life
+# Two floors like the mall. Ground: Ink Studio and a juice bar.
+# Upstairs: Iron Gym and the yoga studio.
+
+func _build_life() -> void:
+	_begin(Vector3(32, 7.2, 24), Color("f1f8e9"), Color("d7ccc8"))
+	var U := UPPER_Y
+	_upper_floor(5.0, [[Vector3(9, U, 7), 2.0], [Vector3(-6, U, -7), 2.2]])
+	_escalator(Vector3(9, 0, 0.6), Vector3(9, U, 7), true)
+	_stairs(Vector3(-6, 0, -0.4), Vector3(-6, U, -7))
+	# plants and a bench in the atrium
+	for o in [Vector3(-3, 0, 3), Vector3(3, 0, 3)]:
+		_box(o + Vector3(0, 0.4, 0), Vector3(0.8, 0.8, 0.8), Color("795548"))
+		_box(o + Vector3(0, 1.3, 0), Vector3(1.2, 1.2, 1.2), Color("43a047"), false)
+	_box(Vector3(0, 0.25, 3), Vector3(2.6, 0.5, 1.0), Color("8d6e63"))
+	var fronts := [
+		["INK STUDIO", Color("212121"), Vector3(-15.9, 0, 3), Vector3.RIGHT, func(): main.avatar.ink_menu()],
+		["JUICE BAR", Color("7cb342"), Vector3(15.9, 0, -3), Vector3.LEFT, _juice_menu],
+		["IRON GYM", Color("37474f"), Vector3(-15.9, U, 3), Vector3.RIGHT, func(): main.life.gym_menu()],
+		["YOGA STUDIO", Color("00897b"), Vector3(15.9, U, 0), Vector3.LEFT, func(): main.life.yoga_menu()],
+	]
+	for f in fronts:
+		_shop_front(f)
+	_label("WILDMAP LIFE", Vector3(4, U + 2.0, -11.88), Vector3.BACK, 0.9, Color("2e7d32"))
+	_end()
+	var ring: Array = []
+	for k in 10:
+		var a := k * TAU / 10.0
+		ring.append(Vector3(cos(a) * 5.0, 0, 3 + sin(a) * 3.2))
+	var windows: Array = []
+	for f in fronts:
+		if (f[2] as Vector3).y < 0.5:
+			windows.append((f[2] as Vector3) + (f[3] as Vector3) * 4.0)
+	for i in 3:
+		_walker(ring, windows, {"shirt": Color.from_hsv(randf(), 0.5, 0.85), "female": i % 2 == 0, "hair_style": randi() % 8, "top": 6 if i == 1 else 0})
+
+
+func _juice_menu() -> void:
+	var rows: Array = []
+	for it in [["Green smoothie", 4, "Energy +25"], ["Mango lassi", 4, "Energy +25"], ["Protein shake", 6, "Energy +35"]]:
+		var item: Array = it
+		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
+			main.money -= int(item[1])
+			main.dialog.close()
+			main.life.energy = minf(100.0, main.life.energy + (35.0 if int(item[1]) == 6 else 25.0))
+			main.ui.toast("%s: refreshing!" % item[0])})
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Juice Bar", rows, "Fresh and cold.")
+
+
 func _build_boutique() -> void:
 	_begin(Vector3(14, 3.6, 11), Color("f3e9dc"), Color("8d6e63"))
 	# Vikas's logo (patch + wordmark) on the back wall, exactly as drawn.
@@ -993,7 +1087,7 @@ func _cafe_counter(local: Vector3, facing: Vector3) -> void:
 	_box(local + Vector3(0, 0.55, 0), Vector3(4.0, 1.1, 0.8), Color("5d4037"))
 	_box(local + Vector3(0, 1.12, 0), Vector3(4.1, 0.06, 0.9), Color("d7ccc8"), false)
 	_box(local + Vector3(-1.3, 1.35, 0), Vector3(0.5, 0.45, 0.4), Color("424242"), false)
-	_person(local - facing * 1.0, atan2(facing.x, facing.z), {"shirt": Color("4e342e"), "female": true, "hair_style": 3, "skin": Color("f1c7a5")})
+	_person(local - facing * 1.0, atan2(-facing.x, -facing.z), {"shirt": Color("4e342e"), "female": true, "hair_style": 3, "skin": Color("f1c7a5")})
 	_station(local + facing * 1.2, 1.8, "ORDER", _cafe_menu)
 
 
@@ -1103,79 +1197,232 @@ func _dance_menu() -> void:
 # ---------------------------------------------------------------- mall
 
 func _build_mall() -> void:
-	_begin(Vector3(44, 7.0, 34), Color("eceff1"), Color("e0e0e0"))
+	# Two floors like a real mall: an open atrium round the fountain, the
+	# upper floor round the walls (glass railing), escalators up and down and
+	# a staircase. Ground: clothes, salon, grocery, café, restrooms.
+	# Upstairs: food court, gift shop, cinema.
+	_begin(Vector3(44, 7.2, 34), Color("eceff1"), Color("e0e0e0"))
+	var U := UPPER_Y
+	_upper_floor(6.0, [[Vector3(13, U, 11), 2.0], [Vector3(-13, U, 11), 2.0], [Vector3(-8, U, -11), 2.2]])
+	_escalator(Vector3(13, 0, 4.6), Vector3(13, U, 11), true)
+	_escalator(Vector3(-13, 0, 4.6), Vector3(-13, U, 11), false)
+	_stairs(Vector3(-8, 0, -4.4), Vector3(-8, U, -11))
 	# Fountain and benches in the middle.
 	_box(Vector3(0, 0.3, 2), Vector3(6, 0.6, 6), Color("b0bec5"))
 	_box(Vector3(0, 0.62, 2), Vector3(5.2, 0.05, 5.2), Color("4fc3f7"), false)
 	_box(Vector3(0, 1.4, 2), Vector3(0.6, 2.2, 0.6), Color("cfd8dc"), false)
 	for o in [Vector3(-6, 0, 2), Vector3(6, 0, 2)]:
 		_box(o + Vector3(0, 0.25, 0), Vector3(1.0, 0.5, 2.6), Color("8d6e63"))
-	for o in [Vector3(-10, 0, -6), Vector3(10, 0, -6), Vector3(-10, 0, 10), Vector3(10, 0, 10)]:
+	for o in [Vector3(-10, 0, -6), Vector3(10, 0, -6), Vector3(-10, 0, 9), Vector3(10, 0, 9)]:
 		_box(o + Vector3(0, 0.4, 0), Vector3(0.8, 0.8, 0.8), Color("795548"))
 		_box(o + Vector3(0, 1.3, 0), Vector3(1.2, 1.2, 1.2), Color("43a047"), false)
-	# Shop fronts round the walls: [label, colour, local front point, wall normal, callable]
+	# Shop fronts: [label, colour, front point (y = floor), wall normal, callable]
 	var fronts := [
-		["THREADS", Color("8e24aa"), Vector3(-21.9, 0, -8), Vector3.RIGHT, func(): main.avatar.open("Threads Clothing", 50, Callable(), "clothes")],
+		["THREADS", Color("8e24aa"), Vector3(-21.9, 0, -6), Vector3.RIGHT, func(): main.avatar.open("Threads Clothing", 50, Callable(), "clothes")],
 		["GLAMOUR SALON", Color("ec407a"), Vector3(-21.9, 0, 6), Vector3.RIGHT, func(): main.avatar.open("Glamour Salon", 30, Callable(), "hair")],
-		["FRESHMART", Color("2e7d32"), Vector3(21.9, 0, -8), Vector3.LEFT, _grocery_menu],
-		["FOOD COURT", Color("ef6c00"), Vector3(21.9, 0, 6), Vector3.LEFT, _food_court],
-		["BEAN CAFE", Color("5d4037"), Vector3(-12, 0, 16.9), Vector3.FORWARD, _cafe_menu],
-		["GIFT SHOP", Color("ad1457"), Vector3(0, 0, 16.9), Vector3.FORWARD, _gift_menu],
-		["STARLIGHT CINEMA", Color("1a237e"), Vector3(12, 0, 16.9), Vector3.FORWARD, _cinema_menu],
-		["IRON GYM", Color("37474f"), Vector3(13, 0, -16.9), Vector3.BACK, func(): main.life.gym_menu()],
+		["FRESHMART", Color("2e7d32"), Vector3(21.9, 0, -6), Vector3.LEFT, _grocery_menu],
+		["BEAN CAFE", Color("5d4037"), Vector3(21.9, 0, 6), Vector3.LEFT, _cafe_menu],
 		["RESTROOMS", Color("0277bd"), Vector3(-13, 0, -16.9), Vector3.BACK, func(): main.dialog.open("Restrooms", [main.life.toilet_row(), {"label": "Close", "call": func(): main.dialog.close()}], "")],
+		["FOOD COURT", Color("ef6c00"), Vector3(21.9, U, -4), Vector3.LEFT, _food_court],
+		["GIFT SHOP", Color("ad1457"), Vector3(-2, U, 16.9), Vector3.FORWARD, _gift_menu],
+		["STARLIGHT CINEMA", Color("1a237e"), Vector3(-15, U, -16.9), Vector3.BACK, _cinema_menu],
 	]
 	for f in fronts:
-		var c: Vector3 = f[2]
-		var n: Vector3 = f[3]
-		var lat := Vector3(n.z, 0, -n.x)
-		var bas := Basis(lat, Vector3.UP, n)
-		_box(c + Vector3(0, 4.6, 0) + n * 0.1, Vector3(9.0, 1.6, 0.3), f[1], false, bas)
-		_box(c + Vector3(0, 1.6, 0) + n * 0.06, Vector3(7.0, 3.2, 0.1), Color("90caf9"), false, bas)
-		_box(c + Vector3(0, 0.6, 0) + n * 1.2, Vector3(3.0, 1.2, 0.7), f[1].darkened(0.2), true, bas)
-		_label(f[0], c + Vector3(0, 4.6, 0) + n * 0.3, n, 0.8)
-		_person(c + n * 0.2 + Vector3(0, 0, 0), atan2(-n.x, -n.z) + PI, {"shirt": f[1], "female": randf() < 0.5, "hair_style": randi() % 8})
-		_station(c + n * 2.3, 2.0, f[0].split(" ")[0], f[4])
-	_label("WILDMAP MALL", Vector3(0, 5.6, -16.88), Vector3.BACK, 1.2, Color("00838f"))
-	# Movie posters either side of the cinema, and a VI6 Games poster.
-	var cin := Vector3(12, 0, 16.9)
-	var cn := Vector3.FORWARD
+		_shop_front(f)
+	_label("WILDMAP MALL", Vector3(8, U + 2.0, -16.88), Vector3.BACK, 1.0, Color("00838f"))
+	# Movie posters beside the cinema (upstairs), and a VI Games poster.
+	var cin := Vector3(-15, U, -16.9)
+	var cn := Vector3.BACK
 	var clat := Vector3(cn.z, 0, -cn.x)
 	var cbas := Basis(clat, Vector3.UP, cn)
 	var pk := 0
-	for off in [-5.7, 5.7, -8.3]:
+	for off in [-5.6, 5.6]:
 		var mv: Array = MOVIES[pk % MOVIES.size()]
-		var pc: Vector3 = cin + clat * off + cn * 0.08 + Vector3(0, 2.0, 0)
-		_box(pc, Vector3(1.7, 2.5, 0.06), Color("212121"), false, cbas)
-		_box(pc + cn * 0.04, Vector3(1.5, 2.3, 0.04), (mv[2] as Color).darkened(0.45), false, cbas)
-		_box(pc + cn * 0.07 + Vector3(0, 0.25, 0), Vector3(1.2, 1.0, 0.02), mv[2], false, cbas)
-		_label("NOW SHOWING", pc + cn * 0.1 + Vector3(0, 0.95, 0), cn, 0.16, Color("ffd54f"))
-		_label(mv[0], pc + cn * 0.1 + Vector3(0, -0.55, 0), cn, 0.2, Color.WHITE)
+		var pc: Vector3 = cin + clat * off + cn * 0.08 + Vector3(0, 1.6, 0)
+		_box(pc, Vector3(1.5, 2.2, 0.06), Color("212121"), false, cbas)
+		_box(pc + cn * 0.04, Vector3(1.3, 2.0, 0.04), (mv[2] as Color).darkened(0.45), false, cbas)
+		_box(pc + cn * 0.07 + Vector3(0, 0.25, 0), Vector3(1.0, 0.9, 0.02), mv[2], false, cbas)
+		_label("NOW SHOWING", pc + cn * 0.1 + Vector3(0, 0.85, 0), cn, 0.14, Color("ffd54f"))
+		_label(mv[0], pc + cn * 0.1 + Vector3(0, -0.5, 0), cn, 0.17, Color.WHITE)
 		pk += 1
-	var vp := Vector3(-6.0, 2.0, 16.82)
-	_box(vp, Vector3(1.7, 2.5, 0.06), Color("311b92"), false, cbas)
-	_logo(Logo.VI, vp + cn * 0.05 + Vector3(0, 0.2, 0), cn, 0.3, 1.5)
-	_label("Playhouse in the city centre", vp + cn * 0.1 + Vector3(0, -0.75, 0), cn, 0.09, Color("ffca28"))
-	# Food court tables (clear of the shoppers' paths to the shop windows).
-	for t in [Vector3(15.5, 0, 0.5), Vector3(14.5, 0, -2.8), Vector3(16.0, 0, 10.8)]:
+	var fwd := Vector3.FORWARD
+	var fbas := Basis(Vector3(fwd.z, 0, -fwd.x), Vector3.UP, fwd)
+	var vp := Vector3(6.0, U + 1.6, 16.82)
+	_box(vp, Vector3(1.5, 2.2, 0.06), Color("311b92"), false, fbas)
+	_logo(Logo.VI, vp + fwd * 0.05 + Vector3(0, 0.2, 0), fwd, 0.28, 1.3)
+	_label("Playhouse in the city centre", vp + fwd * 0.1 + Vector3(0, -0.7, 0), fwd, 0.08, Color("ffca28"))
+	# Food court tables upstairs.
+	for t in [Vector3(18.2, U, 2.0), Vector3(18.2, U, 6.5), Vector3(18.2, U, -9.5)]:
 		_table(t)
 	_end()
 	# Shoppers walk round the fountain, stop at shop windows and benches.
 	var ring: Array = []
 	for k in 12:
 		var a := k * TAU / 12.0
-		ring.append(Vector3(cos(a) * 11.0, 0, 2 + sin(a) * 8.5))
+		ring.append(Vector3(cos(a) * 8.0, 0, 2 + sin(a) * 6.3))
 	var windows: Array = []
 	for f in fronts:
-		windows.append((f[2] as Vector3) + (f[3] as Vector3) * 4.0)
+		if (f[2] as Vector3).y < 0.5:
+			windows.append((f[2] as Vector3) + (f[3] as Vector3) * 4.0)
 	for i in 8:
 		_walker(ring, windows, {"shirt": Color.from_hsv(randf(), 0.6, 0.85), "female": i % 2 == 0, "hair_style": randi() % 8, "bottom": randi() % 3 if i % 2 == 0 else 0})
-	# Food court: tables with people eating.
-	# (clear of the shoppers' paths to the shop windows)
-	_diner(Vector3(15.5, 0, 0.5), -1, {"shirt": Color("ef5350"), "female": true, "hair_style": 2})
-	_diner(Vector3(15.5, 0, 0.5), 1, {"shirt": Color("42a5f5"), "female": false, "hair_style": 1})
-	_diner(Vector3(14.5, 0, -2.8), 1, {"shirt": Color("66bb6a"), "female": true, "hair_style": 6})
-	_diner(Vector3(16.0, 0, 10.8), -1, {"shirt": Color("ffa726"), "female": false, "hair_style": 3})
+	_diner(Vector3(18.2, U, 2.0), -1, {"shirt": Color("ef5350"), "female": true, "hair_style": 2})
+	_diner(Vector3(18.2, U, 2.0), 1, {"shirt": Color("42a5f5"), "female": false, "hair_style": 1})
+	_diner(Vector3(18.2, U, 6.5), 1, {"shirt": Color("66bb6a"), "female": true, "hair_style": 6})
+	_diner(Vector3(18.2, U, -9.5), -1, {"shirt": Color("ffa726"), "female": false, "hair_style": 3})
+
+
+# ---------------------------------------------------------------- two-floor buildings
+const UPPER_Y := 3.6
+var _escalators: Array = []      # {a, b, up, treads}
+
+
+# A shop front on a wall, on either floor (f: label, colour, point, normal, call).
+func _shop_front(f: Array) -> void:
+	var c: Vector3 = f[2]
+	var n: Vector3 = f[3]
+	var bas := Basis(Vector3(n.z, 0, -n.x), Vector3.UP, n)
+	_box(c + Vector3(0, 2.95, 0) + n * 0.12, Vector3(8.0, 0.75, 0.25), f[1], false, bas)
+	_box(c + Vector3(0, 1.3, 0) + n * 0.06, Vector3(6.5, 2.6, 0.1), Color("90caf9"), false, bas)
+	_box(c + Vector3(0, 0.6, 0) + n * 1.2, Vector3(3.0, 1.2, 0.7), f[1].darkened(0.2), true, bas)
+	_label(f[0], c + Vector3(0, 2.95, 0) + n * 0.28, n, 0.45)
+	if f[0] != "RESTROOMS":          # no attendant at the restrooms
+		_person(c + n * 0.2, atan2(-n.x, -n.z), {"shirt": f[1], "female": randf() < 0.5, "hair_style": randi() % 8})
+	_station(c + n * 2.3, 2.0, f[0].split(" ")[0], f[4])
+
+
+# The upper floor: a walkway round the walls (depth d), its edge railed in
+# glass except where the escalators and stairs arrive (gaps: [point, width]).
+func _upper_floor(d: float, gaps: Array) -> void:
+	var sz := _room_size
+	var hw := sz.x / 2.0
+	var hd := sz.z / 2.0
+	var U := UPPER_Y
+	var col := Color("d7ccc8")
+	_box(Vector3(0, U - 0.125, -hd + d / 2.0), Vector3(sz.x, 0.25, d), col)
+	_box(Vector3(0, U - 0.125, hd - d / 2.0), Vector3(sz.x, 0.25, d), col)
+	_box(Vector3(-hw + d / 2.0, U - 0.125, 0), Vector3(d, 0.25, sz.z - 2.0 * d), col)
+	_box(Vector3(hw - d / 2.0, U - 0.125, 0), Vector3(d, 0.25, sz.z - 2.0 * d), col)
+	# railing along the four inner edges, in 1 m pieces, skipping the gaps
+	var ix := hw - d
+	var iz := hd - d
+	var edges := [[Vector3(-ix, U, -iz), Vector3(ix, U, -iz)], [Vector3(-ix, U, iz), Vector3(ix, U, iz)],
+		[Vector3(-ix, U, -iz), Vector3(-ix, U, iz)], [Vector3(ix, U, -iz), Vector3(ix, U, iz)]]
+	for e in edges:
+		var a: Vector3 = e[0]
+		var b: Vector3 = e[1]
+		var L := a.distance_to(b)
+		var n := int(L)
+		for k in n:
+			var p := a.lerp(b, (k + 0.5) / n)
+			var skip := false
+			for g in gaps:
+				if Vector2(p.x - g[0].x, p.z - g[0].z).length() < float(g[1]) * 0.5 + 0.5:
+					skip = true
+			if skip:
+				continue
+			var along := (b - a).normalized()
+			var sz2 := Vector3(L / n if absf(along.x) > 0.5 else 0.08, 1.0, L / n if absf(along.z) > 0.5 else 0.08)
+			# solid to walk into, but drawn as a light railing: a post, a
+			# handrail and a middle rail (you see across the atrium)
+			_col_only(p + Vector3(0, 0.5, 0), sz2)
+			_box(p - along * (L / n) * 0.5 + Vector3(0, 0.5, 0), Vector3(0.06, 1.0, 0.06), Color("78909c"), false)
+			_box(p + Vector3(0, 1.0, 0), Vector3(sz2.x + 0.02, 0.07, sz2.z + 0.02), Color("90a4ae"), false)
+			_box(p + Vector3(0, 0.5, 0), Vector3(maxf(sz2.x, 0.03) if sz2.x > 0.5 else 0.03, 0.04, maxf(sz2.z, 0.03) if sz2.z > 0.5 else 0.03), Color("b0bec5"), false)
+
+
+func _col_only(c: Vector3, sz: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = sz
+	cs.shape = bx
+	cs.position = c
+	_body.add_child(cs)
+
+
+# A collision-only slope (stairs and escalators are walked as ramps).
+func _ramp(a: Vector3, b: Vector3, width: float) -> void:
+	var d := b - a
+	var L := d.length()
+	var bas := Basis.looking_at(d / L, Vector3.UP)
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(width, 0.2, L + 0.4)
+	cs.shape = bx
+	cs.transform = Transform3D(bas, (a + b) * 0.5 + bas.y * -0.1)
+	_body.add_child(cs)
+
+
+func _stairs(foot: Vector3, top: Vector3) -> void:
+	var w := 2.0
+	_ramp(foot, top, w)
+	var steps := int(round((top.y - foot.y) / 0.2))
+	var hz := top - foot
+	hz.y = 0
+	var dir := hz.normalized()
+	var side := Vector3(dir.z, 0, -dir.x)
+	var bas := Basis(side, Vector3.UP, dir)
+	for k in steps:
+		var t := (k + 0.5) / steps
+		var p := foot.lerp(top, t)
+		_box(Vector3(p.x, (k + 0.5) * (top.y - foot.y) / steps / 2.0 + foot.y, p.z), Vector3(w, (k + 0.5) * (top.y - foot.y) / steps, hz.length() / steps), Color("b0bec5"), false, bas)
+	for sd in [-1.0, 1.0]:
+		var m: Vector3 = (foot + top) * 0.5 + side * sd * (w / 2.0 + 0.05)
+		_box(m + Vector3(0, 0.55, 0), Vector3(0.06, 0.06, hz.length()), Color("90a4ae"), false, Basis.looking_at((top - foot).normalized(), Vector3.UP))
+
+
+# An escalator that carries you (up or down) with moving steps.
+func _escalator(foot: Vector3, top: Vector3, up: bool) -> void:
+	var w := 1.3
+	_ramp(foot, top, w)
+	var d := top - foot
+	var bas := Basis.looking_at(d.normalized(), Vector3.UP)
+	var hz := d
+	hz.y = 0
+	var side := Vector3(hz.normalized().z, 0, -hz.normalized().x)
+	for sd in [-1.0, 1.0]:
+		_box((foot + top) * 0.5 + side * sd * (w / 2.0 + 0.08) + Vector3(0, 0.45, 0), Vector3(0.14, 1.1, d.length() + 0.6), Color("37474f"), true, bas)
+		_box((foot + top) * 0.5 + side * sd * (w / 2.0 + 0.08) + Vector3(0, 1.02, 0), Vector3(0.18, 0.08, d.length() + 0.7), Color("212121"), false, bas)
+	_box((foot + top) * 0.5 + Vector3(0, -0.35, 0), Vector3(w + 0.3, 0.5, d.length()), Color("546e7a"), false, bas)
+	var e := {"a": foot, "b": top, "up": up, "treads": [], "t": 0.0}
+	var tm := BoxMesh.new()
+	tm.size = Vector3(w - 0.05, 0.05, 0.4)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("b0bec5")
+	tm.material = mat
+	for k in 16:
+		var mi := MeshInstance3D.new()
+		mi.mesh = tm
+		mi.basis = bas
+		_root.add_child(mi)
+		e.treads.append(mi)
+	_escalators.append(e)
+	_label("UP" if up else "DOWN", foot + Vector3(0, 1.3, 0) - hz.normalized() * 0.4, -hz.normalized(), 0.25, Color("ffd54f"))
+
+
+func _update_escalators(delta: float) -> void:
+	if _escalators.is_empty() or main.player == null:
+		return
+	var pp: Vector3 = main.player.global_position - ORIGIN
+	for e in _escalators:
+		var a: Vector3 = e.a
+		var b: Vector3 = e.b
+		var dir: Vector3 = (b - a).normalized() if e.up else (a - b).normalized()
+		e.t = fmod(float(e.t) + delta * 0.5, 1.0)
+		var n: int = e.treads.size()
+		for k in n:
+			var u := fmod((k + float(e.t)) / n, 1.0)
+			if not e.up:
+				u = 1.0 - u
+			(e.treads[k] as Node3D).position = a.lerp(b, u) + Vector3(0, 0.03, 0)
+		# carry you along while you stand on it
+		var ab := b - a
+		var t := (pp - a).dot(ab) / ab.length_squared()
+		if t > -0.05 and t < 1.02:
+			var on := a.lerp(b, clampf(t, 0.0, 1.0))
+			var lat := Vector2(pp.x - on.x, pp.z - on.z).length()
+			if lat < 0.7 and absf(pp.y - on.y) < 0.8:
+				main.player.global_position += dir * 1.1 * delta
 
 
 func _gift_menu() -> void:
@@ -1230,8 +1477,9 @@ func _cinema_menu() -> void:
 		rows.append({"label": mv[0], "sub": mv[1], "value": "$12", "enabled": main.money >= 12, "call": func():
 			main.money -= 12
 			main.dialog.close()
-			_movie.play(mv[0], mv[2], func():
+			# You watch it in the cinema hall itself (a scene in the hall).
+			main.people.scene("cinema_show", "", [], func():
 				main.sky.set_hour(fmod(main.sky.hour + 2.0, 24.0))
-				main.ui.toast("What a movie!"))})
+				main.ui.toast("What a movie!"), [], {"movie": mv[0]})})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open("Starlight Cinema", rows, "Now showing")

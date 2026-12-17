@@ -8,6 +8,7 @@
 #   punch_r, punch_l, kick, block, aim_pistol, aim_rifle, wave, raise_hand,
 #   point, hands_up, eat, phone, hit, dance1, dance2, dance3
 extends Node3D
+const Tattoo = preload("res://scripts/tattoo.gd")
 
 const MB = preload("res://scripts/mesh_builder.gd")
 const Garment = preload("res://scripts/garment.gd")
@@ -43,6 +44,8 @@ var _rest := {}
 var _cur := {}
 var _hips_off := Vector3.ZERO
 var _held_item: MeshInstance3D
+var _last_skin := {}
+static var _skin_cache := {}
 var _seed := 0.0
 
 
@@ -70,11 +73,13 @@ func build(look: Dictionary) -> void:
 	# nothing (building it was a 2-5 ms hitch on phones' CPUs x6-10).
 	var key := var_to_str(look)
 	var mesh: ArrayMesh = _mesh_cache.get(key, null)
-	if mesh == null:
+	if mesh == null or not _skin_cache.has(key):
 		mesh = _build_mesh(look, global_rest)
 		if _mesh_cache.size() > 400:
 			_mesh_cache.clear()
+			_skin_cache.clear()
 		_mesh_cache[key] = mesh
+		_skin_cache[key] = _last_skin
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	skel.add_child(mi)
@@ -84,6 +89,7 @@ func build(look: Dictionary) -> void:
 		_un_patches(look)
 	for gp in garments:
 		_wear(String(gp[0]), int(gp[1]) if gp.size() > 1 else 0, float(look.get("width", 1.0)), global_rest, Garment.clip_for(String(gp[0]), garments))
+	_tattoos(look, _skin_cache.get(key, {}), garments)
 
 	var ba := BoneAttachment3D.new()
 	ba.bone_name = "la_r"
@@ -141,7 +147,7 @@ func _un_patches(look: Dictionary) -> void:
 # so the first person seen with that look spawns without a hitch.
 static func warm(look: Dictionary) -> void:
 	var key := var_to_str(look)
-	if _mesh_cache.has(key):
+	if _mesh_cache.has(key) and _skin_cache.has(key):
 		return
 	var h = load("res://scripts/humanoid.gd").new()
 	var global_rest := {}
@@ -151,6 +157,7 @@ static func warm(look: Dictionary) -> void:
 		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + b[2]
 		i += 1
 	_mesh_cache[key] = h._build_mesh(look, global_rest)
+	_skin_cache[key] = h._last_skin
 	h.free()
 
 
@@ -606,6 +613,15 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 		box.call("head", Vector3(-0.145, 0.15, 0), Vector3(0.02, 0.04, 0.02), Color("ffd54f"))
 		box.call("head", Vector3(0.145, 0.15, 0), Vector3(0.02, 0.04, 0.02), Color("ffd54f"))
 	var legs_bare := bottom in [1, 5, 6, 8, 9, 10, 11] or (bottom in [2, 7] and not long_top) or (top in [9, 18] and female) or top in [7, 15, 19, 20, 25, 32, 34, 36]
+	# Which skin is bare (for tattoos) and the sizes of those body parts.
+	var arm_k0 := 1.15 if toned and not female else 1.0
+	_last_skin = {
+		"zones": {"ua": sleeveless, "fa": sleeve_short or sleeveless, "wrist": (sleeve_short or sleeveless) and not acc.get("gloves", false),
+			"hand": not acc.get("gloves", false), "nape": not acc.get("scarf", false) and top not in [10, 16],
+			"back": bare_chest or bikini, "collar": sleeveless or bare_chest or bikini or open_front,
+			"calf": legs_bare, "ankle": legs_bare and shoe != 1},
+		"dims": {"ua": 0.15 * j * arm_k0 / 2.0, "fa": 0.12 * j / 2.0, "chest_d": 0.28 * j / 2.0, "shin_d": (0.17 if legs_bare else 0.19) / 2.0, "shin_w": (0.15 if legs_bare else 0.17) / 2.0},
+	}
 	if top in [21, 22]:
 		legs_bare = false
 	if top == 16:
@@ -1050,6 +1066,21 @@ func _target_pose() -> Array:
 				p["ua_r"] = Vector3(1.55, 0, -0.1)
 				p["la_r"] = Vector3(0.0, 0, 0)
 				p["chest"] = Vector3(0, -0.25, 0)
+			"yoga_tree":
+				# palms together above the head, one foot on the other knee
+				p["ua_l"] = Vector3(2.95, 0, 0.12)
+				p["ua_r"] = Vector3(2.95, 0, -0.12)
+				p["la_l"] = Vector3(0.35, 0, 0)
+				p["la_r"] = Vector3(0.35, 0, 0)
+				p["th_r"] = Vector3(0.5, 0, 0.9)
+				p["sh_r"] = Vector3(-1.9, 0, 0)
+			"yoga_warrior":
+				# arms out wide, front knee bent, back leg long
+				p["ua_l"] = Vector3(0, 0, -1.5)
+				p["ua_r"] = Vector3(0, 0, 1.5)
+				p["th_l"] = Vector3(0.9, 0, 0)
+				p["sh_l"] = Vector3(-0.9, 0, 0)
+				p["th_r"] = Vector3(-0.45, 0, 0)
 			"hands_up":
 				p["ua_l"] = Vector3(2.9, 0, 0.25)
 				p["ua_r"] = Vector3(2.9, 0, -0.25)
@@ -1211,3 +1242,51 @@ func _target_pose() -> Array:
 				p["th_r"] = Vector3(0.3 * b2, 0, 0)
 				p["sh_r"] = Vector3(-0.6 * b2, 0, 0)
 	return [p, off]
+
+
+# ---------------------------------------------------------------- tattoos
+# Each tattoo is a small picture on the skin, on its bone, shown only where
+# the skin is bare (clothes and Needleworks pieces cover it).
+static func bare_zones(look: Dictionary) -> Dictionary:
+	var l := look
+	var garments: Array = look.get("garments", [])
+	if not garments.is_empty():
+		l = Garment.base_look(look)
+	var key := var_to_str(l)
+	if not _skin_cache.has(key):
+		warm(l)
+	var z: Dictionary = (_skin_cache.get(key, {}).get("zones", {}) as Dictionary).duplicate()
+	for gp in garments:
+		for zone in Tattoo.GARMENT_COVERS.get(String(gp[0]), []):
+			z[zone] = false
+	return z
+
+
+func _tattoos(look: Dictionary, skin_info: Dictionary, garments: Array) -> void:
+	var tt: Dictionary = Tattoo.of(look)
+	if tt.is_empty():
+		return
+	var zones: Dictionary = (skin_info.get("zones", {}) as Dictionary).duplicate()
+	for gp in garments:
+		for zone in Tattoo.GARMENT_COVERS.get(String(gp[0]), []):
+			zones[zone] = false
+	var dims: Dictionary = skin_info.get("dims", {})
+	for sid in tt:
+		var sp: Array = Tattoo.spot(String(sid))
+		if sp.is_empty() or not zones.get(sp[3], false):
+			continue
+		var d: Array = tt[sid]
+		var at := BoneAttachment3D.new()
+		at.bone_name = sp[2]
+		skel.add_child(at)
+		var q := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(sp[4], sp[4])
+		q.mesh = qm
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		q.material_override = Tattoo.material(String(d[0]), int(d[1]) if d.size() > 1 else 0)
+		var pl: Array = Tattoo.place(String(sid), dims)
+		q.position = pl[0]
+		q.rotation.y = pl[1]
+		q.name = "tattoo_" + String(sid)
+		at.add_child(q)

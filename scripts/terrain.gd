@@ -1710,7 +1710,7 @@ func _add_roads(mb, k: Vector2i, shapes: Array = []) -> void:
 		var d := b - a
 		var side := Vector3(-d.z, 0, d.x).normalized()
 		if i < road_bridge.size() and road_bridge[i]:
-			_add_bridge(mb, shapes, a, b, side, road_dirt[i])
+			_add_bridge(mb, shapes, a, b, side, road_dirt[i], i == big_bridge_index())
 			continue
 		# A solid road surface (like a bridge deck): the car drives on this,
 		# never on the coarse ground grid under it, which could poke up at the
@@ -1744,8 +1744,26 @@ func _add_roads(mb, k: Vector2i, shapes: Array = []) -> void:
 		mb.add_quad(a - side * 0.12 + up * 1.1, b - side * 0.12 + up * 1.1, b + side * 0.12 + up * 1.1, a + side * 0.12 + up * 1.1, Vector3.UP, Color("c9a92e"))
 
 
+# The island's one big suspension bridge: the longest paved bridge (the
+# western main road over the wide river). Found once, from the road data.
+var _big_bridge := -2
+
+
+func big_bridge_index() -> int:
+	if _big_bridge == -2:
+		_big_bridge = -1
+		var best := 150.0
+		for i in roads.size():
+			if i < road_bridge.size() and road_bridge[i] and not road_dirt[i]:
+				var l: float = (roads[i][0] as Vector3).distance_to(roads[i][1])
+				if l > best:
+					best = l
+					_big_bridge = i
+	return _big_bridge
+
+
 # A bridge over a river: deck with the road on top, railings, pillars.
-func _add_bridge(mb, shapes: Array, a: Vector3, b: Vector3, side: Vector3, dirt: bool) -> void:
+func _add_bridge(mb, shapes: Array, a: Vector3, b: Vector3, side: Vector3, dirt: bool, big := false) -> void:
 	var hw: float = (TRACK_W if dirt else ROAD_W) * 0.5 + 0.8
 	var d := b - a
 	var len := d.length()
@@ -1770,6 +1788,9 @@ func _add_bridge(mb, shapes: Array, a: Vector3, b: Vector3, side: Vector3, dirt:
 		for pi in posts + 1:
 			var pp: Vector3 = a.lerp(b, float(pi) / posts) + side * sgn * (hw - 0.15) + Vector3.UP * 0.3
 			mb.add_box(pp, Vector3(0.12, 0.6, 0.12), Color("e0e0e0") if not dirt else Color("4e342e"), basis)
+	if big:
+		_suspension(mb, shapes, a, b, side, hw, basis)
+		return
 	# Pillars down into the river.
 	var np := maxi(1, int(len / 14.0))
 	for pi in range(1, np + 1):
@@ -1780,6 +1801,74 @@ func _add_bridge(mb, shapes: Array, a: Vector3, b: Vector3, side: Vector3, dirt:
 			for sgn in [-1.0, 1.0]:
 				var q: Vector3 = pc + side * sgn * (hw - 1.5)
 				mb.add_box(Vector3(q.x, bottom + hgt * 0.5, q.z), Vector3(0.9, hgt, 0.9), Color("8d8d8d") if not dirt else Color("4e342e"), basis)
+
+
+# Two tall towers standing in the river, a main cable over them on each side
+# (anchored at the banks, sagging between the towers) and thin hangers down to
+# the deck every few metres. Towers stand outside the railings, with
+# crossbeams high above the traffic, so nothing blocks the road.
+func _suspension(mb, shapes: Array, a: Vector3, b: Vector3, side: Vector3, hw: float, basis: Basis) -> void:
+	var deck: float = a.y
+	var tw := [0.25, 0.75]
+	var top := 28.0                  # tower height above the deck
+	var leg_off: float = hw + 0.9
+	var steel := Color("c62828")     # red, like the famous ones
+	var stone := Color("9e9e9e")
+	for t in tw:
+		var c: Vector3 = a.lerp(b, t)
+		var bottom: float = minf(base_height(c.x, c.z) - 1.0, deck - 1.0)
+		# Wide stone footing in the water.
+		mb.add_box(Vector3(c.x, (bottom + deck - 0.4) * 0.5, c.z), Vector3((leg_off + 1.4) * 2.0, deck - 0.4 - bottom, 4.0), stone, basis)
+		for sgn in [-1.0, 1.0]:
+			var q: Vector3 = c + side * sgn * leg_off
+			var h: float = deck + top - (deck - 0.4)
+			mb.add_box(Vector3(q.x, deck - 0.4 + h * 0.5, q.z), Vector3(1.6, h, 1.6), steel, basis)
+			_box_col(shapes, Vector3(q.x, deck - 0.4 + h * 0.5, q.z), Vector3(1.6, h, 1.6), basis)
+		# Crossbeams: well above traffic, and at the top.
+		for y in [9.0, 18.0, top - 0.8]:
+			mb.add_box(Vector3(c.x, deck + y, c.z), Vector3(leg_off * 2.0, 1.2, 1.2), steel, basis)
+	# Main cables: height above the deck along the bridge (0..1).
+	var cable := func(t: float) -> float:
+		var t1: float = tw[0]
+		var t2: float = tw[1]
+		if t <= t1:
+			var u: float = t / t1
+			return lerpf(1.2, top - 0.3, u) - 3.0 * u * (1.0 - u)
+		if t >= t2:
+			var u2: float = (1.0 - t) / (1.0 - t2)
+			return lerpf(1.2, top - 0.3, u2) - 3.0 * u2 * (1.0 - u2)
+		var m: float = (t - (t1 + t2) * 0.5) / ((t2 - t1) * 0.5)
+		return 2.6 + (top - 0.3 - 2.6) * m * m
+	var len: float = a.distance_to(b)
+	var n := 64
+	for sgn in [-1.0, 1.0]:
+		var off: Vector3 = side * sgn * leg_off
+		for k in n:
+			var t0: float = float(k) / n
+			var t1b: float = float(k + 1) / n
+			var p0: Vector3 = a.lerp(b, t0) + off
+			var p1: Vector3 = a.lerp(b, t1b) + off
+			p0.y = deck + cable.call(t0)
+			p1.y = deck + cable.call(t1b)
+			var dir := p1 - p0
+			mb.add_box((p0 + p1) * 0.5, Vector3(0.35, 0.35, dir.length() + 0.05), Color("b71c1c"), Basis.looking_at(dir.normalized(), Vector3.UP))
+		# Hangers every 4 m (skipping the towers).
+		var hn := int(len / 4.0)
+		for k in range(1, hn):
+			var t: float = float(k) / hn
+			if absf(t - tw[0]) < 0.01 or absf(t - tw[1]) < 0.01:
+				continue
+			var hy: float = cable.call(t)
+			if hy < 1.3:
+				continue
+			var p: Vector3 = a.lerp(b, t) + off
+			mb.add_box(Vector3(p.x, deck + 0.6 + (hy - 0.6) * 0.5, p.z), Vector3(0.08, hy - 0.6, 0.08), Color("e0e0e0"), basis)
+	# Anchor blocks at both banks.
+	for e in [a, b]:
+		for sgn in [-1.0, 1.0]:
+			var q: Vector3 = e + side * sgn * leg_off
+			mb.add_box(q + Vector3(0, 0.8, 0), Vector3(2.0, 2.0, 3.0), stone, basis)
+			_box_col(shapes, q + Vector3(0, 0.8, 0), Vector3(2.0, 2.0, 3.0), basis)
 
 
 func _add_props(mb, body: Array, k: Vector2i) -> void:
