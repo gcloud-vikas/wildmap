@@ -769,3 +769,4 @@ Vikas said "include all these" for the 10-point list. Code done:
 - Fix: audio.gd `_wav` appends PAD=8 samples (start of the sound again for loops = seamless wrap; silence for one-shots).
   tests/audio_pad_test.gd checks all 33 sounds (12 loops). Rule: any AudioStreamWAV made in code must be padded.
 - How to symbolise next time: download the symbols zip above, `llvm-symbolizer --obj=arm64-v8a/libgodot_android.so <offsets>`.
+- 2026-12-17: version 0.14.2 (1402) set with Vikas's ok, for the sound-crash fix.

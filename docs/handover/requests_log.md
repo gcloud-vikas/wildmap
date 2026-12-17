@@ -136,3 +136,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-17) "Home page: open Settings / Switch player / anything, close it, then nothing responds" -> Android back gesture quit the app into a frozen frame; back is now handled everywhere (pause in game, Leave? at home).
 - (2026-12-17) 0.14.1 GitHub build failed: Maven Central 429 Too Many Requests -> Gradle cache, Google mirror, 3 tries per export.
 - (2026-12-17) 0.14.1 problem reports (two crashes, same place) -> tombstone symbolised: Godot reading past the end of our looping sound buffers in the audio thread. Fixed in audio.gd (padding); waiting for his "build" (0.14.2).
+- (2026-12-17) "ok" to the 0.14.2 bump -> version 0.14.2 (1402) + docs/releases/v0.14.2.md; Vikas runs the GitHub workflow.
