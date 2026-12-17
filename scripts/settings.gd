@@ -102,28 +102,46 @@ func rows(reopen: Callable) -> Array:
 	var r: Array = []
 	r.append({"label": "Graphics", "sub": "Low is smoother on older phones", "value": QUALITY[quality], "call": func():
 		quality = (quality + 1) % 3
-		_changed(reopen)})
+		_changed(reopen),
+		"prev": func():
+			quality = (quality + 2) % 3
+			_changed(reopen)})
 	r.append({"label": "Sound", "value": ["Off", "Low", "Medium", "High"][sound], "call": func():
 		sound = (sound + 1) % 4
-		_changed(reopen)})
+		_changed(reopen),
+		"prev": func():
+			sound = (sound + 3) % 4
+			_changed(reopen)})
 	r.append({"label": "Music", "sub": "Home screen, car radio, clubs", "value": ["Off", "Low", "Medium", "High"][music], "call": func():
 		music = (music + 1) % 4
-		_changed(reopen)})
+		_changed(reopen),
+		"prev": func():
+			music = (music + 3) % 4
+			_changed(reopen)})
 	r.append({"label": "Voices", "sub": "Characters speak their lines (your phone's text-to-speech)", "value": "On" if voices else "Off", "call": func():
 		voices = not voices
 		_changed(reopen)})
 	r.append({"label": "Camera sensitivity", "value": "%.1fx" % cam_sens, "call": func():
 		cam_sens = 0.5 if cam_sens >= 2.0 else snappedf(cam_sens + 0.25, 0.25)
-		_changed(reopen)})
+		_changed(reopen),
+		"prev": func():
+			cam_sens = 2.0 if cam_sens <= 0.5 else snappedf(cam_sens - 0.25, 0.25)
+			_changed(reopen)})
 	r.append({"label": "Invert camera up/down", "value": "On" if invert_y else "Off", "call": func():
 		invert_y = not invert_y
 		_changed(reopen)})
 	r.append({"label": "Text size", "sub": "Menus and messages", "value": ["Normal", "Large", "Extra large"][text_size], "call": func():
 		text_size = (text_size + 1) % 3
-		_changed(reopen)})
+		_changed(reopen),
+		"prev": func():
+			text_size = (text_size + 2) % 3
+			_changed(reopen)})
 	r.append({"label": "Button size", "value": SIZES[controls_size], "call": func():
 		controls_size = (controls_size + 1) % 3
-		_changed(reopen)})
+		_changed(reopen),
+		"prev": func():
+			controls_size = (controls_size + 2) % 3
+			_changed(reopen)})
 	r.append({"label": "Driving controls", "sub": "Joystick, or arrows with gas and brake", "value": "Buttons" if drive_buttons else "Joystick", "call": func():
 		drive_buttons = not drive_buttons
 		_changed(reopen)})

@@ -210,10 +210,30 @@ func _draw() -> void:
 			var sl := _wrap(sub, pw - 120 * s, int(12 * s))
 			_text(rr.position + Vector2(16, 38) * s, sl[0] + ("..." if sl.size() > 1 else ""), 12, Color(1, 1, 1, 0.6 if en else 0.3))
 		var val: String = r.get("value", "")
+		# Option rows ("prev" given): < value > arrows to step back and forth,
+		# so you never have to go all the way round to see the one before.
+		var arrows: bool = en and r.has("prev") and r.has("call")
+		var aw := 46.0 * s
 		if val != "":
 			var fs := int(18 * s)
 			var tw := _font.get_string_size(val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			draw_string(_font, rr.position + Vector2(rr.size.x - tw - 16 * s, 29 * s), val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffd23f"))
+			var vx := rr.size.x - tw - 16 * s - (aw if arrows else 0.0)
+			draw_string(_font, rr.position + Vector2(vx, 29 * s), val, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("ffd23f"))
+		if arrows:
+			var tw2 := _font.get_string_size(val, HORIZONTAL_ALIGNMENT_LEFT, -1, int(18 * s)).x if val != "" else 0.0
+			var right := Rect2(rr.position + Vector2(rr.size.x - aw, 0), Vector2(aw, rr.size.y))
+			var left := Rect2(rr.position + Vector2(rr.size.x - aw * 2.0 - tw2 - 22 * s, 0), Vector2(aw, rr.size.y))
+			for k in 2:
+				var ar: Rect2 = [left, right][k]
+				var sb3 := StyleBoxFlat.new()
+				sb3.bg_color = Color(1, 1, 1, 0.12)
+				sb3.set_corner_radius_all(int(8 * s))
+				draw_style_box(sb3, ar.grow(-5 * s))
+				var c := ar.get_center()
+				var d := 8.0 * s * (1.0 if k == 1 else -1.0)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(d, 0), c + Vector2(-d, -9 * s), c + Vector2(-d, 9 * s)]), Color.WHITE)
+			_hits.append([left, r.prev])
+			_hits.append([right, r.call])
 		if en and r.has("call"):
 			_hits.append([rr, r.call])
 		y += rh

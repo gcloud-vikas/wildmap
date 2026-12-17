@@ -22,7 +22,7 @@ func _check() -> void:
 	# Give up after a few tries: some phones never start the engine, and asking
 	# over and over only fills the log (and the voice engine has crashed on us).
 	_tries += 1
-	if _tries > 5:
+	if _tries > 2:
 		_checked = true
 		return
 	if not DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):

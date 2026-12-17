@@ -367,6 +367,10 @@ func incoming_call(who: String, line: String, choices: Array, declined := Callab
 	if airplane:
 		_held.append([who, line, choices, declined])
 		return
+	# Never ring over a scene: try again once it's over.
+	if main.cutscene != null and main.cutscene.playing:
+		get_tree().create_timer(3.0).timeout.connect(func(): incoming_call(who, line, choices, declined))
+		return
 	if ringing:
 		if declined.is_valid():
 			declined.call()
@@ -377,10 +381,26 @@ func incoming_call(who: String, line: String, choices: Array, declined := Callab
 	_ring_t = 0.0
 	_ring_start = Time.get_ticks_msec()
 	_ring_loop()
+	_show_call()
+
+
+# The Answer / Decline screen. Another box opening on top (e.g. "Mission
+# complete") hides it; the ring loop brings it back once that box is closed.
+func _show_call() -> void:
+	var P = main.people
+	var who: String = _call.who
 	main.dialog.open("Incoming call", [
 		{"label": "Answer", "color": Color("2e7d32"), "call": _answer},
 		{"label": "Decline", "color": Color("c62828"), "call": _decline},
-	], "%s\n%s%s" % [P.name_of(who), P.number_of(who) if P.rel.has(who) else "", "\n(on silent)" if silent else ""])
+	], "%s\n%s%s" % [P.name_of(who), P.number_of(who) if P.rel.has(who) else "", "\n(on silent)" if silent else ""],
+		func():
+			# Closing the call screen (X / back) declines the call.
+			if ringing:
+				ringing = false
+				var cb: Callable = _call.get("declined", Callable())
+				main.people.message(_call.who, "Missed call", "notify")
+				if cb.is_valid():
+					cb.call())
 
 
 func _ring_loop() -> void:
@@ -396,6 +416,12 @@ func _ring_loop() -> void:
 		if cb.is_valid():
 			cb.call()
 		return
+	if not main.dialog.is_open and not main.cutscene.playing:
+		if main.phone.open:
+			main.phone.hide_phone()
+		_show_call()
+	elif main.dialog.title != "Incoming call":
+		_ring_start += 2600       # hidden behind another box: don't ring out yet
 	main.audio.ui("ring", 0.0)
 	if not silent:
 		Input.vibrate_handheld(400)

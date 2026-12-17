@@ -253,6 +253,10 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool, chunk: Node3D, mb
 	# Street lamps on the corners and the middle of each side.
 	for o in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 		var lp := c + Vector3(o.x, 0, o.y) * (BLOCK / 2.0 - 0.7)
+		# The school and playhouse gates are in the middle of the front side:
+		# that side's lamp stands beside the gate, not in the way in.
+		if o == Vector2(0, 1) and idx in [SCHOOL_BLOCK, PLAYHOUSE_BLOCK]:
+			lp.x += 4.5
 		var out := Vector3(o.x, 0, o.y).normalized()
 		mb.add_box(lp + Vector3(0, CURB_H + 3.0, 0), Vector3(0.16, 6.0, 0.16), Color("3d4249"))
 		mb.add_box(lp + Vector3(0, CURB_H + 5.95, 0) + out * 0.8, Vector3(0.1, 0.1, 0.1) + Vector3(absf(out.x), 0, absf(out.z)) * 1.6, Color("3d4249"))

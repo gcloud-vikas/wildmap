@@ -99,9 +99,41 @@ func _roam_point() -> Vector3:
 	for tries in 6:
 		var a := _rng.randf() * TAU
 		var p := roam_center + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(roam_r * 0.2, roam_r)
-		if not _wet(p):
+		# Somewhere you can walk straight to (not behind a wall or a stall).
+		if not _wet(p) and (not is_inside_tree() or not _line_blocked(p)):
 			return p
 	return roam_center
+
+
+# Stuck against a wall (pushed off the pavement, a corner in the way): after
+# 2 s without getting closer, turn back the other way; still stuck after a
+# few tries -> back to the pavement corner, only when you aren't looking.
+var _best_d := 1e9
+var _stuck_t := 0.0
+var _stuck_n := 0
+
+
+func _check_stuck(d: float, delta: float) -> void:
+	if d < _best_d - 0.3:
+		_best_d = d
+		_stuck_t = 0.0
+		return
+	_stuck_t += delta
+	if _stuck_t < 2.0:
+		return
+	_stuck_t = 0.0
+	_best_d = 1e9
+	_stuck_n += 1
+	var far: bool = manager == null or manager.player == null or global_position.distance_to(manager.player.global_position) > 30.0
+	if _stuck_n >= 3 and far:
+		_stuck_n = 0
+		if roam_r > 0.0:
+			global_position = roam_center + Vector3.UP * 0.3
+		else:
+			global_position = _corner_pos(_block, _corner) + Vector3.UP * 0.3
+		velocity = Vector3.ZERO
+	_dir = -_dir
+	_next_wander_goal()
 
 
 func _wet(p: Vector3) -> bool:
@@ -176,6 +208,8 @@ func _corner_pos(b: Vector2i, i: int) -> Vector3:
 
 
 func _next_wander_goal() -> void:
+	_best_d = 1e9
+	_stuck_t = 0.0
 	if roam_r > 0.0:
 		_goal = _roam_point()
 		return
@@ -224,8 +258,10 @@ func _physics_process(delta: float) -> void:
 			var to := _goal - global_position
 			to.y = 0.0
 			if to.length() < 0.8:
+				_stuck_n = 0
 				_next_wander_goal()
 			else:
+				_check_stuck(to.length(), delta)
 				want = to.normalized()
 				spd = 1.4 if kind == "civ" else 1.6
 				if role == "jogger":

@@ -84,10 +84,10 @@ func open_setup(done: Callable) -> void:
 				open_setup(done))},
 		{"label": "Country", "sub": "Sets your phone's country code", "value": "%s %s" % [COUNTRIES[country][0], code()], "call": func():
 			country = (country + 1) % COUNTRIES.size()
-			open_setup(done)},
-		{"label": "Previous country", "call": func():
-			country = (country - 1 + COUNTRIES.size()) % COUNTRIES.size()
-			open_setup(done)},
+			open_setup(done),
+			"prev": func():
+				country = (country - 1 + COUNTRIES.size()) % COUNTRIES.size()
+				open_setup(done)},
 		{"label": "Your phone number", "value": number(), "sub": "Tap for a new one", "call": func():
 			digits = new_digits()
 			open_setup(done)},

@@ -118,15 +118,35 @@ func reset() -> void:
 func on_new_game() -> void:
 	_t = 2.0
 	play_intro(func():
+		_first_job()
 		if main.tutorial != null and not flags.get("tutorial_done", false):
 			main.tutorial.start())
 
 
-# The opening film: the grey mainland, Sam's call, the ferry to the island.
+# After the opening (Sam met you at the pier, drove you to the park, you ate
+# together and he gave you the taxi keys): "Welcome to Wildmap" is done and
+# the game begins with the first job, the taxi shift, already in hand.
+func _first_job() -> void:
+	if done.has("c1_1") or active != "":
+		return
+	var P = main.people
+	P.know("sam", true)
+	done["c1_1"] = 1
+	offered["c1_1"] = true
+	main.money += int(missions["c1_1"].get("reward", {}).get("money", 0))
+	if main.life != null:
+		main.life.hunger = 100.0
+	if missions.has("c1_3"):
+		offered["c1_3"] = true
+		start("c1_3")
+
+
+# The opening film: the grey mainland, Sam's call, the ferry to the island,
+# Sam at the pier, the drive into town and lunch in the park (first job).
 # Tap to skip skips the whole intro. Watch it again from the Memories app.
 func play_intro(done: Callable) -> void:
 	var P = main.people
-	var steps := ["intro_city", "intro_call", "intro_ferry"]
+	var steps := ["intro_city", "intro_call", "intro_ferry", "arrival", "pickup_drive", "park_lunch"]
 	_t = 9999.0
 	var run: Array = []
 	run.append(func(i: int):
@@ -1297,8 +1317,14 @@ func _send_offers() -> void:
 		if m.get("kind", "main") in ["hidden", "date"]:
 			continue
 		if available(id):
-			offered[id] = true
 			var who: String = m.get("giver", "")
+			# A real call needs a free screen. Busy (the "Mission complete" box,
+			# a scene, the phone, another call)? Wait and ring when it's free -
+			# never just a "...is calling" note you can't answer.
+			if who != "" and main.papps != null and (main.dialog.is_open or main.cutscene.playing or active != "" or main.papps.ringing or main.phone.open):
+				if active == "":
+					return
+			offered[id] = true
 			if who != "":
 				main.people.know(who, true)
 				var mmsg: String = m.get("msg", "I've got something for you. Check Missions.")
@@ -1314,7 +1340,7 @@ func _send_offers() -> void:
 						{"label": "Later (it's in Missions)", "call": func(): main.dialog.close()},
 					])
 				else:
-					main.people.message(who, mmsg, "ring")
+					main.people.message(who, mmsg, "notify")
 			return      # one at a time
 
 

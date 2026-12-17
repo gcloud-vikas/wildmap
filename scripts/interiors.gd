@@ -683,7 +683,7 @@ func _build_hospital() -> void:
 	_begin(Vector3(18, 3.4, 14), Color("f1f8f9"), Color("cfd8dc"))
 	_box(Vector3(0, 0.55, -1.5), Vector3(4.0, 1.1, 0.8), Color("80cbc4"))
 	_box(Vector3(0, 1.12, -1.5), Vector3(4.1, 0.06, 0.9), Color("eceff1"), false)
-	_person(Vector3(0, 0, -0.6), PI, {"shirt": Color("e0f7fa"), "pants": Color("4db6ac"), "female": true, "hair_style": 4, "skin": Color("d9a77e")})
+	_person(Vector3(0, 0, -0.6), 0.0, {"shirt": Color("e0f7fa"), "pants": Color("4db6ac"), "female": true, "hair_style": 4, "skin": Color("d9a77e")})
 	_station(Vector3(0, 0, -2.6), 1.6, "DOCTOR", _hospital_menu)
 	for i in 3:
 		var bx := -5.5 + i * 5.5
@@ -716,7 +716,7 @@ func _build_shop(kind: String) -> void:
 	_begin(Vector3(12, 3.2, 10), Color("cfd8dc") if gun else Color("fce4ec"), Color("546e7a") if gun else Color("d7ccc8"))
 	_box(Vector3(0, 0.55, 1.6), Vector3(5.0, 1.1, 0.8), Color("4e342e") if gun else Color("f8bbd0"))
 	_box(Vector3(0, 1.12, 1.6), Vector3(5.1, 0.06, 0.9), Color("212121") if gun else Color("ffffff"), false)
-	_person(Vector3(0, 0, 2.6), PI, {"shirt": Color("37474f") if gun else Color("ad1457"), "female": not gun, "hair_style": 1 if not gun else 2, "beard": gun, "skin": Color("b07a52")})
+	_person(Vector3(0, 0, 2.6), 0.0, {"shirt": Color("37474f") if gun else Color("ad1457"), "female": not gun, "hair_style": 1 if not gun else 2, "beard": gun, "skin": Color("b07a52")})
 	_station(Vector3(0, 0, 0.5), 1.8, "BUY", _shop_menu)
 	if gun:
 		for i in 6:
@@ -745,7 +745,7 @@ func _build_boutique() -> void:
 	# Counter.
 	_box(Vector3(0, 0.55, 2.8), Vector3(4.0, 1.1, 0.8), Color("c77d2e"))
 	_box(Vector3(0, 1.12, 2.8), Vector3(4.1, 0.06, 0.9), Color("3e2723"), false)
-	_person(Vector3(0, 0, 3.7), PI, {"female": true, "hair_style": 12, "skin": Color("b07a52"), "garments": [["f_kurti", 0], ["f_jeans", 0], ["f_necklace", 0]]})
+	_person(Vector3(0, 0, 3.7), 0.0, {"female": true, "hair_style": 12, "skin": Color("b07a52"), "garments": [["f_kurti", 0], ["f_jeans", 0], ["f_necklace", 0]]})
 	_station(Vector3(0, 0, 1.7), 1.8, "SHOP", func(): main.avatar.un_menu(true))
 	# Mannequins wearing the whole collection, mixed into looks, on little plinths:
 	# women's looks along the left wall, men's along the right.
@@ -871,7 +871,7 @@ func _build_pub() -> void:
 	_box(Vector3(0, 1.12, 3.8), Vector3(7.1, 0.06, 0.9), Color("8d6e63"), false)
 	for i in 6:
 		_box(Vector3(-2.5 + i, 1.6, 5.85), Vector3(0.3, 0.6, 0.2), [Color("2e7d32"), Color("c62828"), Color("f9a825")][i % 3], false)
-	_person(Vector3(0, 0, 4.7), PI, {"shirt": Color("212121"), "female": false, "facial": 4, "top": 1})
+	_person(Vector3(0, 0, 4.7), 0.0, {"shirt": Color("212121"), "female": false, "facial": 4, "top": 1})
 	_station(Vector3(0, 0, 2.6), 1.8, "ORDER", _pub_menu)
 	_box(Vector3(-4.5, 0.01, -1.5), Vector3(5.0, 0.02, 5.0), Color("1a237e"), false)
 	for k in 3:

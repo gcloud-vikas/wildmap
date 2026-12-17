@@ -203,9 +203,18 @@ def build(item_id, it, bare):
         idx = ndimage.distance_transform_edt(~sa, return_distances=False, return_indices=True)
         filled = rgba[:, side, :3][idx[0], idx[1]]
         rgba[:, side, :3] = np.where(sa[..., None], rgba[:, side, :3], filled)
-    rgba[:, :, 3] = alpha * 255
+    # The 3D shape is built from 2 cm voxels, so its faces can reach up to one
+    # voxel past the drawn outline; the shader cuts away texels outside the
+    # cloth, which left notches and see-through slits at edges and corners.
+    # The texture's cloth area is grown by one voxel so every face is covered.
+    grow = int(np.ceil(VOX * PPM)) + 1
+    rgba[:, :, 3] = ndimage.binary_dilation(alpha, iterations=grow) * 255
     # Bleed colour into transparent pixels so filtering never darkens edges.
-    a2 = alpha.copy()
+    # Colours come from a few pixels inside the outline: the drawn edge itself
+    # is a light/dark outline that streaked when stretched over edge faces.
+    a2 = ndimage.binary_erosion(alpha, iterations=4)
+    if not a2.any():
+        a2 = alpha.copy()
     idx = ndimage.distance_transform_edt(~a2, return_distances=False, return_indices=True)
     rgba[:, :, :3] = rgba[:, :, :3][idx[0], idx[1]]
     tex = Image.fromarray(rgba, "RGBA").resize((int(1500 * ATLAS_SCALE), int(1200 * ATLAS_SCALE)), Image.LANCZOS)

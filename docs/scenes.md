@@ -10,6 +10,14 @@ Content rule (agreed with Vikas, 2026-12-15): romance stays non-explicit.
 - Love: under the blanket, lights down, cuddle and a kiss, fade to black, morning. Bodies stay still;
   nothing that shows or suggests sex on screen.
 
+## Added 2026-12-17 (for 0.14.3)
+| Scene | Where it plays |
+|---|---|
+| arrival (+1 line) | Opening, after the ferry: Sam waves you in at the pier (no longer replayed by c1_1) |
+| pickup_drive | Opening: Sam drives you into town (set "car") |
+| park_lunch | Opening: samosas in the park; Sam gives you the taxi keys -> game starts with c1_3 |
+| ph_arcade, ph_trampoline, ph_ballpit, ph_golf | VI Games Playhouse: each game you pay for plays its own scene (set "playhouse": arcade, trampolines, ball pit, mini golf). Beat "bounce" added. |
+
 ## Done (0.11.0)
 | Scene | Where it plays |
 |---|---|

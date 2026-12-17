@@ -160,7 +160,7 @@ func un_menu(in_store: bool, back: Callable = Callable()) -> void:
 		main.dialog.close()
 		if back.is_valid():
 			back.call()})
-	main.dialog.open("Untitled Needleworks", rows, "Handmade fashion. Every piece carries the leather patch.\nMix them any way you like, in any colour." if in_store else "Your Needleworks pieces")
+	_un_open("Untitled Needleworks", rows, "Handmade fashion. Every piece carries the leather patch.\nMix them any way you like, in any colour." if in_store else "Your Needleworks pieces")
 
 
 func _un_item_menu(i: int, in_store: bool, back: Callable) -> void:
@@ -178,7 +178,7 @@ func _un_item_menu(i: int, in_store: bool, back: Callable) -> void:
 			main.ui.toast("Bought: %s" % it.name)
 			un_wear(i)
 			_un_item_menu(i, in_store, back)})
-		rows.append({"label": "Try it on", "sub": "See it on you before buying", "call": func():
+		rows.append({"label": "Take it off" if wearing else "Try it on", "sub": "Trying it on (not bought yet)" if wearing else "See it on you before buying", "call": func():
 			if wearing:
 				un_take_off(i)
 			else:
@@ -194,13 +194,34 @@ func _un_item_menu(i: int, in_store: bool, back: Callable) -> void:
 			_un_item_menu(i, in_store, back)})
 	rows.append({"label": "Colour", "value": Garment.COLOURS[un_colour(i)][0], "sub": "Tap to change (free)", "call": func():
 		un_set_colour(i, (un_colour(i) + 1) % Garment.COLOURS.size())
-		_un_item_menu(i, in_store, back)})
+		_un_item_menu(i, in_store, back),
+		"prev": func():
+			un_set_colour(i, (un_colour(i) - 1 + Garment.COLOURS.size()) % Garment.COLOURS.size())
+			_un_item_menu(i, in_store, back)})
 	rows.append({"label": "Back", "call": func():
 		# Leaving the store: a try-on you didn't buy comes off.
 		if not un_owns(i) and un_worn().any(func(p): return p[0] == i):
 			un_take_off(i)
 		un_menu(in_store, back)})
-	main.dialog.open(it.name, rows, "%s · Untitled Needleworks" % SLOT_NAMES.get(un_slot(i), ""))
+	_un_open(it.name, rows, "%s · Untitled Needleworks" % SLOT_NAMES.get(un_slot(i), ""))
+
+
+# The Needleworks menus sit on the left with you shown on the right (like the
+# character creator), so trying a piece on, or a colour, is visible at once.
+func _un_open(title: String, rows: Array, msg: String) -> void:
+	var d = main.dialog
+	d.big_title = false
+	d.transparent = true
+	d.left = true
+	d.open(title, rows, msg, func():
+		main.preview_avatar(false)
+		# Leaving without buying: a try-on you didn't buy comes off.
+		var keep := un_worn().filter(func(p): return un_owns(p[0]))
+		if keep.size() != un_worn().size():
+			_set_worn(keep)
+			_apply())
+	if not main.avatar_preview:
+		main.preview_avatar(true)
 
 
 const HAIR_TEX := ["Smooth", "Strands", "Highlights", "Ombre"]
@@ -346,16 +367,21 @@ func _apply() -> void:
 
 # price > 0: a shop visit, charged only if you change something.
 # mode: "all" (character creator), "clothes" (shop / wardrobe), "hair" (salon).
-func open(title: String, price: int, done: Callable, mode := "all") -> void:
+var _back := Callable()
+
+
+# back: a "Back" row to the step before (new game: your profile).
+func open(title: String, price: int, done: Callable, mode := "all", back := Callable()) -> void:
 	_mode = mode
 	_done = done
+	_back = back
 	_price = price
 	_start_idx = _idx.duplicate()
 	_show(title)
 
 
-func _cycle(key: String, n: int, title: String) -> void:
-	_idx[key] = (_idx[key] + 1) % n
+func _cycle(key: String, n: int, title: String, step := 1) -> void:
+	_idx[key] = (int(_idx[key]) + step + n) % n
 	# Changing your basics takes off the Needleworks piece over them.
 	if key in ["top", "shirt", "pattern", "print"]:
 		_un_clear(["top"])
@@ -383,45 +409,65 @@ func _show(title: String) -> void:
 				_idx.beard = 0
 			_apply()
 			_show(title)})
-		rows.append({"label": "Skin tone", "value": "%d / %d" % [_idx.skin + 1, SKINS.size()], "call": func(): _cycle("skin", SKINS.size(), title)})
-		rows.append({"label": "Build", "value": BUILDS[_idx.build][0], "call": func(): _cycle("build", BUILDS.size(), title)})
+		rows.append({"label": "Skin tone", "value": "%d / %d" % [_idx.skin + 1, SKINS.size()], "call": func(): _cycle("skin", SKINS.size(), title), "prev": func(): _cycle("skin", SKINS.size(), title, -1)})
+		rows.append({"label": "Build", "value": BUILDS[_idx.build][0], "call": func(): _cycle("build", BUILDS.size(), title), "prev": func(): _cycle("build", BUILDS.size(), title, -1)})
 		rows.append({"label": "Interested in", "sub": "Who you can date", "value": interested_in_label(), "call": func():
 			_idx.interest = (int(_idx.get("interest", 0)) + 1) % INTERESTS.size()
-			_show(title)})
+			_show(title),
+			"prev": func():
+				_idx.interest = (int(_idx.get("interest", 0)) + INTERESTS.size() - 1) % INTERESTS.size()
+				_show(title)})
 	if _mode in ["all", "hair"]:
-		rows.append({"label": "Hair style", "value": STYLES[_idx.style], "call": func(): _cycle("style", STYLES.size(), title)})
-		rows.append({"label": "Hair colour", "value": "%d / %d" % [_idx.hair + 1, HAIRS.size()], "call": func(): _cycle("hair", HAIRS.size(), title)})
-		rows.append({"label": "Hair type", "value": HAIR_TYPES[int(_idx.get("hair_type", 0))], "call": func(): _cycle("hair_type", HAIR_TYPES.size(), title)})
-		rows.append({"label": "Hair texture", "value": HAIR_TEX[int(_idx.get("hair_tex", 0))], "call": func(): _cycle("hair_tex", HAIR_TEX.size(), title)})
+		rows.append({"label": "Hair style", "value": STYLES[_idx.style], "call": func(): _cycle("style", STYLES.size(), title), "prev": func(): _cycle("style", STYLES.size(), title, -1)})
+		rows.append({"label": "Hair colour", "value": "%d / %d" % [_idx.hair + 1, HAIRS.size()], "call": func(): _cycle("hair", HAIRS.size(), title), "prev": func(): _cycle("hair", HAIRS.size(), title, -1)})
+		rows.append({"label": "Hair type", "value": HAIR_TYPES[int(_idx.get("hair_type", 0))], "call": func(): _cycle("hair_type", HAIR_TYPES.size(), title), "prev": func(): _cycle("hair_type", HAIR_TYPES.size(), title, -1)})
+		rows.append({"label": "Hair texture", "value": HAIR_TEX[int(_idx.get("hair_tex", 0))], "call": func(): _cycle("hair_tex", HAIR_TEX.size(), title), "prev": func(): _cycle("hair_tex", HAIR_TEX.size(), title, -1)})
 		if _idx.female == 0:
-			rows.append({"label": "Facial hair", "value": FACIAL[int(_idx.beard)], "call": func(): _cycle("beard", FACIAL.size(), title)})
+			rows.append({"label": "Facial hair", "value": FACIAL[int(_idx.beard)], "call": func(): _cycle("beard", FACIAL.size(), title), "prev": func(): _cycle("beard", FACIAL.size(), title, -1)})
 		rows.append({"label": "Lip colour", "value": "Natural" if int(_idx.lips) < 0 else "%d / %d" % [int(_idx.lips) + 1, LIPS.size()], "call": func():
 			_idx.lips = int(_idx.lips) + 1
 			if _idx.lips >= LIPS.size():
 				_idx.lips = -1
 			_apply()
-			_show(title)})
-		rows.append({"label": "Eye colour", "value": "%d / %d" % [int(_idx.eyes) + 1, EYES.size()], "call": func(): _cycle("eyes", EYES.size(), title)})
+			_show(title),
+			"prev": func():
+				_idx.lips = int(_idx.lips) - 1
+				if _idx.lips < -1:
+					_idx.lips = LIPS.size() - 1
+				_apply()
+				_show(title)})
+		rows.append({"label": "Eye colour", "value": "%d / %d" % [int(_idx.eyes) + 1, EYES.size()], "call": func(): _cycle("eyes", EYES.size(), title), "prev": func(): _cycle("eyes", EYES.size(), title, -1)})
 	if _mode in ["all", "clothes"]:
-		rows.append({"label": "Outfit style", "value": TOPS[int(_idx.top)], "call": func(): _cycle("top", TOPS.size(), title)})
-		rows.append({"label": "Top", "sub": "Colour", "value": "%d / %d" % [_idx.shirt + 1, SHIRTS.size()], "call": func(): _cycle("shirt", SHIRTS.size(), title)})
+		rows.append({"label": "Outfit style", "value": TOPS[int(_idx.top)], "call": func(): _cycle("top", TOPS.size(), title), "prev": func(): _cycle("top", TOPS.size(), title, -1)})
+		rows.append({"label": "Top", "sub": "Colour", "value": "%d / %d" % [_idx.shirt + 1, SHIRTS.size()], "call": func(): _cycle("shirt", SHIRTS.size(), title), "prev": func(): _cycle("shirt", SHIRTS.size(), title, -1)})
 		rows.append({"label": "Pattern", "value": PATTERNS[int(_idx.get("pattern", 0))], "call": func():
 			_idx["pattern"] = (int(_idx.get("pattern", 0)) + 1) % PATTERNS.size()
 			_apply()
-			_show(title)})
-		rows.append({"label": "Print", "sub": "On tees, tanks, hoodies", "value": PRINTS[int(_idx.get("print", 0))], "call": func(): _cycle("print", PRINTS.size(), title)})
-		rows.append({"label": "Bottoms", "value": BOTTOMS[_idx.bottom], "call": func(): _cycle("bottom", BOTTOMS.size(), title)})
-		rows.append({"label": "Belt", "value": BELTS[int(_idx.get("belt", 0))], "call": func(): _cycle("belt", BELTS.size(), title)})
-		rows.append({"label": "Bottoms colour", "value": "%d / %d" % [_idx.pants + 1, PANTS.size()], "call": func(): _cycle("pants", PANTS.size(), title)})
-		rows.append({"label": "Shoes", "value": SHOE_TYPES[int(_idx.shoe)], "call": func(): _cycle("shoe", SHOE_TYPES.size(), title)})
-		rows.append({"label": "Shoe colour", "value": "%d / %d" % [_idx.shoes + 1, SHOES.size()], "call": func(): _cycle("shoes", SHOES.size(), title)})
-		rows.append({"label": "Glasses", "value": GLASSES[int(_idx.glasses)], "call": func(): _cycle("glasses", GLASSES.size(), title)})
+			_show(title),
+			"prev": func():
+				_idx["pattern"] = (int(_idx.get("pattern", 0)) + PATTERNS.size() - 1) % PATTERNS.size()
+				_apply()
+				_show(title)})
+		rows.append({"label": "Print", "sub": "On tees, tanks, hoodies", "value": PRINTS[int(_idx.get("print", 0))], "call": func(): _cycle("print", PRINTS.size(), title), "prev": func(): _cycle("print", PRINTS.size(), title, -1)})
+		rows.append({"label": "Bottoms", "value": BOTTOMS[_idx.bottom], "call": func(): _cycle("bottom", BOTTOMS.size(), title), "prev": func(): _cycle("bottom", BOTTOMS.size(), title, -1)})
+		rows.append({"label": "Belt", "value": BELTS[int(_idx.get("belt", 0))], "call": func(): _cycle("belt", BELTS.size(), title), "prev": func(): _cycle("belt", BELTS.size(), title, -1)})
+		rows.append({"label": "Bottoms colour", "value": "%d / %d" % [_idx.pants + 1, PANTS.size()], "call": func(): _cycle("pants", PANTS.size(), title), "prev": func(): _cycle("pants", PANTS.size(), title, -1)})
+		rows.append({"label": "Shoes", "value": SHOE_TYPES[int(_idx.shoe)], "call": func(): _cycle("shoe", SHOE_TYPES.size(), title), "prev": func(): _cycle("shoe", SHOE_TYPES.size(), title, -1)})
+		rows.append({"label": "Shoe colour", "value": "%d / %d" % [_idx.shoes + 1, SHOES.size()], "call": func(): _cycle("shoes", SHOES.size(), title), "prev": func(): _cycle("shoes", SHOES.size(), title, -1)})
+		rows.append({"label": "Glasses", "value": GLASSES[int(_idx.glasses)], "call": func(): _cycle("glasses", GLASSES.size(), title), "prev": func(): _cycle("glasses", GLASSES.size(), title, -1)})
 		for ak in ACC_KEYS:
 			var key: String = ak[0]
-			rows.append({"label": ak[1], "value": "On" if int(_idx[key]) == 1 else "Off", "call": func(): _cycle(key, 2, title)})
-		rows.append({"label": "Hat", "value": HATS[_idx.hat], "call": func(): _cycle("hat", HATS.size(), title)})
+			rows.append({"label": ak[1], "value": "On" if int(_idx[key]) == 1 else "Off", "call": func(): _cycle(key, 2, title), "prev": func(): _cycle(key, 2, title, -1)})
+		rows.append({"label": "Hat", "value": HATS[_idx.hat], "call": func(): _cycle("hat", HATS.size(), title), "prev": func(): _cycle("hat", HATS.size(), title, -1)})
 		if _idx.hat > 0:
-			rows.append({"label": "Hat colour", "value": "%d / %d" % [_idx.hatc + 1, HAT_COLORS.size()], "call": func(): _cycle("hatc", HAT_COLORS.size(), title)})
+			rows.append({"label": "Hat colour", "value": "%d / %d" % [_idx.hatc + 1, HAT_COLORS.size()], "call": func(): _cycle("hatc", HAT_COLORS.size(), title), "prev": func(): _cycle("hatc", HAT_COLORS.size(), title, -1)})
+	if _back.is_valid():
+		rows.append({"label": "Back: your profile", "call": func():
+			var b := _back
+			main.dialog.on_close = Callable()
+			main.dialog.close()
+			main.preview_avatar(false)
+			b.call()})
 	rows.append({"label": "Done" if _price == 0 else "Pay  $%d" % _price, "color": Color("2e7d32"), "call": _finish})
 	if _price > 0:
 		rows.append({"label": "Cancel", "call": func():

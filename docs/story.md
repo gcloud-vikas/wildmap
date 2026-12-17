@@ -21,7 +21,7 @@ in between. Mission calls arrive at real times of day; some missions are night-o
 
 | # | Chapter | Where | Missions | Outline |
 |---|---------|-------|----------|---------|
-| 1 | Fresh off the ferry | City | 8 | You arrive with $100 and a phone. Cousin Sam gets you started: food, clothes, a taxi shift, your first cheap room. Ends meeting Marco at the garage. |
+| 1 | Fresh off the ferry | City | 8 | You arrive with $100 and a phone. The opening film (mainland, Sam's call, ferry) runs on: Sam meets you at the pier, drives you into town, you eat together in the park and he hands you the taxi keys, so the game starts with your first job (c1_3 First Shift) in hand and c1_1 done. Then clothes from your first pay (c1_2), your first cheap room (c1_4). Ends meeting Marco at the garage. |
 | 2 | Garage days | City | 9 | Marco's crew: deliveries, getaway driving, night street races against rival racer Dex; the rare-car hunt begins. |
 | 3 | Turf war | City | 10 | Red Cobras vs Blue Wolves both pull you in; a betrayal; you choose Cobras, Wolves or neither — each choice has its own last 3 missions. |
 | 4 | Coastline | South coast, ports | 9 | Detective Asha recruits you against smugglers: Smugglers' Cove, Harbor Point, shipwreck dive, pier chase, lighthouse ambush. |

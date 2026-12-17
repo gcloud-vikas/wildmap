@@ -68,6 +68,11 @@ func _physics_process(delta: float) -> void:
 				main.npcs._ambush_t = 99999.0
 				main.traffic.count = 0
 				main.traffic.clear_all()
+				# A call left ringing from the saved game would hold the screen
+				# (calls now come back until answered): decline it.
+				if main.papps.ringing:
+					main.papps._decline()
+				main.dialog.close()
 			if t > 1.5:
 				_check("player stands on ground at spawn", p.is_on_floor(), str(p.global_position))
 				_p0 = p.global_position

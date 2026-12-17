@@ -198,24 +198,19 @@ func _school_menu() -> void:
 
 func _play_menu() -> void:
 	var rows: Array = []
-	for it in [["Dice Dash arcade", 5, "Roll, dash, high score!"], ["Trampolines", 8, "Bounce for half an hour"], ["Ball pit dive", 3, "Yes, adults too"], ["Mini golf", 6, "Nine crazy holes"]]:
+	# Each game plays its own short scene (you playing it), then the result.
+	for it in [["Dice Dash arcade", 5, "Roll, dash, high score!", "ph_arcade", "New high score on Dice Dash: %d!"], ["Trampolines", 8, "Bounce for half an hour", "ph_trampoline", "Boing! Your legs are jelly."], ["Ball pit dive", 3, "Yes, adults too", "ph_ballpit", "Diving into a sea of balls. Pure joy."], ["Mini golf", 6, "Nine crazy holes", "ph_golf", "Hole in one on the windmill hole!"]]:
 		var item: Array = it
 		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
 			main.money -= int(item[1])
 			main.dialog.close()
-			main.interiors.fade(func():
+			main.people.scene(item[3], "", [], func():
 				main.sky.set_hour(fmod(main.sky.hour + 0.5, 24.0))
 				main.life.energy = maxf(0.0, main.life.energy - 6.0)
-				var msg: String = ["New high score on Dice Dash: %d!" % randi_range(4000, 9999), "Boing! Your legs are jelly.", "You found a ball pit sock. Not yours.", "Hole in one on the windmill hole!"][rows.size() % 4]
-				if String(item[0]).begins_with("Dice"):
-					msg = "New high score on Dice Dash: %d!" % randi_range(4000, 9999)
-				elif String(item[0]).begins_with("Tramp"):
-					msg = "Boing! Your legs are jelly."
-				elif String(item[0]).begins_with("Ball"):
-					msg = "Diving into a sea of balls. Pure joy."
-				else:
-					msg = "Hole in one on the windmill hole!"
-				main.ui.toast(msg), 1.2)})
+				var msg: String = item[4]
+				if msg.contains("%d"):
+					msg = msg % randi_range(4000, 9999)
+				main.ui.toast(msg))})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open("VI Games Playhouse", rows, "Games, bouncy castle, ball pit and slides. Kids play free!")
 
@@ -224,7 +219,7 @@ func _play_menu() -> void:
 # Pure scenery: no physics, nothing can hit or hurt them.
 func _update_kids(delta: float) -> void:
 	for k in _kids:
-		if is_instance_valid(k):
+		if is_instance_valid(k) and k.has_method("animate"):
 			k.animate(delta)
 	var pp: Vector3 = main.player.global_position
 	var where := ""
@@ -263,8 +258,12 @@ func _update_kids(delta: float) -> void:
 		add_child(kid)
 		kid.build(lk)
 		kid.scale = Vector3.ONE * r.randf_range(0.55, 0.68)
-		var local := Vector3(r.randf_range(-14, 14), 0, r.randf_range(1, 17))
-		kid.global_position = main.people._ground(pl.pos + b * local)
+		# Two kids bounce on top of the bouncy castle; the rest stand on open
+		# ground (never inside the slide, swings, ball pit or each other).
+		if where == "playhouse" and i < 2:
+			kid.global_position = pl.pos + b * Vector3(-10.0 + (i * 2 - 1) * 1.4, 1.3, 6.0 + (i * 2 - 1) * 0.9)
+		else:
+			kid.global_position = _kid_spot(pl.pos, b, r)
 		kid.rotation.y = r.randf() * TAU
 		match i % 4:
 			0:
@@ -275,7 +274,11 @@ func _update_kids(delta: float) -> void:
 				kid.mode = "sit_ground"
 			3:
 				kid.play("kick", 9999.0)
+		if where == "playhouse" and i < 2:
+			kid.mode = "idle"
+			kid.play("cheer", 9999.0)
 		_kids.append(kid)
+		_kids.append(_kid_body(kid))
 	if where == "school":
 		var tl: Dictionary = main.npcs._look("civ", -1, pl.pos)
 		tl["pregnant"] = false
@@ -286,6 +289,46 @@ func _update_kids(delta: float) -> void:
 		t.rotation.y = pl.yaw + PI
 		t.hold("point")
 		_kids.append(t)
+
+
+# A clear spot for a kid: nothing solid there (slide, swings, ball pit,
+# carousel, walls) and not on top of another kid.
+func _kid_spot(c: Vector3, b: Basis, r: RandomNumberGenerator) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.7, 1.0, 0.7)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	var p := Vector3.ZERO
+	for tries in 24:
+		p = main.people._ground(c + b * Vector3(r.randf_range(-15, 15), 0, r.randf_range(1, 17)))
+		q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 0.8, 0))
+		if not space.intersect_shape(q, 1).is_empty():
+			continue
+		var near := false
+		for k in _kids:
+			if is_instance_valid(k) and k is Node3D and k.global_position.distance_to(p) < 1.2:
+				near = true
+				break
+		if not near:
+			return p
+	return p
+
+
+# Kids are solid (you bump into them, cars stop) but nothing can hurt them:
+# a plain body with no health, separate from the scaled-down figure.
+func _kid_body(kid: Node3D) -> StaticBody3D:
+	var sb := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	var sc: float = kid.scale.x
+	cap.radius = 0.22
+	cap.height = 1.75 * sc
+	cs.shape = cap
+	sb.add_child(cs)
+	add_child(sb)
+	sb.global_position = kid.global_position + Vector3.UP * cap.height * 0.5
+	return sb
 
 
 func _snack_menu() -> void:

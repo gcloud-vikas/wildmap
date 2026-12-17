@@ -770,3 +770,15 @@ Vikas said "include all these" for the 10-point list. Code done:
   tests/audio_pad_test.gd checks all 33 sounds (12 loops). Rule: any AudioStreamWAV made in code must be padded.
 - How to symbolise next time: download the symbols zip above, `llvm-symbolizer --obj=arm64-v8a/libgodot_android.so <offsets>`.
 - 2026-12-17: version 0.14.2 (1402) set with Vikas's ok, for the sound-crash fix.
+
+## 2026-12-17: 0.14.2 feedback (code only, not built)
+- Calls: phone_apps._show_call re-shows the call after any other box closes (ring loop), X/back declines, incoming_call waits out cutscenes; story._send_offers waits for a free screen instead of a fake "is calling" toast.
+- Shopkeepers behind counters were built with yaw PI (facing the wall): now 0.0 (yaw 0 = facing -Z, toward the room).
+- Needleworks menus use avatar._un_open (left panel + main.preview_avatar); closing removes unbought try-ons.
+- Fashion importer: alpha dilated by ceil(VOX*PPM)+1 px (hull faces reach one voxel past the outline), colour bleed from a 4 px eroded core. Re-run importer + godot --import after changes.
+- Opening: play_intro = intro_city, intro_call, intro_ferry, arrival, pickup_drive, park_lunch; story._first_job marks c1_1 done (+$50, fed) and starts c1_3. c1_3 after c1_1 (day 0), c1_2 after c1_3, c1_4 after c1_2. c1_1 no longer has the arrival start scene.
+- dialog_ui: a row with "prev" draws < value > arrows (left hit = prev, right = call). avatar._cycle(key, n, title, step). avatar.open(..., back) adds "Back: your profile"; main._new_game_profile/_new_game_look.
+- npc._check_stuck: no progress for 2 s -> reverse; 3rd time and >30 m from you -> back to the corner/roam centre. Roam points must be in line of sight.
+- landmarks: kids placed with a physics box test (_kid_spot), each gets a StaticBody3D capsule (_kid_body, no health). city_gen: front-middle lamp shifted 4.5 m on SCHOOL/PLAYHOUSE blocks.
+- cutscene: set "playhouse", beat "bounce", prop "golf_ball", kid speakers captioned "Kid". landmarks._play_menu plays ph_* scenes.
+- auto_test step 0 declines a leftover ringing call (calls now persist until answered).

@@ -137,3 +137,15 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-17) 0.14.1 GitHub build failed: Maven Central 429 Too Many Requests -> Gradle cache, Google mirror, 3 tries per export.
 - (2026-12-17) 0.14.1 problem reports (two crashes, same place) -> tombstone symbolised: Godot reading past the end of our looping sound buffers in the audio thread. Fixed in audio.gd (padding); waiting for his "build" (0.14.2).
 - (2026-12-17) "ok" to the 0.14.2 bump -> version 0.14.2 (1402) + docs/releases/v0.14.2.md; Vikas runs the GitHub workflow.
+- (2026-12-17) 0.14.2 feedback -> fixed in code (not built):
+  - "After every mission it shows calling but I can't receive" -> calls wait for a free screen, the call screen comes back after any box covering it, X = decline, never over a scene.
+  - "In the UN showroom someone stands turned back" -> shopkeepers in boutique, shops, hospital and pub faced the wall; now face the room.
+  - "Try it on doesn't work" -> it worked but the menu covered you; Needleworks menus now show you beside them (preview camera); try-ons come off if you leave without buying.
+  - "Clothes not connected, gaps at corners" -> importer grows the cloth area by one voxel and takes edge colours from inside the outline.
+  - "Ship -> park -> Sam's mission takes me back to the docks; instead Sam picks you up, drops you at the park, you eat, he hands you a job, game starts with the job" -> done (pier, drive, park lunch scenes; c1_3 active at start; c1_2 after c1_3).
+  - "Arrow keys in menus to go back and forth" -> < > on every option row (creator, settings, profile, Needleworks colour) + Back from your look to your profile.
+  - "People walking facing walls" -> stuck pedestrians turn back after 2 s, reset out of sight if needed.
+  - "Playhouse kids stuck inside blocks; we pass through kids" -> kids only on clear ground (two on the bouncy castle), each solid; can't be hurt.
+  - "Light pole at the Playhouse entrance" -> lamp moved beside the gate (school too).
+  - "A video scene for each game" -> four Playhouse scenes.
+  - Console showed "Text to Speech not initialized" -> his phone's speech engine is off; retries cut to 2.

@@ -35,22 +35,23 @@ static func main_story() -> Array:
 		["note", "ate", "Eat something — a food stall (orange F on the map) or the café"],
 		["talk", "sam", "Better? Save my number. If you need anything, call me. The PHONE has a map."],
 	], 50, 1))
-	L.append(_m("c1_2", "Dress the Part", "sam", ["c1_1"], 0, "You can't walk around in ferry clothes, {name}. Threads Clothing, by the park. My treat ($80).", [
+	L.append(_m("c1_2", "Dress the Part", "sam", ["c1_3"], 0, "First pay day! But you can't drive people around in ferry clothes, {name}. Threads Clothing, by the park. I'll add $80.", [
 		["money", 80],
 		["goto", "clothes", "Go to Threads Clothing"],
 		["talk", "sam", "Pick something that says 'I live here now'. Tap BUY at the counter inside."],
 		["note", "bought_clothes", "Buy an outfit inside (BUY at the counter)"],
 		["talk", "sam", "Much better. You almost look like a local."],
 	], 0, 1))
-	L.append(_m("c1_3", "First Shift", "sam", ["c1_2"], 1, "Need cash? Taxi company's always short of drivers. Take a cab, do a few fares (Jobs app).", [
+	# The game starts with this one in hand (story.on_new_game, after the lunch scene).
+	L.append(_m("c1_3", "First Shift", "sam", ["c1_1"], 0, "Need cash? Taxi company's always short of drivers. Take a cab, do a few fares (Jobs app).", [
 		["car", "taxi", "spawn+10,4"],
-		["getin", "Get in the taxi Sam left for you"],
+		["getin", "Get in the taxi Sam left for you by the park"],
 		["drive", "mall", "Drive your first fare to the Wildmap Mall"],
 		["drive", "hospital", "Next fare: the hospital"],
 		["drive", "police", "Last one: the police station"],
 		["talk", "sam", "See? Easy money. The Jobs app has more whenever you need it."],
 	], 150, 2))
-	L.append(_m("c1_4", "A Roof Over Your Head", "sam", ["c1_3"], 1, "You can't sleep on my sofa forever! The City Loft by the garage is cheap. Go see it.", [
+	L.append(_m("c1_4", "A Roof Over Your Head", "sam", ["c1_2"], 1, "You can't sleep on my sofa forever! The City Loft by the garage is cheap. Go see it.", [
 		["goto", "home", "Look at the City Loft (by the garage)"],
 		["talk", "sam", "It's small, but it's yours if you buy it. Sleep there, keep your clothes, store food in the fridge."],
 		["talk", "sam", "The guy who runs the garage next door, Marco — he's looking for drivers. Good money. Careful though."],

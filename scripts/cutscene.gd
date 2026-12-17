@@ -175,7 +175,8 @@ func _process(delta: float) -> void:
 			var who: int = ln[0]
 			var txt: String = ln[1]
 			if who >= 0 and who < _cast.size():
-				_caption.text = "%s: %s" % [_cast[who].name, txt]
+				var nm: String = _cast[who].name if _cast[who].name != "" else ("Kid" if _cast[who].get("kid", false) else "")
+				_caption.text = ("%s: %s" % [nm, txt]) if nm != "" else txt
 				if who > 0 and main != null and main.voice != null:
 					main.voice.say(txt, _cast[who].get("id", ""), _cast[who].female)
 			else:
@@ -653,6 +654,12 @@ func _beat(who: int, act: String, arg) -> void:
 			hm.position += arg
 		"move_to":
 			_moving[hm] = arg
+		"bounce":
+			# Trampoline: up and down arg times.
+			var y0: float = hm.position.y
+			var twb := create_tween().set_loops(int(arg))
+			twb.tween_property(hm, "position:y", y0 + 0.9, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			twb.tween_property(hm, "position:y", y0, 0.32).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		"turn":
 			hm.rotation.y = deg_to_rad(float(arg))
 		"turn_lie":
@@ -811,6 +818,8 @@ func _prop(name: String, pos: Vector3) -> void:
 			mb.add_box(Vector3(0, 0.45, 0), Vector3(0.7, 0.25, 0.45), Color("81d4fa"))
 			mb.add_box(Vector3(0, 0.6, 0), Vector3(0.62, 0.06, 0.38), Color("fafafa"))
 			mb.add_box(Vector3(0, 0.16, 0), Vector3(0.6, 0.32, 0.4), Color("eceff1"))
+		"golf_ball":
+			mb.add_box(Vector3.ZERO, Vector3(0.07, 0.07, 0.07), Color("ffffff"))
 		"ball":
 			mb.add_box(Vector3.ZERO, Vector3(0.24, 0.24, 0.24), Color("fafafa"))
 			mb.add_box(Vector3.ZERO, Vector3(0.25, 0.08, 0.25), Color("1e88e5"))
@@ -1251,6 +1260,38 @@ func _build_set(set_name: String, time: String) -> void:
 			_main_light = _light(Vector3(0, 2.8, 2.0), Color("ffe0b2"), 1.0, 9.0)
 			for t in [Vector3(-2, 0, 1.5), Vector3(1.5, 0, 2.0)]:
 				_box(t + Vector3(0, 0.75, 0), Vector3(1.0, 0.06, 1.0), Color("6d4c41"))
+		"playhouse":
+			# Inside the VI Games Playhouse: arcade (left back), trampolines
+			# (middle back), ball pit (right), mini golf (front).
+			_walls(Vector3(18, 4.2, 14), Color("ede7f6"), Color("4527a0"))
+			var stripes := [Color("ef5350"), Color("ffca28"), Color("66bb6a"), Color("29b6f6"), Color("ec407a"), Color("ffa726")]
+			for k in 6:
+				_box(Vector3(-7.5 + k * 3.0, 3.6, -6.9), Vector3(2.8, 1.0, 0.05), stripes[k])
+			for k in 3:
+				var ax := -7.4 + k * 1.2
+				_box(Vector3(ax, 0.95, -5.6), Vector3(1.0, 1.9, 0.8), Color("1a1a2e"))
+				_box(Vector3(ax, 1.45, -5.19), Vector3(0.8, 0.6, 0.03), [Color("40c4ff"), Color("ff4081"), Color("ffeb3b")][k])
+				_box(Vector3(ax, 1.0, -5.05), Vector3(0.9, 0.08, 0.35), Color("37474f"))
+				_box(Vector3(ax, 2.05, -5.6), Vector3(1.0, 0.3, 0.82), stripes[k])
+			_light(Vector3(-6.2, 2.2, -4.2), Color("80d8ff"), 1.4, 5.0)
+			for tx in [-1.6, 1.6]:
+				_box(Vector3(tx, 0.2, -4.0), Vector3(3.0, 0.4, 3.0), Color("1565c0"))
+				_box(Vector3(tx, 0.41, -4.0), Vector3(2.5, 0.04, 2.5), Color("212121"))
+			for e in [[Vector3(6.0, 0.3, -5.4), Vector3(4.0, 0.6, 0.2)], [Vector3(6.0, 0.3, -1.6), Vector3(4.0, 0.6, 0.2)], [Vector3(4.1, 0.3, -3.5), Vector3(0.2, 0.6, 4.0)], [Vector3(7.9, 0.3, -3.5), Vector3(0.2, 0.6, 4.0)]]:
+				_box(e[0], e[1], Color("29b6f6"))
+			var rb := RandomNumberGenerator.new()
+			rb.seed = 66
+			for k in 140:
+				_box(Vector3(rb.randf_range(4.35, 7.65), rb.randf_range(0.08, 0.45), rb.randf_range(-5.15, -1.85)), Vector3(0.18, 0.18, 0.18), [Color("ef5350"), Color("ffca28"), Color("66bb6a"), Color("29b6f6"), Color("ec407a")][k % 5])
+			_box(Vector3(-1.0, 0.015, 3.5), Vector3(9.0, 0.03, 1.6), Color("43a047"))
+			_box(Vector3(-1.0, 0.06, 2.65), Vector3(9.0, 0.12, 0.1), Color("ffffff"))
+			_box(Vector3(-1.0, 0.06, 4.35), Vector3(9.0, 0.12, 0.1), Color("ffffff"))
+			_box(Vector3(-5.0, 0.035, 3.5), Vector3(0.14, 0.02, 0.14), Color("111111"))
+			_box(Vector3(-5.6, 0.9, 3.5), Vector3(0.8, 1.8, 1.0), Color("ffca28"))
+			_box(Vector3(-5.6, 2.0, 3.5), Vector3(0.9, 0.5, 1.1), Color("e53935"))
+			for bl in 2:
+				_box(Vector3(-5.05, 1.4, 3.5), Vector3(0.05, 2.0, 0.22), Color("fafafa"), Basis(Vector3.RIGHT, bl * PI / 2.0 + 0.4))
+			_main_light = _light(Vector3(0, 3.8, 0), Color("fff3e0"), 1.3, 14.0)
 		"games":
 			_walls(Vector3(8, 3.0, 8), Color("efe6d8"), Color("a1887f"))
 			_box(Vector3(0, 0.45, 0), Vector3(1.6, 0.06, 1.6), Color("6d4c41"))

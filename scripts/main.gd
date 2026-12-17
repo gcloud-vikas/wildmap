@@ -512,12 +512,20 @@ func new_game() -> void:
 	profile.reset()
 	player.revive_at(world.spawn_point)
 	player.facing = PI
-	profile.open_setup(func():
-		avatar.open("Create your character", 0, func():
-			exit_menu()
-			ui.toast("Welcome to Wildmap, %s!" % profile.player_name)
-			if story != null:
-				story.on_new_game()))
+	_new_game_profile()
+
+
+# New game steps, with Back between them: your profile -> your look.
+func _new_game_profile() -> void:
+	profile.open_setup(_new_game_look)
+
+
+func _new_game_look() -> void:
+	avatar.open("Create your character", 0, func():
+		exit_menu()
+		ui.toast("Welcome to Wildmap, %s!" % profile.player_name)
+		if story != null:
+			story.on_new_game(), "all", _new_game_profile)
 
 
 # Close-up camera on the player while editing the avatar.
