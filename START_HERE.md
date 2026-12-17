@@ -30,6 +30,7 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 
 - **Last updated:** 2026-12-16 (late evening).
 - **Last APK Vikas has:** 0.13.0 (versionCode 1300), sent 2026-12-16. Everything listed below is in it.
+- **Next: 0.14.1 (versionCode 1401)**, built by Vikas from GitHub Actions (Build Wildmap -> Run workflow, version 0.14.1). Crash fixes + crash capture + console + back button.
 - **0.14.0 (versionCode 1400): built in the sandbox 2026-12-17 and sent to Vikas (no nearby rooms: plain template).** The GitHub build (with nearby rooms) needs Vikas to run Actions -> Build Wildmap -> Run workflow: tag pushes are refused from the sandbox. Contents:
   - crash work for Vikas's 0.13.0 reports: terrain bake bytes read on the main thread, voice retries capped, breadcrumbs (traffic, dialogs, scenes, saves, voice) in bug reports
   - in-house ads: billboards, murals, mall posters (scripts/ads.gd); brands VI Games, GameBox, Playhouse, Untitled Needleworks, movie posters
