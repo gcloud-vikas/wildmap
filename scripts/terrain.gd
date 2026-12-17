@@ -1090,6 +1090,13 @@ func _process(_delta: float) -> void:
 	if absf(fp.x) > HALF + 1500.0 or absf(fp.z) > HALF + 1500.0:
 		return
 	var c := Vector2i(floori(fp.x / CHUNK), floori(fp.z / CHUNK))
+	_ahead_t -= _delta
+	if _ahead_t <= 0.0:
+		_ahead_t = 0.5
+		var ex := _ahead_keys()
+		if ex != _extra:
+			_extra = ex
+			_last_center = Vector2i(99999, 99999)
 	if c != _last_center:
 		_last_center = c
 		_plan(c)
@@ -1147,9 +1154,51 @@ func _job(k: Vector2i, res: int, col: bool, bk: Array = []) -> void:
 	_mutex.unlock()
 
 
+# ---- Getting ready for where you're going (like big open-world games do):
+# the land around the map marker (missions, jobs, rides, places you pick) and
+# a look-ahead when you drive fast is built ahead of time, at full detail with
+# collision, so arriving or teleporting there is instant. It's only built when
+# everything around you is done (those jobs go last), and capped at 2 places
+# x 9 pieces so it can never pile up.
+const AHEAD_MAX := 18
+var _extra: Dictionary = {}       # chunk -> true
+var _ahead_t := 0.0
+
+
+func _ahead_keys() -> Dictionary:
+	var pts: Array = []
+	if main != null:
+		var nav = main.get("nav")
+		if nav != null and nav.destination != null:
+			pts.append(nav.destination)
+		var pl = main.get("player")
+		if pl != null and pl.is_driving() and is_instance_valid(pl.vehicle):
+			var v: Vector3 = pl.vehicle.linear_velocity
+			if v.length() > 18.0:
+				pts.append(pl.vehicle.global_position + Vector3(v.x, 0, v.z) * 5.0)
+	var out := {}
+	for p in pts:
+		var pc := Vector2i(floori(p.x / CHUNK), floori(p.z / CHUNK))
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				if out.size() < AHEAD_MAX:
+					out[pc + Vector2i(dx, dz)] = true
+	return out
+
+
 func _plan(c: Vector2i) -> void:
 	_queue.clear()
 	_wanted.clear()
+	for k in _extra:
+		if absf((k.x + 0.5) * CHUNK) > HALF + 600 or absf((k.y + 0.5) * CHUNK) > HALF + 600:
+			continue
+		if maxi(absi(k.x - c.x), absi(k.y - c.y)) <= VIEW:
+			continue      # already in the normal ring around you
+		var res0 := _ring_res(0)
+		_wanted[k] = [res0, true]
+		var have0 = _chunks.get(k, null)
+		if have0 == null or have0.res != res0 or not have0.collide:
+			_queue.append([k, res0, true, 99])
 	for dx in range(-VIEW, VIEW + 1):
 		for dz in range(-VIEW, VIEW + 1):
 			var k := c + Vector2i(dx, dz)

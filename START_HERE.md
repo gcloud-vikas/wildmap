@@ -38,6 +38,7 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
   - bare mannequin design sheets in docs/fashion/ for Vikas to draw clothes on
   - the Needleworks collection: 26 pieces from Vikas's drawings (fashion/), 14 colours, any combination
   - swimming: RUN = FAST (2x); a car sinking in deep water drops you out swimming
+  - crash work: land kept loaded in buildings/cutscenes, traffic waits for the ground, places ahead (marker, driving) prepared in idle time; native crash location (Android tombstone) + developer console in reports
   - real-player partners: gifts, hug/kiss/dances with a yes from the other phone, selfies, home visits, cook/TV together, block; own sky per player
   - nearby rooms (Bluetooth / Wi-Fi Direct multiplayer): plugin built on GitHub, in GitHub (Gradle) builds only; terms/privacy v2
 - **Earlier work, all already in 0.13.0:**

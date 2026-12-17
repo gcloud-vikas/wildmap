@@ -738,3 +738,15 @@ Vikas said "include all these" for the 10-point list. Code done:
   it on return (that's what reports show right before crashes: chunks 49 -> 32, jobs 14-20). Terrain now keeps its land
   while you're off the map; traffic waits until the ground around you has loaded. Not proven to be THE crash: the
   tombstone in the next report will say.
+
+## 2026-12-17: getting ready ahead + developer console
+- Terrain "ahead" (terrain._ahead_keys): 3x3 full-detail chunks with collision around nav.destination (missions, jobs,
+  rides, map marker) and a 5 s look-ahead when driving > 18 m/s; max 18 extra chunks; queued after the ring around
+  you (ring 99), so it only uses idle time. tests/ahead_test.gd: marker land ready, teleport there 0.7 ms.
+  Off-map (buildings / cutscenes) keeps the current land (no unload/rebuild).
+- Developer console (scripts/dev_console.gd, main.console): a Godot 4.5 Logger catches every engine/script error and
+  warning with file:line and the script call stack (worker threads too), shows a corner badge + console overlay
+  (Errors only / Copy / Clear, live hb stats), saves user://console.log (+ .prev of the last session) and adds both to
+  problem reports. Settings -> Developer console (on by default in testing). Before public release: ENABLED_DEFAULT
+  false + settings default false. A clean new-game session (intro + city + traffic): 0 errors, 0 warnings, so the
+  phone crash is native (engine/driver): the tombstone decoder will name it.

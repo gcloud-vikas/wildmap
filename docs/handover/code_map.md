@@ -57,7 +57,12 @@ Short in-game "videos" for moments with people: cooking together, a TV night, th
 
 Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_glass`, `_walls`, `_build_set`
 
-### scripts/diag.gd (360 lines)
+### scripts/dev_console.gd (218 lines)
+Developer console (like a browser's console), on while Wildmap is in testing. Every engine and script error and warning is caught as it happens, with the file, line and the script call stack, shown on screen, saved on the phone (so it survives a crash) and added to problem reports. - A small red/amber counter in the top corner when something went wrong; tap it (or Settings -> Developer console) to open the console.
+
+Functions: `_ready`, `_exit_tree`, `_add`, `_save_line`, `_build_ui`, `_layout`, `show_console`, `_process`, `_refresh`, `text_for_report`, `_copy`, `_clear`
+
+### scripts/diag.gd (362 lines)
 Crash diagnostics. Logs to user://logs (file logging is on for phones too), writes a heartbeat with memory and object counts every 15 s, and notices when the previous run ended without closing properly, so the player can copy a report (device, memory trend, last errors) and send it to the developer.
 
 Functions: `_ready`, `_set_flag`, `_notification`, `log_event`, `_process`, `_android_ctx`, `read_exit_reasons`, `_tombstone`, `_decode_tombstone`, `_pb`, `_varint`, `used_mb`, `heartbeat`, `report`, `copy_report`
@@ -127,7 +132,7 @@ The real brand logos as flat pictures, so they look exactly like the artwork eve
 
 Functions: `material`, `quad`
 
-### scripts/main.gd (801 lines)
+### scripts/main.gd (805 lines)
 Wildmap entry point. Builds the world, player, people, camera, controls, phone, sky and saves, and runs cheats.
 
 Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `preview_avatar`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`
@@ -217,7 +222,7 @@ The scene library: every short "video" besides the hand-built ones in cutscene.g
 
 Functions: `scene_for`
 
-### scripts/settings.gd (152 lines)
+### scripts/settings.gd (164 lines)
 Player settings, stored in user://settings.cfg (separate from the two save files).
 
 Functions: `load_settings`, `save_settings`, `apply`, `rows`, `_changed`
@@ -242,10 +247,10 @@ All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chap
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
 
-### scripts/terrain.gd (2221 lines)
+### scripts/terrain.gd (2270 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
-Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `_add_bridge`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
+Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `_add_bridge`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
 
 ### scripts/text_input.gd (62 lines)
 A small on-screen box for typing a line of text (the phone's keyboard pops up on Android). ask(title, current, done(text)).
@@ -304,6 +309,9 @@ Functions: `fill`
 
 ### tests/ads_shot.gd (36 lines)
 
+### tests/ahead_test.gd (29 lines)
+Marker far away -> its land is built ahead, then teleporting there needs no building.
+
 ### tests/auto_test.gd (1884 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
 
@@ -326,6 +334,8 @@ Dumps the bare body's boxes (rest pose) for tools/fashion_import.py.
 ### tests/chunk_perf.gd (37 lines)
 
 ### tests/chunk_size.gd (39 lines)
+
+### tests/console_test.gd (24 lines)
 
 ### tests/couple_shot.gd (52 lines)
 Poses check: a kissing couple, a dancing couple and the four bump stages, set up on the open floor of a home interior (known, clear layout).

@@ -33,6 +33,7 @@ var places
 var traffic
 var boards
 var lights
+var console           # developer console (testing builds)
 var diag
 var interiors
 var profile
@@ -165,6 +166,9 @@ func _ready() -> void:
 	profile = preload("res://scripts/profile.gd").new()
 	profile.main = self
 	add_child(profile)
+	console = preload("res://scripts/dev_console.gd").new()
+	console.main = self
+	add_child(console)
 	diag = preload("res://scripts/diag.gd").new()
 	diag.main = self
 	saves.diag = diag

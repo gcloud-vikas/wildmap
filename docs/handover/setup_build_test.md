@@ -74,3 +74,5 @@
 - Real test needs two Android phones close together, Bluetooth on, "Nearby devices" permission allowed.
 - The sandbox cannot push tags (HTTP 403 from the proxy) or call the Actions API, so a GitHub release build is started by Vikas:
   repo -> Actions -> Build Wildmap -> Run workflow (version empty = export_presets.cfg, android, publish ticked).
+- Developer console (testing builds): Settings -> Developer console / the E/W badge at the top. Copy puts the log on the
+  clipboard. Problem reports include it and the native crash location. Turn it off before a public release (open_items).

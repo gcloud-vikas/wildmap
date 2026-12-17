@@ -348,6 +348,8 @@ func report() -> String:
 				if ln.find("ERROR") >= 0 or ln.find("[wildmap]") >= 0 or ln.find("at:") >= 0 or ln.find("WARNING") >= 0:
 					keep.append(ln)
 			out += "--- engine log (" + logs[-1] + ") ---\n" + "\n".join(keep.slice(maxi(0, keep.size() - 30))) + "\n"
+	if main.get("console") != null:
+		out += main.console.text_for_report()
 	var tp := FileAccess.open(TRACE_PREV, FileAccess.READ)
 	if tp:
 		var tl := tp.get_as_text().strip_edges().split("\n")
