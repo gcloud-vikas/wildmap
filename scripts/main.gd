@@ -803,3 +803,27 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
 		if player != null and not in_menu:
 			save_now(false)
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_on_back.call_deferred()
+
+
+# Android back gesture / back button. (Godot's default was to quit the app, which on
+# some phones left it frozen on the last picture.) Now back does what you'd expect:
+# closes what's open, opens the pause menu in the game, asks before leaving at home.
+func _on_back() -> void:
+	if console != null and console._panel.visible:
+		console.show_console(false)
+	elif dialog.is_open:
+		if in_menu and menu.home_active and dialog.title == "WILDMAP":
+			dialog.open("Leave Wildmap?", [
+				{"label": "Yes, close the game", "color": Color("6d4c41"), "call": func():
+					get_tree().quit()},
+				{"label": "No", "call": func(): menu.show_home()}], "")
+		else:
+			dialog.close()       # same as the X (home pages go back to home)
+	elif phone != null and phone.open:
+		phone.hide_phone()
+	elif in_menu:
+		menu.show_home()
+	elif cutscene == null or not cutscene.playing:
+		menu.pause()

@@ -132,10 +132,10 @@ The real brand logos as flat pictures, so they look exactly like the artwork eve
 
 Functions: `material`, `quad`
 
-### scripts/main.gd (805 lines)
+### scripts/main.gd (829 lines)
 Wildmap entry point. Builds the world, player, people, camera, controls, phone, sky and saves, and runs cheats.
 
-Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `preview_avatar`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`
+Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `preview_avatar`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`, `_on_back`
 
 ### scripts/menu.gd (216 lines)
 Home screen (over a slow camera flight around the city) and the pause menu.
@@ -314,6 +314,8 @@ Marker far away -> its land is built ahead, then teleporting there needs no buil
 
 ### tests/auto_test.gd (1884 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
+
+### tests/back_test.gd (43 lines)
 
 ### tests/bake_check.gd (48 lines)
 

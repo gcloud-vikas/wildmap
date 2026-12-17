@@ -750,3 +750,10 @@ Vikas said "include all these" for the 10-point list. Code done:
   problem reports. Settings -> Developer console (on by default in testing). Before public release: ENABLED_DEFAULT
   false + settings default false. A clean new-game session (intro + city + traffic): 0 errors, 0 warnings, so the
   phone crash is native (engine/driver): the tombstone decoder will name it.
+
+## 2026-12-17: Android back froze the app
+- Report: on the home screen, opening Settings / Switch player / any page and "closing" it left the app stuck.
+  The X already returned home (checked with simulated taps). The phone's back gesture was the problem: Godot's default
+  quit_on_go_back quit the app, which on Samsung left it frozen on the last frame.
+- Now project.godot config/quit_on_go_back=false and main._on_back(): console -> close; dialog -> close (home pages go
+  home); home screen -> "Leave Wildmap?"; phone -> close; menu -> home; in game -> pause menu. tests/back_test.gd.
