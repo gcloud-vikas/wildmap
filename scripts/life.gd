@@ -43,7 +43,7 @@ func setup() -> void:
 	var w = main.world
 	# Homes for sale around the island.
 	var gc: Vector3 = w.block_center_of(w.GARAGE_BLOCK)
-	_add_home("loft", "City Loft (by the garage)", 2500, gc + Vector3(-10, 0.1, -4.6), Vector3.BACK)
+	_add_home("loft", "City Loft (by the garage)", 1200, gc + Vector3(-10, 0.1, -4.6), Vector3.BACK)
 	var targets := [
 		["suburb", "Suburb House", 12000, Vector2(0, t.city_half + 260.0), ["house"]],
 		["harbor", "Harbor Point Apartment", 15000, _village_pos("Harbor Point"), ["house"]],

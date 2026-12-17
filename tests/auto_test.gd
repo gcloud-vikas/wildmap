@@ -1107,7 +1107,7 @@ func _physics_process(delta: float) -> void:
 				var S = main.story
 				var P = main.people
 				var bad: Array = []
-				var known_steps := ["talk", "goto", "drive", "car", "getin", "deliver", "fight", "wanted", "escape", "chase", "follow", "race", "collect", "photo", "swim", "escort", "bye", "survive", "hour", "choice", "if", "label", "jump", "know", "close", "money", "rep", "flag", "gift", "outfit", "trophy", "memory", "moment", "toast", "sleep", "note", "end", "scene", "days"]
+				var known_steps := ["talk", "goto", "drive", "car", "getin", "deliver", "fight", "wanted", "escape", "chase", "follow", "race", "collect", "photo", "swim", "escort", "bye", "survive", "hour", "choice", "if", "label", "jump", "know", "close", "money", "rep", "flag", "gift", "outfit", "trophy", "memory", "moment", "toast", "sleep", "note", "end", "scene", "days", "pay", "buy_home"]
 				var anchored := {"goto": 1, "drive": 1, "swim": 1, "photo": 1, "car": 2, "deliver": 1, "fight": 4, "chase": 2, "follow": 2, "collect": 1, "escort": 2}
 				for id in S.order:
 					var m: Dictionary = S.missions[id]

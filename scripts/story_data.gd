@@ -51,13 +51,13 @@ static func main_story() -> Array:
 		["drive", "police", "Last one: the police station"],
 		["talk", "sam", "See? Easy money. The Jobs app has more whenever you need it."],
 	], 150, 2))
-	L.append(_m("c1_4", "A Roof Over Your Head", "sam", ["c1_2"], 1, "You can't sleep on my sofa forever! The City Loft by the garage is cheap. Go see it.", [
-		["goto", "home", "Look at the City Loft (by the garage)"],
-		["talk", "sam", "It's small, but it's yours if you buy it. Sleep there, keep your clothes, store food in the fridge."],
-		["talk", "sam", "The guy who runs the garage next door, Marco — he's looking for drivers. Good money. Careful though."],
-		["know", "marco"],
+	# Offered once you have the money (story.cost_of); buying it is part of the mission.
+	L.append(_m("c1_4", "A Roof Over Your Head", "sam", ["c1_7"], 3, "You've saved enough for your own place! The City Loft by the garage is for sale. Let's go get your keys.", [
+		["goto", "home", "Meet Sam at the City Loft (by the garage)"],
+		["talk", "sam", "It's small, but it'll be all yours. Sleep there, keep your clothes, store food in the fridge."],
+		["buy_home", "loft"],
 	], 100, 1))
-	L.append(_m("c1_5", "Meet Marco", "marco", ["c1_4"], 2, "Sam says you can drive. Come by the garage. — Marco", [
+	L.append(_m("c1_5", "Meet Marco", "marco", ["c1_2"], 2, "Sam says you can drive. Come by the garage. Good money. — Marco", [
 		["goto", "garage", "Go to Marco's garage"],
 		["talk", "marco", "So you're the cousin. Sam says you're honest. I don't need honest. I need fast."],
 		["car", "sedan", "garage+0,18"],
@@ -82,7 +82,7 @@ static func main_story() -> Array:
 		["talk", "sam", "Thank you. Seriously."],
 		["close", "sam", 10],
 	], 150, 3))
-	L.append(_m("c1_8", "Settling In", "sam", ["c1_7"], 3, "Take a breath. Have a meal, sleep in a real bed. Tomorrow Marco will call.", [
+	L.append(_m("c1_8", "Settling In", "sam", ["c1_4"], 3, "Take a breath. Have a meal, sleep in a real bed. Tomorrow Marco will call.", [
 		["hour", 20.0, 6.0, "Relax until the evening"],
 		["talk", "sam", "Welcome home, cuz. This island's going to change your life."],
 		["memory", "Your first week on the island"],
@@ -338,7 +338,8 @@ static func main_story() -> Array:
 		["know", "tom"],
 	], 400, 2))
 	L.append(_m("c6_3", "Snow Gear", "sam", ["c6_2"], 25, "You're going up the mountain in THAT? Buy a jacket!", [
-		["goto", "mall", "Get winter clothes at the mall (or anywhere)"],
+		["goto", "mall", "Get winter clothes at the mall"],
+		["pay", 120, "Ski jacket"],
 		["outfit", "ski"],
 		["talk", "sam", "There, a ski jacket. Don't freeze."],
 	], 0, 1))
@@ -463,6 +464,7 @@ static func main_story() -> Array:
 	L.append(_m("c8_7", "A New Life", "sam", ["c8_6"], 36, "Now what? Open a business with me?", [
 		["talk", "sam", "With your reward money we could run something. Your choice."],
 		["choice", "What business will you own?", [["Marco's garage (car income)", "biz_garage"], ["Sam's café (food income)", "biz_cafe"], ["A club (party income)", "biz_club"]]],
+		["pay", 2000, "Your share of the business"],
 		["talk", "sam", "It's settled! You'll get a share every day. And this island? It's home now."],
 		["outfit", "champion"],
 		["trophy", "story_done"],
@@ -675,7 +677,7 @@ static func people_stories() -> Array:
 		["memory", "Built the nursery crib with Rohan"],
 	], 50, 1, ex))
 	L.append(_m("rb_5", "Cravings", "meena", ["rb_4"], 63, "Rohan's at work and I NEED pickles and ice cream. Please?", [
-		["money", -12],
+		["pay", 12, "Pickles and ice cream"],
 		["goto", home, "Take snacks to Meena at Lighthouse Point"],
 		["scene", "baby_care", "meena", []],
 		["close", "meena", 6],
@@ -760,14 +762,13 @@ static func people_stories() -> Array:
 	L.append(_m("sam_1", "Sam's Dream", "sam", ["c1_8"], 6, "Can I tell you a secret? I want to open my own café.", [
 		["goto", "cafe", "Meet Sam at the café"],
 		["talk", "sam", "I've been saving for years. I just need $2,000 more for the equipment."],
-		["choice", "Help Sam?", [["Give Sam $2,000", "sam_paid"], ["Help Sam earn it with deliveries", "sam_work"]]],
+		["choice", "Help Sam?", [["Give Sam $2,000", "sam_paid", 2000], ["Help Sam earn it with deliveries", "sam_work"]]],
 		["if", "sam_paid", "paid"],
 		["car", "van", "cafe+8,0"],
 		["getin", "Take the delivery van"],
 		["deliver", "v:Greenfield", "Deliver the catering order to Greenfield"],
 		["jump", "end"],
 		["label", "paid"],
-		["money", -2000],
 		["label", "end"],
 		["talk", "sam", "SAM'S CAFÉ is happening!! You're the best cousin in the world."],
 		["close", "sam", 20],
@@ -865,6 +866,7 @@ static func _partner_arc(id: String) -> Array:
 	], 0, 1, ex.merged({"close": 80})))
 	L.append(_m(id + "_p3", "Anniversary", id, [id + "_p2"], 0, "Do you know what day it is soon? 😏", [
 		["goto", "mall", "Buy a gift at the mall"],
+		["pay", 150, "Jewellery"],
 		["gift", "jewellery", 1],
 		["hour", 18.0, 23.0, "Wait for the evening"],
 		["escort", id, "beach:Sunny Bay", "Take them to the beach at sunset"],
@@ -873,6 +875,8 @@ static func _partner_arc(id: String) -> Array:
 		["close", id, 15],
 	], 0, 2, ex.merged({"close": 85})))
 	L.append(_m(id + "_p4", "The Proposal", id, [id + "_p3"], 0, "Can we go somewhere special tonight?", [
+		["goto", "mall", "Pick up a ring at the mall first"],
+		["pay", 500, "Engagement ring"],
 		["hour", 20.0, 4.0, "Wait for night"],
 		["escort", id, "p:observatory", "Take them stargazing at Starview Observatory"],
 		["choice", "Under the stars...", [["Propose", "proposed"], ["Just enjoy the stars", "not_yet"]]],
@@ -886,6 +890,7 @@ static func _partner_arc(id: String) -> Array:
 		["label", "end"],
 	], 0, 3, ex.merged({"close": 92})))
 	L.append(_m(id + "_p5", "The Wedding", id, [id + "_p4"], 0, "Everything's ready. Lighthouse Point, tomorrow!", [
+		["pay", 300, "Wedding outfit"],
 		["outfit", "wedding"],
 		["goto", "v:Lighthouse Point", "Go to your wedding at the lighthouse"],
 		["talk", "sam", "Don't cry. Don't cry. I'm crying."],

@@ -782,3 +782,10 @@ Vikas said "include all these" for the 10-point list. Code done:
 - landmarks: kids placed with a physics box test (_kid_spot), each gets a StaticBody3D capsule (_kid_body, no health). city_gen: front-middle lamp shifted 4.5 m on SCHOOL/PLAYHOUSE blocks.
 - cutscene: set "playhouse", beat "bounce", prop "golf_ball", kid speakers captioned "Kid". landmarks._play_menu plays ph_* scenes.
 - auto_test step 0 declines a leftover ringing call (calls now persist until answered).
+
+## 2026-12-17 (evening): mission money + waiting missions (code only)
+- story steps: ["pay", amount, "what"] and ["buy_home", home_id] (charge, mark owned, update sign; wait with an objective if short). Choice options take an optional 3rd value = cost (disabled if you can't pay).
+- story.cost_of(id) sums them; available() is false while money < cost (unless done); _send_offers texts a one-time "save $X" hint (flag cash_hint_<id>).
+- story._track_money: per-frame money diff while a mission is active -> _earned/_spent; "Mission complete" shows "Earned +$X  Spent -$Y" (reward included in earned). Trophy bonuses are paid after, separately.
+- City Loft price 1200. Chapter 1: c1_5 after c1_2, c1_4 after c1_7 (day 3), c1_8 after c1_4.
+- Waiting: an "hour" step outside its hours calls _park() (waiting[id] = step, side-steps, checkpoint, earned/spent, hours); _check_waiting every 2 s resumes when in hours and you're free, else messages once. Saved in to_save "waiting". start(id) on a waiting id resumes it. Missions app lists ⏳ waiting missions.

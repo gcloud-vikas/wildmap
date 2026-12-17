@@ -403,6 +403,12 @@ func _missions() -> void:
 		rows.append({"label": "Give up this mission", "call": func():
 			S.cancel()
 			_missions()})
+	for wid in S.waiting:
+		var w: Dictionary = S.waiting[wid]
+		var id2: String = wid
+		rows.append({"label": "⏳ " + S.missions[wid].title, "sub": "Waiting: %s (starts by itself)" % w.get("what", ""), "enabled": S.active == "" and S._in_hours(float(w.h0), float(w.h1)), "call": func():
+			main.dialog.close()
+			S.start(id2)})
 	for m in S.offers():
 		var mid: String = m.id
 		var kind: String = {"main": "Story", "challenge": "Island Challenge", "people": "Friends & family", "mini": "Mini story"}.get(m.get("kind", "main"), "")

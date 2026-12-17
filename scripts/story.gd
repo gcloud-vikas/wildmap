@@ -92,13 +92,13 @@ func setup() -> void:
 # ---------------------------------------------------------------- save
 
 func to_save() -> Dictionary:
-	return {"done": done, "flags": flags, "offered": offered, "trophies": trophies, "stats": stats}
+	return {"done": done, "flags": flags, "offered": offered, "trophies": trophies, "stats": stats, "waiting": waiting}
 
 
 func from_save(d) -> void:
 	reset()
 	if d is Dictionary:
-		for k in ["done", "flags", "offered", "trophies", "stats"]:
+		for k in ["done", "flags", "offered", "trophies", "stats", "waiting"]:
 			var v = d.get(k, {})
 			if v is Dictionary:
 				set(k, v.duplicate(true))
@@ -113,6 +113,7 @@ func reset() -> void:
 	offered.clear()
 	trophies.clear()
 	stats.clear()
+	waiting.clear()
 
 
 func on_new_game() -> void:
@@ -465,8 +466,10 @@ func is_done(id: String) -> bool:
 	return int(done.get(id, 0)) > 0
 
 
-func available(id: String) -> bool:
+func available(id: String, ignore_cash := false) -> bool:
 	var m: Dictionary = missions[id]
+	if waiting.has(id):
+		return false
 	if is_done(id) and not m.get("repeat", false):
 		return false
 	for a in m.get("after", []):
@@ -482,6 +485,8 @@ func available(id: String) -> bool:
 	if main.game_day < int(m.get("day", 0)):
 		return false
 	if main.life.reputation < int(m.get("rep", 0)):
+		return false
+	if not ignore_cash and not is_done(id) and main.money < cost_of(id):
 		return false
 	for f in m.get("need", []):
 		var neg: bool = String(f).begins_with("!")
@@ -578,9 +583,15 @@ func start(id: String, from_step := 0, is_replay := false) -> void:
 		return
 	if not missions.has(id):
 		return
+	if waiting.has(id):
+		_resume(id)
+		return
 	active = id
 	step_i = from_step
 	replay = is_replay
+	_earned = 0
+	_spent = 0
+	_money_seen = main.money
 	if from_step == 0:
 		_side_done.clear()
 		_checkpoint = 0
@@ -653,11 +664,17 @@ func _complete() -> void:
 		main.dialog.open("Replay complete", [{"label": "OK", "call": func(): main.dialog.close()}], m.title)
 		return
 	done[id] = int(done.get(id, 0)) + 1
+	_track_money()
 	var r: Dictionary = m.get("reward", {})
 	var parts: Array = []
+	var got: int = _earned + int(r.get("money", 0))
 	if r.has("money"):
 		main.money += int(r.money)
-		parts.append("+$%d" % int(r.money))
+	_money_seen = main.money
+	if got > 0:
+		parts.append("Earned +$%d" % got)
+	if _spent > 0:
+		parts.append("Spent -$%d" % _spent)
 	if r.has("rep"):
 		main.life.reputation += int(r.rep)
 		parts.append("reputation +%d" % int(r.rep))
@@ -704,6 +721,143 @@ func _step() -> Array:
 func _next() -> void:
 	step_i += 1
 	_begin_step()
+
+
+# ---------------------------------------------------------------- waiting missions
+# "Wait for the evening / night" steps don't hold you: the mission is parked
+# in `waiting` and you're free (other missions too). Only one mission is ever
+# being played; a waiting one resumes when its time comes and you're free.
+var waiting := {}          # id -> {step, side, cp, earned, spent, h0, h1, told}
+
+
+func _in_hours(a: float, b: float) -> bool:
+	var h: float = main.sky.hour
+	return (h >= a and h < b) if a < b else (h >= a or h < b)
+
+
+func _park() -> void:
+	var id := active
+	var s := _step()
+	waiting[id] = {"step": step_i, "side": _side_done.keys(), "cp": _checkpoint, "earned": _earned, "spent": _spent,
+		"h0": float(s[1]), "h1": float(s[2]), "what": objective, "told": false}
+	_cleanup()
+	active = ""
+	objective = ""
+	main.ui.toast("\"%s\" waits: %s. You're free till then." % [missions[id].title, waiting[id].what])
+
+
+func _resume(id: String) -> void:
+	var w: Dictionary = waiting[id]
+	waiting.erase(id)
+	active = id
+	replay = false
+	step_i = int(w.step)
+	_side_done.clear()
+	for k in w.get("side", []):
+		_side_done[int(k)] = true
+	_checkpoint = int(w.get("cp", 0))
+	_earned = int(w.get("earned", 0))
+	_spent = int(w.get("spent", 0))
+	_money_seen = main.money
+	_st = {"people": []}
+	main.jobs.stop("")
+	main.ui.toast("Back to \"%s\"" % missions[id].title)
+	_begin_step()
+
+
+# Every couple of seconds: a waiting mission whose time has come resumes if
+# you're free, or tells you once that it's ready.
+func _check_waiting() -> void:
+	for id in waiting.keys():
+		var w: Dictionary = waiting[id]
+		if not _in_hours(float(w.h0), float(w.h1)):
+			w.told = false
+			continue
+		if active == "" and not main.cutscene.playing and not main.dialog.is_open:
+			_resume(id)
+			return
+		if not w.told and active != "":
+			w.told = true
+			var g: String = missions[id].get("giver", "")
+			if g != "":
+				main.people.message(g, "It's time for \"%s\". Come when you're done with what you're doing." % missions[id].title, "notify")
+
+
+# ---------------------------------------------------------------- money in missions
+# Missions that buy something (a home, a gift, a ring, a share) charge for it.
+# They're only offered once you can afford them, and "Mission complete" shows
+# both what you earned and what you spent during the mission.
+var _earned := 0
+var _spent := 0
+var _money_seen := 0
+
+
+func _track_money() -> void:
+	if active == "":
+		return
+	var d: int = main.money - _money_seen
+	if d > 0:
+		_earned += d
+	elif d < 0:
+		_spent -= d
+	_money_seen = main.money
+
+
+# What a mission will charge (pay steps + homes you don't own yet).
+func cost_of(id: String) -> int:
+	var n := 0
+	for st in missions[id].get("steps", []):
+		var k: String = st[0]
+		if k == "pay":
+			n += int(st[1])
+		elif k == "buy_home":
+			var h = _home(st[1])
+			if h != null and not h.owned:
+				n += int(h.price)
+	return n
+
+
+func _home(id: String):
+	for h in main.life.homes:
+		if h.id == id:
+			return h
+	return null
+
+
+func _try_pay() -> void:
+	var s := _step()
+	if _st.get("paid", false):
+		return
+	var amount := 0
+	var what := ""
+	var h = null
+	if s[0] == "pay":
+		amount = int(s[1])
+		what = s[2]
+	else:
+		h = _home(s[1])
+		if h == null or h.owned:
+			_st["paid"] = true
+			_next()
+			return
+		amount = int(h.price)
+		what = h.name
+	if replay:
+		_st["paid"] = true
+		_next()
+		return
+	if main.money < amount:
+		objective = "You need $%d for %s (you have $%d). Earn it with jobs." % [amount, what, main.money]
+		return
+	_st["paid"] = true
+	main.money -= amount
+	if h != null:
+		h.owned = true
+		main.life._update_sign(h)
+		main.ui.toast("You bought %s!  -$%d" % [what, amount])
+	else:
+		main.ui.toast("%s  -$%d" % [what, amount])
+	_next()
 
 
 func _jump(label: String) -> void:
@@ -902,6 +1056,10 @@ func _begin_step() -> void:
 			_st.h0 = float(s[1])
 			_st.h1 = float(s[2])
 			objective = _say(s[3])
+			# Not the right time yet: the mission steps aside and waits, so you
+			# can do other missions meanwhile; it comes back on its own.
+			if not replay and not _in_hours(float(s[1]), float(s[2])):
+				_park()
 		"together":
 			# ["together", kind, who] — cook / tv / night / dress at home.
 			main.people.together(s[2], s[1], func(): _next())
@@ -919,8 +1077,12 @@ func _begin_step() -> void:
 			var rows: Array = []
 			for opt in s[2]:
 				var o: Array = opt
-				rows.append({"label": _say(o[0]), "call": func():
+				var cost: int = int(o[2]) if o.size() > 2 else 0
+				rows.append({"label": _say(o[0]), "sub": ("You have $%d" % main.money) if cost > 0 else "", "enabled": main.money >= cost, "call": func():
 					flags[o[1]] = true
+					if cost > 0:
+						main.money -= cost
+						main.ui.toast("-$%d" % cost)
 					main.dialog.close()
 					_next()})
 			main.dialog.open(missions[active].title, rows, _say(s[1]))
@@ -943,6 +1105,11 @@ func _begin_step() -> void:
 			main.money += int(s[1])
 			main.ui.toast(("+$%d" if int(s[1]) >= 0 else "-$%d") % absi(int(s[1])))
 			_next()
+		"pay", "buy_home":
+			# You pay for it now (["pay", amount, "what"] / ["buy_home", id]).
+			# Short of cash (you spent it mid-mission)? The step waits.
+			_st["paid"] = false
+			_try_pay()
 		"rep":
 			main.life.reputation += int(s[1])
 			_next()
@@ -992,9 +1159,11 @@ func _begin_step() -> void:
 func _physics_process(delta: float) -> void:
 	if main == null or main.in_menu:
 		return
+	_track_money()
 	_t -= delta
 	if _t <= 0.0:
 		_t = 2.0
+		_check_waiting()
 		# Let a beginner finish the tutorial before the calls start.
 		if main.tutorial != null and main.tutorial.active():
 			return
@@ -1106,6 +1275,8 @@ func _physics_process(delta: float) -> void:
 			if _notes.has(s[1]):
 				_notes.erase(s[1])
 				_next()
+		"pay", "buy_home":
+			_try_pay()
 		"hour":
 			var h: float = main.sky.hour
 			var a: float = _st.h0
@@ -1316,6 +1487,13 @@ func _send_offers() -> void:
 		var m: Dictionary = missions[id]
 		if m.get("kind", "main") in ["hidden", "date"]:
 			continue
+		# Needs money you don't have yet: the giver tells you once what to save.
+		if not available(id) and not is_done(id) and available(id, true) and not flags.get("cash_hint_" + id, false) and main.dialog != null and not main.dialog.is_open:
+			flags["cash_hint_" + id] = true
+			var gw: String = m.get("giver", "")
+			if gw != "":
+				main.people.know(gw, true)
+				main.people.message(gw, "%s: you'll need $%d for this one. Save up (jobs, missions) and I'll call you." % [m.title, cost_of(id)], "notify")
 		if available(id):
 			var who: String = m.get("giver", "")
 			# A real call needs a free screen. Busy (the "Mission complete" box,

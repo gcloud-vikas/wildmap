@@ -6,7 +6,7 @@ Last updated 2026-12-17 (evening).
 - Turn the developer console off: dev_console.gd ENABLED_DEFAULT = false and settings.gd dev_console = false.
 
 ## Waiting
-- **0.14.2 feedback fixed in code, waiting for "build" (-> 0.14.3, versionCode 1403):** calls, Needleworks store, opening, arrows, walls, Playhouse kids/lamp/scenes. Ask nothing; when he says build, bump + release notes, he runs the workflow.
+- **0.14.2 feedback fixed in code, waiting for "build" (-> 0.14.3, versionCode 1403):** calls, Needleworks store, opening, arrows, walls, Playhouse kids/lamp/scenes, mission money (pay/buy_home, Earned/Spent), waiting missions. Ask nothing; when he says build, bump + release notes, he runs the workflow.
 - **Voices silent on his phone:** Android's text-to-speech engine never starts there ("Text to Speech not initialized"). His side: phone Settings -> General management -> Text-to-speech -> pick an engine (Google/Samsung) and download English voice data.
 - **CRASH: fixed in 0.14.2 (no crash in his 0.14.2 report).** Was: 0.14.1's tombstone, symbolised with Godot's 4.5.1 debug symbols, showed AudioStreamPlaybackWAV::decode_samples reading past a looping sound. Fix: audio.gd pads every sound. Bumped to 0.14.2 (1402) + release notes with his ok; he runs the workflow, then confirm with his next report. See memory.md 2026-12-17 (sound crash).
 - **0.14.0 sent (sandbox build, Wi-Fi rooms only).** Vikas to test: crashes gone? Needleworks pieces. For nearby rooms: he runs Actions -> Build Wildmap -> Run workflow (sandbox cannot push tags or start workflows).
