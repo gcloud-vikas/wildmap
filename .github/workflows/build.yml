@@ -125,6 +125,35 @@ jobs:
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;35.0.0" "platforms;android-35" > /dev/null
 
+      # Maven Central sometimes answers GitHub's shared machines with "429 Too Many
+      # Requests". So: keep everything Gradle downloaded between runs, and ask
+      # Google's copy of Maven Central first.
+      - name: Cache Gradle downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-godot-4.5.1-${{ hashFiles('android/nearby/build.gradle', 'addons/wildmap_nearby/editor_plugin.gd') }}
+          restore-keys: gradle-${{ runner.os }}-godot-4.5.1-
+
+      - name: Gradle download mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'GRADLE'
+          def MIRROR = "https://maven-central.storage-download.googleapis.com/maven2/"
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url MIRROR }
+                  google()
+              }
+              settings.dependencyResolutionManagement.repositories {
+                  maven { url MIRROR }
+                  google()
+              }
+          }
+          GRADLE
+
       - name: Godot editor settings + keystores
         env:
           KS: ${{ secrets.WILDMAP_KEYSTORE_BASE64 }}
@@ -166,7 +195,15 @@ jobs:
           # Local sandbox builds keep the plain template (no Nearby, Wi-Fi rooms only).
           sed -i '0,/gradle_build\/use_gradle_build=false/s//gradle_build\/use_gradle_build=true/' export_presets.cfg
           ls -la addons/wildmap_nearby/bin/ || echo "Nearby AAR not built yet: APK will have Wi-Fi rooms only"
-          ~/godot/godot --headless --path . --install-android-build-template --export-release "Android" "build/Wildmap-${{ needs.meta.outputs.version }}.apk" 2>&1 | tee "$RUNNER_TEMP/android.log"
+          # Up to 3 tries: a busy download server is the usual reason a try fails.
+          TPL=--install-android-build-template
+          for try in 1 2 3; do
+            if ~/godot/godot --headless --path . $TPL --export-release "Android" "build/Wildmap-${{ needs.meta.outputs.version }}.apk" 2>&1 | tee -a "$RUNNER_TEMP/android.log" && [ -f "build/Wildmap-${{ needs.meta.outputs.version }}.apk" ]; then
+              break
+            fi
+            [ "$try" = 3 ] && exit 1
+            echo "APK export failed (try $try), waiting and trying again..."; sleep 90; TPL=""
+          done
           "$ANDROID_SDK_ROOT/build-tools/35.0.0/apksigner" verify --print-certs "build/Wildmap-${{ needs.meta.outputs.version }}.apk"
 
       - name: Export AAB (Play Store)
@@ -176,7 +213,14 @@ jobs:
           GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.WILDMAP_KEYSTORE_PASSWORD }}
         run: |
           set -o pipefail
-          ~/godot/godot --headless --path . --install-android-build-template --export-release "Android AAB" "build/Wildmap-${{ needs.meta.outputs.version }}.aab" 2>&1 | tee -a "$RUNNER_TEMP/android.log"
+          TPL=--install-android-build-template
+          for try in 1 2 3; do
+            if ~/godot/godot --headless --path . $TPL --export-release "Android AAB" "build/Wildmap-${{ needs.meta.outputs.version }}.aab" 2>&1 | tee -a "$RUNNER_TEMP/android.log" && [ -f "build/Wildmap-${{ needs.meta.outputs.version }}.aab" ]; then
+              break
+            fi
+            [ "$try" = 3 ] && exit 1
+            echo "AAB export failed (try $try), waiting and trying again..."; sleep 90; TPL=""
+          done
           ls -la build
 
       - uses: actions/upload-artifact@v4

@@ -76,3 +76,6 @@
   repo -> Actions -> Build Wildmap -> Run workflow (version empty = export_presets.cfg, android, publish ticked).
 - Developer console (testing builds): Settings -> Developer console / the E/W badge at the top. Copy puts the log on the
   clipboard. Problem reports include it and the native crash location. Turn it off before a public release (open_items).
+- Maven Central can answer GitHub runners with HTTP 429 (Too Many Requests) and fail the Gradle export (seen 2026-12-17).
+  The workflow now caches ~/.gradle between runs, puts Google's Maven Central mirror first (~/.gradle/init.d/mirror.gradle)
+  and tries each export up to 3 times, 90 s apart. If it still fails with 429, just run the workflow again later.
