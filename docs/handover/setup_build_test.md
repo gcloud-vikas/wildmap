@@ -74,7 +74,7 @@
 - Real test needs two Android phones close together, Bluetooth on, "Nearby devices" permission allowed.
 - The sandbox cannot push tags (HTTP 403 from the proxy) or call the Actions API, so a GitHub release build is started by Vikas:
   repo -> Actions -> Build Wildmap -> Run workflow (version empty = export_presets.cfg, android, publish ticked).
-- Developer console: phone Settings -> About -> Build number x7, then tap the "Developer options" title 10 times (studio tools) -> Developer console / the E/W badge at the top. Copy puts the log on the
+- Developer console: phone Settings -> About -> Build number x7, then tap the "Developer options" title 10 times and enter the studio password (Vikas has it; never write it in the repo) (studio tools) -> Developer console / the E/W badge at the top. Copy puts the log on the
   clipboard. Problem reports include it and the native crash location. Turn it off before a public release (open_items).
 - Maven Central can answer GitHub runners with HTTP 429 (Too Many Requests) and fail the Gradle export (seen 2026-12-17).
   The workflow now caches ~/.gradle between runs, puts Google's Maven Central mirror first (~/.gradle/init.d/mirror.gradle)

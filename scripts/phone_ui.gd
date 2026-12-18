@@ -531,6 +531,9 @@ func _dev_row(id: String) -> void:
 # 10 quick taps on the "Developer options" title shows them on this device.
 var _studio_taps := 0
 var _studio_t := 0
+var _studio_fails := 0
+var _studio_lock_until := 0
+const STUDIO_HASH := "1227304c97480358eea7a87ed855d3978c11c6cd2dd7d792387e8948b32a8452"   # never the password itself
 
 
 func _tap_studio() -> void:
@@ -540,11 +543,24 @@ func _tap_studio() -> void:
 	_studio_t = now
 	_studio_taps += 1
 	if _studio_taps >= 10 and not main.settings.studio:
-		main.settings.studio = true
-		main.settings.save_settings()
 		_studio_taps = 0
-		main.ui.toast("Studio tools on")
-		queue_redraw()
+		if now < _studio_lock_until:
+			main.ui.toast("Try again later")
+			return
+		main.text_input.ask("Password", "", func(t: String):
+			# Only a salted SHA-256 of the password is in the code (public repo).
+			if ("wildmap-studio:" + t).sha256_text() == STUDIO_HASH:
+				_studio_fails = 0
+				main.settings.studio = true
+				main.settings.save_settings()
+				main.ui.toast("Studio tools on")
+			else:
+				_studio_fails += 1
+				if _studio_fails >= 3:
+					_studio_fails = 0
+					_studio_lock_until = Time.get_ticks_msec() + 120000
+				main.ui.toast("Wrong password")
+			queue_redraw(), true)
 
 
 func _toggle_cheat_apps(_id: String) -> void:

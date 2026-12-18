@@ -38,9 +38,10 @@ func _ready() -> void:
 	box.add_child(ok)
 
 
-func ask(title: String, current: String, done: Callable) -> void:
+func ask(title: String, current: String, done: Callable, secret := false) -> void:
 	_title.text = title
 	_edit.text = current
+	_edit.secret = secret
 	_done = done
 	visible = true
 	var vp := get_viewport_rect().size
