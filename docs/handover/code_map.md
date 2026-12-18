@@ -77,7 +77,7 @@ Tiny visual effects: bullet tracers, muzzle flashes, hit puffs.
 
 Functions: `_ready`, `_mat`, `_spawn`, `tracer`, `blood`, `_process`
 
-### scripts/garment.gd (282 lines)
+### scripts/garment.gd (285 lines)
 Untitled Needleworks clothes made from Vikas's drawings (tools/fashion/fashion_import.py makes fashion/<id>.bin + .png). Each piece is one small skinned mesh worn over the body; its texture is the drawing itself, so it looks exactly like the design. Colours: a hue shift (or a colour wash for white/grey/black pieces) in the shader, so the pattern, stitching and shading stay as drawn.
 
 Functions: `meta`, `exists`, `mesh`, `material`, `tint`, `slot`, `clip_for`, `logo`, `base_look`
@@ -412,7 +412,7 @@ Inside any place you must never see the sea or the sky, and the try-on camera mu
 ### tests/ink_mask_test.gd (46 lines)
 Tattoos are cut by what covers the skin: a bikini band over the shoulder blade hides the part under it, a tank top hides the collarbone, bare skin shows everything. Also times the mask work.
 
-### tests/ink_shot.gd (43 lines)
+### tests/ink_shot.gd (48 lines)
 
 ### tests/ink_test.gd (66 lines)
 Ink Studio: choose a place, browse designs (shown on you), pay; the tattoo is drawn on the skin, hidden under sleeves, back on bare arms; saved.

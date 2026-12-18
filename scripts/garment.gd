@@ -254,7 +254,10 @@ static func base_look(look: Dictionary) -> Dictionary:
 	var l := look.duplicate()
 	var skin: Color = look.get("skin", Color("d9a77e"))
 	if slots.has("top"):
-		l["top"] = 9 if look.get("female", false) else 6
+		# A plain skin-toned tank under the piece. Never the bikini (top 9): for
+		# women that also turns the hips and legs into the swimsuit, so a top
+		# worn with your own trousers looked like nothing below the waist.
+		l["top"] = 6
 		l["shirt"] = skin
 		l["print"] = 0
 		l["brand"] = ""

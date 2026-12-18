@@ -19,6 +19,11 @@ func _process(_d):
 		A._idx.bottom = int(OS.get_environment("BOT") if OS.get_environment("BOT") != "" else "1")
 		A.tattoos = {"ua_r": ["rose", 2], "ua_l": ["tribal", 0], "fa_r": ["anchor", 1], "fa_l": ["compass", 0], "wrist_r": ["star", 0], "hand_l": ["heart", 2], "nape": ["moon", 0], "back": ["butterfly", 4], "collar": ["script", 0], "calf_r": ["lotus", 5], "calf_l": ["wave", 1], "ankle_r": ["infinity", 0]}
 		A._apply()
+		var gid := OS.get_environment("GARM")
+		if gid != "":
+			var l: Dictionary = A.current_look()
+			l["garments"] = [[gid, 0]]
+			main.player.rebuild_body(l)
 		main.teleport(main.world.spawn_point + Vector3(6, 0, 10))
 	if f == 60:
 		var p: Vector3 = main.player.global_position

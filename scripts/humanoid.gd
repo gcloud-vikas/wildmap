@@ -1352,10 +1352,10 @@ func _tattoos(look: Dictionary, skin_info: Dictionary, garments: Array) -> void:
 	if tt.is_empty():
 		return
 	var masks: Dictionary = _masks_of(skin_info)
+	# Untitled Needleworks pieces are worn over the skin as their own meshes,
+	# so they cover the ink exactly where the cloth is (a plunge neckline or
+	# an open back leaves it showing). The ink is under them, on the skin.
 	var zones: Dictionary = (skin_info.get("zones", {}) as Dictionary).duplicate()
-	for gp in garments:
-		for zone in Tattoo.GARMENT_COVERS.get(String(gp[0]), []):
-			zones[zone] = false
 	for sid in tt:
 		var sp: Array = Tattoo.spot(String(sid))
 		if sp.is_empty() or not zones.get(sp[3], false) or not masks.has(sid):
