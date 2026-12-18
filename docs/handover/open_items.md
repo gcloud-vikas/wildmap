@@ -22,6 +22,7 @@ Last updated 2026-12-17 (evening).
 - Nearby rooms need a real two-phone test (next GitHub build). Sandbox-built APKs have Wi-Fi rooms only.
 
 ## Small known things
+- Suite test "auto drive brakes and parks at the marker" is flaky (fails about 1 run in 3 in the sandbox, "drv false": the player isn't in the car when the check runs); passes on rerun. Look into the test's car hand-over timing.
 - The taxi test ("passenger gets in") failed once and passed on re-run. Watch it.
 - "auto drive brakes and parks at the marker" failed once (2026-12-16 night), passed on re-run. Watch it.
 
