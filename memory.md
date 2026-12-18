@@ -811,3 +811,8 @@ Vikas said "include all these" for the 10-point list. Code done:
 - Movies: Starlight Cinema plays scene "cinema_show" (new set "cinema": stepped red seats, big screen) with the title as {movie}; home TV plays "home_tv" on the sofa; movie_marathon (fg_2, "at the mall") now uses the cinema set. cutscene.last_kind records the last scene asked for (tests).
 - Phone chat: bubble rows, drag scrolling, opens at the newest message. Volleyball scene: near team yaw 0, far team 180.
 - Big bridge: terrain.big_bridge_index() = longest paved bridge (258 m, x -3288..-3546 on z 0). _suspension(): two red towers in the river at 25%/75%, legs outside the railings, crossbeams from 9 m up, main cables (parabola between towers), hangers every 4 m, anchor blocks at the banks; no mid pillars. road_drive still 0 blockers. terrain.bin unchanged (heights untouched).
+
+## 2026-12-18 morning: swimwear underneath (code only, not built)
+- Home wardrobe row "Swimwear underneath" (< > over None + every saved outfit that is swimwear). life.swim_outfit (a copy of the outfit, saved as "swim_outfit"). player._update_swimwear uses avatar.look_in(swim_outfit) when set (Needleworks pieces come off), else the standard swimwear.
+- avatar.SWIM_TOPS [9 Swimwear, 10 Wetsuit, 18 One-piece, 30 High-waist bikini], SWIM_BOTTOMS [5 Swim shorts, 8 Board shorts]; is_swim_outfit: any swim top; men also swim bottoms with a T-shirt/tank (decorum: women always need a swim top). Saved swimwear outfits show "Swimwear" under their row.
+- life.to_save now returns copies (outfits, furniture, swim_outfit). player.body_look keeps the last built look. tests/swim_choice_test.gd PASS.

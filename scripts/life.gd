@@ -26,6 +26,7 @@ var _starve_t := 0.0
 var _warn_t := 0.0
 var fridge := 0                # meals stored in your fridge at home
 var outfits: Array = []        # saved outfits (avatar index dicts)
+var swim_outfit := {}          # the saved outfit you swim in ({} = the default swimwear)
 var furniture := {}            # home id -> furniture level (0..3)
 const MAX_OUTFITS := 8
 
@@ -701,7 +702,7 @@ func to_save() -> Dictionary:
 		if h.owned:
 			owned.append(h.id)
 	return {"homes": owned, "rep": reputation, "hunger": hunger, "energy": energy, "bladder": bladder, "gym": gym_member, "gym_day": _gym_day,
-		"fridge": fridge, "outfits": outfits, "furniture": furniture}
+		"fridge": fridge, "outfits": outfits.duplicate(true), "furniture": furniture.duplicate(), "swim_outfit": swim_outfit.duplicate(true)}
 
 
 func from_save(d) -> void:
@@ -718,6 +719,9 @@ func from_save(d) -> void:
 	var of = d.get("outfits", [])
 	if of is Array:
 		outfits = of.duplicate(true)
+	var so = d.get("swim_outfit", {})
+	if so is Dictionary:
+		swim_outfit = so.duplicate(true)
 	var fu = d.get("furniture", {})
 	if fu is Dictionary:
 		for k in fu:
@@ -825,6 +829,7 @@ func home_name(id: String) -> String:
 func reset() -> void:
 	fridge = 0
 	outfits.clear()
+	swim_outfit = {}
 	furniture.clear()
 	reputation = 0
 	hunger = 100.0

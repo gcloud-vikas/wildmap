@@ -831,12 +831,38 @@ func _wardrobe_menu() -> void:
 		main.ui.toast("Outfit saved")
 		_wardrobe_menu()})
 	rows.append({"label": "Needleworks pieces", "sub": "Untitled Needleworks clothes you own", "call": func(): main.avatar.un_menu(false, _wardrobe_menu)})
+	# Swimwear worn underneath your clothes: pick any saved swimwear outfit
+	# (< > to pick) and you are in it whenever you swim. "None" = the plain
+	# standard swimwear.
+	var swims: Array = [{}]
+	for o in main.life.outfits:
+		if main.avatar.is_swim_outfit(o):
+			swims.append(o)
+	var cur: int = 0
+	for k in range(1, swims.size()):
+		if swims[k] == main.life.swim_outfit:
+			cur = k
+	var swim_name := func(k: int) -> String:
+		if k == 0:
+			return "None"
+		return "Outfit %d" % (main.life.outfits.find(swims[k]) + 1)
+	var pick := func(step: int):
+		var n: int = (cur + step + swims.size()) % swims.size()
+		main.life.swim_outfit = (swims[n] as Dictionary).duplicate(true)
+		main.ui.toast("Nothing underneath" if n == 0 else swim_name.call(n) + " on underneath: you'll swim in it")
+		_wardrobe_menu()
+	rows.append({"label": "Swimwear underneath", "value": swim_name.call(cur),
+		"sub": ("Save a swimwear outfit to wear it underneath" if swims.size() == 1 else "Worn under your clothes: you swim in it"),
+		"call": func(): pick.call(1), "prev": func(): pick.call(-1)})
 	for i in main.life.outfits.size():
 		var idx: int = i
-		rows.append({"label": "Wear outfit %d" % (i + 1), "call": func():
+		var row := {"label": "Wear outfit %d" % (i + 1), "call": func():
 			main.avatar.wear(main.life.outfits[idx])
 			main.ui.toast("Changed clothes")
-			_wardrobe_menu()})
+			_wardrobe_menu()}
+		if main.avatar.is_swim_outfit(main.life.outfits[idx]):
+			row["sub"] = "Swimwear"
+		rows.append(row)
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open("Wardrobe", rows, "Clothes you buy are kept here too.")
 

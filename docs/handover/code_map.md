@@ -12,10 +12,10 @@ Sound effects, all made in code at start-up (no audio files): gunshots, punches,
 
 Functions: `_ready`, `_mdb`, `next_station`, `scene_music`, `sting`, `_db`, `at`, `ui`, `talk`, `shot`, `ambulance`, `_process`, `_update_siren`, `_update_menu_music`, `_update_radio`, `_loop`, `_update_music`, `_update_ambience`, `_wav`, `_buf`, `_generate_all`, `_exit_tree`, `_generate_music`, `_wav16`, `_shot`, `_punch`, `_horn`, `_siren_wail`, `_hilo`, `_note`, `_ringtone`, `_ringback`, `_notify`, `_engine_loop`, `_rotor`, `_flush`, `_bark`, `_jet`, `_splash`, `_bird`, `_gravel_loop`, `_screech_loop`, `_city_loop`, `_waves_loop`, `_babble`, `_reson`
 
-### scripts/avatar.gd (623 lines)
+### scripts/avatar.gd (652 lines)
 Avatar creator: pick skin, hair, clothes and build. Live preview on the player.
 
-Functions: `un_female`, `un_slot`, `un_owns`, `un_worn`, `un_colour`, `_set_worn`, `un_wear`, `un_take_off`, `un_set_colour`, `_un_clear`, `un_menu`, `_un_item_menu`, `_un_open`, `current_look`, `_base_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`, `ink_menu`, `_ink_spot`, `_ink_turn`, `_ink_clear_try`, `_ink_open`
+Functions: `un_female`, `un_slot`, `un_owns`, `un_worn`, `un_colour`, `_set_worn`, `un_wear`, `un_take_off`, `un_set_colour`, `_un_clear`, `un_menu`, `_un_item_menu`, `_un_open`, `current_look`, `_base_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `is_swim_outfit`, `look_in`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`, `ink_menu`, `_ink_spot`, `_ink_turn`, `_ink_clear_try`, `_ink_open`
 
 ### scripts/beach_party.gd (148 lines)
 Night beach party at Sunny Bay: a bonfire, coloured lights and people dancing from 8pm to 2am. Walk up to the fire to dance (and slow dance with your partner if they came with you).
@@ -97,7 +97,7 @@ A low-poly human body on a skeleton, animated entirely in code. One skinned mesh
 
 Functions: `build`, `_wear`, `_un_patches`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `bare_zones`, `_tattoos`
 
-### scripts/interiors.gd (1485 lines)
+### scripts/interiors.gd (1511 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
 
 Functions: `setup`, `inside`, `enter`, `_spawn_local`, `leave`, `outside_pos`, `_clear`, `fade`, `_indoor_view`, `clamp_inside`, `_flash`, `_size`, `_begin`, `max_cam_dist`, `_box`, `_end`, `_station`, `_label`, `_person`, `_walker`, `_walker_next`, `_diner`, `_upset`, `_update_life`, `_process`, `context_label`, `activate`, `station_pos`, `home_level`, `is_guest`, `_build_home`, `_frosted`, `_washroom_menu`, `_sleep_menu`, `_fridge_menu`, `_wardrobe_menu`, `_laptop_menu`, `_watch_tv`, `_build_hospital`, `_hospital_menu`, `_build_shop`, `_build_life`, `_juice_menu`, `_build_boutique`, `_logo`, `preview_spot`, `_shop_menu`, `_build_cafe`, `_cafe_counter`, `_table`, `_cafe_menu`, `_build_pub`, `_pub_menu`, `_dance_menu`, `_build_mall`, `_shop_front`, `_upper_floor`, `_col_only`, `_ramp`, `_stairs`, `_escalator`, `_update_escalators`, `_gift_menu`, `_grocery_menu`, `_food_court`, `_cinema_menu`
@@ -117,7 +117,7 @@ Terms of Use and Privacy Policy, shown in the game. Before the first game the pl
 
 Functions: `accepted`, `accept`, `show_doc`
 
-### scripts/life.gd (838 lines)
+### scripts/life.gd (843 lines)
 Everyday life: homes to buy, shops, food, reputation, and (optional) hunger and energy. Also decides what the context button does near these places.
 
 Functions: `setup`, `_build_public_toilets`, `_village_pos`, `_door`, `_add_home`, `add_boards`, `owned_homes`, `_near`, `actions`, `context_label`, `_short`, `activate`, `_activate_old`, `_buy_menu`, `_home_menu`, `_gun_shop`, `_update_sign`, `map_markers`, `_build_markers`, `_process`, `_label`, `_update_labels_and_vendors`, `_update_refuel`, `_commas`, `on_ate`, `on_drink`, `use_toilet`, `toilet_row`, `too_full`, `yoga_menu`, `gym_menu`, `_workout`, `to_save`, `from_save`, `_find_fish_spots`, `fish_label`, `_fish`, `_update_fishing`, `store_outfit`, `home_name`, `reset`
@@ -202,7 +202,7 @@ Special places around the island: discovery, name signs, hidden stashes, guards 
 
 Functions: `setup`, `_fix`, `places`, `info`, `reset`, `to_save`, `from_save`, `count_found`, `count_total`, `map_markers`, `_near_point`, `context_label`, `activate`, `_sleep_menu`, `sleep_until_morning`, `_open_stash`, `_process`, `_update_guards`
 
-### scripts/player.gd (1061 lines)
+### scripts/player.gd (1072 lines)
 The player: walk, run, jump, climb, mantle, sit, drive, fight, shoot, eat, emote and dance. Uses the shared skinned humanoid body.
 
 Functions: `_ready`, `rebuild_body`, `facing_dir`, `is_driving`, `is_sitting`, `is_dead`, `cheat`, `_ray`, `_ray_forward`, `nearest_vehicle`, `nearest_kiosk`, `context_actions`, `context_label`, `_take_action`, `board_lift`, `leave_lift`, `set_auto`, `_find_ledge`, `heading`, `take_damage`, `heal`, `_die`, `revive_at`, `give_weapon`, `next_weapon`, `eat_meal`, `emote`, `_vehicle_gone`, `_physics_process`, `respawn`, `_aim_target`, `_do_attack`, `_do_normal`, `is_swimming`, `_update_swimwear`, `_start_swim`, `_do_swim`, `_try_step`, `_ground_below`, `_climbable`, `_start_climb`, `_do_climb`, `_start_mantle`, `_do_mantle`, `_start_sit`, `_do_sit`, `_try_enter_vehicle`, `_do_drive`, `_autopilot`, `_exit_vehicle`, `_animate`
@@ -519,6 +519,9 @@ Stages a bright street scene and renders it for the splash screen background.
 Needleworks store: shopkeeper and mannequins facing, close-ups of the clothes.
 
 ### tests/street_shot.gd (26 lines)
+
+### tests/swim_choice_test.gd (81 lines)
+Your own swimwear: save a swimwear outfit, pick it at the wardrobe ("Swimwear underneath"), jump in the sea: you swim in it; back on land you are in your clothes again. Non-swim outfits can't be picked.
 
 ### tests/swim_npc.gd (38 lines)
 You swim off the beach with a wanted level and a partner following: nobody on foot may end up in the water.

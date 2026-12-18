@@ -169,3 +169,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-17 night) "Inside any place I see the ocean; check changing clothes" -> indoors shows a plain backdrop (no sea/sky); the try-on camera stays inside the room, you are always visible.
 - (2026-12-17 night) Q: "Have you changed all shop people to face me?" -> yes; fixed the remaining café and mall/Life counters; verified in all room types.
 - (2026-12-18) Q: "Tattoos on the butt?" -> no: always covered (content line), so it could never be seen; nearest visible spots are lower back / hip (offered, not added).
+- (2026-12-18) "Set any swimwear I own so jumping in the water gives that, not the default" + "like wearing it inside" -> home wardrobe "Swimwear underneath": pick any saved swimwear outfit; you swim in it (None = the standard swimwear).

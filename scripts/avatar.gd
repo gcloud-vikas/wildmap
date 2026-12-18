@@ -351,6 +351,35 @@ func can_date(person_female: bool) -> bool:
 	return w == "everyone" or (w == "women") == person_female
 
 
+# Swim pieces: tops Swimwear, Wetsuit, One-piece swimsuit, High-waist bikini;
+# bottoms Swim shorts, Board shorts.
+const SWIM_TOPS := [9, 10, 18, 30]
+const SWIM_BOTTOMS := [5, 8]
+
+
+# A saved outfit counts as swimwear when it has a swim piece in it. Women
+# need a swim top (decorum: never topless); men a swim top or swim bottoms.
+func is_swim_outfit(o: Dictionary) -> bool:
+	var top := int(o.get("top", -1))
+	var bottom := int(o.get("bottom", -1))
+	if top in SWIM_TOPS:
+		return true
+	return not is_female() and bottom in SWIM_BOTTOMS and top in SWIM_TOPS + [6, 0]
+
+
+# The look you'd have in a saved outfit, without changing what you wear now.
+# Needleworks pieces come off for a swim.
+func look_in(o: Dictionary) -> Dictionary:
+	var keep := _idx.duplicate()
+	for k in ["shirt", "pants", "shoes", "bottom", "hat", "hatc", "top", "shoe", "glasses", "earrings", "necklace", "watch", "backpack", "scarf", "gloves", "pattern"]:
+		if o.has(k):
+			_idx[k] = int(o[k])
+	var l := current_look()
+	_idx = keep
+	l.erase("garments")
+	return l
+
+
 # Put on a saved outfit (clothes only; body and hair stay).
 func wear(o: Dictionary) -> void:
 	for k in ["shirt", "pants", "shoes", "bottom", "hat", "hatc", "top", "shoe", "glasses", "earrings", "necklace", "watch", "backpack", "scarf", "gloves", "pattern"]:

@@ -69,7 +69,11 @@ func _ready() -> void:
 	model = human
 
 
+var body_look := {}          # the look the body was last built with
+
+
 func rebuild_body(look: Dictionary) -> void:
+	body_look = look
 	var t: Transform3D = human.transform
 	var vis: bool = human.visible
 	human.queue_free()
@@ -653,6 +657,13 @@ func _update_swimwear(delta: float) -> void:
 	if main.settings == null or not main.settings.auto_swimwear or main.avatar == null:
 		return
 	if state == SWIM and not _in_swimwear:
+		# Your own choice of swimwear (set at the home wardrobe), if any.
+		var so: Dictionary = main.life.swim_outfit if main.life != null else {}
+		if not so.is_empty() and main.avatar.is_swim_outfit(so):
+			rebuild_body(main.avatar.look_in(so))
+			_in_swimwear = true
+			_dry_t = 0.0
+			return
 		var l: Dictionary = main.avatar.look.duplicate(true)
 		l["top"] = 9
 		l["bottom"] = 5
