@@ -117,10 +117,10 @@ Terms of Use and Privacy Policy, shown in the game. Before the first game the pl
 
 Functions: `accepted`, `accept`, `show_doc`
 
-### scripts/life.gd (862 lines)
+### scripts/life.gd (917 lines)
 Everyday life: homes to buy, shops, food, reputation, and (optional) hunger and energy. Also decides what the context button does near these places.
 
-Functions: `setup`, `_build_public_toilets`, `_village_pos`, `_door`, `_add_home`, `add_boards`, `owned_homes`, `_near`, `actions`, `context_label`, `_short`, `activate`, `_activate_old`, `_buy_menu`, `_home_menu`, `_gun_shop`, `_update_sign`, `map_markers`, `_build_markers`, `_process`, `_label`, `_update_labels_and_vendors`, `_update_refuel`, `_commas`, `on_ate`, `on_drink`, `use_toilet`, `toilet_row`, `too_full`, `spa_menu`, `yoga_menu`, `gym_menu`, `_workout`, `to_save`, `from_save`, `_find_fish_spots`, `fish_label`, `_fish`, `_update_fishing`, `store_outfit`, `home_name`, `reset`
+Functions: `setup`, `_build_public_toilets`, `_walkable_home`, `nearest_road_point`, `_village_pos`, `_door`, `_add_home`, `add_boards`, `owned_homes`, `_near`, `actions`, `context_label`, `_short`, `activate`, `_activate_old`, `_buy_menu`, `_home_menu`, `_gun_shop`, `_update_sign`, `map_markers`, `_build_markers`, `_process`, `_label`, `_update_labels_and_vendors`, `_update_refuel`, `_commas`, `on_ate`, `on_drink`, `use_toilet`, `toilet_row`, `too_full`, `spa_menu`, `yoga_menu`, `gym_menu`, `_workout`, `to_save`, `from_save`, `_find_fish_spots`, `fish_label`, `_fish`, `_update_fishing`, `store_outfit`, `home_name`, `reset`
 
 ### scripts/lights.gd (93 lines)
 Night lighting: street lamp heads glow everywhere (one MultiMesh for the whole island), a few real lights follow the lamps nearest to you, and the vehicle you drive gets real headlights. Cheap enough for phones.
@@ -257,7 +257,7 @@ Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`
 
-### scripts/terrain.gd (2588 lines)
+### scripts/terrain.gd (2599 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
 Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_index`, `_add_bridge`, `_suspension`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
@@ -495,6 +495,12 @@ Drives through the city and out along the east road at 30 m/s and reports frame 
 Per-system CPU time while driving (each system's _process/_physics_process is called from here with a timer around it). Run with --fixed-fps 60: godot --headless --fixed-fps 60 --path . -- --tscript=profile_sys
 
 ### tests/quit_probe.gd (7 lines)
+
+### tests/reach_audit.gd (193 lines)
+Whole-island check that every door and entrance can actually be used: - BLOCKED: something solid (lamp post, tree, rock, kiosk, wall...) stands in the 3 m in front of the door - STEP: the door is well above or below the ground in front of it (a house on a slope with no steps) - CLIMB: the way from the door to the nearest road is too steep to walk,
+
+### tests/reach_pics.gd (44 lines)
+Pictures of entrance problems found by reach_audit: --at=x,y,z,fx,fz;...
 
 ### tests/river_mission_test.gd (63 lines)
 fg_7 Riverside Rumble: meet by the river, fight the rivals with your friends beside you, get shot (scene), wake up in hospital after surgery, discharged three days later.

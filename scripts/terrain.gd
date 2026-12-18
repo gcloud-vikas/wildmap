@@ -735,7 +735,18 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 			for wx in [-sz.x * 0.3, sz.x * 0.3]:
 				B.call(Vector3(wx, 2.0, -(sz.z / 2.0 + 0.02)), Vector3(1.4, 1.1, 0.06), glass, false)
 			if kind == "house":
-				B.call(Vector3(0, 0.05, -(sz.z / 2.0 + 3.0)), Vector3(1.4, 0.1, 6.0), Color("b8b2a6"), false)
+				# Front path, 1 m slabs that follow the ground: flat where the
+				# ground is flat, stairs where it slopes. Never floating.
+				var prev_top := 0.0
+				for k in 6:
+					var lz := -(sz.z / 2.0 + 0.5 + k)
+					var wp := base + bas * Vector3(0, 0, lz)
+					var top := snappedf(height(wp.x, wp.z) - base.y, 0.18) + 0.06
+					if k == 0:
+						top = maxf(top, 0.06)
+					var depth := maxf(0.35, absf(prev_top - top) + 0.35)
+					B.call(Vector3(0, top - depth / 2.0, lz), Vector3(1.4, depth, 1.0), Color("b8b2a6"), false)
+					prev_top = top
 			if kind == "cabin":
 				B.call(Vector3(sz.x * 0.3, sz.y + 1.6, 0), Vector3(0.6, 1.6, 0.6), Color("5d4037"), false)
 		"shop", "warehouse", "sawmill", "lodge":

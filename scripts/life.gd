@@ -61,6 +61,10 @@ func setup() -> void:
 			if not (hd[4] in tg[4]):
 				continue
 			var d: float = Vector2(hd[0].x, hd[0].z).distance_to(tg[3])
+			# a home you can walk up to: level door, no cliff or water
+			# between it and the road (otherwise only as a last resort)
+			if not _walkable_home(hd):
+				d += 100000.0
 			if d < bd:
 				bd = d
 				best = hd
@@ -123,9 +127,9 @@ func _build_public_toilets() -> void:
 		if not in_city:
 			# a free spot near it: off the road, away from buildings, dry
 			var found := false
-			for tries in 16:
+			for tries in 40:
 				var ang := tries * 0.785 + 0.3
-				var r := 14.0 + tries * 2.0
+				var r := 14.0 + tries * 1.5
 				var q := p + Vector3(cos(ang), 0, sin(ang)) * r
 				if t.is_water(q.x, q.z) or t.on_road(q.x, q.z) or t.on_road(q.x + 3.0, q.z) or t.on_road(q.x - 3.0, q.z):
 					continue
@@ -137,6 +141,17 @@ func _build_public_toilets() -> void:
 					if Vector2(hp.x - q.x, hp.z - q.z).length() < maxf(hd[3].x, hd[3].z) * 0.6 + 4.0:
 						clear = false
 						break
+				# level ground under the hut and at its door, so it never
+				# hangs off a slope or sits in a hole
+				if clear:
+					var fc := p - q
+					fc.y = 0
+					fc = fc.normalized() if fc.length() > 0.1 else Vector3.BACK
+					var h0: float = t.ground_height(q.x, q.z)
+					for o in [Vector3(1.6, 0, 1.6), Vector3(-1.6, 0, 1.6), Vector3(1.6, 0, -1.6), Vector3(-1.6, 0, -1.6), fc * 2.4, fc * 4.0]:
+						if absf(t.ground_height(q.x + o.x, q.z + o.z) - h0) > 0.6 or t.is_water(q.x + o.x, q.z + o.z):
+							clear = false
+							break
 				if clear:
 					p = q
 					found = true
@@ -151,6 +166,7 @@ func _build_public_toilets() -> void:
 		var yaw := atan2(-face.x, -face.z)
 		var bas := Basis(Vector3.UP, yaw)
 		mb.add_box(p + Vector3.UP * 1.3, Vector3(2.6, 2.6, 2.2), Color("e3f2fd"), bas)
+		mb.add_box(p + Vector3.UP * -0.45, Vector3(2.8, 1.0, 2.4), Color("9e9e9e"), bas)   # plinth: no gap under it
 		mb.add_box(p + Vector3.UP * 2.68, Vector3(2.9, 0.16, 2.5), Color("1565c0"), bas)
 		mb.add_box(p + bas * Vector3(0, 1.0, -1.11), Vector3(0.9, 2.0, 0.04), Color("42a5f5"), bas)
 		mb.add_box(p + bas * Vector3(0, 2.25, -1.12), Vector3(1.4, 0.4, 0.04), Color("0d47a1"), bas)
@@ -172,6 +188,45 @@ func _build_public_toilets() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.build(MBs.vc_material())
 	root.add_child(mi)
+
+func _walkable_home(hd: Array) -> bool:
+	var t = main.terrain
+	var door := _door(hd)
+	var fr: Vector3 = Basis(Vector3.UP, hd[1]) * Vector3(0, 0, -1)
+	var a := door + fr * 1.6
+	var ga: float = t.ground_height(a.x, a.z)
+	if absf(door.y - ga) > 0.9:
+		return false
+	var rp := nearest_road_point(a)
+	var dist := Vector2(rp.x - a.x, rp.z - a.z).length()
+	var n := maxi(int(dist), 1)
+	var prev := ga
+	for k in range(1, n + 1):
+		var q := a.lerp(rp, float(k) / n)
+		var h: float = t.ground_height(q.x, q.z)
+		if absf(h - prev) / (dist / n) > 1.2:
+			return false
+		if t.is_water(q.x, q.z) and not t.on_road(q.x, q.z):
+			return false
+		prev = h
+	return true
+
+
+func nearest_road_point(p: Vector3) -> Vector3:
+	var best := p
+	var bd := INF
+	for r in main.terrain.roads:
+		var a: Vector3 = r[0]
+		var b: Vector3 = r[1]
+		var ab := Vector2(b.x - a.x, b.z - a.z)
+		var u := clampf(Vector2(p.x - a.x, p.z - a.z).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+		var c := a.lerp(b, u)
+		var d := Vector2(c.x - p.x, c.z - p.z).length_squared()
+		if d < bd:
+			bd = d
+			best = c
+	return best
+
 
 func _village_pos(name: String) -> Vector2:
 	for v in main.terrain.villages:
