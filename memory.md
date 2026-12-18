@@ -817,3 +817,9 @@ Vikas said "include all these" for the 10-point list. Code done:
 - avatar.SWIM_TOPS [9 Swimwear, 10 Wetsuit, 18 One-piece, 30 High-waist bikini], SWIM_BOTTOMS [5 Swim shorts, 8 Board shorts]; is_swim_outfit: any swim top; men also swim bottoms with a T-shirt/tank (decorum: women always need a swim top). Saved swimwear outfits show "Swimwear" under their row.
 - life.to_save now returns copies (outfits, furniture, swim_outfit). player.body_look keeps the last built look. tests/swim_choice_test.gd PASS.
 - Tattoos in swimwear: the high-waist bikini (30) now shows arm, back and collarbone tattoos like the bikini; on women in a bikini the shoulder-blade tattoo sits above the strap (dims back_y 0.27). Tattoos under swimwear stay hidden.
+
+## 2026-12-18: mission scenes show what you chose (code only, not built)
+- scenes_data.CHOICE_SCENES maps mission -> {choice flag: scene or [scene, lines]}; choice_scene(mission, flags). story._complete plays it in place of the plain end scene. story._run_flags holds the choices made in this run (replays can choose differently); after loading mid-mission the saved flags are used.
+- New outcome scenes: side_cobras / side_wolves / side_none (c3_6), trek_team / trek_solo (ic_1), orient_fair / orient_cheat (ic_4), chest_keep / chest_share / chest_give (ic_7), biz_garage / biz_cafe / biz_club (c8_7), rohan_garage / rohan_stall (bf_3), rohan_walks (bf_4 "I've had a lot going on"; sorry keeps make_up), sam_cafe_paid / sam_cafe_work (sam_1), parents_cafe with "ports" lines for the lie (_p1), ex_calm / ex_fight (_p2), stargazing (_p4 "just enjoy the stars"; propose keeps proposal).
+- New props: chest (open treasure chest), stall (street food stall with awning). tests/choice_scenes_test.gd PASS.
+- Next (Vikas, 2026-12-18): scenes for every mission that shows something (fights, races, finds, story moments); plain drop/pickup/drive missions can stay without.

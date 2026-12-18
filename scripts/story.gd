@@ -42,6 +42,7 @@ var missions := {}            # id -> mission dict
 var order: Array = []         # ids in story order
 var done := {}                # id -> times done
 var flags := {}
+var _run_flags := {}          # choices made in the mission being played now
 var offered := {}             # id -> true once its message was sent
 var active := ""              # mission id
 var step_i := 0
@@ -595,6 +596,7 @@ func start(id: String, from_step := 0, is_replay := false) -> void:
 	if from_step == 0:
 		_side_done.clear()
 		_checkpoint = 0
+		_run_flags.clear()
 	_st = {"people": []}
 	main.jobs.stop("")
 	var m: Dictionary = missions[id]
@@ -637,6 +639,12 @@ func cancel() -> void:
 const SD = preload("res://scripts/scenes_data.gd")
 
 
+# The choices that decide a mission's end scene: those made in this run
+# (a replay can choose differently), or all flags after loading mid-mission.
+func _mission_flags() -> Dictionary:
+	return _run_flags if not _run_flags.is_empty() else flags
+
+
 # Who plays "partner" in a mission scene: the mission giver if they're someone you date.
 func _scene_who(m: Dictionary) -> String:
 	var g: String = m.get("giver", "")
@@ -647,9 +655,16 @@ func _scene_who(m: Dictionary) -> String:
 
 func _complete() -> void:
 	var sc: String = SD.scene_for(active, "end")
+	var sc_lines: Array = []
+	# What you chose decides what you see.
+	var cs: Array = SD.choice_scene(active, _mission_flags())
+	if cs[0] != "":
+		sc = cs[0]
+		for ln in cs[1]:
+			sc_lines.append([ln[0], _say(ln[1])])
 	if sc != "" and not _scene_done:
 		_scene_done = true
-		main.people.scene(sc, _scene_who(missions[active]), [], func(): _complete())
+		main.people.scene(sc, _scene_who(missions[active]), sc_lines, func(): _complete())
 		return
 	_scene_done = false
 	if main.audio != null:
@@ -1080,6 +1095,7 @@ func _begin_step() -> void:
 				var cost: int = int(o[2]) if o.size() > 2 else 0
 				rows.append({"label": _say(o[0]), "sub": ("You have $%d" % main.money) if cost > 0 else "", "enabled": main.money >= cost, "call": func():
 					flags[o[1]] = true
+					_run_flags[o[1]] = true
 					if cost > 0:
 						main.money -= cost
 						main.ui.toast("-$%d" % cost)

@@ -109,3 +109,20 @@ caught, busker plays), Mystery Letter (opening it), Last Wish (old man at the vi
 ## Candidates — everyday life
 Buying a home (keys), hospital wake-up (doctor at the bed), birthday party (cake), fishing (big catch),
 beach party arrival, business opening, new car delivery, getting arrested (cell), level-up/rep moments.
+
+## Choice outcome scenes (2026-12-18)
+Played at the end of the mission instead of the plain end scene, by the choice you made (scenes_data.CHOICE_SCENES).
+
+| Mission | Choice -> scene |
+|---|---|
+| c3_6 Choose a Side | Cobras -> side_cobras (Viper's handshake), Wolves -> side_wolves (Kara's), Neither -> side_none (you walk away) |
+| ic_1 Mountain Trek | Help Tara -> trek_team (arrive together, crowd cheers), Alone -> trek_solo (you win; Tara alone down the trail) |
+| ic_4 Orienteering | Fair -> orient_fair, Cheat -> orient_cheat (Maya's phone catches the deal) |
+| ic_7 Photo Hunt | Keep -> chest_keep, Share -> chest_share, Give -> chest_give (village lanterns) |
+| c8_7 A New Life | garage / café / club -> biz_garage / biz_cafe / biz_club (ribbon cutting, opening night) |
+| bf_3 Lost Job | Marco hires him -> rohan_garage, food stall -> rohan_stall |
+| bf_4 The Big Fight | Sorry -> make_up, "Had a lot going on" -> rohan_walks (he leaves the pub) |
+| sam_1 Sam's Dream | Pay -> sam_cafe_paid, Deliveries -> sam_cafe_work |
+| _p1 Meet the Family | Truth -> parents_cafe, Lie -> parents_cafe with the "ports" lines |
+| _p2 The Ex | Calm -> ex_calm (walk away hand in hand), Stand up -> ex_fight |
+| _p4 The Proposal | Propose -> proposal, Just the stars -> stargazing |

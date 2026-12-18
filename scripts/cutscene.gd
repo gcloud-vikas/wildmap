@@ -879,6 +879,24 @@ func _prop(name: String, pos: Vector3) -> void:
 				mb.add_box(Vector3(cx, 0.3, 0), Vector3(0.02, 0.1, 0.02), Color("fff9c4"))
 			var cl := _light(pos + Vector3(0, 0.45, 0), Color("ffb74d"), 0.9, 3.0)
 			cl.set_meta("candle", true)
+		"chest":
+			# An old treasure chest, lid open, full of gold.
+			mb.add_box(Vector3(0, 0.22, 0), Vector3(0.8, 0.44, 0.5), Color("6d4c41"))
+			mb.add_box(Vector3(0, 0.22, 0), Vector3(0.82, 0.06, 0.52), Color("c9a227"))
+			mb.add_box(Vector3(0, 0.46, 0.0), Vector3(0.74, 0.06, 0.44), Color("ffca28"))
+			for cx in [-0.25, -0.05, 0.15, 0.3]:
+				mb.add_box(Vector3(cx, 0.52, cx * 0.3), Vector3(0.1, 0.05, 0.1), Color("ffd54f"))
+			mb.add_box(Vector3(0, 0.62, -0.3), Vector3(0.8, 0.36, 0.06), Color("5d4037"))
+			mb.add_box(Vector3(0.36, 0.08, 0.35), Vector3(0.12, 0.04, 0.12), Color("ffd54f"))
+		"stall":
+			# A street food stall with a striped awning; the cook stands behind (-Z).
+			mb.add_box(Vector3(0, 0.5, 0), Vector3(1.8, 1.0, 0.7), Color("8d6e63"))
+			mb.add_box(Vector3(0, 1.02, 0), Vector3(1.9, 0.05, 0.8), Color("eeeeee"))
+			for i in 6:
+				mb.add_box(Vector3(-0.8 + i * 0.32, 2.15, 0.1), Vector3(0.3, 0.06, 1.1), Color("e53935") if i % 2 == 0 else Color("fafafa"))
+			for x in [-0.9, 0.9]:
+				mb.add_box(Vector3(x, 1.6, -0.3), Vector3(0.06, 1.1, 0.06), Color("5d4037"))
+			mb.add_box(Vector3(0, 1.12, 0.1), Vector3(0.5, 0.14, 0.3), Color("424242"))
 		"ribbon":
 			mb.add_box(Vector3.ZERO, Vector3(3.0, 0.08, 0.02), Color("e53935"))
 			mb.add_box(Vector3(0, 0, 0.02), Vector3(0.25, 0.25, 0.04), Color("c62828"))

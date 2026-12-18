@@ -52,7 +52,7 @@ Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1463 lines)
+### scripts/cutscene.gd (1481 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
 Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_glass`, `_walls`, `_build_set`
@@ -222,10 +222,10 @@ A solid body for scenery people (street couples): you bump into them, and a punc
 
 Functions: `take_damage`
 
-### scripts/scenes_data.gd (554 lines)
+### scripts/scenes_data.gd (703 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
-Functions: `scene_for`
+Functions: `choice_scene`, `scene_for`
 
 ### scripts/settings.gd (182 lines)
 Player settings, stored in user://settings.cfg (separate from the two save files).
@@ -242,10 +242,10 @@ Day/night cycle and weather. One in-game hour = one real minute.
 
 Functions: `setup`, `set_hour`, `set_weather`, `is_night`, `_process`, `_apply`
 
-### scripts/story.gd (1786 lines)
+### scripts/story.gd (1802 lines)
 The story engine. Missions are data (scripts/story_data.gd): a list of steps run one after another. Missions arrive as phone messages from the people of the island once they unlock (after earlier missions, a number of in-game days and enough reputation), and start from the Missions app or by talking to the person. Also runs dates, random mini stories and the Island Challenge (choices, alternate endings), and trophies.
 
-Functions: `note`, `setup`, `to_save`, `from_save`, `reset`, `on_new_game`, `_first_job`, `play_intro`, `anchor`, `_in_city`, `blocked_at`, `nearest_road`, `_ground_y`, `vehicle_spot`, `_needs_snap`, `foot_spot`, `_shore`, `where_text`, `is_done`, `available`, `offers`, `offers_from`, `busy_with`, `debug_menu`, `start`, `fail`, `cancel`, `_scene_who`, `_complete`, `_cleanup`, `_step`, `_next`, `_in_hours`, `_park`, `_resume`, `_check_waiting`, `_track_money`, `cost_of`, `_home`, `_try_pay`, `_jump`, `_say`, `_mark`, `_begin_step`, `_physics_process`, `context_label`, `activate`, `status_text`, `_make_vehicle`, `_make_rival`, `_make_item`, `_path_len`, `_along`, `_place_mover`, `_run_race`, `_drive_target`, `_send_offers`, `date_menu`, `_start_date`, `_partner_invites`, `_skipped_invite`, `invite`, `_mini_stories`, `unlock_outfit`, `_bump`, `give_trophy`, `_check_trophies`, `_process`
+Functions: `note`, `setup`, `to_save`, `from_save`, `reset`, `on_new_game`, `_first_job`, `play_intro`, `anchor`, `_in_city`, `blocked_at`, `nearest_road`, `_ground_y`, `vehicle_spot`, `_needs_snap`, `foot_spot`, `_shore`, `where_text`, `is_done`, `available`, `offers`, `offers_from`, `busy_with`, `debug_menu`, `start`, `fail`, `cancel`, `_mission_flags`, `_scene_who`, `_complete`, `_cleanup`, `_step`, `_next`, `_in_hours`, `_park`, `_resume`, `_check_waiting`, `_track_money`, `cost_of`, `_home`, `_try_pay`, `_jump`, `_say`, `_mark`, `_begin_step`, `_physics_process`, `context_label`, `activate`, `status_text`, `_make_vehicle`, `_make_rival`, `_make_item`, `_path_len`, `_along`, `_place_mover`, `_run_race`, `_drive_target`, `_send_offers`, `date_menu`, `_start_date`, `_partner_invites`, `_skipped_invite`, `invite`, `_mini_stories`, `unlock_outfit`, `_bump`, `give_trophy`, `_check_trophies`, `_process`
 
 ### scripts/story_data.gd (1118 lines)
 All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chapters, ~70 missions 2. The Island Challenge — adventure league with choices and 4 endings 3. People stories — best friend, friends gang, relatives, partners 4. Random mini stories — made from templates at runtime Plus event outfits and trophies. Text tokens ({name}, {he}, {sibling}...)
@@ -361,6 +361,9 @@ After a mission the next job's giver rings: a real "Incoming call" you can answe
 
 ### tests/chat_scroll_test.gd (51 lines)
 Chats: one bubble per message, opens at the newest, follows a finger drag.
+
+### tests/choice_scenes_test.gd (50 lines)
+What you choose in a mission decides the scene you see at the end.
 
 ### tests/chunk_perf.gd (37 lines)
 

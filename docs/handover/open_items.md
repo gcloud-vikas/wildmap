@@ -71,7 +71,11 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - More school life: parent-teacher day, the sports day in the story.
 - Playhouse arcade mini-games as real playable games (right now PLAY just passes the time with a fun result).
 
+## In progress (2026-12-18)
+- Mission scenes step 2: an end scene for every mission that shows something (fights, races, finds, story moments) and has none yet. Plain drop/pickup/drive missions stay as they are.
+
 ## Just finished (2026-12-18, code only, not built)
+- Every mission choice has its own end scene (scenes_data.CHOICE_SCENES).
 - Tattoos (Ink Studio), phone chat scrolling, volleyball facing, Wildmap Life centre, two-floor mall, all keepers facing you, no sea indoors + try-on camera inside rooms, cinema/home movie scenes, the big suspension bridge. Swimwear underneath (home wardrobe).
 - Next build when Vikas says "build": 0.14.3 (versionCode 1403).
 - Offered, waiting on Vikas: a graphics upgrade plan (rounder shapes); lower-back / hip tattoo spots; an animated climb.

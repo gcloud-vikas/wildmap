@@ -518,6 +518,120 @@ const SCENES := {
 		"actors": [[0, Vector3(0, 0, 2.4), 0, "idle", "hug"], [1, Vector3(0, 0, 1.7), 180, "idle", "hug"], [2, Vector3(1.0, 0, 1.4), 200, "idle", "cheer"], [3, Vector3(-0.9, 0, 1.6), 160, "idle", "wave"]],
 		"shots": [[0.0, Vector3(2.6, 1.6, 5.0), Vector3(2.2, 1.55, 4.6), Vector3(0, 1.2, 1.8)], [0.5, Vector3(-2.4, 1.4, -0.6), Vector3(-2.1, 1.4, -0.3), Vector3(0.2, 1.2, 2.0)]],
 		"lines": [[1, "Look at you! All tanned and grown up!"], [2, "Sam says you practically run that island now."], [3, "Did you bring me a present?"], [-1, "Two days of family, food and stories. Then home. The island is home now."]]},
+	# ---------------------------------------------------------------- choice outcomes
+	# What you chose in a mission, shown (CHOICE_SCENES below picks one).
+	"side_cobras": {"set": "street", "time": "night", "cast": ["you", "viper", "xm", "xm"],
+		"actors": [[0, Vector3(-0.55, 0, 0.3), -90, "idle", "give"], [1, Vector3(0.55, 0, 0.3), 90, "idle", "give"], [2, Vector3(1.5, 0, -0.6), 120, "idle", "cheer"], [3, Vector3(1.9, 0, -0.2), 100, "idle", "cheer"]],
+		"shots": [[0.0, Vector3(0, 1.6, 3.2), Vector3(0, 1.55, 2.7), Vector3(0, 1.3, 0.3)], [0.5, Vector3(-2.4, 1.5, 1.6), Vector3(-2.1, 1.5, 1.4), Vector3(0.6, 1.3, 0.3)]],
+		"beats": [[0.5, 1, "play", "laugh"], [0.6, 2, "play", "raise_hand"]],
+		"lines": [[1, "Welcome to the Cobras."], [0, "Let's run this city."], [-1, "Red bandanas go up all over town."]]},
+	"side_wolves": {"set": "street", "time": "night", "cast": ["you", "kara", "xm", "xf"],
+		"actors": [[0, Vector3(-0.55, 0, 0.3), -90, "idle", "give"], [1, Vector3(0.55, 0, 0.3), 90, "idle", "give"], [2, Vector3(1.5, 0, -0.6), 120, "idle", "cheer"], [3, Vector3(1.9, 0, -0.2), 100, "idle", "cheer"]],
+		"shots": [[0.0, Vector3(0, 1.6, 3.2), Vector3(0, 1.55, 2.7), Vector3(0, 1.3, 0.3)], [0.5, Vector3(-2.4, 1.5, 1.6), Vector3(-2.1, 1.5, 1.4), Vector3(0.6, 1.3, 0.3)]],
+		"beats": [[0.5, 1, "play", "laugh"], [0.6, 3, "play", "raise_hand"]],
+		"lines": [[1, "Welcome to the pack."], [0, "Let's go to work."], [-1, "Blue jackets nod to you on every corner now."]]},
+	"side_none": {"set": "street", "time": "night", "cast": ["you", "viper", "kara"],
+		"actors": [[0, Vector3(0, 0, 0.0), 180, "walk", ""], [1, Vector3(-1.8, 0, -0.9), 150, "idle", "point"], [2, Vector3(1.8, 0, -0.9), -150, "idle", "point"]],
+		"shots": [[0.0, Vector3(0, 1.7, 5.4), Vector3(0, 1.6, 5.0), Vector3(0, 1.2, 0)]],
+		"beats": [[0.2, 0, "move_to", Vector3(0, 0, 3.4)]],
+		"lines": [[1, "You'll regret this."], [2, "Nobody walks away from us."], [0, "Watch me."]]},
+	"trek_team": {"set": "summit", "time": "day", "cast": ["you", "tara", "maya", "x", "xf"],
+		"actors": [[0, Vector3(-0.3, 0, 3.2), 0, "walk", "hold_hand"], [1, Vector3(0.3, 0, 3.2), 0, "walk", "hold_hand_l"], [2, Vector3(1.8, 0, -0.6), -120, "idle", "clap"], [3, Vector3(1.7, 0, -1.7), -100, "idle", "cheer"], [4, Vector3(2.5, 0, -0.1), -140, "idle", "clap"]],
+		"props": [["flag", Vector3(1.0, 0, -1.4)]],
+		"shots": [[0.0, Vector3(-3.8, 1.7, 1.2), Vector3(-3.5, 1.65, 1.2), Vector3(0, 1.1, 1.6)], [0.55, Vector3(0, 1.8, 4.6), Vector3(0, 1.7, 4.0), Vector3(0, 1.2, 0)]],
+		"beats": [[0.05, 0, "move_to", Vector3(-0.3, 0, 0.2)], [0.05, 1, "move_to", Vector3(0.3, 0, 0.2)], [0.6, 3, "play", "cheer"], [0.6, 0, "turn", 180], [0.6, 1, "turn", 180], [0.65, 0, "hold", "hug"], [0.65, 1, "hold", "hug"]],
+		"lines": [[1, "Ow... just a bit further."], [0, "Lean on me. We finish together."], [2, "Tara and {name}, together all the way!"], [-1, "Not the fastest time. The loudest cheer."]]},
+	"trek_solo": {"set": "summit", "time": "day", "cast": ["you", "maya", "tara", "x"],
+		"actors": [[0, Vector3(0, 0, 0.2), 180, "idle", "cheer"], [1, Vector3(1.6, 0, -0.6), -120, "idle", "clap"], [2, Vector3(2.0, 0, 12.0), 200, "sit_low", ""], [3, Vector3(-1.5, 0, -0.5), 120, "idle", "clap"]],
+		"props": [["flag", Vector3(0, 0, -1.2)]],
+		"shots": [[0.0, Vector3(0, 1.7, 3.6), Vector3(0, 1.6, 3.0), Vector3(0, 1.3, 0)], [0.6, Vector3(3.2, 1.3, 14.4), Vector3(3.0, 1.3, 14.0), Vector3(2.0, 0.7, 12.0)]],
+		"lines": [[1, "Fastest time of the day! ...Where's your partner?"], [0, "She'll get here."], [-1, "Far down the trail, Tara sits alone on a rock, holding her ankle."]]},
+	"orient_fair": {"set": "park", "time": "day", "cast": ["you", "zane", "maya"],
+		"actors": [[0, Vector3(0, 0, 0.2), 180, "idle", "cheer"], [1, Vector3(1.5, 0, 0.6), -110, "idle", ""], [2, Vector3(-1.5, 0, 0.4), 110, "idle", "clap"]],
+		"props": [["flag", Vector3(0.3, 0, -0.5)]],
+		"shots": [[0.0, Vector3(0, 1.6, 3.4), Vector3(0, 1.55, 2.9), Vector3(0, 1.2, 0)], [0.5, Vector3(2.6, 1.5, 2.2), Vector3(2.3, 1.5, 1.9), Vector3(1.5, 1.3, 0.6)]],
+		"lines": [[0, "Flag five. Fair and square."], [1, "...Fine. Well run."], [2, "A clean win for {name}!"]]},
+	"orient_cheat": {"set": "park", "time": "day", "cast": ["you", "zane", "maya"],
+		"actors": [[0, Vector3(-0.4, 0, 0.3), -90, "idle", "give"], [1, Vector3(0.4, 0, 0.3), 90, "idle", "give"], [2, Vector3(-6.0, 0, -5.0), 130, "idle", "phone"]],
+		"props": [["boxes", Vector3(0, 0, -0.8)]],
+		"shots": [[0.0, Vector3(0.8, 1.2, 2.2), Vector3(0.6, 1.2, 1.9), Vector3(0, 1.1, 0.3)], [0.6, Vector3(-4.6, 1.6, -3.2), Vector3(-4.8, 1.6, -3.5), Vector3(0, 1.0, 0.3)]],
+		"lines": [[1, "Last flag's behind the old wall. We split the points."], [0, "Nobody needs to know."], [-1, "Across the field, Maya's phone is pointed right at you."]]},
+	"chest_keep": {"set": "beach", "time": "day", "cast": ["you"],
+		"actors": [[0, Vector3(0, 0, 0.0), 180, "kneel", "carry"]],
+		"props": [["chest", Vector3(0, 0, 0.8)]],
+		"shots": [[0.0, Vector3(1.6, 1.5, 2.8), Vector3(1.3, 1.45, 2.5), Vector3(0, 0.6, 0.5)], [0.55, Vector3(0.5, 0.9, 2.3), Vector3(0.4, 0.9, 2.0), Vector3(0, 0.8, 0.2)]],
+		"lines": [[0, "All mine."], [-1, "Gold coins, old jewels. You fill your pockets and tell no one."]]},
+	"chest_share": {"set": "beach", "time": "day", "cast": ["you", "tara", "x", "xf"],
+		"actors": [[0, Vector3(0, 0, 0.0), 180, "idle", "give"], [1, Vector3(-1.1, 0, 0.9), 110, "idle", "cheer"], [2, Vector3(1.1, 0, 0.9), -110, "idle", "cheer"], [3, Vector3(0.9, 0, -0.4), -150, "idle", "clap"]],
+		"props": [["chest", Vector3(0, 0, 0.9)]],
+		"shots": [[0.0, Vector3(0, 1.9, 3.8), Vector3(0, 1.8, 3.3), Vector3(0, 0.9, 0.5)], [0.5, Vector3(-2.6, 1.5, 2.6), Vector3(-2.3, 1.5, 2.3), Vector3(0, 1.0, 0.6)]],
+		"beats": [[0.5, 1, "play", "laugh"], [0.55, 2, "play", "raise_hand"]],
+		"lines": [[0, "Grab a handful, everyone!"], [1, "Are you serious? Thank you!"], [-1, "The whole team leaves the beach rich and laughing."]]},
+	"chest_give": {"set": "field", "time": "sunset", "cast": ["you", "xm", "xf", "kid", "x"],
+		"actors": [[0, Vector3(-0.5, 0, 0.4), -90, "idle", "give"], [1, Vector3(0.6, 0, 0.4), 90, "idle", ""], [2, Vector3(1.4, 0, -0.4), 110, "idle", "clap"], [3, Vector3(1.2, 0, 1.2), 70, "idle", "cheer"], [4, Vector3(2.0, 0, 0.6), 90, "idle", "clap"]],
+		"props": [["chest", Vector3(0, 0, -0.6)]],
+		"shots": [[0.0, Vector3(0, 1.6, 3.4), Vector3(0, 1.55, 2.9), Vector3(0.2, 1.1, 0.2)], [0.5, Vector3(2.8, 1.5, 2.6), Vector3(2.5, 1.5, 2.3), Vector3(-0.2, 1.1, 0.2)]],
+		"beats": [[0.5, 1, "play", "laugh"]],
+		"lines": [[1, "For the villages? This fixes the well and the school roof!"], [0, "It belongs to the island."], [-1, "That night, every village lights a lantern for you."]]},
+	"biz_garage": {"set": "garage", "time": "indoor", "cast": ["you", "marco", "sam"],
+		"actors": [[0, Vector3(0, 0, 0.4), 180, "idle", "cheer"], [1, Vector3(-1.2, 0, 0.5), 150, "idle", "clap"], [2, Vector3(1.2, 0, 0.5), -150, "idle", "clap"]],
+		"props": [["ribbon", Vector3(0, 1.0, 1.0)]],
+		"shots": [[0.0, Vector3(0, 1.6, 3.6), Vector3(0, 1.55, 3.0), Vector3(0, 1.2, 0.4)]],
+		"beats": [[0.5, -1, "prop_hide", ""], [0.5, -1, "confetti", ""]],
+		"lines": [[1, "Partners! Officially!"], [2, "Cut the ribbon, boss!"], [-1, "Marco & {name} Motors opens for business."]]},
+	"biz_cafe": {"set": "street", "time": "day", "cast": ["you", "sam", "x", "xf"],
+		"actors": [[0, Vector3(-0.4, 0, 0.4), 180, "idle", "cheer"], [1, Vector3(0.4, 0, 0.4), 180, "idle", "cheer"], [2, Vector3(-2.0, 0, 1.6), -120, "idle", "clap"], [3, Vector3(2.0, 0, 1.6), 120, "idle", "clap"]],
+		"props": [["ribbon", Vector3(0, 1.0, 1.2)], ["stall", Vector3(0, 0, -0.9)]],
+		"shots": [[0.0, Vector3(0, 1.7, 4.4), Vector3(0, 1.6, 3.8), Vector3(0, 1.3, 0)]],
+		"beats": [[0.5, -1, "prop_hide", ""], [0.5, -1, "confetti", ""]],
+		"lines": [[1, "First coffee's on the house, partner!"], [-1, "Sam's Café: twice the size, with your name on the sign."]]},
+	"biz_club": {"set": "stage", "time": "sunset", "music": true, "cast": ["you", "sam", "x", "xf", "x", "xf"],
+		"actors": [[0, Vector3(0, 0.9, -1.0), 180, "idle", "raise_hand"], [1, Vector3(1.2, 0.9, -1.0), 180, "idle", "cheer"], [2, Vector3(-1.2, 0, 2.6), 0, "idle", "cheer"], [3, Vector3(0, 0, 3.0), 0, "idle", "raise_hand"], [4, Vector3(1.2, 0, 2.6), 0, "idle", "cheer"], [5, Vector3(-0.6, 0, 3.6), 0, "idle", "clap"]],
+		"shots": [[0.0, Vector3(0, 2.6, 6.4), Vector3(0, 2.5, 5.6), Vector3(0, 1.8, -1.0)], [0.5, Vector3(-3.8, 3.2, 6.4), Vector3(-3.5, 3.1, 6.0), Vector3(0, 1.8, -1.0)]],
+		"beats": [[0.4, 2, "bounce", ""], [0.4, 4, "bounce", ""]],
+		"lines": [[1, "Opening night! The whole island is here!"], [-1, "The club stays packed until sunrise."]]},
+	"rohan_garage": {"set": "garage", "time": "indoor", "cast": ["you", "rohan", "marco"],
+		"actors": [[0, Vector3(-1.4, 0, -0.4), 120, "idle", ""], [1, Vector3(0, 0, 0.4), 90, "idle", "give"], [2, Vector3(0.8, 0, 0.4), -90, "idle", "give"]],
+		"shots": [[0.0, Vector3(0, 1.6, 3.4), Vector3(0, 1.55, 2.9), Vector3(0, 1.2, 0.4)]],
+		"beats": [[0.55, 1, "play", "cheer"], [0.6, 0, "play", "clap"]],
+		"lines": [[2, "Any friend of {name}'s. You start Monday."], [1, "A real job! With overalls!"]]},
+	"rohan_stall": {"set": "street", "time": "day", "cast": ["you", "rohan", "x", "xf"],
+		"actors": [[1, Vector3(0, 0, -1.6), 180, "idle", "cook"], [0, Vector3(0.3, 0, 0.2), 20, "idle", "eat"], [2, Vector3(-1.4, 0, 1.0), 30, "idle", ""], [3, Vector3(-1.9, 0, 1.8), 30, "idle", ""]],
+		"props": [["stall", Vector3(0, 0, -0.9)]],
+		"shots": [[0.0, Vector3(1.8, 1.6, 2.4), Vector3(1.6, 1.55, 2.0), Vector3(0, 1.2, -0.8)], [0.6, Vector3(0, 2.4, 6.0), Vector3(0, 2.3, 5.4), Vector3(0, 1.0, 0)]],
+		"lines": [[1, "Rohan's Rolls! First customer: you."], [0, "...These are amazing."], [-1, "By evening, the queue goes down the street."]]},
+	"rohan_walks": {"set": "pub", "time": "indoor", "cast": ["you", "rohan"],
+		"actors": [[0, Vector3(-1.4, 0, -2.6), 0, "sit", ""], [1, Vector3(-0.6, 0, -2.2), 90, "idle", ""]],
+		"shots": [[0.0, Vector3(1.6, 1.6, 1.4), Vector3(1.4, 1.55, 1.1), Vector3(-1.0, 1.0, -2.4)]],
+		"beats": [[0.3, 1, "move_to", Vector3(3.6, 0, 3.6)]],
+		"lines": [[1, "Forget it."], [-1, "The door swings shut. The pub feels very quiet."]]},
+	"sam_cafe_paid": {"set": "street", "time": "day", "cast": ["you", "sam"],
+		"actors": [[0, Vector3(-0.5, 0, 0.4), -90, "idle", "give"], [1, Vector3(0.5, 0, 0.4), 90, "idle", ""]],
+		"props": [["cheque", Vector3(0, 1.1, 0.4)], ["stall", Vector3(3.0, 0, -2.0)]],
+		"shots": [[0.0, Vector3(0, 1.6, 3.0), Vector3(0, 1.55, 2.6), Vector3(0, 1.2, 0.4)], [0.55, Vector3(1.6, 2.0, 2.4), Vector3(1.8, 2.2, 2.6), Vector3(3.0, 1.2, -2.0)]],
+		"beats": [[0.4, -1, "prop_hide", ""], [0.4, 1, "play", "cheer"], [0.55, 1, "place", Vector3(3.0, 0, -2.7)], [0.55, 1, "turn", 180], [0.56, 1, "play", "cook"]],
+		"lines": [[1, "Two thousand?! Are you serious?!"], [0, "Go make the best coffee on the island."], [-1, "A week later: SAM'S CAFÉ. Grand opening."]]},
+	"sam_cafe_work": {"set": "street", "time": "sunset", "cast": ["you", "sam"],
+		"actors": [[0, Vector3(-0.5, 0, 0.6), -90, "idle", ""], [1, Vector3(0.5, 0, 0.6), 90, "idle", "cheer"]],
+		"props": [["car", Vector3(-1.2, 0, -1.8)], ["stall", Vector3(3.0, 0, -2.0)]],
+		"shots": [[0.0, Vector3(0, 1.6, 3.2), Vector3(0, 1.55, 2.8), Vector3(0, 1.2, 0.4)], [0.55, Vector3(1.6, 2.0, 2.4), Vector3(1.8, 2.2, 2.6), Vector3(3.0, 1.2, -2.0)]],
+		"beats": [[0.3, 0, "play", "cheer"], [0.55, 1, "place", Vector3(3.0, 0, -2.7)], [0.55, 1, "turn", 180], [0.56, 1, "play", "cook"]],
+		"lines": [[1, "That last delivery paid it off! We did it ourselves!"], [0, "You did. I just drove."], [-1, "A week later: SAM'S CAFÉ. Grand opening."]]},
+	"ex_calm": {"set": "street", "time": "day", "cast": ["you", "partner", "xm"],
+		"actors": [[0, Vector3(-0.3, 0, 0.4), 180, "walk", "hold_hand"], [1, Vector3(0.3, 0, 0.4), 180, "walk", "hold_hand_l"], [2, Vector3(0.4, 0, -2.4), 180, "idle", "point"]],
+		"shots": [[0.0, Vector3(0, 1.7, 5.2), Vector3(0, 1.6, 4.8), Vector3(0, 1.2, 0)]],
+		"beats": [[0.15, 0, "move_to", Vector3(-0.3, 0, 2.4)], [0.15, 1, "move_to", Vector3(0.3, 0, 2.4)]],
+		"lines": [[2, "Hey! I'm talking to you!"], [1, "Keep walking."], [0, "Not worth it."], [-1, "You walk away together, hand in hand."]]},
+	"ex_fight": {"set": "street", "time": "day", "cast": ["you", "partner", "xm"],
+		"actors": [[0, Vector3(-0.45, 0, 0.3), -90, "idle", ""], [2, Vector3(0.45, 0, 0.3), 90, "idle", ""], [1, Vector3(-1.7, 0, -0.5), -120, "idle", ""]],
+		"shots": [[0.0, Vector3(0, 1.5, 2.8), Vector3(0, 1.5, 2.5), Vector3(0, 1.3, 0.3)], [0.6, Vector3(-2.6, 1.5, 2.0), Vector3(-2.3, 1.5, 1.8), Vector3(0.4, 1.2, 0)]],
+		"beats": [[0.2, 2, "play", "punch_r"], [0.22, 0, "play", "block"], [0.35, 0, "play", "punch_r"], [0.42, 2, "move_to", Vector3(3.5, 0, -1.5)], [0.7, 1, "move_to", Vector3(-0.8, 0, 0.6)]],
+		"lines": [[2, "You think you can take me?"], [-1, "One swing. One block. One punch back."], [2, "...This isn't over."], [1, "Yes it is. Let's go."]]},
+	"stargazing": {"set": "observatory", "time": "sunset", "cast": ["you", "partner"],
+		"actors": [[0, Vector3(1.6, 0, 1.6), -20, "sit_low", ""], [1, Vector3(2.2, 0, 1.6), -20, "sit_low", ""]],
+		"shots": [[0.0, Vector3(3.4, 1.1, -0.2), Vector3(3.2, 1.05, 0.0), Vector3(1.9, 0.6, 1.6)], [0.5, Vector3(1.9, 1.0, 3.8), Vector3(1.9, 1.0, 3.5), Vector3(1.4, 3.4, -4.0)]],
+		"beats": [[0.5, 1, "play", "point"]],
+		"lines": [[1, "Look. The first star. That one's ours."], [0, "Every one of them is ours tonight."], [-1, "The ring stays in your pocket. There's no rush."]]},
 }
 
 # Where scenes play in missions. "end" plays when the mission is complete,
@@ -539,6 +653,41 @@ const MISSION_SCENES := {
 	"anya_2": ["end", "volcano"], "anya_3": ["end", "ferris"], "dev_1": ["end", "big_catch"],
 	"_p1": ["end", "parents_cafe"], "_p2": ["end", "the_ex"], "_p3": ["end", "anniversary"], "_p4": ["end", "proposal"], "_p5": ["end", "wedding"],
 }
+
+
+# Missions where what you chose changes what you see: the scene depends on
+# the choice flag set during the mission (first flag found wins, "" = any).
+# A value can be a scene name or [scene name, lines] (same scene, new words).
+const CHOICE_SCENES := {
+	"c3_6": {"side_cobras": "side_cobras", "side_wolves": "side_wolves", "side_none": "side_none"},
+	"ic_1": {"ic_team": "trek_team", "ic_solo": "trek_solo"},
+	"ic_4": {"ic_cheat": "orient_cheat", "ic_fair": "orient_fair"},
+	"ic_7": {"ic_keep": "chest_keep", "ic_share": "chest_share", "ic_give": "chest_give"},
+	"c8_7": {"biz_garage": "biz_garage", "biz_cafe": "biz_cafe", "biz_club": "biz_club"},
+	"bf_3": {"rohan_garage": "rohan_garage", "rohan_stall": "rohan_stall"},
+	"bf_4": {"rohan_proud": "rohan_walks", "rohan_sorry": "make_up"},
+	"sam_1": {"sam_paid": "sam_cafe_paid", "sam_work": "sam_cafe_work"},
+	"_p1": {"fam_lie": ["parents_cafe", [[2, "A businessperson! What kind of business, {name}?"], [0, "Oh... imports. And exports. Mostly... ports."], [3, "Hmm. Ports."], [1, "(whispering) Smooth."]]], "fam_truth": "parents_cafe"},
+	"_p2": {"ex_fight": "ex_fight", "ex_calm": "ex_calm"},
+	"_p4": {"not_yet": "stargazing", "proposed": "proposal"},
+}
+
+
+# The end scene for a mission, given the choices made in it. Returns
+# [scene, lines] (lines empty = the scene's own words), or ["", []].
+static func choice_scene(mission_id: String, flags: Dictionary) -> Array:
+	var e = CHOICE_SCENES.get(mission_id, null)
+	if e == null:
+		for suf in ["_p1", "_p2", "_p3", "_p4", "_p5"]:
+			if mission_id.ends_with(suf):
+				e = CHOICE_SCENES.get(suf, null)
+	if e == null:
+		return ["", []]
+	for f in e:
+		if f == "" or flags.get(f, false):
+			var v = e[f]
+			return [v, []] if v is String else v
+	return ["", []]
 
 
 static func scene_for(mission_id: String, when: String) -> String:
