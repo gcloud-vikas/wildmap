@@ -850,3 +850,9 @@ Vikas said "include all these" for the 10-point list. Code done:
 - npc.gd fix: an NPC whose target was freed while it was staggered read a freed object (error spam); now it stops and wanders.
 - tests/river_mission_test.gd PASS; scene audit PASS.
 - Patient looks (Vikas: "let female go shirtless instead of gown, blood needed"): declined topless for women (content line: no adult nudity); instead women get a light-blue surgical drape band across the chest (no gown), shoulders and upper chest bare. "patient" scenes add a bullet wound with a little blood high on the LEFT chest (look key "wound"); "bandaged" shows the dressing with a small blood spot over it. Men shirtless as before.
+
+## 2026-12-18 evening: a real minimap (code only, not built)
+- Vikas: "the minimap shows a plain screen, no rivers; I end up in the river or hitting hills, rocks, trees."
+- terrain._compute_chunk now makes a minimap picture per chunk (one pixel per vertex, from the ground's own colours, hill-shaded; water blue, deeper darker) -> terrain.map_tiles[chunk]; _add_props records trees/rocks/small plants -> terrain.map_marks[chunk]. Both dropped when the chunk unloads. Worker-thread work, no extra noise maths.
+- touch_ui: the minimap is drawn in its own clipped Control (_mini, _paint_minimap): sea-blue base, city grey, terrain tiles (rotated with the camera), village houses (brown), trees (dark green dots), rocks (grey), then roads, route, places, arrow as before.
+- tests/minimap_shot.gd makes pictures (river by the bridge, forest, city, coast).

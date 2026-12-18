@@ -637,6 +637,8 @@ func _write_heights(h: Dictionary) -> void:
 
 var _ring_pts: Array = []
 var houses: Array = []          # [pos, yaw, colour, size]
+var map_tiles := {}             # chunk -> [n, rgb bytes, texture]: the minimap's ground picture
+var map_marks := {}             # chunk -> [Vector3(x, kind, z)]: trees (0), rocks (1), small (2)
 var _house_grid := {}           # chunk -> [house indices]
 
 
@@ -1382,6 +1384,8 @@ func _plan(c: Vector2i) -> void:
 		if not _wanted.has(k):
 			_chunks[k].node.queue_free()
 			_chunks.erase(k)
+			map_tiles.erase(k)
+			map_marks.erase(k)
 
 
 # Builds the chunks right around a point immediately (after teleports/loading).
@@ -1477,6 +1481,24 @@ func _compute_chunk(k: Vector2i, res: int, col: bool, bk_in = null) -> Dictionar
 				norms.append(nrm)
 				cols.append(_vertex_color(x, z, h, nrm).srgb_to_linear())
 				hv[j * n + i] = h
+	# Minimap picture of this chunk: the ground's own colours, hill-shaded,
+	# water in blue (deeper = darker). One RGB pixel per vertex.
+	var mt := PackedByteArray()
+	mt.resize(n * n * 3)
+	var Lsun := Vector3(-0.5, 0.8, -0.35).normalized()
+	for q in n * n:
+		var hq := hv[q]
+		var mc: Color
+		if hq < SEA - 0.05:
+			mc = Color("5aa6de").lerp(Color("1d5689"), clampf((SEA - hq) / 6.0, 0.0, 1.0))
+		else:
+			mc = cols[q].linear_to_srgb()
+			var shd := clampf(0.5 + 0.65 * norms[q].dot(Lsun), 0.5, 1.15)
+			mc = Color(mc.r * shd, mc.g * shd, mc.b * shd)
+		mt[q * 3] = int(clampf(mc.r, 0.0, 1.0) * 255.0)
+		mt[q * 3 + 1] = int(clampf(mc.g, 0.0, 1.0) * 255.0)
+		mt[q * 3 + 2] = int(clampf(mc.b, 0.0, 1.0) * 255.0)
+	out.map_tile = mt
 	var idx := PackedInt32Array()
 	for j in res:
 		for i in res:
@@ -1509,8 +1531,10 @@ func _compute_chunk(k: Vector2i, res: int, col: bool, bk_in = null) -> Dictionar
 		out.hdata = data
 	var props := MB.new()
 	var shapes: Array = []
+	var marks: Array = []
 	if res >= 16:
-		_add_props(props, shapes, k)
+		_add_props(props, shapes, k, marks)
+	out.marks = marks
 	_add_houses(props, shapes, k)
 	out.props = props
 	out.shapes = shapes
@@ -1649,6 +1673,10 @@ func _instantiate(d: Dictionary) -> void:
 	var node := Node3D.new()
 	add_child(node)
 	_chunks[k] = {"node": node, "res": d.res, "collide": d.col}
+	if d.has("map_tile"):
+		map_tiles[k] = [int(d.n), d.map_tile, null]
+	if d.has("marks") and not (d.marks as Array).is_empty():
+		map_marks[k] = d.marks
 	if d.all_city:
 		return
 	var arr := []
@@ -1871,7 +1899,7 @@ func _suspension(mb, shapes: Array, a: Vector3, b: Vector3, side: Vector3, hw: f
 			_box_col(shapes, q + Vector3(0, 0.8, 0), Vector3(2.0, 2.0, 3.0), basis)
 
 
-func _add_props(mb, body: Array, k: Vector2i) -> void:
+func _add_props(mb, body: Array, k: Vector2i, marks: Array = []) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(k.x, k.y, seed_value))
 	var count := 46
@@ -1890,6 +1918,23 @@ func _add_props(mb, body: Array, k: Vector2i) -> void:
 		if place_at(Vector3(x, 0, z), 12.0) != null:
 			continue
 		var p := Vector3(x, h, z)
+		# For the minimap: 0 tree, 1 rock, 2 small (cactus, bush).
+		var mk := -1
+		match biome:
+			"forest", "snow":
+				mk = 0 if (r < 0.75 if biome == "forest" else (h < 260.0 and r < 0.45)) else (1 if r < (0.85 if biome == "forest" else 0.55) else -1)
+			"meadow":
+				mk = 0 if r < 0.22 else (1 if r < 0.27 else -1)
+			"desert":
+				mk = 2 if r < 0.12 else (1 if r < 0.2 else -1)
+			"farm":
+				mk = 0 if r < 0.06 else -1
+			"dry":
+				mk = 0 if r < 0.05 else (2 if r < 0.12 else (1 if r < 0.15 else -1))
+			"coast":
+				mk = 0 if (h < 6.0 and r < 0.12) or r < 0.15 else -1
+		if mk >= 0:
+			marks.append(Vector3(x, float(mk), z))
 		match biome:
 			"forest":
 				if r < 0.75:

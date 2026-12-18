@@ -339,12 +339,92 @@ func _draw_minimap(s: float) -> void:
 	if main == null or main.terrain == null:
 		return
 	var rect := Rect2(Vector2(20, 172) * s, Vector2(190, 190) * s)
+	if _mini == null:
+		_mini = Control.new()
+		_mini.clip_contents = true
+		_mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_mini.draw.connect(func(): _paint_minimap(_mini, _s()))
+		add_child(_mini)
+		move_child(_mini, 0)
+	_mini.position = rect.position
+	_mini.size = rect.size
+	_mini.queue_redraw()
+	var nav = main.nav
+	if nav != null and nav.destination != null:
+		draw_string(_font, Vector2(rect.position.x, rect.end.y + 22 * s), "Destination  " + nav.distance_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * s), Color("ff9fe0"))
+		# Turn-by-turn, top centre of the screen.
+		var nt: Array = nav.next_turn()
+		if not nt.is_empty():
+			var txt: String = nt[0] if nt[0] == "Straight on" else "%s in %d m" % [nt[0], snappedi(int(nt[1]), 10)]
+			var tw := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * s)).x
+			var bx := Rect2(Vector2(size.x * 0.5 - tw * 0.5 - 50 * s, 18 * s), Vector2(tw + 70 * s, 46 * s))
+			draw_rect(bx, Color(0.1, 0.1, 0.1, 0.7))
+			var ac := Vector2(bx.position.x + 26 * s, bx.position.y + 23 * s)
+			var ad := Vector2(0, -1)
+			if nt[0].ends_with("right"):
+				ad = Vector2(1, 0) if nt[0].begins_with("Turn") else Vector2(0.7, -0.7)
+			elif nt[0].ends_with("left"):
+				ad = Vector2(-1, 0) if nt[0].begins_with("Turn") else Vector2(-0.7, -0.7)
+			var sd2 := Vector2(-ad.y, ad.x)
+			draw_colored_polygon(PackedVector2Array([ac + ad * 14 * s, ac + sd2 * 10 * s, ac - sd2 * 10 * s]), Color("ff3fbf"))
+			draw_string(_font, Vector2(bx.position.x + 48 * s, bx.position.y + 32 * s), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * s), Color.WHITE)
+
+
+
+var _mini: Control = null
+
+
+func _paint_minimap(cv: Control, s: float) -> void:
+	if main == null or main.terrain == null:
+		return
+	var rect := Rect2(Vector2.ZERO, cv.size)
 	var c := rect.get_center()
 	var k: float = (rect.size.x * 0.5) / MINI_RANGE
 	var pp: Vector3 = player.global_position
 	var yaw: float = main.cam_rig.yaw
 	var poly := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
-	draw_rect(rect, Color(0.12, 0.2, 0.14, 0.82))
+	# The ground itself: grass, sand, snow, rock, hills (shaded), rivers and
+	# the sea, from the loaded terrain chunks; the city in grey.
+	cv.draw_rect(rect, Color("2c5a8c"))
+	cv.draw_set_transform(c - (Vector2(pp.x, pp.z) * k).rotated(yaw), yaw, Vector2(k, k))
+	var cs: float = main.world.city_half()
+	if absf(pp.x) < cs + MINI_RANGE * 1.5 and absf(pp.z) < cs + MINI_RANGE * 1.5:
+		cv.draw_rect(Rect2(-cs, -cs, cs * 2.0, cs * 2.0), Color("8a8a86"))
+	var tt = main.terrain
+	var tk := Vector2i(floori(pp.x / tt.CHUNK), floori(pp.z / tt.CHUNK))
+	for dx in range(-3, 4):
+		for dz in range(-3, 4):
+			var kk := tk + Vector2i(dx, dz)
+			var tl = tt.map_tiles.get(kk, null)
+			if tl == null:
+				continue
+			if tl[2] == null:
+				var img := Image.create_from_data(int(tl[0]), int(tl[0]), false, Image.FORMAT_RGB8, tl[1])
+				tl[2] = ImageTexture.create_from_image(img)
+			var n: int = tl[0]
+			var stp: float = tt.CHUNK / float(n - 1)
+			# Pixels sit on the vertices: half a step out on each side.
+			cv.draw_texture_rect(tl[2], Rect2(kk.x * tt.CHUNK - stp * 0.5, kk.y * tt.CHUNK - stp * 0.5, tt.CHUNK + stp, tt.CHUNK + stp), false)
+	# Village houses and other buildings outside the city.
+	for dx in range(-3, 4):
+		for dz in range(-3, 4):
+			for hi in tt._house_grid.get(tk + Vector2i(dx, dz), []):
+				var hd: Array = tt.houses[hi]
+				var hp3: Vector3 = hd[0]
+				var hs3: Vector3 = hd[3]
+				var hb := Transform2D(-float(hd[1]), Vector2(hp3.x, hp3.z))
+				cv.draw_set_transform_matrix(Transform2D(yaw, c - (Vector2(pp.x, pp.z) * k).rotated(yaw)) * Transform2D(0.0, Vector2(k, k), 0.0, Vector2.ZERO) * hb)
+				cv.draw_rect(Rect2(-hs3.x * 0.5, -hs3.z * 0.5, hs3.x, hs3.z), Color("5d4037"))
+	cv.draw_set_transform_matrix(Transform2D.IDENTITY)
+	# Trees (dark green), rocks (grey), cacti and bushes (small).
+	for dx in range(-2, 3):
+		for dz in range(-2, 3):
+			for m in tt.map_marks.get(tk + Vector2i(dx, dz), []):
+				var mp2: Vector2 = c + Vector2(m.x - pp.x, m.z - pp.z).rotated(yaw) * k
+				if not rect.has_point(mp2):
+					continue
+				var kind := int(m.y)
+				cv.draw_circle(mp2, (2.6 if kind == 0 else (2.2 if kind == 1 else 1.4)) * s, [Color("1b4d1e"), Color("6e6a64"), Color("33691e")][kind])
 	var to_s := func(p: Vector3) -> Vector2:
 		return c + Vector2(p.x - pp.x, p.z - pp.z).rotated(yaw) * k
 	var road_col := Color(0.78, 0.78, 0.74, 0.9)
@@ -370,7 +450,7 @@ func _draw_minimap(s: float) -> void:
 	for ln in lines:
 		var seg := PackedVector2Array([to_s.call(ln[0]), to_s.call(ln[1])])
 		for part in Geometry2D.intersect_polyline_with_polygon(seg, poly):
-			draw_polyline(part, road_col, 5.0 * s)
+			cv.draw_polyline(part, road_col, 5.0 * s)
 	# Route.
 	var nav = main.nav
 	if nav != null and nav.destination != null and nav.route.size() > 1:
@@ -378,27 +458,27 @@ func _draw_minimap(s: float) -> void:
 		for rp in nav.route:
 			pts.append(to_s.call(rp))
 		for part in Geometry2D.intersect_polyline_with_polygon(pts, poly):
-			draw_polyline(part, Color("ff3fbf"), 4.0 * s)
+			cv.draw_polyline(part, Color("ff3fbf"), 4.0 * s)
 		var dp: Vector2 = to_s.call(nav.destination)
 		var inside := rect.grow(-6 * s).has_point(dp)
 		if not inside:
 			var dir := (dp - c).normalized()
 			var lim := rect.size.x * 0.5 - 8 * s
 			dp = c + dir * minf(lim / maxf(absf(dir.x), absf(dir.y)), (dp - c).length())
-		draw_circle(dp, 7 * s, Color("ff3fbf"))
-		draw_circle(dp, 3 * s, Color.WHITE)
+		cv.draw_circle(dp, 7 * s, Color("ff3fbf"))
+		cv.draw_circle(dp, 3 * s, Color.WHITE)
 	# Nearby places (homes, shops, food, hospital, police, garage).
 	for mk in main.life.map_markers():
 		var mp: Vector2 = to_s.call(mk[0])
 		if not rect.grow(-6 * s).has_point(mp):
 			continue
-		draw_circle(mp, (3.0 if mk[3] == "food" else 6.0) * s, mk[2])
+		cv.draw_circle(mp, (3.0 if mk[3] == "food" else 6.0) * s, mk[2])
 		if mk[3] != "food":
-			draw_string(_font, mp + Vector2(-4, 4) * s, String(mk[1]).substr(0, 1), HORIZONTAL_ALIGNMENT_LEFT, -1, int(10 * s), Color.BLACK if mk[3] == "home" else Color.WHITE)
+			cv.draw_string(_font, mp + Vector2(-4, 4) * s, String(mk[1]).substr(0, 1), HORIZONTAL_ALIGNMENT_LEFT, -1, int(10 * s), Color.BLACK if mk[3] == "home" else Color.WHITE)
 	# North marker.
 	var north := c + Vector2(0, -1).rotated(yaw) * (rect.size.x * 0.5 - 10 * s)
-	draw_circle(north, 9 * s, Color(0, 0, 0, 0.6))
-	draw_string(_font, north + Vector2(-5, 5) * s, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * s), Color.WHITE)
+	cv.draw_circle(north, 9 * s, Color(0, 0, 0, 0.6))
+	cv.draw_string(_font, north + Vector2(-5, 5) * s, "N", HORIZONTAL_ALIGNMENT_LEFT, -1, int(14 * s), Color.WHITE)
 	# Player arrow.
 	# Where the last shot at you came from (red, for a few seconds).
 	var now := Time.get_ticks_msec() / 1000.0
@@ -407,32 +487,14 @@ func _draw_minimap(s: float) -> void:
 		if not rect.grow(-6 * s).has_point(hp):
 			var hd := (hp - c).normalized()
 			hp = c + hd * (rect.size.x * 0.5 - 8 * s) / maxf(absf(hd.x), absf(hd.y))
-		draw_circle(hp, 8 * s, Color(1, 0, 0, 0.6 + 0.4 * sin(now * 12.0)))
-		draw_circle(hp, 3 * s, Color.WHITE)
+		cv.draw_circle(hp, 8 * s, Color(1, 0, 0, 0.6 + 0.4 * sin(now * 12.0)))
+		cv.draw_circle(hp, 3 * s, Color.WHITE)
 	var f: float = player.heading()
 	var fd := Vector2(-sin(f), -cos(f)).rotated(yaw)
 	var side := Vector2(-fd.y, fd.x)
 	var tip := c + fd * 11 * s
-	draw_colored_polygon(PackedVector2Array([tip, c - fd * 7 * s + side * 7 * s, c - fd * 3 * s, c - fd * 7 * s - side * 7 * s]), Color("ffeb3b"))
-	draw_rect(rect, Color(1, 1, 1, 0.5), false, 2.0 * s)
-	if nav != null and nav.destination != null:
-		draw_string(_font, Vector2(rect.position.x, rect.end.y + 22 * s), "Destination  " + nav.distance_text(), HORIZONTAL_ALIGNMENT_LEFT, -1, int(17 * s), Color("ff9fe0"))
-		# Turn-by-turn, top centre of the screen.
-		var nt: Array = nav.next_turn()
-		if not nt.is_empty():
-			var txt: String = nt[0] if nt[0] == "Straight on" else "%s in %d m" % [nt[0], snappedi(int(nt[1]), 10)]
-			var tw := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * s)).x
-			var bx := Rect2(Vector2(size.x * 0.5 - tw * 0.5 - 50 * s, 18 * s), Vector2(tw + 70 * s, 46 * s))
-			draw_rect(bx, Color(0.1, 0.1, 0.1, 0.7))
-			var ac := Vector2(bx.position.x + 26 * s, bx.position.y + 23 * s)
-			var ad := Vector2(0, -1)
-			if nt[0].ends_with("right"):
-				ad = Vector2(1, 0) if nt[0].begins_with("Turn") else Vector2(0.7, -0.7)
-			elif nt[0].ends_with("left"):
-				ad = Vector2(-1, 0) if nt[0].begins_with("Turn") else Vector2(-0.7, -0.7)
-			var sd2 := Vector2(-ad.y, ad.x)
-			draw_colored_polygon(PackedVector2Array([ac + ad * 14 * s, ac + sd2 * 10 * s, ac - sd2 * 10 * s]), Color("ff3fbf"))
-			draw_string(_font, Vector2(bx.position.x + 48 * s, bx.position.y + 32 * s), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, int(26 * s), Color.WHITE)
+	cv.draw_colored_polygon(PackedVector2Array([tip, c - fd * 7 * s + side * 7 * s, c - fd * 3 * s, c - fd * 7 * s - side * 7 * s]), Color("ffeb3b"))
+	cv.draw_rect(rect, Color(1, 1, 1, 0.5), false, 2.0 * s)
 
 
 func _star(c: Vector2, r: float, col: Color) -> void:

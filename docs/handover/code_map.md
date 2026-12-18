@@ -257,7 +257,7 @@ Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`
 
-### scripts/terrain.gd (2543 lines)
+### scripts/terrain.gd (2588 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
 Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_index`, `_add_bridge`, `_suspension`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
@@ -267,10 +267,10 @@ A small on-screen box for typing a line of text (the phone's keyboard pops up on
 
 Functions: `_ready`, `ask`, `_ok`
 
-### scripts/touch_ui.gd (495 lines)
+### scripts/touch_ui.gd (557 lines)
 On-screen touch controls, drawn in code (no image files). Left side:  floating joystick (move / steer + throttle in a car) Right side: drag to look around Buttons:    ATTACK, JUMP (BRAKE in car), RUN, context (ENTER/EXIT/EAT), SIT, PHONE, SAVE; tap the weapon box to switch weapons Keyboard also works for testing on a PC:
 
-Functions: `_ready`, `_s`, `_set_btn`, `_layout`, `_hit_btn`, `_joy_radius`, `_weapon_rect`, `_input`, `_release`, `release_all`, `get_move`, `is_held`, `consume`, `press`, `take_cam_delta`, `toast`, `_draw_hud`, `_draw_minimap`, `_star`, `_process`, `_draw`
+Functions: `_ready`, `_s`, `_set_btn`, `_layout`, `_hit_btn`, `_joy_radius`, `_weapon_rect`, `_input`, `_release`, `release_all`, `get_move`, `is_held`, `consume`, `press`, `take_cam_delta`, `toast`, `_draw_hud`, `_draw_minimap`, `_paint_minimap`, `_star`, `_process`, `_draw`
 
 ### scripts/traffic.gd (623 lines)
 Road traffic: cars, taxis, vans, buses, trucks and bikes driving the city streets and the island roads around the player. They keep to their lane, round the corners, slow down for bends and stop for people and cars ahead. Traffic is moved kinematically (cheap); when you crash into one or take it, it turns into a normal physics vehicle. Dirt tracks are left to the player.
@@ -448,6 +448,9 @@ Renders plain grey front/back/side views of the male and female body, flat (orth
 
 ### tests/menu_shots.gd (55 lines)
 Screenshots of the home screen, character creator, shop, home and jobs: godot --path . --rendering-driver opengl3 -- --menu-shots
+
+### tests/minimap_shot.gd (29 lines)
+Pictures of the minimap in different places (river, forest, coast, city).
 
 ### tests/mission_check.gd (125 lines)
 Checks every mission step that uses a place: the spot the game will use must be reachable (not inside a building, not in water unless swimming), and vehicles must have room on a road.
