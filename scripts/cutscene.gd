@@ -601,12 +601,17 @@ func _generic() -> void:
 				var lp: Dictionary = _cast[i].look.duplicate()
 				lp.erase("garments")
 				if _cast[i].female:
-					lp["top"] = 7
+					# Women: a surgical drape band across the chest (no gown), so
+					# the shoulders and the wound above it are bare.
+					lp["top"] = 9
 					lp["shirt"] = Color("b3e5fc")
+					lp["pattern"] = 0
 				else:
 					lp["top"] = 9
 				lp["hat"] = 0
 				lp["glasses"] = 0
+				if key == "patient":
+					lp["wound"] = true
 				if key == "bandaged":
 					lp["bandage"] = true
 				_cast[i] = {"look": lp, "female": _cast[i].female, "name": _cast[i].name, "id": _cast[i].get("id", "")}

@@ -849,3 +849,4 @@ Vikas said "include all these" for the 10-point list. Code done:
 - Hospital set: the black heart monitor that blocked every hospital scene moved to a stand by the wall at the head of the bed; baby_scan's scan machine moved to the head end.
 - npc.gd fix: an NPC whose target was freed while it was staggered read a freed object (error spam); now it stops and wanders.
 - tests/river_mission_test.gd PASS; scene audit PASS.
+- Patient looks (Vikas: "let female go shirtless instead of gown, blood needed"): declined topless for women (content line: no adult nudity); instead women get a light-blue surgical drape band across the chest (no gown), shoulders and upper chest bare. "patient" scenes add a bullet wound with a little blood high on the LEFT chest (look key "wound"); "bandaged" shows the dressing with a small blood spot over it. Men shirtless as before.

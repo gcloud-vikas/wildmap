@@ -20,6 +20,9 @@ func _process(_d):
 		main.dialog.close()
 		main.papps.set_airplane(true)
 		main.story._t = 9999.0
+		if OS.get_environment("FEM") == "1":
+			main.avatar._idx.female = 1
+			main.avatar._apply()
 	if f > 10 and not main.cutscene.playing and (cur < 0 or f - t0 > 30):
 		cur += 1
 		if cur >= list.size():
