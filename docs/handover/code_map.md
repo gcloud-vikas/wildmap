@@ -92,7 +92,7 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (1292 lines)
+### scripts/humanoid.gd (1293 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
 Functions: `build`, `_wear`, `_un_patches`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `bare_zones`, `_tattoos`
@@ -252,7 +252,7 @@ All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chap
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
 
-### scripts/tattoo.gd (116 lines)
+### scripts/tattoo.gd (117 lines)
 Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.py), the inks, the places on the body, prices. A look carries "tattoos": {spot id: [design id, ink index]}. Each one is a small picture on the skin that only shows where the skin is bare.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`

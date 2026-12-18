@@ -615,12 +615,13 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 	var legs_bare := bottom in [1, 5, 6, 8, 9, 10, 11] or (bottom in [2, 7] and not long_top) or (top in [9, 18] and female) or top in [7, 15, 19, 20, 25, 32, 34, 36]
 	# Which skin is bare (for tattoos) and the sizes of those body parts.
 	var arm_k0 := 1.15 if toned and not female else 1.0
+	# The high-waist bikini (hw_bikini) shows arms, shoulders and back too.
 	_last_skin = {
-		"zones": {"ua": sleeveless, "fa": sleeve_short or sleeveless, "wrist": (sleeve_short or sleeveless) and not acc.get("gloves", false),
+		"zones": {"ua": sleeveless or hw_bikini, "fa": sleeve_short or sleeveless or hw_bikini, "wrist": (sleeve_short or sleeveless or hw_bikini) and not acc.get("gloves", false),
 			"hand": not acc.get("gloves", false), "nape": not acc.get("scarf", false) and top not in [10, 16],
-			"back": bare_chest or bikini, "collar": sleeveless or bare_chest or bikini or open_front,
+			"back": bare_chest or bikini or hw_bikini, "collar": sleeveless or bare_chest or bikini or hw_bikini or open_front,
 			"calf": legs_bare, "ankle": legs_bare and shoe != 1},
-		"dims": {"ua": 0.15 * j * arm_k0 / 2.0, "fa": 0.12 * j / 2.0, "chest_d": 0.28 * j / 2.0, "shin_d": (0.17 if legs_bare else 0.19) / 2.0, "shin_w": (0.15 if legs_bare else 0.17) / 2.0},
+		"dims": {"back_y": 0.27 if female and (bikini or hw_bikini) else 0.16, "ua": 0.15 * j * arm_k0 / 2.0, "fa": 0.12 * j / 2.0, "chest_d": 0.28 * j / 2.0, "shin_d": (0.17 if legs_bare else 0.19) / 2.0, "shin_w": (0.15 if legs_bare else 0.17) / 2.0},
 	}
 	if top in [21, 22]:
 		legs_bare = false

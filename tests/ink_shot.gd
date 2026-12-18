@@ -14,9 +14,9 @@ func _process(_d):
 		main.story._t = 9999.0
 		main.sky.set_hour(13.0)
 		main.ui.visible = false
-		A._idx.female = 0
-		A._idx.top = 9            # shirtless (shows back, collarbone)
-		A._idx.bottom = 1         # shorts
+		A._idx.female = int(OS.get_environment("FEM") if OS.get_environment("FEM") != "" else "0")
+		A._idx.top = int(OS.get_environment("TOP") if OS.get_environment("TOP") != "" else "9")
+		A._idx.bottom = int(OS.get_environment("BOT") if OS.get_environment("BOT") != "" else "1")
 		A.tattoos = {"ua_r": ["rose", 2], "ua_l": ["tribal", 0], "fa_r": ["anchor", 1], "fa_l": ["compass", 0], "wrist_r": ["star", 0], "hand_l": ["heart", 2], "nape": ["moon", 0], "back": ["butterfly", 4], "collar": ["script", 0], "calf_r": ["lotus", 5], "calf_l": ["wave", 1], "ankle_r": ["infinity", 0]}
 		A._apply()
 		main.teleport(main.world.spawn_point + Vector3(6, 0, 10))

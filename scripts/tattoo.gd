@@ -94,7 +94,8 @@ static func place(id: String, dims: Dictionary) -> Array:
 		"wrist_r": return [Vector3(0, -0.235, -fa), PI]
 		"hand_l": return [Vector3(-0.059, -0.31, -0.01), -PI * 0.5]
 		"nape": return [Vector3(0, 0.285, cd), 0.0]
-		"back": return [Vector3(0.1, 0.16, cd), 0.0]
+		# Women's swim tops cross the shoulder blade: the tattoo sits above the strap.
+		"back": return [Vector3(0.1, float(dims.get("back_y", 0.16)), cd), 0.0]
 		"collar": return [Vector3(-0.1, 0.285, -cd), PI]
 		"calf_r", "calf_l": return [Vector3(0, -0.17, sd), 0.0]
 		"ankle_r": return [Vector3(sw, -0.35, 0), PI * 0.5]
