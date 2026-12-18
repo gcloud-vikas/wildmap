@@ -65,6 +65,7 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - Make the store graphics and run the IARC questionnaire (docs/release/content_rating.md).
 
 ## Ideas discussed, not started
+- Mission Maker (Vikas, 2026-12-18: "keep this, slowly"): make your own missions from the game's blocks (steps, places, cast, layouts, actions, camera); saved per phone; say clearly that new blocks come with updates; "can't find what you need" notes. Example wished-for blocks: grab/kidnap scene, tied-up pose, cage room, escape step.
 - Gang truce, or joining a gang.
 - A separate premium boutique (high-end clothes shop).
 - A stripped custom Godot engine template for a smaller APK (needs the Android NDK).

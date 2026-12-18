@@ -725,6 +725,21 @@ static func people_stories() -> Array:
 		["memory", "Group trek to the top of Radio Tower Hill"],
 		["bye", "tara"],
 	], 200, 3, ex))
+	L.append(_m("fg_7", "Riverside Rumble", "rohan", ["fg_6"], 15, "Chill by the river under the big bridge? Snacks on me.", [
+		["goto", "x:-3300,-40", "Meet the gang on the grass by the river, under the big bridge"],
+		["scene", "river_rivals", "", []],
+		["fight", "gang", 6, ["fist", "bat", "fist", "bat"], "x:-3300,-40", "Fight off the rival crew with your friends", ["rohan", "kabir", "priya", "tara"]],
+		["scene", "shot_down", "", []],
+		["warp", "hospital"],
+		["scene", "surgery", "", []],
+		["scene", "recovery", "", []],
+		["days", 3],
+		["memory", "Shot by the river. My friends got me through it."],
+		["close", "rohan", 10],
+		["close", "priya", 8],
+		["close", "kabir", 8],
+		["close", "tara", 8],
+	], 300, 3, ex))
 	# Relatives
 	L.append(_m("sam_1", "Sam's Dream", "sam", ["c1_8"], 6, "Can I tell you a secret? I want to open my own café.", [
 		["goto", "cafe", "Meet Sam at the café"],

@@ -295,6 +295,10 @@ func _physics_process(delta: float) -> void:
 				spd = _do_attack(delta)
 			if state != "attack":
 				return
+			if target == null or not is_instance_valid(target):
+				# The one we were fighting is gone (despawned): stop.
+				start_wander(world.block_index(global_position))
+				return
 			var tv: Vector3 = target.global_position - global_position
 			tv.y = 0.0
 			want = tv.normalized() if tv.length() > 0.01 else Vector3.ZERO

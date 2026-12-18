@@ -593,6 +593,23 @@ func _generic() -> void:
 			lk["hat"] = 0
 			lk["glasses"] = 0
 			_cast[i] = {"look": lk, "female": _cast[i].female, "name": _cast[i].name, "id": _cast[i].get("id", "")}
+	# Patients: men shirtless, women in a hospital gown; "bandaged" adds the
+	# dressing after an operation. Needleworks pieces come off.
+	for key in ["patient", "bandaged"]:
+		for i in sp.get(key, []):
+			if i < _cast.size():
+				var lp: Dictionary = _cast[i].look.duplicate()
+				lp.erase("garments")
+				if _cast[i].female:
+					lp["top"] = 7
+					lp["shirt"] = Color("b3e5fc")
+				else:
+					lp["top"] = 9
+				lp["hat"] = 0
+				lp["glasses"] = 0
+				if key == "bandaged":
+					lp["bandage"] = true
+				_cast[i] = {"look": lp, "female": _cast[i].female, "name": _cast[i].name, "id": _cast[i].get("id", "")}
 	# Per-scene clothing changes, e.g. top lifted for a scan.
 	var lo: Dictionary = sp.get("look_over", {})
 	for ci in lo:
@@ -683,6 +700,14 @@ func _beat(who: int, act: String, arg) -> void:
 		"turn_lie":
 			hm.rotation.z = deg_to_rad(float(arg))
 		"mode":
+			if String(arg) == "lie":
+				# Falls down where they stand (on the ground, on their back).
+				_moving.erase(hm)
+				hm.mode = "idle"
+				hm.clear()
+				hm.rotation = Vector3(PI * 0.5, hm.rotation.y, 0)
+				hm.position.y += 0.15
+				return
 			hm.mode = arg
 			if arg == "idle":
 				hm.position.y = 0.0 if hm.position.y < 0.3 else hm.position.y
@@ -1210,6 +1235,24 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(4, 4.0, -3), Vector3(3.5, 3.0, 3.5), Color("43a047"))
 			_box(Vector3(0, 0.03, 0), Vector3(1.4, 0.02, 1.2), Color("e57373"))
 			_box(Vector3(0, 0.15, 0.2), Vector3(0.4, 0.25, 0.3), Color("a1887f"))
+		"riverbank":
+			# Grass by the river under the big red bridge (river behind, -Z).
+			_ground(Color("6aa84f"), 70.0)
+			_box(Vector3(0, 0.02, -11.0), Vector3(90, 0.02, 9.0), Color("3f7fbf"))
+			_box(Vector3(0, 0.03, -6.2), Vector3(90, 0.04, 1.2), Color("bcaaa4"))
+			_box(Vector3(0, 0.1, -18.0), Vector3(90, 0.2, 6.0), Color("5c9a45"))
+			for tx in [-14.0, 16.0]:
+				_box(Vector3(tx, 9.0, -24.0), Vector3(1.4, 18.0, 1.4), Color("c62828"))
+				_box(Vector3(tx + 5.0, 9.0, -24.0), Vector3(1.4, 18.0, 1.4), Color("c62828"))
+				_box(Vector3(tx + 2.5, 15.0, -24.0), Vector3(6.4, 1.0, 1.0), Color("c62828"))
+			_box(Vector3(0, 5.0, -24.0), Vector3(90, 0.8, 7.0), Color("9e9e9e"))
+			var rr := RandomNumberGenerator.new()
+			rr.seed = 21
+			for i in 9:
+				var px := rr.randf_range(-20.0, 20.0)
+				var pz := rr.randf_range(4.0, 16.0)
+				_box(Vector3(px, 1.4, pz), Vector3(0.3, 2.8, 0.3), Color("6d4c41"))
+				_box(Vector3(px, 3.2, pz), Vector3(2.4, 1.6, 2.4), Color("43a047"))
 		"cinema":
 			# A cinema hall: big glowing screen in front (-Z), three stepped rows
 			# of red seats. Seats sit 0.1 m behind where actors are placed, like
@@ -1250,7 +1293,12 @@ func _build_set(set_name: String, time: String) -> void:
 			_walls(Vector3(6, 3.0, 6), Color("e3f2fd"), Color("cfd8dc"))
 			_box(Vector3(0, 0.3, 0.6), Vector3(1.1, 0.6, 2.2), Color("eceff1"))
 			_box(Vector3(0, 0.62, 1.4), Vector3(0.9, 0.1, 0.4), Color("ffffff"))
-			_box(Vector3(1.0, 1.2, 1.6), Vector3(0.3, 0.3, 0.2), Color("263238"))
+			# Heart monitor on a stand, against the wall by the head of the bed
+			# (out of the way of the camera and the people at the bed).
+			_box(Vector3(-1.4, 0.65, -1.3), Vector3(0.05, 1.3, 0.05), Color("9e9e9e"))
+			_box(Vector3(-1.4, 0.02, -1.3), Vector3(0.4, 0.04, 0.4), Color("9e9e9e"))
+			_box(Vector3(-1.4, 1.45, -1.3), Vector3(0.12, 0.26, 0.32), Color("263238"))
+			_box(Vector3(-1.33, 1.45, -1.3), Vector3(0.01, 0.2, 0.26), Color("1de9b6"))
 			_box(Vector3(-1.6, 1.4, 0), Vector3(0.05, 2.4, 3.0), Color("80cbc4"))
 			_main_light = _light(Vector3(0, 2.6, 0), Color("ffffff"), 1.4, 8.0)
 		"cell":

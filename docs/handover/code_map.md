@@ -52,7 +52,7 @@ Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1481 lines)
+### scripts/cutscene.gd (1529 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
 Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_glass`, `_walls`, `_build_set`
@@ -92,7 +92,7 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (1379 lines)
+### scripts/humanoid.gd (1385 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
 Functions: `build`, `_wear`, `_un_patches`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_masks_of`, `bare_zones`, `_tattoos`
@@ -172,7 +172,7 @@ Local multiplayer over Wi-Fi or a phone hotspot (no internet needed). One phone 
 
 Functions: `online`, `_ready`, `nearby_ok`, `_nearby`, `_nearby_ready`, `host_nearby`, `look_nearby`, `join_nearby`, `local_ip`, `host`, `join`, `leave`, `start_listening`, `stop_listening`, `_process`, `_on_peer_connected`, `_on_peer_disconnected`, `_remove_player`, `_hello`, `_hello_to`, `_intro`, `_state`, `_clock`, `_animate_remote`, `where`, `nearest_player`, `is_friend`, `is_partner`, `player_menu`, `ask`, `_req`, `_req_yes`, `_req_no`, `_do`, `_add_close`, `_set_partner`, `_broke_up`, `_gift_menu`, `_gift`, `_selfie`, `_selfie_too`, `_together`, `_moment`, `_share`, `_ask_partner`, `_partner_yes`, `teleport_to`, `to_save`, `from_save`, `room_menu`
 
-### scripts/npc.gd (429 lines)
+### scripts/npc.gd (433 lines)
 A person in the street: civilian, cop or gang member. Civilians walk the pavements, cross streets and flee from danger. Cops and gang members chase, fight and shoot. Anyone can be fought or escaped.
 
 Functions: `setup`, `is_dead`, `start_wander`, `_roam_point`, `_check_stuck`, `_wet`, `attack`, `flee_from`, `take_damage`, `_die`, `_corner_pos`, `_next_wander_goal`, `_line_of_sight`, `_physics_process`, `_do_attack`, `flee_from_hurt`, `_line_blocked`, `_try_step`
@@ -222,7 +222,7 @@ A solid body for scenery people (street couples): you bump into them, and a punc
 
 Functions: `take_damage`
 
-### scripts/scenes_data.gd (837 lines)
+### scripts/scenes_data.gd (863 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
 Functions: `choice_scene`, `scene_for`
@@ -242,12 +242,12 @@ Day/night cycle and weather. One in-game hour = one real minute.
 
 Functions: `setup`, `set_hour`, `set_weather`, `is_night`, `_process`, `_apply`
 
-### scripts/story.gd (1854 lines)
+### scripts/story.gd (1890 lines)
 The story engine. Missions are data (scripts/story_data.gd): a list of steps run one after another. Missions arrive as phone messages from the people of the island once they unlock (after earlier missions, a number of in-game days and enough reputation), and start from the Missions app or by talking to the person. Also runs dates, random mini stories and the Island Challenge (choices, alternate endings), and trophies.
 
 Functions: `note`, `setup`, `to_save`, `from_save`, `reset`, `on_new_game`, `_first_job`, `play_intro`, `anchor`, `_in_city`, `blocked_at`, `nearest_road`, `_ground_y`, `vehicle_spot`, `_needs_snap`, `foot_spot`, `_shore`, `where_text`, `is_done`, `available`, `offers`, `offers_from`, `busy_with`, `debug_menu`, `cheat_complete`, `start`, `fail`, `cancel`, `_mission_flags`, `_scene_who`, `_complete`, `_cleanup`, `_step`, `_next`, `_in_hours`, `_park`, `_resume`, `_check_waiting`, `_track_money`, `cost_of`, `_home`, `_try_pay`, `_jump`, `_say`, `_mark`, `_begin_step`, `_physics_process`, `context_label`, `activate`, `status_text`, `_make_vehicle`, `_make_rival`, `_make_item`, `_path_len`, `_along`, `_place_mover`, `_run_race`, `_drive_target`, `_send_offers`, `date_menu`, `_start_date`, `_partner_invites`, `_skipped_invite`, `invite`, `_mini_stories`, `unlock_outfit`, `_bump`, `give_trophy`, `_check_trophies`, `_process`
 
-### scripts/story_data.gd (1085 lines)
+### scripts/story_data.gd (1100 lines)
 All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chapters, ~70 missions 2. The Island Challenge — adventure league with choices and 4 endings 3. People stories — best friend, friends gang, relatives, partners 4. Random mini stories — made from templates at runtime Plus event outfits and trophies. Text tokens ({name}, {he}, {sibling}...)
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
@@ -492,6 +492,9 @@ Drives through the city and out along the east road at 30 m/s and reports frame 
 Per-system CPU time while driving (each system's _process/_physics_process is called from here with a timer around it). Run with --fixed-fps 60: godot --headless --fixed-fps 60 --path . -- --tscript=profile_sys
 
 ### tests/quit_probe.gd (7 lines)
+
+### tests/river_mission_test.gd (63 lines)
+fg_7 Riverside Rumble: meet by the river, fight the rivals with your friends beside you, get shot (scene), wake up in hospital after surgery, discharged three days later.
 
 ### tests/road_check.gd (71 lines)
 Every road, every 2 m, across its width: no ground above the road surface (hills), no stretch too steep to drive, nothing built on it.

@@ -1215,6 +1215,14 @@ func _begin_step() -> void:
 		"sleep":
 			main.places.sleep_until_morning()
 			_next()
+		"warp":
+			# ["warp", anchor]: you wake up somewhere else (after a knock-out:
+			# taken to hospital). Health back to full.
+			var wp = anchor(s[1])
+			if wp != null:
+				main.teleport(foot_spot(wp) + Vector3.UP * 0.5)
+			main.player.health = 100.0
+			_next()
 		"days":
 			# Time away from the island: skip ahead, arrive back in the evening.
 			main.sky.day += int(s[1])
@@ -1298,12 +1306,40 @@ func _physics_process(delta: float) -> void:
 					n.set_meta("mission", true)
 					n.attack(p)
 					_st.foes.append(n)
+				# Friends who fight beside you (["fight", ..., objective, [ids]]):
+				# tough, never knocked out, always on the nearest rival.
+				_st.allies = []
+				if s.size() > 6:
+					var k2 := 0
+					for fid in s[6]:
+						var q2: Vector3 = foot_spot(pp + Vector3(cos(k2 * 1.7), 0, sin(k2 * 1.7)) * 2.5) + Vector3.UP * 0.5
+						var ov: Dictionary = main.people.look_of(String(fid)).duplicate()
+						var al = main.npcs.spawn("civ", q2, -1, "fist", ov)
+						al.brave = true
+						al.hp = 100000.0
+						al.set_meta("mission", true)
+						al.set_meta("ally", true)
+						_st.allies.append(al)
+						_spawned.append(al)
+						k2 += 1
 			elif _st.spawned:
 				var alive := 0
 				for f in _st.foes:
 					if is_instance_valid(f) and not f.is_dead():
 						alive += 1
 				objective = _say(s[5]) + "  (%d left)" % alive
+				for al in _st.get("allies", []):
+					if is_instance_valid(al) and (al.state != "attack" or al.target == null or not is_instance_valid(al.target) or al.target.is_dead()):
+						var best = null
+						var bd := 1e9
+						for f in _st.foes:
+							if is_instance_valid(f) and not f.is_dead():
+								var dd: float = (f.global_position as Vector3).distance_to(al.global_position)
+								if dd < bd:
+									bd = dd
+									best = f
+						if best != null:
+							al.attack(best)
 				if alive == 0:
 					_next()
 		"escape":

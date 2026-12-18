@@ -274,6 +274,12 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 		box.call("spine", Vector3(0, 0.1, front + dep / 2.0), Vector3(waist * (0.6 + 0.2 * s3), 0.16 + 0.08 * s3, dep), mid_col)
 		if s3 > 0.5:
 			box.call("spine", Vector3(0, 0.08, front - 0.025 * s3 + 0.025), Vector3(waist * 0.55 * s3, 0.16 * s3, 0.05), mid_col)
+	if look.get("bandage", false):
+		# Hospital dressing: a wrap round the chest and one over the left shoulder.
+		var bw := Color("f5f5f5")
+		box.call("chest", Vector3(0, 0.12, 0), Vector3(chest_w + 0.014, 0.09, 0.28 * j + 0.014), bw)
+		box.call("chest", Vector3(-chest_w * 0.28, 0.24, 0), Vector3(0.07, 0.17, 0.28 * j + 0.016), bw)
+		box.call("chest", Vector3(-0.07, 0.2, -0.149), Vector3(0.07, 0.06, 0.008), Color("eeeeee"))
 	if bare_chest or open_front:
 		# A bit of definition: chest line and stomach.
 		var sk2 := skin.darkened(0.1)

@@ -131,3 +131,6 @@ Played at the end of the mission instead of the plain end scene, by the choice y
 hired c1_5, grandma_hug c1_6, park_rescue c1_7, dex_loses c2_6, asha_meet c2_8, cobra_payday c3_2, farm_hideout c3_4, confession c3_5, cobra_rising c3_7a, wolf_pack c3_7b, no_masters c3_7c, truce c3_8c, night_boats c4_3, ledgers c4_4, lighthouse_ambush c4_7, cove_raid c4_8, varga_reveal c4_9, kids_medal c6_6, asha_hospital c6_8, inside_man c7_4, lin_safe c7_7, gathering c7_9, allies c8_2, varga_arrest c8_5, meet_gang fg_1, prank fg_5, anya_hug anya_1.
 
 Checks: tests/scene_audit.gd (camera, facing, overlaps for every scene) and tests/scene_flow_dump.gd (missions with their scenes and lines).
+
+## Riverside Rumble (fg_7, 2026-12-18)
+river_rivals (set riverbank: gang on the grass, three rivals walk up), shot_down (BANG, you fall, Priya kneels, Rohan and Kabir chase the shooter), surgery (hospital: doctor and nurse, bullet out; "patient"), recovery (bandaged, friends and the doctor; three days later discharged).
