@@ -140,7 +140,7 @@ func _audit(nm: String, sp: Dictionary) -> void:
 	for a in actors:
 		var w0 := int(a[0])
 		var md: String = a[3]
-		if md == "lie" or md == "walk" or moves.has(w0):
+		if md.begins_with("lie") or md == "walk" or moves.has(w0):
 			continue
 		var p0: Vector3 = a[1]
 		var yaw0 := deg_to_rad(float(a[2]))
@@ -182,7 +182,7 @@ func _audit(nm: String, sp: Dictionary) -> void:
 		var sa: Array = by_idx[who]
 		var mode: String = sa[3]
 		var sp_pos: Vector3 = sa[1]
-		var head: Vector3 = sp_pos + Vector3(0, 1.0 if mode.begins_with("sit") or mode == "kneel" else (0.3 if mode == "lie" else 1.5), 0)
+		var head: Vector3 = sp_pos + Vector3(0, 1.0 if mode.begins_with("sit") or mode == "kneel" else (0.3 if mode.begins_with("lie") else 1.5), 0)
 		var s := _project(c, t, head)
 		if s.z < 0 or absf(s.x) > 1.0 or absf(s.y) > 1.0:
 			_bad(nm, "line %d: speaker %d not in the picture (%.2f, %.2f)" % [li, who, s.x, s.y])
@@ -202,7 +202,7 @@ func _audit(nm: String, sp: Dictionary) -> void:
 				if absf(dx) < wdt and dy > -0.6 * wdt * 3.0 and dy < 0.4:
 					_bad(nm, "line %d: speaker %d hidden behind cast %d" % [li, who, w2])
 		# Facing: toward the others or the camera, not away from both.
-		if mode == "lie" or mode == "walk":
+		if mode.begins_with("lie") or mode == "walk":
 			continue
 		var yaw := deg_to_rad(float(sa[2]))
 		var fw := Vector3(-sin(yaw), 0, -cos(yaw))

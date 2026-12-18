@@ -134,3 +134,6 @@ Checks: tests/scene_audit.gd (camera, facing, overlaps for every scene) and test
 
 ## Riverside Rumble (fg_7, 2026-12-18)
 river_rivals (set riverbank: gang on the grass, three rivals walk up), shot_down (BANG, you fall, Priya kneels, Rohan and Kabir chase the shooter), surgery (hospital: doctor and nurse, bullet out; "patient"), recovery (bandaged, friends and the doctor; three days later discharged).
+
+## Spa (2026-12-18)
+spa_massage (Serene Spa, Wildmap Life: face down on the table, bare back, towel round the hips; therapist works shoulders then legs), spa_shoulders (sitting, head and shoulder massage).

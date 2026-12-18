@@ -593,6 +593,25 @@ func _generic() -> void:
 			lk["hat"] = 0
 			lk["glasses"] = 0
 			_cast[i] = {"look": lk, "female": _cast[i].female, "name": _cast[i].name, "id": _cast[i].get("id", "")}
+	# Spa massage: lying face down, back bare, a towel round the hips
+	# (the front is against the table; nothing else shows).
+	for i in sp.get("massage", []):
+		if i < _cast.size():
+			var lm: Dictionary = _cast[i].look.duplicate()
+			lm.erase("garments")
+			var sk: Color = lm.get("skin", Color("d9a77e"))
+			lm["top"] = 9
+			lm["shirt"] = sk
+			lm["pattern"] = 0
+			lm["bottom"] = 5
+			lm["pants"] = sk
+			lm["shoe"] = 2
+			lm["shoes"] = sk
+			lm["hat"] = 0
+			lm["glasses"] = 0
+			lm["acc"] = {}
+			lm["towel_wrap"] = true
+			_cast[i] = {"look": lm, "female": _cast[i].female, "name": _cast[i].name, "id": _cast[i].get("id", "")}
 	# Patients: men shirtless, women in a hospital gown; "bandaged" adds the
 	# dressing after an operation. Needleworks pieces come off.
 	for key in ["patient", "bandaged"]:
@@ -656,6 +675,10 @@ func _set_mode(hm: Node3D, mode: String, pos: Vector3) -> void:
 		"lie":
 			hm.mode = "idle"
 			hm.rotation = Vector3(PI * 0.5, 0, 0)
+		"lie_down":
+			# Face down (massage table), head towards -Z.
+			hm.mode = "idle"
+			hm.rotation = Vector3(-PI * 0.5, 0, 0)
 		"walk":
 			hm.mode = "walk"
 		_:
@@ -1240,6 +1263,23 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(4, 4.0, -3), Vector3(3.5, 3.0, 3.5), Color("43a047"))
 			_box(Vector3(0, 0.03, 0), Vector3(1.4, 0.02, 1.2), Color("e57373"))
 			_box(Vector3(0, 0.15, 0.2), Vector3(0.4, 0.25, 0.3), Color("a1887f"))
+		"spa":
+			# A warm, dim treatment room: massage table in the middle (head at
+			# -Z), candles, towels, a plant, soft light.
+			_walls(Vector3(7, 3.0, 7), Color("efe3d6"), Color("8d6e63"))
+			_box(Vector3(0, 0.38, -0.2), Vector3(0.75, 0.76, 2.1), Color("6d4c41"))
+			_box(Vector3(0, 0.8, -0.2), Vector3(0.8, 0.08, 2.15), Color("f5f5f5"))
+			_box(Vector3(0, 0.86, -1.1), Vector3(0.4, 0.06, 0.25), Color("e0e0e0"))
+			_box(Vector3(-2.6, 0.45, -2.6), Vector3(0.9, 0.9, 0.5), Color("a1887f"))
+			for cx in [-2.85, -2.6, -2.35]:
+				_box(Vector3(cx, 0.98, -2.6), Vector3(0.08, 0.16, 0.08), Color("fff3e0"))
+				_box(Vector3(cx, 1.08, -2.6), Vector3(0.03, 0.05, 0.03), Color("ffb300"))
+			for ty in [0.95, 1.05, 1.15]:
+				_box(Vector3(-2.3, ty, -2.55), Vector3(0.4, 0.09, 0.3), Color("fafafa"))
+			_box(Vector3(2.8, 0.3, -2.8), Vector3(0.5, 0.6, 0.5), Color("8d6e63"))
+			_box(Vector3(2.8, 1.0, -2.8), Vector3(0.9, 0.9, 0.9), Color("66bb6a"))
+			_box(Vector3(0, 1.8, -3.45), Vector3(2.4, 1.2, 0.04), Color("c5a880"))
+			_main_light = _light(Vector3(0, 2.6, 0.4), Color("ffd8a8"), 1.0, 7.0)
 		"riverbank":
 			# Grass by the river under the big red bridge (river behind, -Z).
 			_ground(Color("6aa84f"), 70.0)

@@ -634,6 +634,25 @@ const GYM_FEE := 250
 
 
 # Yoga studio (Wildmap Life, upstairs): a class calms you and gives energy.
+func spa_menu() -> void:
+	main.dialog.open("Serene Spa", [
+		{"label": "Full body oil massage", "value": "$40", "sub": "An hour on the table: energy +50", "enabled": main.money >= 40, "call": func():
+			main.money -= 40
+			main.dialog.close()
+			main.people.scene("spa_massage", "", [], func():
+				energy = minf(100.0, energy + 50.0)
+				main.sky.set_hour(fmod(main.sky.hour + 1.0, 24.0))
+				main.ui.toast("Relaxed from head to toe. Energy +50"))},
+		{"label": "Head and shoulder massage", "value": "$20", "sub": "Twenty minutes in the chair: energy +20", "enabled": main.money >= 20, "call": func():
+			main.money -= 20
+			main.dialog.close()
+			main.people.scene("spa_shoulders", "", [], func():
+				energy = minf(100.0, energy + 20.0)
+				main.ui.toast("Shoulders loose again. Energy +20"))},
+		{"label": "Close", "call": func(): main.dialog.close()},
+	], "Massage oils, warm towels, soft music.")
+
+
 func yoga_menu() -> void:
 	main.dialog.open("Yoga Studio", [
 		{"label": "Yoga class", "value": "$10", "sub": "An hour of stretching and calm: energy +30", "enabled": main.money >= 10, "call": func():

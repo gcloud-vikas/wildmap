@@ -989,6 +989,7 @@ func _build_life() -> void:
 		["JUICE BAR", Color("7cb342"), Vector3(15.9, 0, -3), Vector3.LEFT, _juice_menu],
 		["IRON GYM", Color("37474f"), Vector3(-15.9, U, 3), Vector3.RIGHT, func(): main.life.gym_menu()],
 		["YOGA STUDIO", Color("00897b"), Vector3(15.9, U, 0), Vector3.LEFT, func(): main.life.yoga_menu()],
+		["SERENE SPA", Color("a1887f"), Vector3(15.9, 0, 7), Vector3.LEFT, func(): main.life.spa_menu()],
 	]
 	for f in fronts:
 		_shop_front(f)

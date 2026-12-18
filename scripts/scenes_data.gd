@@ -645,6 +645,18 @@ const SCENES := {
 		"actors": [[0, Vector3(-0.28, 0, 0.3), -90, "idle", "hug"], [1, Vector3(0.28, 0, 0.3), 90, "idle", "hug"]],
 		"shots": [[0.0, Vector3(0, 1.5, 2.8), Vector3(0, 1.45, 2.4), Vector3(0, 1.2, 0.3)]],
 		"lines": [[1, "{name}!!! I missed you!"], [1, "Is it true you drive fast cars now?"], [0, "Only on Sundays."]]},
+	# ---------------------------------------------------------------- spa (Wildmap Life)
+	# Oil massage: face down on the table, back bare, towel round the hips.
+	"spa_massage": {"set": "spa", "time": "indoor", "cast": ["you", "xf"], "massage": [0],
+		"actors": [[0, Vector3(0, 0.98, 1.0), 0, "lie_down", ""], [1, Vector3(0.75, 0, -0.4), 90, "idle", "cook"]],
+		"shots": [[0.0, Vector3(-2.0, 1.7, 1.6), Vector3(-1.8, 1.65, 1.4), Vector3(0, 0.9, -0.2)], [0.38, Vector3(-1.6, 1.4, -1.3), Vector3(-1.5, 1.35, -1.1), Vector3(0.2, 0.9, 0.0)], [0.7, Vector3(0.0, 2.4, 2.2), Vector3(0.0, 2.3, 2.0), Vector3(0, 0.8, -0.3)]],
+		"beats": [[0.0, -1, "dim", 0.7], [0.3, 1, "move_to", Vector3(0.75, 0, 0.6)], [0.42, 1, "turn", 90], [0.43, 1, "play", "cook"], [0.6, 1, "move_to", Vector3(0.75, 0, -0.8)], [0.72, 1, "turn", 90], [0.73, 1, "play", "cook"]],
+		"lines": [[1, "Lie face down and relax. Shoulders first."], [-1, "Warm oil, slow strokes. The knots in your back melt away."], [1, "Now the legs. You carry a lot of tension here."], [-1, "An hour later, you can barely remember your own name."], [0, "Best money I ever spent."]]},
+	"spa_shoulders": {"set": "spa", "time": "indoor", "cast": ["you", "xf"],
+		"actors": [[0, Vector3(1.6, 0, 1.2), 0, "sit", ""], [1, Vector3(1.95, 0, 1.7), 20, "idle", "cook"]],
+		"shots": [[0.0, Vector3(1.4, 1.5, -0.6), Vector3(1.45, 1.45, -0.3), Vector3(1.6, 1.0, 1.4)]],
+		"beats": [[0.0, -1, "dim", 0.8]],
+		"lines": [[1, "Ooh, these shoulders. Desk job?"], [0, "Something like that."], [-1, "Twenty minutes later, your neck turns all the way round again."]]},
 	# ---------------------------------------------------------------- Riverside Rumble (fg_7)
 	"river_rivals": {"set": "riverbank", "time": "day", "cast": ["you", "rohan", "priya", "kabir", "tara", "xm", "xm", "xm"],
 		"actors": [[0, Vector3(-0.9, 0, 0.5), -77, "sit_low", ""], [1, Vector3(0.9, 0, 0.5), 77, "sit_low", ""], [2, Vector3(-0.5, 0, -0.5), -148, "sit_low", ""], [3, Vector3(0.5, 0, -0.5), 148, "sit_low", "laugh"], [4, Vector3(0, 0, 1.2), 0, "sit_low", ""],

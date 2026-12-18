@@ -274,6 +274,13 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 		box.call("spine", Vector3(0, 0.1, front + dep / 2.0), Vector3(waist * (0.6 + 0.2 * s3), 0.16 + 0.08 * s3, dep), mid_col)
 		if s3 > 0.5:
 			box.call("spine", Vector3(0, 0.08, front - 0.025 * s3 + 0.025), Vector3(waist * 0.55 * s3, 0.16 * s3, 0.05), mid_col)
+	if look.get("towel_wrap", false):
+		# Spa towel: wrapped round the hips down to mid-thigh.
+		var tw := Color("fafafa")
+		box.call("hips", Vector3(0, -0.02, 0), Vector3(hip_w + 0.04, 0.26, 0.29), tw)
+		for sx in ["l", "r"]:
+			box.call("th_" + sx, Vector3(0, -0.1, 0), Vector3(0.21 * w, 0.22, 0.23), tw)
+		box.call("hips", Vector3(0, 0.1, -0.146), Vector3(hip_w * 0.5, 0.03, 0.01), Color("e0e0e0"))
 	if look.get("wound", false):
 		# Bullet wound high on the left chest, with a little blood round it.
 		box.call("chest", Vector3(-0.1, 0.27, -0.142), Vector3(0.05, 0.045, 0.012), Color("8e1b1b"))

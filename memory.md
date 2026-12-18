@@ -856,3 +856,8 @@ Vikas said "include all these" for the 10-point list. Code done:
 - terrain._compute_chunk now makes a minimap picture per chunk (one pixel per vertex, from the ground's own colours, hill-shaded; water blue, deeper darker) -> terrain.map_tiles[chunk]; _add_props records trees/rocks/small plants -> terrain.map_marks[chunk]. Both dropped when the chunk unloads. Worker-thread work, no extra noise maths.
 - touch_ui: the minimap is drawn in its own clipped Control (_mini, _paint_minimap): sea-blue base, city grey, terrain tiles (rotated with the camera), village houses (brown), trees (dark green dots), rocks (grey), then roads, route, places, arrow as before.
 - tests/minimap_shot.gd makes pictures (river by the bridge, forest, city, coast).
+
+## 2026-12-18 evening: Serene Spa (code only, not built)
+- SERENE SPA front in Wildmap Life (ground floor, east wall at z 7) -> life.spa_menu(): Full body oil massage $40 (scene spa_massage, energy +50, 1 hour) and Head and shoulder massage $20 (spa_shoulders, energy +20).
+- spa_massage: set "spa" (warm room, massage table head at -Z, candles, towels); scene option "massage": [i] = face down ("lie_down" mode, new), back bare, towel round the hips to mid-thigh (look key "towel_wrap"), both genders; the front is against the table, nothing else shows (content line kept). Tattoos on the back show.
+- scene_audit knows "lie_down". tests: scene_audit PASS, suite 331/331.
