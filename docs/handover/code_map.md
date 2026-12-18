@@ -92,10 +92,10 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (1293 lines)
+### scripts/humanoid.gd (1379 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
-Functions: `build`, `_wear`, `_un_patches`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `bare_zones`, `_tattoos`
+Functions: `build`, `_wear`, `_un_patches`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_masks_of`, `bare_zones`, `_tattoos`
 
 ### scripts/interiors.gd (1511 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
@@ -252,7 +252,7 @@ All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chap
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
 
-### scripts/tattoo.gd (117 lines)
+### scripts/tattoo.gd (146 lines)
 Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.py), the inks, the places on the body, prices. A look carries "tattoos": {spot id: [design id, ink index]}. Each one is a small picture on the skin that only shows where the skin is bare.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`
@@ -408,6 +408,9 @@ Indoor people have life: mall shoppers walk, diners eat, shopkeepers greet you, 
 
 ### tests/indoor_view_test.gd (78 lines)
 Inside any place you must never see the sea or the sky, and the try-on camera must stay inside the room so you can see yourself. For each room: stand at every station (wardrobe, shop counters...), open the try-on preview, check the camera is inside the walls, the sea is hidden and the backdrop is a plain colour. Saves one picture per room.
+
+### tests/ink_mask_test.gd (46 lines)
+Tattoos are cut by what covers the skin: a bikini band over the shoulder blade hides the part under it, a tank top hides the collarbone, bare skin shows everything. Also times the mask work.
 
 ### tests/ink_shot.gd (43 lines)
 

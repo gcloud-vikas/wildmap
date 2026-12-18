@@ -94,24 +94,53 @@ static func place(id: String, dims: Dictionary) -> Array:
 		"wrist_r": return [Vector3(0, -0.235, -fa), PI]
 		"hand_l": return [Vector3(-0.059, -0.31, -0.01), -PI * 0.5]
 		"nape": return [Vector3(0, 0.285, cd), 0.0]
-		# Women's swim tops cross the shoulder blade: the tattoo sits above the strap.
-		"back": return [Vector3(0.1, float(dims.get("back_y", 0.16)), cd), 0.0]
+		"back": return [Vector3(0.1, 0.16, cd), 0.0]
 		"collar": return [Vector3(-0.1, 0.285, -cd), PI]
 		"calf_r", "calf_l": return [Vector3(0, -0.17, sd), 0.0]
 		"ankle_r": return [Vector3(sw, -0.35, 0), PI * 0.5]
 	return [Vector3.ZERO, 0.0]
 
 
-static func material(design: String, ink: int) -> StandardMaterial3D:
-	var key := "%s:%d" % [design, ink]
-	if _mats.has(key):
-		return _mats[key]
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://tattoos/%s.png" % design)
-	m.albedo_color = INKS[clampi(ink, 0, INKS.size() - 1)][1]
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	m.alpha_scissor_threshold = 0.4
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	m.roughness = 0.8
-	_mats[key] = m
+# The ink, cut by the mask: only where the skin under it is bare (a strap or
+# a band over part of a tattoo hides just that part).
+const SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform sampler2D design : source_color, filter_linear_mipmap;
+uniform sampler2D mask : filter_nearest;
+uniform vec4 ink : source_color;
+void fragment() {
+	vec4 d = texture(design, UV);
+	float m = texture(mask, UV).r;
+	if (d.a * m < 0.4) {
+		discard;
+	}
+	ALBEDO = ink.rgb * d.rgb;
+	ROUGHNESS = 0.8;
+}
+"""
+static var _shader: Shader = null
+static var _mask_tex := {}
+
+
+static func material(design: String, ink: int, mask: PackedByteArray = PackedByteArray(), n := 0) -> Material:
+	if _shader == null:
+		_shader = Shader.new()
+		_shader.code = SHADER
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	m.set_shader_parameter("design", load("res://tattoos/%s.png" % design))
+	m.set_shader_parameter("ink", INKS[clampi(ink, 0, INKS.size() - 1)][1])
+	var key := mask.hex_encode() if not mask.is_empty() else "full"
+	if not _mask_tex.has(key):
+		var img: Image
+		if mask.is_empty():
+			img = Image.create(1, 1, false, Image.FORMAT_L8)
+			img.fill(Color.WHITE)
+		else:
+			img = Image.create_from_data(n, n, false, Image.FORMAT_L8, mask)
+		if _mask_tex.size() > 300:
+			_mask_tex.clear()
+		_mask_tex[key] = ImageTexture.create_from_image(img)
+	m.set_shader_parameter("mask", _mask_tex[key])
 	return m

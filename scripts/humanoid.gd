@@ -171,7 +171,12 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 	var w: float = look.get("width", 1.0)
 
 	var mb := MB.new()
+	# Every box on a bone that can carry a tattoo, so a tattoo shows exactly
+	# where the outside of the body is skin (straps, bands, sleeves cover it).
+	var rec: Array = []
 	var box := func(bname: String, center: Vector3, size: Vector3, col: Color) -> void:
+		if bname in TATTOO_BONES:
+			rec.append([bname, center, size, col])
 		mb.bone = _idx[bname]
 		mb.add_box(global_rest[bname] + center, size, col)
 
@@ -621,7 +626,7 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 			"hand": not acc.get("gloves", false), "nape": not acc.get("scarf", false) and top not in [10, 16],
 			"back": bare_chest or bikini or hw_bikini, "collar": sleeveless or bare_chest or bikini or hw_bikini or open_front,
 			"calf": legs_bare, "ankle": legs_bare and shoe != 1},
-		"dims": {"back_y": 0.27 if female and (bikini or hw_bikini) else 0.16, "ua": 0.15 * j * arm_k0 / 2.0, "fa": 0.12 * j / 2.0, "chest_d": 0.28 * j / 2.0, "shin_d": (0.17 if legs_bare else 0.19) / 2.0, "shin_w": (0.15 if legs_bare else 0.17) / 2.0},
+		"dims": {"ua": 0.15 * j * arm_k0 / 2.0, "fa": 0.12 * j / 2.0, "chest_d": 0.28 * j / 2.0, "shin_d": (0.17 if legs_bare else 0.19) / 2.0, "shin_w": (0.15 if legs_bare else 0.17) / 2.0},
 	}
 	if top in [21, 22]:
 		legs_bare = false
@@ -760,6 +765,9 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 				var sx5 := -0.12 + k * 0.06
 				box.call("head", Vector3(sx5, top_y, 0.02), Vector3(0.012 if ht == 1 else 0.025, 0.006, 0.26), hcol)
 				box.call("head", Vector3(sx5 + 0.02, 0.24, back_z + 0.002), Vector3(0.012 if ht == 1 else 0.022, 0.18, 0.006), hcol)
+	# Kept for working out tattoo masks later, only if someone has tattoos.
+	_last_skin["rec"] = rec
+	_last_skin["skin"] = skin
 	return mb.build(MB.vc_material())
 
 
@@ -1248,6 +1256,80 @@ func _target_pose() -> Array:
 # ---------------------------------------------------------------- tattoos
 # Each tattoo is a small picture on the skin, on its bone, shown only where
 # the skin is bare (clothes and Needleworks pieces cover it).
+const TATTOO_BONES := ["chest", "spine", "ua_l", "ua_r", "la_l", "la_r", "sh_l", "sh_r"]
+const MASK_N := 16
+
+
+# For every tattoo spot: which parts of the square are on bare skin. Looks
+# along the spot's face at the outermost box under each cell: skin there =
+# ink shows, anything else (a strap, a band, a sleeve) = covered. The ink
+# sits just above the outermost skin. [mask bytes, position, rot_y, share shown]
+static func _ink_masks(rec: Array, skin: Color, dims: Dictionary) -> Dictionary:
+	var out := {}
+	var skins := [skin, skin.darkened(0.1), skin.darkened(0.15), skin.darkened(0.25)]
+	for sp in Tattoo.SPOTS:
+		var sid: String = sp[0]
+		var bone: String = sp[2]
+		var size: float = sp[4]
+		var pl: Array = Tattoo.place(sid, dims)
+		var pos: Vector3 = pl[0]
+		var bs := Basis(Vector3.UP, float(pl[1]))
+		var n := bs * Vector3(0, 0, 1)
+		var u := bs * Vector3(1, 0, 0)
+		var v := Vector3.UP
+		var mask := PackedByteArray()
+		mask.resize(MASK_N * MASK_N)
+		var shown := 0
+		var outer := -9.0
+		for j in MASK_N:
+			for i in MASK_N:
+				var c := pos + u * ((i + 0.5) / MASK_N - 0.5) * size + v * (0.5 - (j + 0.5) / MASK_N) * size
+				var best := -9.0
+				var best_col := Color.BLACK
+				for b in rec:
+					if b[0] != bone:
+						continue
+					var bc: Vector3 = b[1]
+					var hs: Vector3 = (b[2] as Vector3) * 0.5
+					var d := c - bc
+					# Inside the box across the face (the two directions along the skin)?
+					var t1 := absf(d.dot(u)) <= absf((hs * u.abs()).length()) + 0.0005
+					var t2 := absf(d.y) <= hs.y + 0.0005
+					if not (t1 and t2):
+						continue
+					var o: float = bc.dot(n) + (hs * n.abs()).length()
+					if o > best:
+						best = o
+						best_col = b[3]
+				var ok := false
+				if best > -9.0:
+					for sc in skins:
+						if best_col.is_equal_approx(sc):
+							ok = true
+							break
+				if ok:
+					shown += 1
+					outer = maxf(outer, best)
+				mask[j * MASK_N + i] = 255 if ok else 0
+		if outer > -9.0:
+			# Ink right on the outermost skin, a hair above it.
+			pos += n * (outer + 0.0025 - pos.dot(n))
+		out[sid] = [mask, pos, float(pl[1]), float(shown) / (MASK_N * MASK_N)]
+	return out
+
+
+# Masks and which zones show any bare skin, worked out once per look.
+static func _masks_of(info: Dictionary) -> Dictionary:
+	if not info.has("masks"):
+		info["masks"] = _ink_masks(info.get("rec", []), info.get("skin", Color.WHITE), info.get("dims", {}))
+		var zv := {}
+		for sid in info.masks:
+			var zn: String = Tattoo.spot(sid)[3]
+			zv[zn] = bool(zv.get(zn, false)) or float(info.masks[sid][3]) > 0.12
+		info["zones"] = zv
+	return info.masks
+
+
 static func bare_zones(look: Dictionary) -> Dictionary:
 	var l := look
 	var garments: Array = look.get("garments", [])
@@ -1256,7 +1338,9 @@ static func bare_zones(look: Dictionary) -> Dictionary:
 	var key := var_to_str(l)
 	if not _skin_cache.has(key):
 		warm(l)
-	var z: Dictionary = (_skin_cache.get(key, {}).get("zones", {}) as Dictionary).duplicate()
+	var info: Dictionary = _skin_cache.get(key, {})
+	_masks_of(info)
+	var z: Dictionary = (info.get("zones", {}) as Dictionary).duplicate()
 	for gp in garments:
 		for zone in Tattoo.GARMENT_COVERS.get(String(gp[0]), []):
 			z[zone] = false
@@ -1267,14 +1351,17 @@ func _tattoos(look: Dictionary, skin_info: Dictionary, garments: Array) -> void:
 	var tt: Dictionary = Tattoo.of(look)
 	if tt.is_empty():
 		return
+	var masks: Dictionary = _masks_of(skin_info)
 	var zones: Dictionary = (skin_info.get("zones", {}) as Dictionary).duplicate()
 	for gp in garments:
 		for zone in Tattoo.GARMENT_COVERS.get(String(gp[0]), []):
 			zones[zone] = false
-	var dims: Dictionary = skin_info.get("dims", {})
 	for sid in tt:
 		var sp: Array = Tattoo.spot(String(sid))
-		if sp.is_empty() or not zones.get(sp[3], false):
+		if sp.is_empty() or not zones.get(sp[3], false) or not masks.has(sid):
+			continue
+		var mk: Array = masks[sid]
+		if float(mk[3]) <= 0.0:
 			continue
 		var d: Array = tt[sid]
 		var at := BoneAttachment3D.new()
@@ -1285,9 +1372,8 @@ func _tattoos(look: Dictionary, skin_info: Dictionary, garments: Array) -> void:
 		qm.size = Vector2(sp[4], sp[4])
 		q.mesh = qm
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		q.material_override = Tattoo.material(String(d[0]), int(d[1]) if d.size() > 1 else 0)
-		var pl: Array = Tattoo.place(String(sid), dims)
-		q.position = pl[0]
-		q.rotation.y = pl[1]
+		q.material_override = Tattoo.material(String(d[0]), int(d[1]) if d.size() > 1 else 0, mk[0], MASK_N)
+		q.position = mk[1]
+		q.rotation.y = mk[2]
 		q.name = "tattoo_" + String(sid)
 		at.add_child(q)
