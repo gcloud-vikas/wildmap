@@ -107,20 +107,20 @@ Part-time jobs (for money and food) and volunteering (for reputation). Each job 
 
 Functions: `setup`, `rows`, `_name`, `start`, `stop`, `_aim`, `_village`, `_nearest`, `_random_house`, `_road_spot`, `_next_fare`, `status_text`, `_physics_process`, `_reach`, `_spawn_items`, `_add_item`, `_aim_item`, `_finish`
 
-### scripts/landmarks.gd (865 lines)
+### scripts/landmarks.gd (1078 lines)
 Public landmarks: Paradise Beach (the famous tourist beach: sunbathers, swimmers, a snack bar, restrooms), the Island Marina (rent a jet ski or a speedboat) and Wildmap Airport (one flight off the island, in a mission).
 
-Functions: `setup`, `_find_climbs`, `_climb_actions`, `_climb`, `anchor`, `_pt`, `_near`, `actions`, `_build_logo`, `_school_menu`, `_play_menu`, `_update_kids`, `_kid_spot`, `_kid_body`, `_snack_menu`, `_boat_menu`, `launch`, `_checkin`, `_update_families`, `_process`, `_build_tourists`, `_clear_tourists`, `_update_couples`, `_road_here`, `_couple_bump`, `_couple_hit`, `_look_of`, `_update_street_life`, `_tip_busker`, `_buy_hotdog`
+Functions: `setup`, `_find_climbs`, `_climb_actions`, `_climb`, `anchor`, `_pt`, `_near`, `actions`, `_build_logo`, `_school_menu`, `_play_menu`, `_update_kids`, `_kid_spot`, `_kid_body`, `_snack_menu`, `_boat_menu`, `launch`, `_checkin`, `_update_families`, `_process`, `_beach_look`, `_lie`, `_towel`, `_add_walker`, `_update_walkers`, `_build_tourists`, `_clear_tourists`, `_prune_walkers`, `_update_village_beaches`, `village_shore`, `_build_village_beach`, `_update_couples`, `_road_here`, `_couple_bump`, `_couple_hit`, `_look_of`, `_update_street_life`, `_tip_busker`, `_buy_hotdog`
 
 ### scripts/legal.gd (59 lines)
 Terms of Use and Privacy Policy, shown in the game. Before the first game the player must agree (asked again whenever POLICY_VERSION goes up). Also readable any time from About. Keep in step with docs/release/*.md.
 
 Functions: `accepted`, `accept`, `show_doc`
 
-### scripts/life.gd (917 lines)
+### scripts/life.gd (1033 lines)
 Everyday life: homes to buy, shops, food, reputation, and (optional) hunger and energy. Also decides what the context button does near these places.
 
-Functions: `setup`, `_build_public_toilets`, `_walkable_home`, `nearest_road_point`, `_village_pos`, `_door`, `_add_home`, `add_boards`, `owned_homes`, `_near`, `actions`, `context_label`, `_short`, `activate`, `_activate_old`, `_buy_menu`, `_home_menu`, `_gun_shop`, `_update_sign`, `map_markers`, `_build_markers`, `_process`, `_label`, `_update_labels_and_vendors`, `_update_refuel`, `_commas`, `on_ate`, `on_drink`, `use_toilet`, `toilet_row`, `too_full`, `spa_menu`, `yoga_menu`, `gym_menu`, `_workout`, `to_save`, `from_save`, `_find_fish_spots`, `fish_label`, `_fish`, `_update_fishing`, `store_outfit`, `home_name`, `reset`
+Functions: `setup`, `_build_public_toilets`, `_walkable_home`, `nearest_road_point`, `_build_changing_rooms`, `_changing_menu`, `_village_pos`, `_door`, `_add_home`, `add_boards`, `owned_homes`, `_near`, `actions`, `context_label`, `_short`, `activate`, `_activate_old`, `_buy_menu`, `_home_menu`, `_gun_shop`, `_update_sign`, `map_markers`, `_build_markers`, `_process`, `_label`, `_update_labels_and_vendors`, `_update_refuel`, `_commas`, `on_ate`, `on_drink`, `use_toilet`, `toilet_row`, `too_full`, `spa_menu`, `yoga_menu`, `gym_menu`, `_workout`, `to_save`, `from_save`, `_find_fish_spots`, `fish_label`, `_fish`, `_update_fishing`, `store_outfit`, `home_name`, `reset`
 
 ### scripts/lights.gd (93 lines)
 Night lighting: street lamp heads glow everywhere (one MultiMesh for the whole island), a few real lights follow the lamps nearest to you, and the vehicle you drive gets real headlights. Cheap enough for phones.
@@ -192,20 +192,20 @@ The phone's everyday side: phone calls you can answer and talk through, message 
 
 Functions: `reset`, `to_save`, `from_save`, `wall_color`, `tone_pitch`, `_process`, `_remind`, `add_plan`, `events_on`, `calendar_open`, `day_name`, `is_weekend`, `health_open`, `run_speed_bonus`, `snap`, `_snap`, `photo_tex`, `messages_open`, `thread_open`, `incoming_call`, `_show_call`, `_ring_loop`, `_answer`, `_decline`, `set_airplane`, `call_out`, `chat_calls`, `_ride_places`, `rides_open`, `_ride_choose`, `_book`, `_ride_arrives`, `_ride_go`
 
-### scripts/phone_ui.gd (1079 lines)
+### scripts/phone_ui.gd (1126 lines)
 In-game touchscreen smartphone. Every cheat is an app. Swipe left/right between home pages, tap apps, swipe down (or tap PHONE) to close. The game slows right down while the phone is open.
 
-Functions: `home_pages`, `_ready`, `_s`, `show_phone`, `hide_phone`, `_apply_time_scale`, `phone_rect`, `_screen_rect`, `_input`, `_gesture`, `tap`, `open_app`, `_contacts`, `_contact`, `_messages`, `_missions`, `_replay_list`, `_trophies`, `_memories`, `run_cheat`, `_text`, `_settings_row`, `_toggle_cheat_apps`, `_tap_build`, `back`, `_process`, `_draw`, `_title`, `_draw_grid`, `_draw_list`, `_set_span`, `_clamp_center`, `_draw_zoom_map`, `_draw_map`, `_button`, `_draw_markers`, `_draw_nav`, `_draw_island`, `_draw_garage`, `_round_rect`, `_round_rect_outline`, `_text_at`, `_draw_gallery`, `_draw_photo`, `settings_menu`
+Functions: `home_pages`, `_ready`, `_s`, `show_phone`, `hide_phone`, `_apply_time_scale`, `phone_rect`, `_screen_rect`, `_input`, `_gesture`, `tap`, `open_app`, `_contacts`, `_contact`, `_messages`, `_missions`, `_replay_list`, `_trophies`, `_memories`, `run_cheat`, `_text`, `_settings_row`, `_dev_row`, `_tap_studio`, `_toggle_cheat_apps`, `_tap_build`, `back`, `_process`, `_draw`, `_title`, `_draw_grid`, `_draw_list`, `_set_span`, `_clamp_center`, `_draw_zoom_map`, `_draw_map`, `_button`, `_draw_markers`, `_draw_nav`, `_draw_island`, `_draw_garage`, `_round_rect`, `_round_rect_outline`, `_text_at`, `_draw_gallery`, `_draw_photo`, `settings_menu`
 
 ### scripts/places.gd (306 lines)
 Special places around the island: discovery, name signs, hidden stashes, guards (gangs, soldiers, security), restricted areas, and campsites where you can cook a meal and sleep in a tent.
 
 Functions: `setup`, `_fix`, `places`, `info`, `reset`, `to_save`, `from_save`, `count_found`, `count_total`, `map_markers`, `_near_point`, `context_label`, `activate`, `_sleep_menu`, `sleep_until_morning`, `_open_stash`, `_process`, `_update_guards`
 
-### scripts/player.gd (1085 lines)
+### scripts/player.gd (1123 lines)
 The player: walk, run, jump, climb, mantle, sit, drive, fight, shoot, eat, emote and dance. Uses the shared skinned humanoid body.
 
-Functions: `_ready`, `rebuild_body`, `facing_dir`, `is_driving`, `is_sitting`, `is_dead`, `cheat`, `_ray`, `_ray_forward`, `nearest_vehicle`, `nearest_kiosk`, `context_actions`, `context_label`, `_take_action`, `board_lift`, `leave_lift`, `set_auto`, `_find_ledge`, `heading`, `take_damage`, `heal`, `_die`, `revive_at`, `give_weapon`, `next_weapon`, `eat_meal`, `emote`, `_vehicle_gone`, `_physics_process`, `respawn`, `_aim_target`, `_do_attack`, `_do_normal`, `is_swimming`, `_update_swimwear`, `_start_swim`, `_do_swim`, `_try_step`, `_ground_below`, `_climbable`, `_start_climb`, `_do_climb`, `_start_mantle`, `_do_mantle`, `_start_sit`, `_do_sit`, `_try_enter_vehicle`, `_do_drive`, `_autopilot`, `_exit_vehicle`, `_animate`
+Functions: `_ready`, `rebuild_body`, `facing_dir`, `is_driving`, `is_sitting`, `is_dead`, `cheat`, `_ray`, `_ray_forward`, `nearest_vehicle`, `nearest_kiosk`, `context_actions`, `context_label`, `_take_action`, `board_lift`, `leave_lift`, `set_auto`, `_find_ledge`, `heading`, `take_damage`, `heal`, `_die`, `revive_at`, `give_weapon`, `next_weapon`, `eat_meal`, `emote`, `_vehicle_gone`, `_physics_process`, `respawn`, `_aim_target`, `_do_attack`, `_do_normal`, `is_swimming`, `change_swimwear`, `_swim_look`, `_update_swimwear`, `_start_swim`, `_do_swim`, `_try_step`, `_ground_below`, `_climbable`, `_start_climb`, `_do_climb`, `_start_mantle`, `_do_mantle`, `_start_sit`, `_do_sit`, `_try_enter_vehicle`, `_do_drive`, `_autopilot`, `_exit_vehicle`, `_animate`
 
 ### scripts/profile.gd (101 lines)
 Your profile: name, country and an in-game phone number (country calling code + 10 digits). In-game only; never touches the real phone's contacts.
@@ -227,7 +227,7 @@ The scene library: every short "video" besides the hand-built ones in cutscene.g
 
 Functions: `choice_scene`, `scene_for`
 
-### scripts/settings.gd (182 lines)
+### scripts/settings.gd (178 lines)
 Player settings, stored in user://settings.cfg (separate from the two save files).
 
 Functions: `load_settings`, `save_settings`, `apply`, `rows`, `_changed`
@@ -257,10 +257,10 @@ Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`
 
-### scripts/terrain.gd (2599 lines)
+### scripts/terrain.gd (2793 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
-Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_index`, `_add_bridge`, `_suspension`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
+Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_build_corner_arcs`, `_blend_road_height`, `_walk_arm`, `_add_arc`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_index`, `_add_bridge`, `_suspension`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
 
 ### scripts/text_input.gd (62 lines)
 A small on-screen box for typing a line of text (the phone's keyboard pops up on Android). ask(title, current, done(text)).
@@ -340,6 +340,9 @@ Builds res://world/terrain.bin: every island chunk's heights and colours at full
 
 ### tests/beach_check.gd (21 lines)
 
+### tests/beach_shot.gd (75 lines)
+Pictures of beach-goers: Paradise Beach and a seaside village beach.
+
 ### tests/body_boxes.gd (29 lines)
 Dumps the bare body's boxes (rest pose) for tools/fashion_import.py.
 
@@ -375,6 +378,9 @@ What you choose in a mission decides the scene you see at the end.
 ### tests/cityprint.gd (23 lines)
 
 ### tests/console_test.gd (24 lines)
+
+### tests/corner_pics.gd (53 lines)
+Top-down pictures of road junctions and bends (rounded corners check).
 
 ### tests/couple_shot.gd (52 lines)
 Poses check: a kissing couple, a dancing couple and the four bump stages, set up on the open floor of a home interior (known, clear layout).
@@ -508,7 +514,7 @@ fg_7 Riverside Rumble: meet by the river, fight the rivals with your friends bes
 ### tests/road_check.gd (71 lines)
 Every road, every 2 m, across its width: no ground above the road surface (hills), no stretch too steep to drive, nothing built on it.
 
-### tests/road_drive.gd (120 lines)
+### tests/road_drive.gd (130 lines)
 Drive every road end to end against the real collision: at car height (0.6 m) nothing may be in the way, and the ground must be under the wheels.
 
 ### tests/route_check.gd (18 lines)
@@ -531,6 +537,9 @@ Renders a few views to PNG for a visual check. Run with a display: godot --path 
 
 ### tests/shop_shot.gd (13 lines)
 
+### tests/shore_exit_test.gd (143 lines)
+Swim to the bank and walk out, at many river and coast spots around the island. Fails where the player does not get onto dry land, or flips between back into the water once out (swim / walk / climb ping-pong).
+
 ### tests/soak.gd (48 lines)
 Stress test: travel all over the island, drive, fight, day and night, for a few minutes, printing memory as it goes. Run: godot --path . -- --soak [minutes]
 
@@ -544,7 +553,7 @@ Needleworks store: shopkeeper and mannequins facing, close-ups of the clothes.
 
 ### tests/street_shot.gd (26 lines)
 
-### tests/swim_choice_test.gd (81 lines)
+### tests/swim_choice_test.gd (98 lines)
 Your own swimwear: save a swimwear outfit, pick it at the wardrobe ("Swimwear underneath"), jump in the sea: you swim in it; back on land you are in your clothes again. Non-swim outfits can't be picked.
 
 ### tests/swim_npc.gd (38 lines)

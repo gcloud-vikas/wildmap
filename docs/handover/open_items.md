@@ -3,7 +3,7 @@
 Last updated 2026-12-17 (evening).
 
 ## Before a public release
-- Turn the developer console off: dev_console.gd ENABLED_DEFAULT = false and settings.gd dev_console = false.
+- Developer console: settings.gd dev_console now defaults Off and the switch is in hidden studio tools (phone Developer options title, 10 taps). Check dev_console.gd ENABLED_DEFAULT before public release.
 
 ## Waiting
 - **0.14.2 feedback fixed in code, waiting for "build" (-> 0.14.3, versionCode 1403):** calls, Needleworks store, opening, arrows, walls, Playhouse kids/lamp/scenes, mission money (pay/buy_home, Earned/Spent), waiting missions, gender words, couples, roads, indoor life, public WCs, animal legs. Ask nothing; when he says build, bump + release notes, he runs the workflow.
@@ -77,6 +77,7 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - Mission scenes step 2 done (27 scenes). Left without an end scene on purpose: drives, deliveries, pickups, plain errands, and talk-only missions (c1_1-c1_3, c2_1, c2_2, c2_4, c2_5, c2_7, c3_1, c3_3, c3_8a/b, c4_1, c4_5, c5_x except c5_7, c6_1, c6_3, c6_4, c6_7, c7_1-c7_3, c7_5, c7_8, c8_1, c8_3, sam_1 is a choice scene, sam_2 has one). Vikas can name any he wants a scene for.
 
 ## Just finished (2026-12-18, code only, not built)
+- Night: shore exits (shore_exit_test 70/70), wider highway bends + rounded junction corners (road_drive/road_check PASS), 14 changing rooms + swimwear only there by default, beach-goers (sunbathing, bare-back face down, strollers), hidden studio tools for the developer console. Ready for "build" (0.14.3 / 1403).
 - Entrance audit (tests/reach_audit.gd, 88 doors) PASS: homes for sale on walkable houses, WC huts on level ground with a plinth, house paths follow the slope as steps. Ready for Vikas's "build" (0.14.3 / 1403).
 - Every mission choice has its own end scene (scenes_data.CHOICE_SCENES).
 - Tattoos (Ink Studio), phone chat scrolling, volleyball facing, Wildmap Life centre, two-floor mall, all keepers facing you, no sea indoors + try-on camera inside rooms, cinema/home movie scenes, the big suspension bridge. Swimwear underneath (home wardrobe).

@@ -15,6 +15,8 @@ var playhouse = null
 var _kids: Array = []
 var _kids_at := ""
 var _tourists: Array = []
+var _walkers: Array = []        # beach strollers: [humanoid, a, b, going to b]
+var _village_beach := {}        # village name -> [humanoids] while you're near
 var _built := false
 var _t := 0.0
 var _boat = null
@@ -501,8 +503,13 @@ func _process(delta: float) -> void:
 	if paradise == null:
 		return
 	for hm in _tourists:
-		if is_instance_valid(hm):
+		if is_instance_valid(hm) and hm is Humanoid and hm.mode != "walk":
 			hm.animate(delta)
+	_update_walkers(delta)
+	for vn in _village_beach:
+		for hm in _village_beach[vn]:
+			if is_instance_valid(hm) and hm is Humanoid and hm.mode != "walk":
+				hm.animate(delta)
 	_t -= delta
 	if _t > 0.0:
 		return
@@ -514,6 +521,81 @@ func _process(delta: float) -> void:
 		_build_tourists()
 	elif _built and (not near or not day):
 		_clear_tourists()
+	_update_village_beaches(pp, day)
+
+
+# Beachwear for a beach-goer: swimsuit (women a bikini, men swim shorts),
+# barefoot. face_down: lying on the chest with the top undone, so the back
+# is bare; the front is against the towel (nothing else shows).
+func _beach_look(look: Dictionary, r: RandomNumberGenerator, face_down := false) -> Dictionary:
+	var l := look.duplicate()
+	l.erase("garments")
+	var sk: Color = l.get("skin", Color("d9a77e"))
+	var swim_cols := [Color("e53935"), Color("1e88e5"), Color("00897b"), Color("fdd835"), Color("8e24aa"), Color("fb8c00"), Color("263238")]
+	l["top"] = 9 if l.get("female", false) else 6
+	l["bottom"] = 5
+	l["pants"] = swim_cols[r.randi() % swim_cols.size()]
+	l["shirt"] = l["pants"] if r.randf() < 0.7 else swim_cols[r.randi() % swim_cols.size()]
+	l["pattern"] = 0
+	l["shoe"] = 2
+	l["shoes"] = sk
+	l["hat"] = 0
+	l["acc"] = {}
+	if face_down:
+		l["top"] = 9
+		l["shirt"] = sk
+		l["glasses"] = 0
+	return l
+
+
+func _lie(hm, at: Vector3, yaw: float, face_down: bool) -> void:
+	hm.global_position = main.people._ground(at) + Vector3.UP * 0.12
+	hm.rotation = Vector3(-PI * 0.5 if face_down else PI * 0.5, yaw, 0)
+
+
+func _towel(at: Vector3, yaw: float, col: Color) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.9, 0.03, 1.9)
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	mi.material_override = m
+	add_child(mi)
+	mi.global_position = main.people._ground(at) + Vector3.UP * 0.02
+	mi.rotation.y = yaw
+	_tourists.append(mi)
+
+
+func _add_walker(look: Dictionary, a: Vector3, b: Vector3, r: RandomNumberGenerator, store: Array) -> void:
+	var hm = Humanoid.new()
+	add_child(hm)
+	hm.build(_beach_look(look, r))
+	var p0: Vector3 = a.lerp(b, r.randf())
+	hm.global_position = main.people._ground(p0)
+	hm.mode = "walk"
+	store.append(hm)
+	_walkers.append([hm, a, b, r.randf() < 0.5])
+
+
+func _update_walkers(delta: float) -> void:
+	for w in _walkers:
+		var hm = w[0]
+		if not is_instance_valid(hm):
+			continue
+		var tgt: Vector3 = w[2] if w[3] else w[1]
+		var d: Vector3 = tgt - hm.global_position
+		d.y = 0
+		if d.length() < 1.0:
+			w[3] = not w[3]
+			continue
+		var step: Vector3 = d.normalized() * 1.1 * delta
+		var np: Vector3 = hm.global_position + step
+		np.y = main.terrain.height(np.x, np.z)
+		hm.global_position = np
+		hm.rotation.y = lerp_angle(hm.rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-6.0 * delta))
+		hm.mode = "walk"
+		hm.animate(delta)
 
 
 func _build_tourists() -> void:
@@ -525,17 +607,32 @@ func _build_tourists() -> void:
 	var sea: float = main.terrain.SEA
 	for i in n:
 		var look: Dictionary = main.npcs._look("civ", -1, paradise.pos)
-		var role := i % 5
+		var role := i % 7
+		if role == 5:
+			# Strolling along the water's edge in swimwear.
+			var zz := r.randf_range(36.0, 42.0)
+			_add_walker(look, paradise.pos + b * Vector3(-38, 0, zz), paradise.pos + b * Vector3(38, 0, zz), r, _tourists)
+			continue
+		if role in [1, 6]:
+			# Sunbathing on the chest, top undone: bare back to the sun.
+			var hd = Humanoid.new()
+			add_child(hd)
+			hd.build(_beach_look(look, r, true))
+			var ux2 := (r.randi_range(-4, 4)) * 8.0 + 4.8
+			var lp := Vector3(ux2, 0, 9.0 + r.randi_range(0, 2) * 9.0)
+			var yw: float = paradise.yaw + r.randf_range(-0.3, 0.3)
+			_towel(paradise.pos + b * lp, yw, [Color("ff7043"), Color("4fc3f7"), Color("fff176"), Color("ba68c8")][i % 4])
+			_lie(hd, paradise.pos + b * lp, yw, true)
+			_tourists.append(hd)
+			continue
 		if role != 3:
-			look["top"] = 9 if look.get("female", false) else 6
-			look["bottom"] = 5
-			look["hat"] = 0
+			look = _beach_look(look, r)
 		var hm = Humanoid.new()
 		add_child(hm)
 		hm.build(look)
 		var local := Vector3(r.randf_range(-34, 34), 0, r.randf_range(6, 30))
 		match role:
-			0, 1:
+			0:
 				# Sunbathing on a towel.
 				var ux := (r.randi_range(-4, 4)) * 8.0 + 1.6
 				local = Vector3(ux, 0, 9.0 + r.randi_range(0, 2) * 9.0)
@@ -572,6 +669,122 @@ func _clear_tourists() -> void:
 		if is_instance_valid(hm):
 			hm.queue_free()
 	_tourists.clear()
+	_prune_walkers()
+
+
+func _prune_walkers() -> void:
+	var keep: Array = []
+	for w in _walkers:
+		if is_instance_valid(w[0]) and not w[0].is_queued_for_deletion():
+			keep.append(w)
+	_walkers = keep
+
+
+# The seaside villages' beaches: a few sunbathers (some on the chest with a
+# bare back), strollers in swimwear and a swimmer, in the daytime while
+# you're near.
+func _update_village_beaches(pp: Vector3, day: bool) -> void:
+	var T = main.terrain
+	for v in T.villages:
+		if (v.sea as Vector2).length() < 0.5 or v.biome == "snow":
+			continue
+		var sh := village_shore(v)
+		var c := Vector2(sh.x, sh.z)
+		var near: bool = Vector2(pp.x, pp.z).distance_to(c) < 150.0 and day and not main.interiors.inside()
+		var have: bool = _village_beach.has(v.name)
+		if near and not have:
+			_village_beach[v.name] = _build_village_beach(v, c)
+		elif have and not near:
+			for hm in _village_beach[v.name]:
+				if is_instance_valid(hm):
+					hm.queue_free()
+			_village_beach.erase(v.name)
+			_prune_walkers()
+
+
+# The dry sand just above the waterline in front of a seaside village.
+func village_shore(v: Dictionary) -> Vector3:
+	var T = main.terrain
+	var sea := Vector3(v.sea.x, 0, v.sea.y)
+	var p := Vector3(v.pos.x, 0, v.pos.y)
+	for k in 150:
+		var q := p + sea * 2.0
+		if T.height(q.x, q.z) < T.SEA + 0.5:
+			break
+		p = q
+	p.y = T.height(p.x, p.z)
+	return p
+
+
+func _build_village_beach(v: Dictionary, c: Vector2) -> Array:
+	var T = main.terrain
+	var out: Array = []
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(v.name) + main.game_day
+	var sea3 := Vector3(v.sea.x, 0, v.sea.y)
+	var along := Vector3(-sea3.z, 0, sea3.x)
+	var yaw := atan2(-sea3.x, -sea3.z)
+	var shore := Vector3(c.x, 0, c.y)
+	# dry sand just above the water, clear of roads, houses and piers
+	var spots: Array = []
+	for k in 200:
+		var q: Vector3 = shore - sea3 * r.randf_range(-6.0, 26.0) + along * r.randf_range(-70.0, 70.0)
+		var h: float = T.height(q.x, q.z)
+		if h < T.SEA + 0.4 or h > T.SEA + 3.0 or T.on_road(q.x, q.z) or T.on_road(q.x + 3.0, q.z) or T.on_road(q.x, q.z + 3.0):
+			continue
+		var clear := true
+		for hi in T._house_grid.get(Vector2i(floori(q.x / T.CHUNK), floori(q.z / T.CHUNK)), []):
+			var hd: Array = T.houses[hi]
+			if Vector2(hd[0].x - q.x, hd[0].z - q.z).length() < maxf(hd[3].x, hd[3].z) * 0.6 + 3.0:
+				clear = false
+				break
+		for o in spots:
+			if (o as Vector3).distance_to(q) < 3.5:
+				clear = false
+		if clear:
+			spots.append(q)
+		if spots.size() >= 10:
+			break
+	var n: int = [4, 6, 8][clampi(main.settings.quality, 0, 2)]
+	for i in mini(n, spots.size()):
+		var look: Dictionary = main.npcs._look("civ", -1, Vector3(c.x, 0, c.y))
+		var face_down := i % 2 == 0
+		var hm = Humanoid.new()
+		add_child(hm)
+		hm.build(_beach_look(look, r, face_down))
+		var yw: float = yaw + PI + r.randf_range(-0.4, 0.4)
+		_towel(spots[i], yw, [Color("ff7043"), Color("4fc3f7"), Color("fff176"), Color("81c784")][i % 4])
+		out.append(_tourists.pop_back())       # the towel belongs to this beach
+		_lie(hm, spots[i], yw, face_down)
+		out.append(hm)
+	# strollers between two of the sunbathing spots (both on dry sand)
+	var nw := 0
+	for i in range(spots.size() - 1, 0, -1):
+		if nw >= 2:
+			break
+		var a: Vector3 = spots[i] - sea3 * 2.0
+		var b: Vector3 = spots[0] - sea3 * 2.0
+		if a.distance_to(b) < 12.0:
+			continue
+		var ok := true
+		for k in 11:
+			var q: Vector3 = a.lerp(b, k / 10.0)
+			if T.height(q.x, q.z) < T.SEA + 0.3:
+				ok = false
+		if ok:
+			_add_walker(main.npcs._look("civ", -1, a), a, b, r, out)
+			nw += 1
+	# one swimmer
+	var wp: Vector3 = shore + sea3 * 18.0
+	if T.height(wp.x, wp.z) < T.SEA - 0.8:
+		var hs = Humanoid.new()
+		add_child(hs)
+		hs.build(_beach_look(main.npcs._look("civ", -1, wp), r))
+		hs.global_position = Vector3(wp.x, T.SEA - 1.2, wp.z)
+		hs.mode = "swim"
+		hs.rotation.y = r.randf() * TAU
+		out.append(hs)
+	return out
 
 
 

@@ -28,6 +28,7 @@ func _process(_d):
 		return
 	var p = main.player
 	if f == 5:
+		main.settings.auto_swimwear = true     # this test is about changing in the water
 		main.menu.home_active = false
 		main.exit_menu()
 		main.papps.set_airplane(true)
@@ -77,5 +78,21 @@ func _process(_d):
 	if f == 140:
 		var l2: Dictionary = p.body_look
 		_check("with Default: the standard swimwear", int(l2.get("top", -1)) == 9, str(l2.get("top")))
+		# Setting off (the default now): swim in your clothes...
+		main.settings.auto_swimwear = false
+		p.state = p.NORMAL
+	if f == 150:
+		_check("off: clothes back on land", not p._in_swimwear)
+		p.state = p.SWIM
+	if f == 160:
+		_check("off: swim in your clothes", not p._in_swimwear and int(p.body_look.get("top", -1)) == int(main.avatar.look.get("top", -2)))
+		# ...unless you changed at a changing room: then it stays on, in and out.
+		p.change_swimwear(true)
+		p.state = p.NORMAL
+	if f == 180:
+		_check("changing room: swimwear stays on out of the water", p._in_swimwear and int(p.body_look.get("top", -1)) == 9)
+		_check("changing rooms exist", main.life.changing_rooms.size() >= 10, str(main.life.changing_rooms.size()))
+		p.change_swimwear(false)
+		_check("changing room: back into clothes", not p._in_swimwear)
 		print("SWIMC: " + ("PASS" if bad == 0 else "FAIL"))
 		get_tree().quit()

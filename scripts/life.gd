@@ -92,12 +92,14 @@ func setup() -> void:
 
 	_find_fish_spots()
 	_build_public_toilets()
+	_build_changing_rooms()
 
 
 # ---------------------------------------------------------------- public toilets
 # Small WC blocks: in the city parks, at fuel stations and in every village.
 # On the map as "WC"; walk up and tap RESTROOM.
 var toilets: Array = []          # door points
+var changing_rooms: Array = []   # door points of beach / riverside changing huts
 
 
 func _build_public_toilets() -> void:
@@ -228,6 +230,116 @@ func nearest_road_point(p: Vector3) -> Vector3:
 	return best
 
 
+# ---------------------------------------------------------------- changing rooms
+# Little huts where people swim and picnic: Paradise Beach, the seaside
+# villages' beaches and every campsite. Change into swimwear there (and back).
+func _build_changing_rooms() -> void:
+	var t = main.terrain
+	var seeds: Array = []      # [point, toward (door faces it)]
+	for pl in t.places:
+		if pl.kind == "tourist":
+			var b := Basis(Vector3.UP, pl.yaw)
+			seeds.append([pl.pos + b * Vector3(-30, 0, -4), pl.pos])
+			seeds.append([pl.pos + b * Vector3(30, 0, -4), pl.pos])
+		elif pl.kind == "camp":
+			seeds.append([pl.pos, pl.pos])
+	for v in t.villages:
+		if (v.sea as Vector2).length() > 0.5:
+			var c: Vector2 = v.pos + v.sea * 26.0
+			seeds.append([Vector3(c.x, 0, c.y), Vector3(c.x, 0, c.y) + Vector3(v.sea.x, 0, v.sea.y) * 20.0])
+	var root := Node3D.new()
+	root.name = "ChangingRooms"
+	add_child(root)
+	var MBs = preload("res://scripts/mesh_builder.gd")
+	var mb = MBs.new()
+	var body := StaticBody3D.new()
+	root.add_child(body)
+	for sd in seeds:
+		var p0: Vector3 = sd[0]
+		var p = null
+		for tries in 48:
+			var ang := tries * 0.785 + 0.6
+			var r := 6.0 + tries * 1.2
+			var q: Vector3 = p0 + Vector3(cos(ang), 0, sin(ang)) * r
+			if t.is_water(q.x, q.z) or t.on_road(q.x, q.z) or t.ground_height(q.x, q.z) < t.SEA + 0.4:
+				continue
+			var clear := true
+			var gk := Vector2i(floori(q.x / t.CHUNK), floori(q.z / t.CHUNK))
+			for hi in t._house_grid.get(gk, []):
+				var hd: Array = t.houses[hi]
+				if Vector2(hd[0].x - q.x, hd[0].z - q.z).length() < maxf(hd[3].x, hd[3].z) * 0.6 + 3.5:
+					clear = false
+					break
+			for wc in toilets + changing_rooms:
+				if Vector2(wc.x - q.x, wc.z - q.z).length() < 7.0:
+					clear = false
+			if t.place_at(q, 2.0) != null and not (t.place_at(q, 2.0).kind in ["camp", "tourist"]):
+				clear = false
+			if not clear:
+				continue
+			var fc: Vector3 = (sd[1] as Vector3) - q
+			fc.y = 0
+			fc = fc.normalized() if fc.length() > 0.5 else Vector3.BACK
+			var h0: float = t.ground_height(q.x, q.z)
+			for o in [Vector3(1.4, 0, 1.4), Vector3(-1.4, 0, 1.4), Vector3(1.4, 0, -1.4), Vector3(-1.4, 0, -1.4), fc * 2.2, fc * 3.6]:
+				if absf(t.ground_height(q.x + o.x, q.z + o.z) - h0) > 0.5 or t.is_water(q.x + o.x, q.z + o.z):
+					clear = false
+					break
+			if clear:
+				p = q
+				sd[1] = q + fc
+				break
+		if p == null:
+			continue
+		var pp: Vector3 = p
+		var face: Vector3 = (sd[1] as Vector3) - pp
+		face.y = 0
+		face = face.normalized()
+		pp.y = t.ground_height(pp.x, pp.z)
+		var bas := Basis(Vector3.UP, atan2(-face.x, -face.z))
+		# striped beach hut on a little base
+		mb.add_box(pp + Vector3.UP * -0.4, Vector3(2.6, 1.0, 2.4), Color("9e9e9e"), bas)
+		for k in 5:
+			var cx := -0.96 + k * 0.48
+			mb.add_box(pp + bas * Vector3(cx, 1.25, 0), Vector3(0.48, 2.5, 2.0), Color("fff3e0") if k % 2 == 0 else Color("4fc3f7"), bas)
+		mb.add_box(pp + Vector3.UP * 2.6, Vector3(2.8, 0.2, 2.4), Color("ff7043"), bas)
+		mb.add_box(pp + bas * Vector3(0, 1.0, -1.02), Vector3(0.9, 2.0, 0.04), Color("ff8a65"), bas)
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = Vector3(2.4, 2.5, 2.0)
+		cs.shape = bx
+		cs.transform = Transform3D(bas, pp + Vector3.UP * 1.25)
+		body.add_child(cs)
+		var sign := Label3D.new()
+		sign.text = "CHANGING"
+		sign.font_size = 56
+		sign.pixel_size = 0.005
+		sign.modulate = Color("37474f")
+		sign.outline_size = 0
+		sign.transform = Transform3D(bas.rotated(Vector3.UP, PI), pp + bas * Vector3(0, 2.25, -1.06))
+		root.add_child(sign)
+		changing_rooms.append(pp + bas * Vector3(0, 0.1, -2.0))
+	var mi := MeshInstance3D.new()
+	mi.mesh = mb.build(MBs.vc_material())
+	root.add_child(mi)
+
+
+func _changing_menu() -> void:
+	var P = main.player
+	var rows: Array = []
+	if P.swim_changed:
+		rows.append({"label": "Back into your clothes", "call": func():
+			main.dialog.close()
+			P.change_swimwear(false)
+			main.ui.toast("Back in your clothes")})
+	else:
+		rows.append({"label": "Into swimwear", "sub": "Your swimwear choice from the home wardrobe, if you set one", "call": func():
+			main.dialog.close()
+			P.change_swimwear(true)
+			main.ui.toast("Changed into swimwear")})
+	main.dialog.open("Changing Room", rows)
+
+
 func _village_pos(name: String) -> Vector2:
 	for v in main.terrain.villages:
 		if v.name == name:
@@ -323,6 +435,8 @@ func actions() -> Array:
 		out.append(["EAT $5", func(): main.player.eat_meal()])
 	if _near(toilets, "", 2.6) != null:
 		out.append(["RESTROOM", func(): use_toilet()])
+	if _near(changing_rooms, "", 2.6) != null:
+		out.append(["CHANGE", func(): _changing_menu()])
 	var pl: String = main.places.context_label()
 	if pl != "":
 		out.append([pl, func(): main.places.activate()])
@@ -508,6 +622,8 @@ func _build_markers() -> Array:
 		m.append([fs, "Fu", Color("e53935"), "fuel"])
 	for wc in toilets:
 		m.append([wc, "WC", Color("1565c0"), "toilet"])
+	for cr in changing_rooms:
+		m.append([cr, "CR", Color("ff7043"), "changing"])
 	m.append_array(main.places.map_markers())
 	var L = main.landmarks
 	if L != null:

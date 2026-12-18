@@ -250,16 +250,14 @@ func _fillet_corners(lines: Array) -> void:
 		for pl in places:
 			if corner.distance_to(Vector2(pl.pos.x, pl.pos.z)) < float(pl.r) + 40.0:
 				near_town = true
-		# Another road starts or ends near this corner (a junction): keep it sharp.
+		# Another road starts, ends or passes near this corner (a junction):
+		# a smaller curve that stays clear of it (none if it is right there).
+		var dj := INF
 		for lj in lines.size():
 			if lj != i1 and lj != i2:
-				if (lines[lj][0] as Vector2).distance_to(corner) < 110.0 or (lines[lj][1] as Vector2).distance_to(corner) < 110.0:
-					near_town = true
-					break
-				if Geometry2D.get_closest_point_to_segment(corner, lines[lj][0], lines[lj][1]).distance_to(corner) < 110.0:
-					near_town = true
-					break
-		if near_town:
+				dj = minf(dj, minf((lines[lj][0] as Vector2).distance_to(corner), (lines[lj][1] as Vector2).distance_to(corner)))
+				dj = minf(dj, Geometry2D.get_closest_point_to_segment(corner, lines[lj][0], lines[lj][1]).distance_to(corner))
+		if near_town or dj < 55.0:
 			continue
 		var o1: Vector2 = lines[i1][1 - e1]
 		var o2: Vector2 = lines[i2][1 - e2]
@@ -273,7 +271,10 @@ func _fillet_corners(lines: Array) -> void:
 		if turn < deg_to_rad(8.0):
 			continue
 		var dirt: bool = lines[i1].size() > 2 or lines[i2].size() > 2
-		var trim: float = minf(32.0 if dirt else 85.0, minf(l1, l2) * 0.4)
+		var trim: float = minf(40.0 if dirt else 130.0, minf(l1, l2) * 0.42)
+		trim = minf(trim, dj - 65.0)
+		if trim < 12.0:
+			continue
 		var p1 := corner + d1 * trim
 		var p2 := corner + d2 * trim
 		lines[i1][e1] = p1
@@ -495,6 +496,142 @@ func _build_roads() -> void:
 					_road_grid[key].append(idx)
 	_ring_pts = ring
 	_limit_grades()
+	_build_corner_arcs()
+
+
+# ---- rounded corners at junctions (T, + and sharp bends)
+# Each pair of neighbouring roads at a junction gets a curved strip of road
+# across the inside corner, so you can turn at speed instead of a sharp cut.
+# Shapes the ground and is drawn like road (no centre line); not part of the
+# traffic / route network.
+var corner_arcs: Array = []      # [a: Vector3, b: Vector3, dirt: bool]
+var _arc_grid := {}
+
+
+func _build_corner_arcs() -> void:
+	var at := {}       # vertex key -> [road idx]
+	for i in roads.size():
+		for e in 2:
+			var v: Vector3 = roads[i][e]
+			var k := _gkey(Vector2(v.x, v.z))
+			if not at.has(k):
+				at[k] = []
+			at[k].append(i)
+	var new_arcs: Array = []
+	for k in _junctions:
+		var lst0: Array = at.get(k, [])
+		if lst0.size() < 2:
+			continue
+		var j: Vector3 = roads[lst0[0]][0] if _gkey(Vector2(roads[lst0[0]][0].x, roads[lst0[0]][0].z)) == k else roads[lst0[0]][1]
+		if _city_k(j.x, j.z) > 0.3:
+			continue
+		var lst: Array = []     # [road idx, first step direction (2D), dirt, bridge]
+		for i in lst0:
+			var o: Vector3 = roads[i][1] if _gkey(Vector2(roads[i][0].x, roads[i][0].z)) == k else roads[i][0]
+			var dv := Vector2(o.x - j.x, o.z - j.z)
+			if dv.length() < 0.3:
+				continue
+			lst.append([i, dv.normalized(), road_dirt[i], road_bridge[i]])
+		if lst.size() < 2:
+			continue
+		lst.sort_custom(func(p, q): return (p[1] as Vector2).angle() < (q[1] as Vector2).angle())
+		var n := lst.size()
+		for m in n:
+			if n == 2 and m == 1:
+				break
+			var A: Array = lst[m]
+			var B: Array = lst[(m + 1) % n]
+			if A[3] or B[3]:
+				continue
+			var ang := acos(clampf((A[1] as Vector2).dot(B[1]), -1.0, 1.0))
+			if ang < deg_to_rad(25.0) or ang > deg_to_rad(155.0):
+				continue
+			var dirt: bool = A[2] or B[2]
+			var r: float = 16.0 if dirt else 34.0
+			var p1 = _walk_arm(at, k, A[0], r)
+			var p2 = _walk_arm(at, k, B[0], r)
+			if p1 == null or p2 == null:
+				continue
+			# On a steep hillside junction the curve would cut across the
+			# slope and leave a bump: keep those as they are.
+			if maxf(absf((p1 as Vector3).y - j.y), absf((p2 as Vector3).y - j.y)) > r * 0.07:
+				continue
+			var segs := 8
+			var pts: Array = []
+			for s in range(0, segs + 1):
+				var t := float(s) / segs
+				var q: Vector3 = p1 * (1.0 - t) * (1.0 - t) + j * 2.0 * (1.0 - t) * t + p2 * t * t
+				# Height from the roads it joins (nearest ones weigh most), so
+				# the curve meets them level: no step at the road's edge.
+				q.y = _blend_road_height(q)
+				pts.append(q)
+			new_arcs.append([pts, dirt])
+	for na in new_arcs:
+		var pts2: Array = na[0]
+		for s in range(1, pts2.size()):
+			_add_arc(pts2[s - 1], pts2[s], na[1])
+
+
+func _blend_road_height(q: Vector3) -> float:
+	var key := Vector2i(floori(q.x / CHUNK), floori(q.z / CHUNK))
+	var p := Vector2(q.x, q.z)
+	var ws := 0.0
+	var hs := 0.0
+	for i in _road_grid.get(key, []):
+		var a: Vector3 = roads[i][0]
+		var b: Vector3 = roads[i][1]
+		var a2 := Vector2(a.x, a.z)
+		var ab := Vector2(b.x, b.z) - a2
+		var t := clampf((p - a2).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		var d := p.distance_to(a2 + ab * t)
+		if d > 20.0:
+			continue
+		var w := 1.0 / ((d + 0.5) * (d + 0.5))
+		ws += w
+		hs += w * lerpf(a.y, b.y, t)
+	return hs / ws if ws > 0.0 else q.y
+
+
+# The point r metres along a road from a junction (following its pieces
+# through plain bends; stopping at the next junction or a bridge).
+func _walk_arm(at: Dictionary, from_k: Vector2i, i: int, r: float):
+	var k := from_k
+	var left := r
+	var seen := {}
+	for guard in 200:
+		seen[i] = true
+		var a: Vector3 = roads[i][0]
+		var b: Vector3 = roads[i][1]
+		var start: Vector3 = a if _gkey(Vector2(a.x, a.z)) == k else b
+		var end: Vector3 = b if start == a else a
+		var l := Vector2(end.x - start.x, end.z - start.z).length()
+		if l >= left:
+			return start.lerp(end, left / l)
+		left -= l
+		k = _gkey(Vector2(end.x, end.z))
+		if _junctions.has(k):
+			return null if left > r * 0.5 else end
+		var nxt := -1
+		for c in at.get(k, []):
+			if not seen.has(c) and not road_bridge[c]:
+				nxt = c
+		if nxt < 0:
+			return null
+		i = nxt
+	return null
+
+
+func _add_arc(a: Vector3, b: Vector3, dirt: bool) -> void:
+	var idx := corner_arcs.size()
+	corner_arcs.append([a, b, dirt])
+	var mn := Vector2(minf(a.x, b.x), minf(a.z, b.z)) - Vector2.ONE * 30.0
+	var mx := Vector2(maxf(a.x, b.x), maxf(a.z, b.z)) + Vector2.ONE * 30.0
+	for cx in range(floori(mn.x / CHUNK), floori(mx.x / CHUNK) + 1):
+		for cz in range(floori(mn.y / CHUNK), floori(mx.y / CHUNK) + 1):
+			var key := Vector2i(cx, cz)
+			if not _arc_grid.has(key):
+				_arc_grid[key] = []
+			_arc_grid[key].append(idx)
 
 
 # ---- road grades across the whole network
@@ -1011,14 +1148,18 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 # Returns [distance, road height] to the nearest road, or null if none near.
 func _road_info(x: float, z: float):
 	var key := Vector2i(floori(x / CHUNK), floori(z / CHUNK))
-	if not _road_grid.has(key):
+	if not _road_grid.has(key) and not _arc_grid.has(key):
 		return null
 	var best := INF
 	var bh := 0.0
 	var bw := ROAD_W
 	var bb := false
 	var p := Vector2(x, z)
-	for i in _road_grid[key]:
+	var on_real := false
+	var paved_in := -1.0
+	var paved_h := 0.0
+	var paved_b := false
+	for i in _road_grid.get(key, []):
 		var a: Vector3 = roads[i][0]
 		var b: Vector3 = roads[i][1]
 		var a2 := Vector2(a.x, a.z)
@@ -1027,12 +1168,38 @@ func _road_info(x: float, z: float):
 		var t := clampf((p - a2).dot(ab) / ab.length_squared(), 0.0, 1.0)
 		var d := p.distance_to(a2 + ab * t)
 		var w: float = TRACK_W if road_dirt[i] else ROAD_W
+		if d < w * 0.5 + 0.5:
+			on_real = true
+		# On the asphalt of a main road, that road's level wins over a steep
+		# track joining it (else the track's slope made a bump in the road).
+		if not road_dirt[i] and d < ROAD_W * 0.5 and (paved_in < 0.0 or d < paved_in):
+			paved_in = d
+			paved_h = lerpf(a.y, b.y, t)
+			paved_b = road_bridge[i] if i < road_bridge.size() else false
 		# Compare by distance to the road's edge so a wide road beats a track beside it.
 		if d - w * 0.5 < best - bw * 0.5:
 			best = d
 			bh = lerpf(a.y, b.y, t)
 			bw = w
 			bb = road_bridge[i] if i < road_bridge.size() else false
+	if paved_in >= 0.0:
+		return [paved_in, paved_h, ROAD_W, paved_b]
+	# A rounded corner never overrides a road itself (inside its width).
+	for i in _arc_grid.get(key, []):
+		if on_real:
+			break
+		var a: Vector3 = corner_arcs[i][0]
+		var b: Vector3 = corner_arcs[i][1]
+		var a2 := Vector2(a.x, a.z)
+		var ab := Vector2(b.x, b.z) - a2
+		var t := clampf((p - a2).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		var d := p.distance_to(a2 + ab * t)
+		var w: float = TRACK_W if corner_arcs[i][2] else ROAD_W
+		if d - w * 0.5 < best - bw * 0.5:
+			best = d
+			bh = lerpf(a.y, b.y, t)
+			bw = w
+			bb = false
 	if best > ROAD_W * 0.5 + 14.0:
 		return null
 	return [best, bh, bw, bb]
@@ -1591,6 +1758,11 @@ func bake_fingerprint() -> PackedFloat32Array:
 	f.append(city_half)
 	f.append(float(_pads.size()))
 	f.append(float(houses.size()))
+	f.append(float(corner_arcs.size()))
+	var ah := 0.0
+	for ca in corner_arcs:
+		ah += (ca[0] as Vector3).y
+	f.append(fmod(ah, 1000.0))
 	return f
 
 
@@ -1736,6 +1908,28 @@ func _instantiate(d: Dictionary) -> void:
 
 
 func _add_roads(mb, k: Vector2i, shapes: Array = []) -> void:
+	for ci in _arc_grid.get(k, []):
+		var a: Vector3 = corner_arcs[ci][0]
+		var b: Vector3 = corner_arcs[ci][1]
+		var mid := (a + b) * 0.5
+		if Vector2i(floori(mid.x / CHUNK), floori(mid.z / CHUNK)) != k:
+			continue
+		var d := b - a
+		if d.length() < 0.2:
+			continue
+		var dirt: bool = corner_arcs[ci][2]
+		var side := Vector3(-d.z, 0, d.x).normalized()
+		var hw: float = (TRACK_W if dirt else ROAD_W) * 0.5
+		var col := Color("3b3d40")
+		if dirt:
+			var bm := biome_at(mid.x, mid.z)
+			col = Color("5a4430") if bm in ["farm", "forest", "meadow"] else (Color("c7ad7e") if bm == "desert" else (Color("e9eef2") if bm == "snow" and mid.y > 120.0 else Color("85694a")))
+		# a touch longer than the piece so the curve has no gaps, a touch
+		# under the main road so the main road (and its line) shows on top
+		var ext := d.normalized() * 0.6
+		var up := Vector3.UP * (0.07 if dirt else 0.105)
+		mb.add_quad(a - ext - side * hw + up, b + ext - side * hw + up, b + ext + side * hw + up, a - ext + side * hw + up, Vector3.UP, col)
+		# (no solid box: the ground under the curve is shaped to it, like at junctions)
 	if not _road_grid.has(k):
 		return
 	for i in _road_grid[k]:

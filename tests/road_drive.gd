@@ -65,6 +65,12 @@ func _physics_process(_d):
 			return
 		for o in [-0.25, 0.25]:
 			var q: Vector3 = p + side * w * o
+			# a track's last metres run onto a main road's asphalt: there you
+			# drive on the main road, at its level
+			if T.road_dirt[seg]:
+				var ri = T._road_info(q.x, q.z)
+				if ri != null and ri[2] >= T.ROAD_W and ri[0] < T.ROAD_W * 0.5:
+					q.y = ri[1]
 			samples += 1
 			# ground under the wheels
 			var dn := PhysicsRayQueryParameters3D.create(q + Vector3.UP * 3.0, q + Vector3.DOWN * 3.0)
@@ -83,6 +89,10 @@ func _physics_process(_d):
 			# nothing in the way to the next sample
 			if k < n:
 				var q2: Vector3 = a.lerp(b, float(k + 1) / n) + side * w * o
+				if T.road_dirt[seg]:
+					var ri2 = T._road_info(q2.x, q2.z)
+					if ri2 != null and ri2[2] >= T.ROAD_W and ri2[0] < T.ROAD_W * 0.5:
+						q2.y = ri2[1]
 				# dirt tracks may be a little rough (0.8 m over 3 m); roads 0.6
 				var hgt: float = 0.8 if T.road_dirt[seg] else 0.6
 				var r := PhysicsRayQueryParameters3D.create(q + Vector3.UP * hgt, q2 + Vector3.UP * hgt)

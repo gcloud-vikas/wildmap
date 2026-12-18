@@ -508,6 +508,45 @@ func _settings_row(id: String) -> void:
 		main.menu._settings(func(): main.dialog.close())
 
 
+func _dev_row(id: String) -> void:
+	match id:
+		"cheats":
+			_toggle_cheat_apps(id)
+		"console":
+			main.settings.dev_console = not main.settings.dev_console
+			main.settings.save_settings()
+			main.settings.apply()
+			main.ui.toast("Developer console " + ("ON" if main.settings.dev_console else "OFF"))
+		"console_open":
+			hide_phone()
+			main.console.show_console(true)
+		"studio_off":
+			main.settings.studio = false
+			main.settings.save_settings()
+			main.ui.toast("Studio tools hidden")
+	queue_redraw()
+
+
+# Studio tools (the developer console switch) stay hidden from players:
+# 10 quick taps on the "Developer options" title shows them on this device.
+var _studio_taps := 0
+var _studio_t := 0
+
+
+func _tap_studio() -> void:
+	var now := Time.get_ticks_msec()
+	if now - _studio_t > 1500:
+		_studio_taps = 0
+	_studio_t = now
+	_studio_taps += 1
+	if _studio_taps >= 10 and not main.settings.studio:
+		main.settings.studio = true
+		main.settings.save_settings()
+		_studio_taps = 0
+		main.ui.toast("Studio tools on")
+		queue_redraw()
+
+
 func _toggle_cheat_apps(_id: String) -> void:
 	main.set_cheat_apps(not main.cheat_apps)
 	main.ui.toast("Cheat apps installed on your home screen" if main.cheat_apps else "Cheat apps removed")
@@ -665,8 +704,16 @@ func _draw() -> void:
 			_draw_photo(sc)
 		"dev":
 			_title(sc, "Developer options")
+			# hidden: tap the title 10 times quickly (studio tools, for VI Games only)
+			_hits.append([Rect2(sc.position, Vector2(sc.size.x, 46 * s)), _tap_studio])
 			var on: bool = main.cheat_apps
-			_draw_list(sc, [["cheats", "Cheat apps:  " + ("ON" if on else "OFF")]], _toggle_cheat_apps)
+			var drows := [["cheats", "Cheat apps:  " + ("ON" if on else "OFF")]]
+			if main.settings.studio:
+				drows.append(["console", "Developer console:  " + ("ON" if main.settings.dev_console else "OFF")])
+				if main.settings.dev_console:
+					drows.append(["console_open", "Open the console"])
+				drows.append(["studio_off", "Hide studio tools"])
+			_draw_list(sc, drows, _dev_row)
 		"text":
 			_title(sc, text_title)
 			var lines := text_body.split("\n")

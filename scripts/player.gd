@@ -652,40 +652,53 @@ var _in_swimwear := false
 var _dry_t := 0.0
 
 
-# Change into swimwear in the water and back into your clothes on land.
-func _update_swimwear(delta: float) -> void:
-	if main.settings == null or not main.settings.auto_swimwear or main.avatar == null:
-		return
-	if state == SWIM and not _in_swimwear:
-		# Your own choice of swimwear (set at the home wardrobe), if any.
-		var so: Dictionary = main.life.swim_outfit if main.life != null else {}
-		if not so.is_empty() and main.avatar.is_swim_outfit(so):
-			rebuild_body(main.avatar.look_in(so))
-			_in_swimwear = true
-			_dry_t = 0.0
-			return
-		var l: Dictionary = main.avatar.look.duplicate(true)
-		# Already in Needleworks swimwear? Swim in it.
-		var un_sw: Array = main.avatar.worn_swim()
-		if not un_sw.is_empty():
-			l["top"] = 9
-			l["bottom"] = 5
-			l["hat"] = 0
-			l["shoe"] = 2
-			l["acc"] = {}
-			l["garments"] = un_sw
-			rebuild_body(l)
-			_in_swimwear = true
-			_dry_t = 0.0
-			return
-		l["top"] = 9
-		l["bottom"] = 5
-		l["hat"] = 0
-		l["shoe"] = 2
-		l["acc"] = {}
+# Swimwear: put on at a changing room (stays on until you change back there),
+# or, if "Swimwear in the water" is on in Settings, on its own in the water.
+var swim_changed := false
+
+
+func change_swimwear(on: bool) -> void:
+	swim_changed = on
+	if on:
+		rebuild_body(_swim_look())
+		_in_swimwear = true
+	else:
+		rebuild_body(main.avatar.look)
+		_in_swimwear = false
+	_dry_t = 0.0
+
+
+func _swim_look() -> Dictionary:
+	# Your own choice of swimwear (set at the home wardrobe), if any.
+	var so: Dictionary = main.life.swim_outfit if main.life != null else {}
+	if not so.is_empty() and main.avatar.is_swim_outfit(so):
+		return main.avatar.look_in(so)
+	var l: Dictionary = main.avatar.look.duplicate(true)
+	l["top"] = 9
+	l["bottom"] = 5
+	l["hat"] = 0
+	l["shoe"] = 2
+	l["acc"] = {}
+	# Already in Needleworks swimwear? Swim in it.
+	var un_sw: Array = main.avatar.worn_swim()
+	if not un_sw.is_empty():
+		l["garments"] = un_sw
+	else:
 		l["glasses"] = 0
 		l.erase("garments")        # Needleworks pieces come off for a swim too
-		rebuild_body(l)
+	return l
+
+
+func _update_swimwear(delta: float) -> void:
+	if main.settings == null or main.avatar == null or swim_changed:
+		return
+	if not main.settings.auto_swimwear:
+		if _in_swimwear and state == NORMAL:
+			rebuild_body(main.avatar.look)
+			_in_swimwear = false
+		return
+	if state == SWIM and not _in_swimwear:
+		rebuild_body(_swim_look())
 		_in_swimwear = true
 		_dry_t = 0.0
 	elif _in_swimwear and state == NORMAL:
@@ -728,8 +741,11 @@ func _do_swim(delta: float) -> void:
 	if is_on_wall() and mag > 0.3:
 		_try_step(Vector3(velocity.x, 0, velocity.z), delta)
 	# Climb out where the ground comes up close to the surface.
+	# (Out only where it is shallow enough not to drop straight back in: the
+	# way back in is deeper than SEA - 1.15, the way out shallower than
+	# SEA - 0.95, so you never flip between swimming and walking.)
 	var below = _ray(global_position + Vector3.UP * 1.0, global_position + Vector3.DOWN * 0.6)
-	if below != null and below.position.y > SEA - 1.25:
+	if below != null and below.position.y > SEA - 0.95:
 		state = NORMAL
 		global_position.y = below.position.y + 0.05
 		return
@@ -738,12 +754,17 @@ func _do_swim(delta: float) -> void:
 		var fdir := Vector3(-sin(facing), 0, -cos(facing))
 		for reach in [0.7, 1.2, 1.8]:
 			var top = _ray(global_position + fdir * reach + Vector3.UP * 4.0, global_position + fdir * reach + Vector3.DOWN * 1.5)
-			if top != null and top.position.y > SEA - 1.25 and top.position.y < global_position.y + 4.2 and top.normal.y > 0.35:
+			if top != null and top.position.y > SEA - 0.95 and top.position.y < global_position.y + 4.2 and top.normal.y > 0.47:
 				if _ray(top.position + Vector3.UP * 0.1, top.position + Vector3.UP * 1.8) == null:
 					state = NORMAL
 					velocity = Vector3.ZERO
 					global_position = top.position + Vector3.UP * 0.05
 					return
+		# A rock face or cliff too high to pull up onto: climb it.
+		var wall = _ray_forward(0.9, 0.9)
+		if wall != null and _climbable(wall):
+			_start_climb(wall)
+			return
 
 
 func _try_step(hv: Vector3, delta: float) -> void:
@@ -768,7 +789,10 @@ func _climbable(hit: Dictionary) -> bool:
 	if not hit.collider.is_in_group("climbable"):
 		return false
 	if hit.collider.is_in_group("terrain"):
-		return hit.normal.y < 0.42      # only real cliffs; slopes are walked (trekked)
+		# Steeper than you can stand on (floor_max_angle 62 deg, n.y 0.47) is
+		# a climb; anything gentler is walked. No band in between where you
+		# can do neither (that left you stuck at river banks).
+		return hit.normal.y < 0.5
 	return true
 
 
@@ -791,16 +815,30 @@ func _do_climb(_delta: float) -> void:
 		velocity = _climb_normal * 4.0 + Vector3.UP * 4.0
 		facing = atan2(-_climb_normal.x, -_climb_normal.z)
 		return
-	var hit = _ray_forward(1.2, 0.9)
+	# Look a little further ahead than the 0.4 m gap: on a slanted face (a
+	# steep river bank) the face leans away as you go up, and a short ray lost
+	# it every few steps (climb, drop, climb, drop...).
+	var hit = _ray_forward(1.2, 1.6)
+	if hit == null or not _climbable(hit):
+		var low = _ray_forward(0.3, 1.2)
+		if low != null and _climbable(low) and hit == null:
+			hit = low
 	if hit == null or not _climbable(hit):
 		var l = _find_ledge(false, -0.3, 2.0)
 		if l != null:
 			_start_mantle(l)
 		else:
 			state = NORMAL
+			# The face levelled off into a walkable slope: step onto it
+			# instead of dropping back down (into the river).
+			if hit != null and mv.y > 0.1:
+				var top = _ray(hit.position - _climb_normal * 0.5 + Vector3.UP * 1.5, hit.position - _climb_normal * 0.5 + Vector3.DOWN * 1.0)
+				if top != null and top.normal.y >= 0.47:
+					global_position = top.position + Vector3.UP * 0.05
+					velocity = Vector3.ZERO
 		return
 	var right := Vector3(cos(facing), 0, -sin(facing))
-	velocity = Vector3.UP * mv.y * CLIMB_SPEED + right * mv.x * 1.5 - _climb_normal * 0.5
+	velocity = Vector3.UP * mv.y * CLIMB_SPEED + right * mv.x * 1.5 - _climb_normal * 1.5   # stay against a face that leans away
 	move_and_slide()
 	if mv.y < -0.1 and is_on_floor():
 		state = NORMAL

@@ -15,14 +15,15 @@ var controls_size := 1
 var text_size := 0              # 0 normal, 1 large, 2 extra large
 var needs := false              # hunger & energy (off by default)
 var show_fps := false
-var dev_console := true         # testing builds: error console (off for public release)
+var dev_console := false        # error console; switched in the phone's hidden studio tools
+var studio := false             # studio tools unlocked on this device (10 taps on Developer options title)
 var drive_buttons := false
 var bg_loading := true          # terrain built on background threads
 var fuel := false               # vehicles need fuel (off by default)
 var sound := 2                  # 0 off .. 3 high
 var music := 2
 var voices := true              # characters read their lines aloud
-var auto_swimwear := true       # change into swimwear in the water       # false = joystick steering, true = left/right + gas/brake buttons
+var auto_swimwear := false      # change into swimwear in the water (off: use a changing room)       # false = joystick steering, true = left/right + gas/brake buttons
 
 
 func load_settings() -> void:
@@ -37,10 +38,11 @@ func load_settings() -> void:
 	needs = bool(cf.get_value("game", "needs", needs))
 	show_fps = bool(cf.get_value("game", "show_fps", show_fps))
 	dev_console = bool(cf.get_value("game", "dev_console", dev_console))
+	studio = bool(cf.get_value("game", "studio", studio))
 	drive_buttons = bool(cf.get_value("game", "drive_buttons", drive_buttons))
 	bg_loading = bool(cf.get_value("game", "bg_loading", bg_loading))
 	fuel = bool(cf.get_value("game", "fuel", fuel))
-	auto_swimwear = bool(cf.get_value("game", "auto_swimwear", auto_swimwear))
+	auto_swimwear = bool(cf.get_value("game", "auto_swimwear2", auto_swimwear))
 	sound = int(cf.get_value("game", "sound", sound))
 	music = int(cf.get_value("game", "music", music))
 	voices = bool(cf.get_value("game", "voices", voices))
@@ -56,10 +58,11 @@ func save_settings() -> void:
 	cf.set_value("game", "needs", needs)
 	cf.set_value("game", "show_fps", show_fps)
 	cf.set_value("game", "dev_console", dev_console)
+	cf.set_value("game", "studio", studio)
 	cf.set_value("game", "drive_buttons", drive_buttons)
 	cf.set_value("game", "bg_loading", bg_loading)
 	cf.set_value("game", "fuel", fuel)
-	cf.set_value("game", "auto_swimwear", auto_swimwear)
+	cf.set_value("game", "auto_swimwear2", auto_swimwear)
 	cf.set_value("game", "sound", sound)
 	cf.set_value("game", "music", music)
 	cf.set_value("game", "voices", voices)
@@ -157,19 +160,12 @@ func rows(reopen: Callable) -> Array:
 		bg_loading = not bg_loading
 		_changed(reopen)})
 	r.append({"label": "Copy problem report", "sub": "If the game closes by itself, tap this and paste it to the developer", "call": func(): main.diag.copy_report()})
-	r.append({"label": "Swimwear in the water", "value": "On" if auto_swimwear else "Off", "call": func():
+	r.append({"label": "Swimwear in the water", "sub": "Off: you swim in your clothes; change at a beach changing room", "value": "On" if auto_swimwear else "Off", "call": func():
 		auto_swimwear = not auto_swimwear
 		_changed(reopen)})
 	r.append({"label": "Fuel", "sub": "When on, vehicles need filling up at fuel stations", "value": "On" if fuel else "Off", "call": func():
 		fuel = not fuel
 		_changed(reopen)})
-	r.append({"label": "Developer console", "value": "On" if dev_console else "Off", "sub": "Errors on screen, for testing. Tap Open to see it", "call": func():
-		dev_console = not dev_console
-		_changed(reopen)})
-	if dev_console:
-		r.append({"label": "Open the console", "call": func():
-			main.dialog.close()
-			main.console.show_console(true)})
 	r.append({"label": "Show FPS", "value": "On" if show_fps else "Off", "call": func():
 		show_fps = not show_fps
 		_changed(reopen)})
