@@ -40,8 +40,9 @@ const SCENES := {
 	"love": {"set": "bedroom", "time": "night", "cast": ["you", "partner"],
 		"actors": [[0, Vector3(-0.42, 0.78, 0.55), 0, "lie", ""], [1, Vector3(0.42, 0.78, 0.55), 0, "lie", ""]],
 		"shots": [[0.0, Vector3(0, 2.7, -1.2), Vector3(0, 2.5, -0.7), Vector3(0, 0.8, 1.7)], [0.55, Vector3(-1.9, 1.5, 0.8), Vector3(-1.7, 1.45, 1.0), Vector3(0, 0.9, 2.0)]],
-		"beats": [[0.3, -1, "dim", 0.15], [0.55, 1, "turn_lie", -20], [0.55, 0, "turn_lie", 20], [0.8, -1, "dim", 0.0]],
-		"lines": [[1, "Come here..."], [0, "I love you."], [-1, "..."]]},
+		"beats": [[0.25, -1, "dim", 0.15], [0.3, 0, "roll", -35], [0.3, 1, "roll", 35], [0.3, 0, "move", Vector3(0.24, 0, 0)], [0.3, 1, "move", Vector3(-0.24, 0, 0)],
+			[0.6, 0, "roll", -50], [0.6, 1, "roll", 50], [0.85, -1, "dim", 0.0]],
+		"lines": [[1, "Come here..."], [0, "I love you."], [1, "Love you more."], [-1, "A soft kiss goodnight. Warm, close, and very still."]]},
 	# ---------------------------------------------------------------- gifts
 	"gift": {"set": "street", "time": "day", "cast": ["you", "partner"],
 		"actors": [[0, Vector3(-0.45, 0, 0), -90, "idle", "give"], [1, Vector3(0.45, 0, 0), 90, "idle", ""]],

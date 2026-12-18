@@ -481,7 +481,11 @@ func _stage() -> void:
 				[0.5, Vector3(-2.0, 1.7, 0.6), Vector3(-1.7, 1.6, 0.9), Vector3(0, 0.9, 2.0)]]
 			_beats = [[0.45, func():
 					room.light_energy = 0.1
-					b.rotation = Vector3(PI * 0.5, 0, -0.3)], [0.75, func():
+					# Turn towards each other, close, and settle in.
+					a.basis = Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, deg_to_rad(-40.0))
+					b.basis = Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, deg_to_rad(40.0))
+					a.position.x += 0.22
+					b.position.x -= 0.22], [0.75, func():
 					lamp.light_energy = 0.15]]
 		"dress":
 			_box(Vector3(0, 1.1, -2.6), Vector3(1.2, 2.2, 0.06), Color("b3e5fc"))
@@ -727,6 +731,10 @@ func _beat(who: int, act: String, arg) -> void:
 			hm.rotation.y = deg_to_rad(float(arg))
 		"turn_lie":
 			hm.rotation.z = deg_to_rad(float(arg))
+		"roll":
+			# Lying on the back, roll onto one side by arg degrees about the
+			# body's own head-to-toe line (negative = face +X, positive = face -X).
+			hm.basis = Basis(Vector3.UP, hm.rotation.y) * Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, deg_to_rad(float(arg)))
 		"mode":
 			if String(arg) == "lie":
 				# Falls down where they stand (on the ground, on their back).

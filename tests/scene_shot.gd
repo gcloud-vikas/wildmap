@@ -36,7 +36,10 @@ func _process(_d):
 	if main.cutscene.playing:
 		var ms: int = Time.get_ticks_msec() - int(get_meta("ms"))
 		var taken: Array = get_meta("taken")
-		for at in [1500, 7000, 13000]:
+		var times := [1500, 7000, 13000]
+		if OS.get_environment("SHOT_TIMES") != "":
+			times = Array(OS.get_environment("SHOT_TIMES").split(",")).map(func(x): return int(x))
+		for at in times:
 			if ms >= at and not (at in taken):
 				taken.append(at)
 				get_viewport().get_texture().get_image().save_png("/tmp/fshots/scene_%s_%05d.png" % [list[cur], at])

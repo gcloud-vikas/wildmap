@@ -52,7 +52,7 @@ Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1574 lines)
+### scripts/cutscene.gd (1582 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
 Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_glass`, `_walls`, `_build_set`
@@ -222,7 +222,7 @@ A solid body for scenery people (street couples): you bump into them, and a punc
 
 Functions: `take_damage`
 
-### scripts/scenes_data.gd (875 lines)
+### scripts/scenes_data.gd (876 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
 Functions: `choice_scene`, `scene_for`
@@ -513,7 +513,7 @@ Checks every library scene, line by line, the way the camera sees it: - the pers
 ### tests/scene_flow_dump.gd (46 lines)
 Prints every mission with the scene(s) it plays and their lines, for review.
 
-### tests/scene_shot.gd (42 lines)
+### tests/scene_shot.gd (45 lines)
 Pictures of library scenes: --scenes=a,b (3 frames each) into /tmp/fshots.
 
 ### tests/scene_shots.gd (36 lines)
