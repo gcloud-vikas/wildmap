@@ -132,7 +132,7 @@ The real brand logos as flat pictures, so they look exactly like the artwork eve
 
 Functions: `material`, `quad`
 
-### scripts/main.gd (839 lines)
+### scripts/main.gd (841 lines)
 Wildmap entry point. Builds the world, player, people, camera, controls, phone, sky and saves, and runs cheats.
 
 Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `_new_game_profile`, `_new_game_look`, `preview_avatar`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`, `_on_back`
@@ -192,7 +192,7 @@ The phone's everyday side: phone calls you can answer and talk through, message 
 
 Functions: `reset`, `to_save`, `from_save`, `wall_color`, `tone_pitch`, `_process`, `_remind`, `add_plan`, `events_on`, `calendar_open`, `day_name`, `is_weekend`, `health_open`, `run_speed_bonus`, `snap`, `_snap`, `photo_tex`, `messages_open`, `thread_open`, `incoming_call`, `_show_call`, `_ring_loop`, `_answer`, `_decline`, `set_airplane`, `call_out`, `chat_calls`, `_ride_places`, `rides_open`, `_ride_choose`, `_book`, `_ride_arrives`, `_ride_go`
 
-### scripts/phone_ui.gd (1074 lines)
+### scripts/phone_ui.gd (1079 lines)
 In-game touchscreen smartphone. Every cheat is an app. Swipe left/right between home pages, tap apps, swipe down (or tap PHONE) to close. The game slows right down while the phone is open.
 
 Functions: `home_pages`, `_ready`, `_s`, `show_phone`, `hide_phone`, `_apply_time_scale`, `phone_rect`, `_screen_rect`, `_input`, `_gesture`, `tap`, `open_app`, `_contacts`, `_contact`, `_messages`, `_missions`, `_replay_list`, `_trophies`, `_memories`, `run_cheat`, `_text`, `_settings_row`, `_toggle_cheat_apps`, `_tap_build`, `back`, `_process`, `_draw`, `_title`, `_draw_grid`, `_draw_list`, `_set_span`, `_clamp_center`, `_draw_zoom_map`, `_draw_map`, `_button`, `_draw_markers`, `_draw_nav`, `_draw_island`, `_draw_garage`, `_round_rect`, `_round_rect_outline`, `_text_at`, `_draw_gallery`, `_draw_photo`, `settings_menu`
@@ -222,7 +222,7 @@ A solid body for scenery people (street couples): you bump into them, and a punc
 
 Functions: `take_damage`
 
-### scripts/scenes_data.gd (703 lines)
+### scripts/scenes_data.gd (837 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
 Functions: `choice_scene`, `scene_for`
@@ -242,12 +242,12 @@ Day/night cycle and weather. One in-game hour = one real minute.
 
 Functions: `setup`, `set_hour`, `set_weather`, `is_night`, `_process`, `_apply`
 
-### scripts/story.gd (1802 lines)
+### scripts/story.gd (1854 lines)
 The story engine. Missions are data (scripts/story_data.gd): a list of steps run one after another. Missions arrive as phone messages from the people of the island once they unlock (after earlier missions, a number of in-game days and enough reputation), and start from the Missions app or by talking to the person. Also runs dates, random mini stories and the Island Challenge (choices, alternate endings), and trophies.
 
-Functions: `note`, `setup`, `to_save`, `from_save`, `reset`, `on_new_game`, `_first_job`, `play_intro`, `anchor`, `_in_city`, `blocked_at`, `nearest_road`, `_ground_y`, `vehicle_spot`, `_needs_snap`, `foot_spot`, `_shore`, `where_text`, `is_done`, `available`, `offers`, `offers_from`, `busy_with`, `debug_menu`, `start`, `fail`, `cancel`, `_mission_flags`, `_scene_who`, `_complete`, `_cleanup`, `_step`, `_next`, `_in_hours`, `_park`, `_resume`, `_check_waiting`, `_track_money`, `cost_of`, `_home`, `_try_pay`, `_jump`, `_say`, `_mark`, `_begin_step`, `_physics_process`, `context_label`, `activate`, `status_text`, `_make_vehicle`, `_make_rival`, `_make_item`, `_path_len`, `_along`, `_place_mover`, `_run_race`, `_drive_target`, `_send_offers`, `date_menu`, `_start_date`, `_partner_invites`, `_skipped_invite`, `invite`, `_mini_stories`, `unlock_outfit`, `_bump`, `give_trophy`, `_check_trophies`, `_process`
+Functions: `note`, `setup`, `to_save`, `from_save`, `reset`, `on_new_game`, `_first_job`, `play_intro`, `anchor`, `_in_city`, `blocked_at`, `nearest_road`, `_ground_y`, `vehicle_spot`, `_needs_snap`, `foot_spot`, `_shore`, `where_text`, `is_done`, `available`, `offers`, `offers_from`, `busy_with`, `debug_menu`, `cheat_complete`, `start`, `fail`, `cancel`, `_mission_flags`, `_scene_who`, `_complete`, `_cleanup`, `_step`, `_next`, `_in_hours`, `_park`, `_resume`, `_check_waiting`, `_track_money`, `cost_of`, `_home`, `_try_pay`, `_jump`, `_say`, `_mark`, `_begin_step`, `_physics_process`, `context_label`, `activate`, `status_text`, `_make_vehicle`, `_make_rival`, `_make_item`, `_path_len`, `_along`, `_place_mover`, `_run_race`, `_drive_target`, `_send_offers`, `date_menu`, `_start_date`, `_partner_invites`, `_skipped_invite`, `invite`, `_mini_stories`, `unlock_outfit`, `_bump`, `give_trophy`, `_check_trophies`, `_process`
 
-### scripts/story_data.gd (1118 lines)
+### scripts/story_data.gd (1085 lines)
 All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chapters, ~70 missions 2. The Island Challenge — adventure league with choices and 4 endings 3. People stories — best friend, friends gang, relatives, partners 4. Random mini stories — made from templates at runtime Plus event outfits and trophies. Text tokens ({name}, {he}, {sibling}...)
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
@@ -361,6 +361,9 @@ After a mission the next job's giver rings: a real "Incoming call" you can answe
 
 ### tests/chat_scroll_test.gd (51 lines)
 Chats: one bubble per message, opens at the newest, follows a finger drag.
+
+### tests/cheat_complete_test.gd (63 lines)
+Cheat: "Mark as completed" finishes the running mission, keeping what its skipped steps leave behind (home bought, choice made, trophy...).
 
 ### tests/choice_scenes_test.gd (50 lines)
 What you choose in a mission decides the scene you see at the end.
@@ -495,8 +498,11 @@ Drive every road end to end against the real collision: at car height (0.6 m) no
 
 ### tests/route_check.gd (18 lines)
 
-### tests/scene_audit.gd (116 lines)
-Flags scene actors that (a) hug/kiss/dance with someone they don't face, or (b) have their back to the opening camera while talking or posing.
+### tests/scene_audit.gd (219 lines)
+Checks every library scene, line by line, the way the camera sees it: - the person speaking is in the picture (not off screen, not behind the camera, not hidden behind someone else) - the speaker faces the people they talk to or the camera, not away - nobody stands inside someone else (unless hugging / holding hands) - the camera is not inside a person
+
+### tests/scene_flow_dump.gd (46 lines)
+Prints every mission with the scene(s) it plays and their lines, for review.
 
 ### tests/scene_shot.gd (39 lines)
 Pictures of library scenes: --scenes=a,b (3 frames each) into /tmp/fshots.

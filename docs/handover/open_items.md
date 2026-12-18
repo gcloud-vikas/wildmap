@@ -72,7 +72,7 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - Playhouse arcade mini-games as real playable games (right now PLAY just passes the time with a fun result).
 
 ## In progress (2026-12-18)
-- Mission scenes step 2: an end scene for every mission that shows something (fights, races, finds, story moments) and has none yet. Plain drop/pickup/drive missions stay as they are.
+- Mission scenes step 2 done (27 scenes). Left without an end scene on purpose: drives, deliveries, pickups, plain errands, and talk-only missions (c1_1-c1_3, c2_1, c2_2, c2_4, c2_5, c2_7, c3_1, c3_3, c3_8a/b, c4_1, c4_5, c5_x except c5_7, c6_1, c6_3, c6_4, c6_7, c7_1-c7_3, c7_5, c7_8, c8_1, c8_3, sam_1 is a choice scene, sam_2 has one). Vikas can name any he wants a scene for.
 
 ## Just finished (2026-12-18, code only, not built)
 - Every mission choice has its own end scene (scenes_data.CHOICE_SCENES).

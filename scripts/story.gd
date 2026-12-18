@@ -532,6 +532,9 @@ func debug_menu(filter := "") -> void:
 		main.avatar._apply()
 		debug_menu(filter)})
 	if active != "":
+		rows.append({"label": "Mark as completed: " + missions[active].title, "sub": "Skip the rest and finish it now", "color": Color("2e7d32"), "call": func():
+			main.dialog.close()
+			cheat_complete()})
 		rows.append({"label": "Stop current: " + missions[active].title, "color": Color("b71c1c"), "call": func():
 			cancel()
 			debug_menu(filter)})
@@ -563,6 +566,55 @@ func debug_menu(filter := "") -> void:
 			start(mid)})
 	rows.append({"label": "Back", "call": func(): debug_menu("")})
 	main.dialog.open("Mission picker", rows, "")
+
+
+# Cheat: finish the mission being played right now. The steps left are
+# skipped, but what they would leave behind still happens, so the story
+# carries on as if you played them: homes become yours (free), choices take
+# the first answer unless you already chose, flags, outfits, trophies,
+# people met, closeness and memories. Then the normal ending (scene, reward).
+func cheat_complete() -> void:
+	if active == "":
+		main.ui.toast("No mission running. Start one first.")
+		return
+	if waiting.has(active):
+		waiting.erase(active)
+	var steps: Array = missions[active].steps
+	var chosen := not _run_flags.is_empty()
+	for i in range(step_i, steps.size()):
+		var st: Array = steps[i]
+		match String(st[0]):
+			"buy_home":
+				var h = _home(st[1])
+				if h != null and not h.owned:
+					h.owned = true
+					main.life._update_sign(h)
+			"choice":
+				if not chosen:
+					var o: Array = st[2][0]
+					flags[o[1]] = true
+					_run_flags[o[1]] = true
+					chosen = true
+			"flag":
+				flags[st[1]] = true
+			"outfit":
+				unlock_outfit(st[1])
+			"trophy":
+				give_trophy(st[1])
+			"know":
+				main.people.know(st[1])
+			"close":
+				if not replay:
+					main.people.add_close(st[1], int(st[2]))
+			"memory":
+				if not replay:
+					main.people.remember(_say(st[1]))
+			"gift":
+				main.people.gifts[st[1]] = int(main.people.gifts.get(st[1], 0)) + int(st[2])
+	_cleanup()
+	main.ui.toast("Mission marked as completed")
+	step_i = steps.size()
+	_complete()
 
 
 # Checkpoints and replays: a failed mission can go again from its last

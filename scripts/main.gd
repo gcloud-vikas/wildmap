@@ -788,6 +788,8 @@ func run_cheat(id: String) -> void:
 			npcs.set_wanted(0)
 		"raise_wanted":
 			npcs.set_wanted(npcs.wanted + 1)
+		"mission_done":
+			story.cheat_complete()
 
 
 # ---------------------------------------------------------------- loop

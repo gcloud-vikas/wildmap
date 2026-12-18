@@ -1,116 +1,219 @@
 extends Node
-# Flags scene actors that (a) hug/kiss/dance with someone they don't face, or
-# (b) have their back to the opening camera while talking or posing.
+# Checks every library scene, line by line, the way the camera sees it:
+#  - the person speaking is in the picture (not off screen, not behind the
+#    camera, not hidden behind someone else)
+#  - the speaker faces the people they talk to or the camera, not away
+#  - nobody stands inside someone else (unless hugging / holding hands)
+#  - the camera is not inside a person
+# Walking / moved people are checked only before they move.
+# Prints SCENE_AUDIT lines; --only=a,b limits the scenes.
+const SD = preload("res://scripts/scenes_data.gd")
+const FOV := 55.0
+const ASPECT := 16.0 / 9.0
+# Furniture people must not stand inside: set -> [[centre x, z, size x, z], ...]
+const SOLID := {
+	"flat": [[0.0, 0.0, 1.4, 0.9], [-2.6, -2.4, 1.6, 2.0]],
+	"hospital": [[0.0, 0.6, 1.1, 2.2]],
+	"garage": [[-2.2, -2.0, 1.9, 4.2]],
+	"pub": [[-3.0, -3.6, 3.6, 0.8]],
+}
+const CLOSE_OK := ["hug", "kiss", "hold_hand", "hold_hand_l", "slow_dance", "heart_hands", "carry"]
+var issues := 0
 var main
-var f := 0
-func _fwd(y: float) -> Vector3:
-	var r := deg_to_rad(y)
-	return Vector3(-sin(r), 0, -cos(r))
-func _process(_d):
-	f += 1
-	if f != 3:
-		return
-	var SD = load("res://scripts/scenes_data.gd")
-	var pairs_bad := 0
-	var back_bad := 0
-	for k in SD.SCENES:
-		var sc: Dictionary = SD.SCENES[k]
-		var acts: Array = sc.get("actors", [])
-		var shots: Array = sc.get("shots", [])
-		var close := {}
-		for i in acts.size():
-			var ov := String(acts[i][4]) if acts[i].size() > 4 else ""
-			if ov in ["hug", "kiss", "slow_dance", "hold_hand"]:
-				close[i] = true
-		for b in sc.get("beats", []):
-			if b[2] == "hold" and String(b[3]) in ["hug", "kiss", "slow_dance"] and int(b[1]) >= 0:
-				close[int(b[1])] = true
-		# intimate pairs: nearest other close actor must be in front
-		for i in close:
-			if i >= acts.size():
-				continue
-			var pi: Vector3 = acts[i][1]
-			var best := -1
-			var bd := 9.0
-			for j in close:
-				if j != i and j < acts.size():
-					var d: float = (acts[j][1] - pi).length()
-					if d < bd:
-						bd = d
-						best = j
-			if best < 0 or bd > 1.6:
-				continue
-			var to: Vector3 = acts[best][1] - pi
-			to.y = 0
-			if to.length() < 0.05:
-				continue
-			var dot := _fwd(float(acts[i][2])).dot(to.normalized())
-			if dot < 0.5:
-				print("PAIR %s actor %d (yaw %d) faces away from actor %d (dot %.2f)" % [k, i, int(acts[i][2]), best, dot])
-				pairs_bad += 1
-		if shots.is_empty():
+
+
+func _ready() -> void:
+	var only := []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7).split(",")
+	var names: Array = SD.SCENES.keys()
+	names.sort()
+	var checked := 0
+	for nm in names:
+		if not only.is_empty() and not (nm in only):
 			continue
-		var cam: Vector3 = shots[0][1]
-		for i in acts.size():
-			var mode := String(acts[i][3])
-			if mode in ["lie", "walk", "swim", "bath", "sleeping"]:
-				continue
-			var to2: Vector3 = cam - (acts[i][1] as Vector3)
-			to2.y = 0
-			var dot2 := _fwd(float(acts[i][2])).dot(to2.normalized())
-			if dot2 < -0.7 and not close.has(i):
-				print("BACK %s actor %d (cast %s, yaw %d) has its back to the first camera (dot %.2f)" % [k, i, str(sc.cast[acts[i][0]]) if acts[i][0] < sc.cast.size() else "?", int(acts[i][2]), dot2])
-				back_bad += 1
-	# Second pass: play the beats (move, move_to, turn) and check every hug /
-	# kiss / slow dance at the moment it starts.
-	var live_bad := 0
-	for k in SD.SCENES:
-		var sc: Dictionary = SD.SCENES[k]
-		var pos := {}
-		var yaw := {}
-		for a in sc.get("actors", []):
-			pos[int(a[0])] = a[1]
-			yaw[int(a[0])] = float(a[2])
-		var beats: Array = sc.get("beats", []).duplicate()
-		beats.sort_custom(func(x, y): return float(x[0]) < float(y[0]))
-		var holds: Array = []
-		for bt in beats:
-			var w := int(bt[1])
-			if w < 0 or not pos.has(w):
-				continue
-			match String(bt[2]):
-				"move":
-					pos[w] = pos[w] + bt[3]
-				"move_to":
-					var d: Vector3 = bt[3] - pos[w]
-					if Vector2(d.x, d.z).length() > 0.05:
-						yaw[w] = rad_to_deg(atan2(-d.x, -d.z))
-					pos[w] = bt[3]
-				"turn":
-					yaw[w] = float(bt[3])
-				"hold":
-					if String(bt[3]) in ["hug", "kiss", "slow_dance"]:
-						holds.append([float(bt[0]), w])
-		# Evaluate holds with the state at the end of all beats at that time.
-		for hd in holds:
-			var w2: int = hd[1]
-			var best := -1
-			var bd := 9.0
-			for o in pos:
-				if o != w2:
-					var dd: float = Vector2(pos[o].x - pos[w2].x, pos[o].z - pos[w2].z).length()
-					if dd < bd:
-						bd = dd
-						best = o
-			if best < 0 or bd > 1.6:
-				continue
-			var to: Vector3 = pos[best] - pos[w2]
-			to.y = 0
-			if to.length() < 0.05:
-				continue
-			var dt := _fwd(yaw[w2]).dot(to.normalized())
-			if dt < 0.4:
-				print("LIVE %s cast %d holds with cast %d but faces away (dot %.2f, yaw %d)" % [k, w2, best, dt, int(yaw[w2])])
-				live_bad += 1
-	print("AUDIT pairs_bad=%d back=%d live_bad=%d scenes=%d" % [pairs_bad, back_bad, live_bad, SD.SCENES.size()])
+		var sp: Dictionary = SD.SCENES[nm]
+		if sp.has("bespoke") or not sp.has("actors") or not sp.has("shots"):
+			continue
+		checked += 1
+		_audit(nm, sp)
+	print("SCENE_AUDIT checked %d scenes, %d issues" % [checked, issues])
+	print("SCENE_AUDIT: " + ("PASS" if issues == 0 else "FAIL"))
 	get_tree().quit()
+
+
+# Checked by eye and meant that way: people looking at what they are
+# doing (the sea, a game, the sky, a screen) or a voice from off screen.
+const INTENDED := {
+	"airport_depart": "the gate agent waves after you",
+	"baby_nursery": "building the crib",
+	"big_catch": "fishing off the pier",
+	"cove_raid": "watching the boat escape",
+	"intro_ferry": "looking at the island from the bow",
+	"movie_marathon": "watching the screen",
+	"ph_arcade": "playing the machine",
+	"pickup_drive": "talking while driving",
+	"rohan_walks": "you sit alone at the bar",
+	"shower_together": "turning the tap",
+	"starview": "looking at the sky",
+	"storm": "steering the boat",
+}
+
+
+func _bad(nm: String, msg: String) -> void:
+	if INTENDED.has(nm) and ("away" in msg or "not in the picture" in msg):
+		print("SCENE_AUDIT (meant) %s: %s - %s" % [nm, msg, INTENDED[nm]])
+		return
+	issues += 1
+	print("SCENE_AUDIT %s: %s" % [nm, msg])
+
+
+func _cam_at(shots: Array, f: float) -> Array:
+	var shot: Array = shots[0]
+	for sh in shots:
+		if f >= float(sh[0]):
+			shot = sh
+	var s0: float = shot[0]
+	var s1 := 1.0
+	for sh in shots:
+		if float(sh[0]) > s0:
+			s1 = float(sh[0])
+			break
+	var k := clampf((f - s0) / maxf(s1 - s0, 0.01), 0.0, 1.0)
+	k = k * k * (3.0 - 2.0 * k)
+	return [(shot[1] as Vector3).lerp(shot[2], k), shot[3]]
+
+
+# Screen position (-1..1) of p for a camera at c looking at t; z < 0 = behind.
+func _project(c: Vector3, t: Vector3, p: Vector3) -> Vector3:
+	var fwd := (t - c).normalized()
+	var right := fwd.cross(Vector3.UP).normalized()
+	var up := right.cross(fwd)
+	var d := p - c
+	var z := d.dot(fwd)
+	if z <= 0.05:
+		return Vector3(0, 0, -1)
+	var th := tan(deg_to_rad(FOV) / 2.0)
+	return Vector3(d.dot(right) / (z * th * ASPECT), d.dot(up) / (z * th), z)
+
+
+func _audit(nm: String, sp: Dictionary) -> void:
+	var actors: Array = sp.actors
+	var beats: Array = sp.get("beats", [])
+	var lines: Array = sp.get("lines", [])
+	# When each actor first moves (move_to / place / move / hide).
+	var moves := {}
+	var hugs := {}
+	for b in beats:
+		var who := int(b[1])
+		if String(b[2]) in ["move_to", "place", "move", "hide", "turn", "mode"]:
+			moves[who] = minf(float(moves.get(who, 9.0)), float(b[0]))
+		if String(b[2]) == "hold" and String(b[3]) in CLOSE_OK:
+			hugs[who] = true
+	var by_idx := {}
+	for a in actors:
+		by_idx[int(a[0])] = a
+		if String(a[4]) in CLOSE_OK:
+			hugs[int(a[0])] = true
+	# People inside furniture (lying in a bed is fine).
+	for a in actors:
+		if String(a[3]) == "lie":
+			continue
+		var pp: Vector3 = a[1]
+		for r in SOLID.get(String(sp.get("set", "")), []):
+			if absf(pp.x - r[0]) < r[2] / 2.0 + 0.12 and absf(pp.z - r[1]) < r[3] / 2.0 + 0.12 and pp.y < 0.5:
+				_bad(nm, "cast %d stands inside the furniture at (%.1f, %.1f)" % [a[0], r[0], r[1]])
+	# People inside each other.
+	for i in actors.size():
+		for j in range(i + 1, actors.size()):
+			var a: Array = actors[i]
+			var b: Array = actors[j]
+			var pa: Vector3 = a[1]
+			var pb: Vector3 = b[1]
+			var d := Vector2(pa.x - pb.x, pa.z - pb.z).length()
+			if d < 0.42 and absf(pa.y - pb.y) < 1.0 and not (hugs.has(int(a[0])) and hugs.has(int(b[0]))):
+				_bad(nm, "cast %d and %d stand inside each other (%.2f m)" % [a[0], b[0], d])
+	# Anyone (talking or not) turned away from everyone and the camera
+	# while standing still with the group.
+	var c0: Vector3 = (sp.shots[0] as Array)[1]
+	for a in actors:
+		var w0 := int(a[0])
+		var md: String = a[3]
+		if md == "lie" or md == "walk" or moves.has(w0):
+			continue
+		var p0: Vector3 = a[1]
+		var yaw0 := deg_to_rad(float(a[2]))
+		var fw0 := Vector3(-sin(yaw0), 0, -cos(yaw0))
+		var best0 := -2.0
+		var near := 0
+		for o in actors:
+			if o == a:
+				continue
+			var to_o := Vector3((o[1] as Vector3).x - p0.x, 0, (o[1] as Vector3).z - p0.z)
+			if to_o.length() < 0.05 or to_o.length() > 4.0:
+				continue
+			near += 1
+			best0 = maxf(best0, fw0.dot(to_o.normalized()))
+		var to_c := Vector3(c0.x - p0.x, 0, c0.z - p0.z).normalized()
+		if near > 0 and best0 < -0.1 and fw0.dot(to_c) < 0.3:
+			_bad(nm, "cast %d turned away from the group (yaw %d)" % [w0, int(a[2])])
+	var n := lines.size()
+	if n == 0:
+		return
+	for li in n:
+		var f := (li + 0.5) / n
+		var cam := _cam_at(sp.shots, f)
+		var c: Vector3 = cam[0]
+		var t: Vector3 = cam[1]
+		# Camera inside someone.
+		for a in actors:
+			var w := int(a[0])
+			if float(moves.get(w, 9.0)) <= f:
+				continue
+			var p: Vector3 = a[1]
+			if Vector2(c.x - p.x, c.z - p.z).length() < 0.35 and c.y > p.y and c.y < p.y + 1.9:
+				_bad(nm, "line %d: camera inside cast %d" % [li, w])
+		var who := int(lines[li][0])
+		if who < 0 or not by_idx.has(who):
+			continue
+		if float(moves.get(who, 9.0)) <= f:
+			continue
+		var sa: Array = by_idx[who]
+		var mode: String = sa[3]
+		var sp_pos: Vector3 = sa[1]
+		var head: Vector3 = sp_pos + Vector3(0, 1.0 if mode.begins_with("sit") or mode == "kneel" else (0.3 if mode == "lie" else 1.5), 0)
+		var s := _project(c, t, head)
+		if s.z < 0 or absf(s.x) > 1.0 or absf(s.y) > 1.0:
+			_bad(nm, "line %d: speaker %d not in the picture (%.2f, %.2f)" % [li, who, s.x, s.y])
+			continue
+		# Hidden behind someone nearer the camera.
+		for a in actors:
+			var w2 := int(a[0])
+			if w2 == who or float(moves.get(w2, 9.0)) <= f:
+				continue
+			var p2: Vector3 = a[1] + Vector3(0, 1.3, 0)
+			var s2 := _project(c, t, p2)
+			if s2.z > 0 and s2.z < s.z - 0.3:
+				var dx := (s2.x - s.x) * ASPECT
+				var dy := s2.y - s.y
+				# Approximate body width on screen at that distance.
+				var wdt := 0.22 / (s2.z * tan(deg_to_rad(FOV) / 2.0))
+				if absf(dx) < wdt and dy > -0.6 * wdt * 3.0 and dy < 0.4:
+					_bad(nm, "line %d: speaker %d hidden behind cast %d" % [li, who, w2])
+		# Facing: toward the others or the camera, not away from both.
+		if mode == "lie" or mode == "walk":
+			continue
+		var yaw := deg_to_rad(float(sa[2]))
+		var fw := Vector3(-sin(yaw), 0, -cos(yaw))
+		var to_cam := Vector3(c.x - sp_pos.x, 0, c.z - sp_pos.z).normalized()
+		var best := -2.0
+		for a in actors:
+			if int(a[0]) == who:
+				continue
+			var to_o := Vector3((a[1] as Vector3).x - sp_pos.x, 0, (a[1] as Vector3).z - sp_pos.z)
+			if to_o.length() < 0.05 or to_o.length() > 6.0:
+				continue
+			best = maxf(best, fw.dot(to_o.normalized()))
+		if fw.dot(to_cam) < -0.35 and best < 0.2:
+			_bad(nm, "line %d: speaker %d faces away from everyone and the camera" % [li, who])

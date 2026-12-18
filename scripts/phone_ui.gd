@@ -93,6 +93,7 @@ const FOLDERS := {
 	],
 	"World": [
 		{"id": "mission_pick", "label": "Missions", "kind": "open", "icon": "Ms"},
+		{"id": "mission_done", "label": "Complete Mission", "kind": "once", "icon": "Ok"},
 		{"id": "time_morning", "label": "Morning", "kind": "once", "icon": "6"},
 		{"id": "time_noon", "label": "Noon", "kind": "once", "icon": "12"},
 		{"id": "time_evening", "label": "Evening", "kind": "once", "icon": "18"},
@@ -480,6 +481,10 @@ func run_cheat(c: Dictionary) -> void:
 			main.ui.toast("%s %s" % [c.label, "ON" if on else "OFF"])
 			_apply_time_scale()
 		_:
+			if c.id == "mission_done":
+				hide_phone()
+				main.run_cheat(c.id)
+				return
 			main.run_cheat(c.id)
 			main.ui.toast(c.label)
 

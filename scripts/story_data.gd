@@ -64,14 +64,12 @@ static func main_story() -> Array:
 		["getin", "Take the sedan"],
 		["drive", "fuel", "Fill it up at the fuel station on the highway and come back"],
 		["deliver", "garage", "Bring the car back to the garage"],
-		["talk", "marco", "Not a scratch. Okay, {name}. You're hired."],
 	], 200, 2))
 	L.append(_m("c1_6", "Island Tour", "sam", ["c1_5"], 2, "Day off! Let me show you the island. Grab any car and meet me at the north highway.", [
 		["goto", "hw_n", "Meet Sam at the north highway"],
 		["escort", "sam", "v:Pinewood", "Drive Sam to Pinewood in the forest"],
 		["talk", "sam", "The north is forest and snow. South is beaches. West is desert. East is farms. And everywhere, secrets."],
 		["escort", "sam", "v:Millbrook", "Drive to Millbrook — Grandma Meera lives there"],
-		["talk", "meera", "Is that my {grandchild}?! Come here! You're too thin. Sam, are you feeding {him}?"],
 		["know", "meera"],
 		["bye", "sam"],
 	], 120, 2))
@@ -79,7 +77,6 @@ static func main_story() -> Array:
 		["goto", "park", "Get to Sam at the park"],
 		["fight", "gang", 2, ["fist", "bat"], "park+12,0", "Deal with the thugs bothering Sam"],
 		["talk", "sam", "Red Cobras. They think I owe them money because my café... I mean, the café I want to open... never mind."],
-		["talk", "sam", "Thank you. Seriously."],
 		["close", "sam", 10],
 	], 150, 3))
 	L.append(_m("c1_8", "Settling In", "sam", ["c1_4"], 3, "Take a breath. Have a meal, sleep in a real bed. Tomorrow Marco will call.", [
@@ -127,7 +124,6 @@ static func main_story() -> Array:
 	L.append(_m("c2_6", "Dex's Revenge", "dex", ["c2_5"], 6, "Rematch. Desert road. Winner takes all.", [
 		["goto", "v:Coyote Flats", "Meet Dex at Coyote Flats"],
 		["race", "sports", ["v:Coyote Flats+60,0", "v:Prairie Rest", "hw_w"], "Beat Dex again", 18.0],
-		["talk", "dex", "Fine. You're good. Maybe too good for Marco. Think about that."],
 		["close", "dex", 10],
 	], 500, 3))
 	L.append(_m("c2_7", "Hot Wheels", "marco", ["c2_6"], 7, "Cops impounded one of my cars. Get it back.", [
@@ -140,8 +136,6 @@ static func main_story() -> Array:
 	], 600, 3))
 	L.append(_m("c2_8", "Loyalty Test", "marco", ["c2_7"], 7, "Somebody's talking to the police. I need to know who.", [
 		["follow", "sedan", "garage+0,30", "v:Harbor Point", "Tail the suspect's car without being seen"],
-		["talk", "", "The car stops at Harbor Point. It's Marco's mechanic, meeting a woman with a badge."],
-		["talk", "asha", "You. Marco's new driver. We should talk. Not now. I'll call you."],
 		["know", "asha"],
 	], 400, 2))
 	L.append(_m("c2_9", "Garage Party", "marco", ["c2_8"], 8, "You earned a night off. Party at the garage!", [
@@ -162,7 +156,6 @@ static func main_story() -> Array:
 	L.append(_m("c3_2", "Cobra Job", "viper", ["c3_1"], 9, "A Wolves van is carrying our money. Take it.", [
 		["chase", "van", "gang1", "hw_e", "Catch the Wolves van before it escapes"],
 		["fight", "gang", 3, ["bat", "pistol"], "hw_e", "Fight off the guards"],
-		["talk", "viper", "Nice. The Wolves will be angry. Good."],
 		["flag", "helped_cobras"],
 	], 600, 3))
 	L.append(_m("c3_3", "Wolf Job", "kara", ["c3_1"], 9, "The Cobras torched one of our cars. Return the favour — take theirs.", [
@@ -176,13 +169,11 @@ static func main_story() -> Array:
 		["fight", "gang", 4, ["bat", "pistol", "smg"], "park", "Survive the ambush"],
 		["escape", "Get away"],
 		["drive", "v:Millbrook", "Hide at Grandma's in Millbrook"],
-		["talk", "meera", "Trouble, is it? Sit. Eat. Nobody bothers me on my farm."],
 	], 400, 2))
 	L.append(_m("c3_5", "Who Talked?", "marco", ["c3_4"], 11, "Someone set you up. I think I know who.", [
 		["talk", "marco", "Somebody told both gangs you were working for the other. Somebody who knew everything."],
 		["follow", "sedan", "garage", "v:Glacier Bay", "Follow the mechanic"],
 		["fight", "gang", 3, ["pistol", "bat"], "v:Glacier Bay", "He brought friends"],
-		["talk", "", "The mechanic confesses: Viper AND Kara are paid by the same man. A man in a suit."],
 	], 700, 3))
 	L.append(_m("c3_6", "Choose a Side", "marco", ["c3_5"], 12, "Time to choose, {name}. Cobras, Wolves, or neither.", [
 		["choice", "Who do you stand with?", [["The Red Cobras (Viper)", "side_cobras"], ["The Blue Wolves (Kara)", "side_wolves"], ["Neither — they're both puppets", "side_none"]]],
@@ -190,7 +181,6 @@ static func main_story() -> Array:
 	], 0, 3))
 	L.append(_m("c3_7a", "Cobra Rising", "viper", ["c3_6"], 12, "You chose right. Help me take the Wolves' turf.", [
 		["fight", "gang", 5, ["pistol", "smg", "bat"], "gang1", "Take Blue Wolves turf"],
-		["talk", "viper", "The north-east is ours. You're a Cobra now, {name}."],
 	], 1000, 5, {"need": ["side_cobras"]}))
 	L.append(_m("c3_8a", "Viper's Gamble", "viper", ["c3_7a"], 13, "The man in the suit wants to meet. Drive me.", [
 		["escort", "viper", "p:palace:front", "Drive Viper to the Government Palace"],
@@ -204,7 +194,6 @@ static func main_story() -> Array:
 	], 800, 3, {"need": ["side_cobras"]}))
 	L.append(_m("c3_7b", "Wolf Pack", "kara", ["c3_6"], 12, "Good choice. Help me push the Cobras out.", [
 		["fight", "gang", 5, ["pistol", "smg", "bat"], "gang0", "Take Red Cobras turf"],
-		["talk", "kara", "Welcome to the pack, {name}."],
 	], 1000, 5, {"need": ["side_wolves"]}))
 	L.append(_m("c3_8b", "Kara's Secret", "kara", ["c3_7b"], 13, "I've been taking money from the man in the suit. I want out. Help me.", [
 		["escort", "kara", "v:Saltwater Cove", "Drive Kara to Saltwater Cove"],
@@ -217,7 +206,6 @@ static func main_story() -> Array:
 	], 800, 3, {"need": ["side_wolves"]}))
 	L.append(_m("c3_7c", "No Masters", "marco", ["c3_6"], 12, "Neither gang. Then both will come for you. Be ready.", [
 		["fight", "gang", 4, ["bat", "pistol"], "park", "Both gangs attack"],
-		["talk", "marco", "You held them off. People are talking about you now."],
 	], 900, 5, {"need": ["side_none"]}))
 	L.append(_m("c3_8c", "Truce Talks", "marco", ["c3_7c"], 13, "Get Viper and Kara in one room. Show them they're both being used.", [
 		["goto", "pub", "Meet both bosses at the pub"],
@@ -252,7 +240,6 @@ static func main_story() -> Array:
 	L.append(_m("c4_4", "The Wreck", "dev", ["c4_3"], 15, "The smugglers sank a boat full of evidence near Shipwreck Beach.", [
 		["goto", "p:wreck", "Go to Shipwreck Beach"],
 		["collect", "p:wreck", 3, "Recover the evidence boxes around the wreck"],
-		["talk", "asha", "This is it. Ledgers. Payments. Initials: M.V."],
 	], 600, 3))
 	L.append(_m("c4_5", "Pier Chase", "asha", ["c4_4"], 16, "A smuggler is running with the second ledger! Harbor Point!", [
 		["chase", "sedan", "v:Harbor Point", "hw_s", "Catch the smuggler's car"],
@@ -268,16 +255,13 @@ static func main_story() -> Array:
 	L.append(_m("c4_7", "Lighthouse Ambush", "asha", ["c4_6"], 17, "The ledger names a meeting at the lighthouse. Could be a trap.", [
 		["goto", "v:Lighthouse Point", "Go to the lighthouse"],
 		["fight", "gang", 5, ["pistol", "smg", "rifle"], "v:Lighthouse Point", "It's a trap — fight!"],
-		["talk", "asha", "They knew we'd come. Someone inside the police is helping M.V."],
 	], 900, 4))
 	L.append(_m("c4_8", "Cove Raid", "asha", ["c4_7"], 18, "No more waiting. We take the cove tonight.", [
 		["goto", "p:cove:front", "Raid Smugglers' Cove"],
 		["fight", "gang", 6, ["pistol", "smg", "shotgun"], "p:cove", "Clear the cove"],
-		["talk", "asha", "The boss got away — west, toward the desert. But we have names now."],
 	], 1200, 5))
 	L.append(_m("c4_9", "Coast Clear", "asha", ["c4_8"], 18, "Drink? I owe you one.", [
 		["goto", "pub", "Meet Asha at the pub"],
-		["talk", "asha", "M.V. is Minister Varga. Government Palace. Untouchable — unless we follow the money all the way."],
 		["know", "varga"],
 	], 500, 3))
 	# ---------------------------------------------------------- Chapter 5: Dust and gold
@@ -357,7 +341,6 @@ static func main_story() -> Array:
 	L.append(_m("c6_6", "Igloo Camp", "tom", ["c6_5"], 26, "A family at the Igloo Camp is snowed in. You're closest.", [
 		["goto", "v:Igloo Camp", "Get to Igloo Camp"],
 		["collect", "v:Igloo Camp", 4, "Dig out the supplies"],
-		["talk", "", "The family is safe. The kids give you a hand-drawn medal."],
 	], 400, 6))
 	L.append(_m("c6_7", "Downhill", "asha", ["c6_6"], 27, "Come down fast, they're following you!", [
 		["car", "dirtbike", "p:observatory+15,0"],
@@ -366,7 +349,6 @@ static func main_story() -> Array:
 	], 900, 3))
 	L.append(_m("c6_8", "Cold Truth", "asha", ["c6_7"], 27, "Meet me at the hospital. I got hurt.", [
 		["goto", "hospital", "Visit Asha at the hospital"],
-		["talk", "asha", "I'm fine. But someone in Nova is helping us. A scientist. Dr Lin. She'll contact you."],
 		["know", "lin"],
 	], 500, 2))
 	# ---------------------------------------------------------- Chapter 7: Nova
@@ -390,7 +372,6 @@ static func main_story() -> Array:
 	L.append(_m("c7_4", "Double Agent", "asha", ["c7_3"], 30, "Lin's gone. Varga knew about the plan. Someone told him.", [
 		["talk", "asha", "It was my partner at the station. The inside man. He's running to Fort Granite."],
 		["chase", "police", "police", "hw_w", "Catch the double agent"],
-		["talk", "", "He gives up: Lin is held at Fort Granite."],
 	], 1200, 4))
 	L.append(_m("c7_5", "Captain Raj", "asha", ["c7_4"], 30, "A pilot at Fort Granite hates Varga. Captain Raj. He might help.", [
 		["goto", "p:base:front", "Go to Fort Granite's gate"],
@@ -414,9 +395,6 @@ static func main_story() -> Array:
 	], 500, 2))
 	L.append(_m("c7_9", "Gathering", "sam", ["c7_8"], 32, "Everyone's at the café. They're here for you.", [
 		["goto", "cafe", "Meet everyone at the café"],
-		["talk", "marco", "Driver's ready."],
-		["talk", "dev", "Boat's ready."],
-		["talk", "sam", "And I make great sandwiches. Let's go, {name}."],
 	], 500, 5))
 	# ---------------------------------------------------------- Chapter 8: The Palace
 	L.append(_m("c8_1", "Inside Help", "asha", ["c7_9"], 33, "Get a staff uniform from the palace laundry van.", [
@@ -426,18 +404,14 @@ static func main_story() -> Array:
 	L.append(_m("c8_2", "Allies", "marco", ["c8_1"], 33, "Your old friends want in.", [
 		["if", "side_cobras", "cob"],
 		["if", "side_wolves", "wol"],
-		["talk", "viper", "Cobras and Wolves, together for once. Don't get used to it."],
 		["jump", "end"],
 		["label", "cob"],
-		["talk", "viper", "The Cobras ride with you, {name}."],
 		["jump", "end"],
 		["label", "wol"],
-		["talk", "kara", "The pack's ready."],
 		["label", "end"],
 		["if", "coyotes_friends", "coy"],
 		["jump", "fin"],
 		["label", "coy"],
-		["talk", "rattler", "And the Coyotes. We owe you."],
 		["label", "fin"],
 	], 500, 3))
 	L.append(_m("c8_3", "Distraction", "dex", ["c8_2"], 34, "Heard you need a distraction. Racing's my thing.", [
@@ -452,8 +426,6 @@ static func main_story() -> Array:
 	L.append(_m("c8_5", "Varga Runs", "asha", ["c8_4"], 35, "He's running! Don't let him get to the airport!", [
 		["chase", "sports", "p:palace", "hw_e", "Chase Minister Varga across the island"],
 		["fight", "soldier", 3, ["pistol", "rifle"], "hw_e", "Take down his bodyguards"],
-		["talk", "varga", "Do you know who I am?!"],
-		["talk", "asha", "Minister Varga, you're under arrest."],
 	], 3000, 8))
 	L.append(_m("c8_6", "Headlines", "sam", ["c8_5"], 35, "You're on TV!! The whole island knows your name!", [
 		["goto", "cafe", "Meet everyone at the café"],
@@ -491,10 +463,8 @@ static func challenge() -> Array:
 		["choice", "Tara's hurt. What do you do?", [["Help her to the top together", "ic_team"], ["Go ahead alone to win", "ic_solo"]]],
 		["if", "ic_team", "team"],
 		["bye", "tara"],
-		["talk", "maya", "Fastest time! But you left your partner behind..."],
 		["jump", "end"],
 		["label", "team"],
-		["talk", "maya", "Not the fastest, but you finished together. The crowd loves you."],
 		["label", "end"],
 		["trophy", "trek_done"],
 	], 400, 3, ex))
@@ -716,9 +686,6 @@ static func people_stories() -> Array:
 	# Friends gang: Priya, Kabir, Tara
 	L.append(_m("fg_1", "The Gang", "rohan", ["bf_1"], 3, "Meet my friends! Beach tonight.", [
 		["goto", "beach:Sunny Bay", "Go to the beach at Sunny Bay"],
-		["talk", "priya", "So YOU'RE the famous {name}. Rohan never shuts up about you."],
-		["talk", "kabir", "Welcome to the crew. Rule one: Kabir always wins at cards."],
-		["talk", "tara", "Rule two: Kabir always cheats at cards."],
 		["know", "priya"],
 		["know", "kabir"],
 		["know", "tara"],
