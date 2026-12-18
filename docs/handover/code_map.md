@@ -12,10 +12,10 @@ Sound effects, all made in code at start-up (no audio files): gunshots, punches,
 
 Functions: `_ready`, `_mdb`, `next_station`, `scene_music`, `sting`, `_db`, `at`, `ui`, `talk`, `shot`, `ambulance`, `_process`, `_update_siren`, `_update_menu_music`, `_update_radio`, `_loop`, `_update_music`, `_update_ambience`, `_wav`, `_buf`, `_generate_all`, `_exit_tree`, `_generate_music`, `_wav16`, `_shot`, `_punch`, `_horn`, `_siren_wail`, `_hilo`, `_note`, `_ringtone`, `_ringback`, `_notify`, `_engine_loop`, `_rotor`, `_flush`, `_bark`, `_jet`, `_splash`, `_bird`, `_gravel_loop`, `_screech_loop`, `_city_loop`, `_waves_loop`, `_babble`, `_reson`
 
-### scripts/avatar.gd (652 lines)
+### scripts/avatar.gd (682 lines)
 Avatar creator: pick skin, hair, clothes and build. Live preview on the player.
 
-Functions: `un_female`, `un_slot`, `un_owns`, `un_worn`, `un_colour`, `_set_worn`, `un_wear`, `un_take_off`, `un_set_colour`, `_un_clear`, `un_menu`, `_un_item_menu`, `_un_open`, `current_look`, `_base_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `is_swim_outfit`, `look_in`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`, `ink_menu`, `_ink_spot`, `_ink_turn`, `_ink_clear_try`, `_ink_open`
+Functions: `un_female`, `un_slot`, `un_owns`, `un_worn`, `un_colour`, `_set_worn`, `un_wear`, `un_take_off`, `un_set_colour`, `_un_clear`, `un_menu`, `_un_item_menu`, `_un_open`, `current_look`, `_base_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `_swim_pieces`, `worn_swim`, `is_swim_outfit`, `look_in`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`, `ink_menu`, `_ink_spot`, `_ink_turn`, `_ink_clear_try`, `_ink_open`
 
 ### scripts/beach_party.gd (148 lines)
 Night beach party at Sunny Bay: a bonfire, coloured lights and people dancing from 8pm to 2am. Walk up to the fire to dance (and slow dance with your partner if they came with you).
@@ -202,7 +202,7 @@ Special places around the island: discovery, name signs, hidden stashes, guards 
 
 Functions: `setup`, `_fix`, `places`, `info`, `reset`, `to_save`, `from_save`, `count_found`, `count_total`, `map_markers`, `_near_point`, `context_label`, `activate`, `_sleep_menu`, `sleep_until_morning`, `_open_stash`, `_process`, `_update_guards`
 
-### scripts/player.gd (1072 lines)
+### scripts/player.gd (1085 lines)
 The player: walk, run, jump, climb, mantle, sit, drive, fight, shoot, eat, emote and dance. Uses the shared skinned humanoid body.
 
 Functions: `_ready`, `rebuild_body`, `facing_dir`, `is_driving`, `is_sitting`, `is_dead`, `cheat`, `_ray`, `_ray_forward`, `nearest_vehicle`, `nearest_kiosk`, `context_actions`, `context_label`, `_take_action`, `board_lift`, `leave_lift`, `set_auto`, `_find_ledge`, `heading`, `take_damage`, `heal`, `_die`, `revive_at`, `give_weapon`, `next_weapon`, `eat_meal`, `emote`, `_vehicle_gone`, `_physics_process`, `respawn`, `_aim_target`, `_do_attack`, `_do_normal`, `is_swimming`, `_update_swimwear`, `_start_swim`, `_do_swim`, `_try_step`, `_ground_below`, `_climbable`, `_start_climb`, `_do_climb`, `_start_mantle`, `_do_mantle`, `_start_sit`, `_do_sit`, `_try_enter_vehicle`, `_do_drive`, `_autopilot`, `_exit_vehicle`, `_animate`
@@ -549,6 +549,9 @@ Needleworks: "Try it on" puts the piece on you with the preview camera on, and i
 ### tests/tut_shot.gd (11 lines)
 
 ### tests/un_shot.gd (59 lines)
+
+### tests/un_swim_test.gd (57 lines)
+Untitled Needleworks swimwear: the string bikini and the swim briefs are in the store, count as swimwear (wardrobe "Swimwear underneath"), and stay on in the water.
 
 ### tests/vehicle_shots.gd (56 lines)
 Renders bikes and the helicopter: -- --vehicle-shots <dir>

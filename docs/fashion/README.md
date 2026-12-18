@@ -24,8 +24,10 @@ Your drawing itself becomes the cloth, so the piece looks exactly as drawn:
 4. Check it: `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --tscript=fashion_shot "--set=f:<id>+f_jeans" [--walk] [--colour=7]` (pictures in /tmp/fshots).
 Tips for drawing: keep the body grey visible wherever there's no cloth (open backs, necklines), draw front, back and side,
 and keep pieces within the grid. Every piece can be recoloured in the game; patterns keep their look.
-The current collection (26 pieces) is in `UN_ITEMS`; the store has 12 mannequins with mixed looks.
+The current collection (28 pieces, including the Teal String Bikini and Navy Swim Briefs) is in `UN_ITEMS`; the store has 12 mannequins with mixed looks.
 
 ## Remaking these sheets
 `xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --tscript=mannequin`
 then `python3 tools/mannequin_sheet.py`.
+
+For pieces with very little cloth (string bikinis) set `"drop_grey": true` in items.json: grey body shading on the sheet is never cloth and thin strings are thickened.

@@ -42,7 +42,7 @@ const GARMENT_COVERS := {
 	"m_camp_shirt": ["ua", "back"], "m_henley": ["ua", "fa", "wrist", "back", "collar"],
 	"m_knit_vest": ["back", "collar"], "m_tuxedo": ["ua", "fa", "wrist", "back", "collar", "nape", "calf", "ankle"],
 	"m_jeans": ["calf", "ankle"], "m_cargo_jeans": ["calf", "ankle"], "m_linen_trousers": ["calf", "ankle"],
-	"m_sneakers": ["ankle"], "m_bracelet": [], "m_chain": [], "f_necklace": [], "f_denim_shorts": [],
+	"m_sneakers": ["ankle"], "m_bracelet": [], "f_string_bikini": [], "m_swim_briefs": [], "m_chain": [], "f_necklace": [], "f_denim_shorts": [],
 	"f_cap": [], "m_cap": [],
 }
 

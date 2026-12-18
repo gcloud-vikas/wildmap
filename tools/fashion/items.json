@@ -240,5 +240,26 @@
    1.52,
    "+z"
   ]
+ },
+ "f_string_bikini": {
+  "sheet": "f_string_bikini",
+  "body": "female",
+  "slot": "dress",
+  "logo": [
+   0.0,
+   0.97,
+   "+z"
+  ],
+  "drop_grey": true
+ },
+ "m_swim_briefs": {
+  "sheet": "m_swim_briefs",
+  "body": "male",
+  "slot": "bottom",
+  "logo": [
+   0.0,
+   0.96,
+   "+z"
+  ]
  }
 }

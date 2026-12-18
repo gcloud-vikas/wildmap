@@ -49,6 +49,8 @@ const UN_ITEMS := [
 	{"id": "m_sneakers", "name": "Canvas Sneakers", "price": 70},
 	{"id": "m_chain", "name": "Gold Chain", "price": 150},
 	{"id": "m_bracelet", "name": "Beaded Bracelet", "price": 60},
+	{"id": "f_string_bikini", "name": "Teal String Bikini", "price": 140},
+	{"id": "m_swim_briefs", "name": "Navy Swim Briefs", "price": 80},
 ]
 const SLOT_NAMES := {"top": "Top", "bottom": "Bottom", "dress": "Dress", "outfit": "Full outfit", "shoes": "Shoes", "hat": "Cap", "neck": "Necklace", "wrist": "Wrist"}
 # What a piece in one slot takes off when you put it on.
@@ -359,11 +361,35 @@ const SWIM_BOTTOMS := [5, 8]
 
 # A saved outfit counts as swimwear when it has a swim piece in it. Women
 # need a swim top (decorum: never topless); men a swim top or swim bottoms.
+# Needleworks swimwear: these count as swimwear and stay on in the water.
+const UN_SWIM := ["f_string_bikini", "m_swim_briefs"]
+
+
+# The Needleworks swim pieces in an un_wear string ("index:colour,...").
+func _swim_pieces(wear: String) -> Array:
+	var out := []
+	for part in wear.split(",", false):
+		var ab := part.split(":")
+		if ab.size() == 2 and int(ab[0]) < UN_ITEMS.size() and String(UN_ITEMS[int(ab[0])].id) in UN_SWIM:
+			out.append([String(UN_ITEMS[int(ab[0])].id), int(ab[1])])
+	return out
+
+
+# The Needleworks swim pieces you're wearing now.
+func worn_swim() -> Array:
+	return _swim_pieces(String(_un.get("wear", "")))
+
+
 func is_swim_outfit(o: Dictionary) -> bool:
 	var top := int(o.get("top", -1))
 	var bottom := int(o.get("bottom", -1))
 	if top in SWIM_TOPS:
 		return true
+	var un := _swim_pieces(String(o.get("un_wear", "")))
+	for p in un:
+		# The bikini is a full set; men's briefs on their own are swimwear too.
+		if p[0] == "f_string_bikini" or (p[0] == "m_swim_briefs" and not is_female()):
+			return true
 	return not is_female() and bottom in SWIM_BOTTOMS and top in SWIM_TOPS + [6, 0]
 
 
@@ -377,6 +403,10 @@ func look_in(o: Dictionary) -> Dictionary:
 	var l := current_look()
 	_idx = keep
 	l.erase("garments")
+	# Needleworks swim pieces stay on (other Needleworks clothes come off).
+	var sw := _swim_pieces(String(o.get("un_wear", "")))
+	if not sw.is_empty():
+		l["garments"] = sw
 	return l
 
 

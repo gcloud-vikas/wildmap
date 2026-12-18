@@ -41,7 +41,24 @@ ITEMS = json.load(open(ROOT / "tools/fashion/items.json"))
 
 def load(name):
     im = Image.open(SHEETS / f"{name}.jpg").convert("RGB").resize((W, H), Image.LANCZOS)
-    return np.asarray(im).astype(np.int16)
+    a = np.asarray(im).astype(np.int16)
+    if ITEMS.get(name, {}).get("drop_grey", False):
+        a = thicken_strings(a)
+    return a
+
+
+def thicken_strings(a):
+    # Thin coloured strings (straps, ties) on a grey body would be lost as
+    # specks: paint the grey right next to coloured cloth with that cloth's
+    # colour, so strings come out a few pixels wide.
+    mn, mx = a.min(2), a.max(2)
+    coloured = (mx - mn) >= 40
+    grey = ((mx - mn) < 26) & (mx > 70) & (mn < 215)
+    dist, (iy, ix) = ndimage.distance_transform_edt(~coloured, return_indices=True)
+    near = grey & (dist <= 3.0)
+    out = a.copy()
+    out[near] = a[iy[near], ix[near]]
+    return out
 
 
 def bare_bodies():
@@ -52,7 +69,7 @@ def bare_bodies():
     return out
 
 
-def masks(img, bare, slot):
+def masks(img, bare, slot, drop_grey=False):
     d = np.abs(img - bare).sum(2)
     m = d > 70
     # Pale colours over the grey body (pastel pink, cream, light blue) differ more in
@@ -78,6 +95,10 @@ def masks(img, bare, slot):
     body_grey = (mx - mn < 22) & (mn > 105) & (mx < 190)
     # Bare-body grey over page or over a differently shaded template: not cloth.
     m &= ~((bare_page | bare_grey) & body_grey)
+    if drop_grey:
+        # Pieces with little cloth (string bikinis): any neutral grey is drawn
+        # body shading (curves, skin seen through bows), never cloth.
+        m &= ~((mx - mn < 26) & (mx > 70) & (mn < 215))
     m = ndimage.binary_opening(m, structure=np.ones((3, 3)), iterations=1)
     m = ndimage.binary_closing(m, structure=np.ones((5, 5)), iterations=1)
     # Small specks (jpeg noise, grid lines) out.
@@ -111,7 +132,7 @@ def boxes_for(body):
 
 def build(item_id, it, bare):
     img = load(it["sheet"])
-    m = masks(img, bare[it["body"]], it["slot"])
+    m = masks(img, bare[it["body"]], it["slot"], bool(it.get("drop_grey", False)))
     xs = np.arange(-0.6, 0.6, VOX) + VOX / 2
     ys = np.arange(-0.04, 2.12, VOX) + VOX / 2
     zs = np.arange(-0.4, 0.4, VOX) + VOX / 2

@@ -665,6 +665,19 @@ func _update_swimwear(delta: float) -> void:
 			_dry_t = 0.0
 			return
 		var l: Dictionary = main.avatar.look.duplicate(true)
+		# Already in Needleworks swimwear? Swim in it.
+		var un_sw: Array = main.avatar.worn_swim()
+		if not un_sw.is_empty():
+			l["top"] = 9
+			l["bottom"] = 5
+			l["hat"] = 0
+			l["shoe"] = 2
+			l["acc"] = {}
+			l["garments"] = un_sw
+			rebuild_body(l)
+			_in_swimwear = true
+			_dry_t = 0.0
+			return
 		l["top"] = 9
 		l["bottom"] = 5
 		l["hat"] = 0

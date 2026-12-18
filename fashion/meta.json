@@ -396,5 +396,35 @@
    "bottom": 0,
    "bottom_col": "242527"
   }
+ },
+ "f_string_bikini": {
+  "hue": 0.472,
+  "sat": 0.54,
+  "logo": [
+   0.0,
+   0.97,
+   0.16300000000000048,
+   "+z",
+   "hips"
+  ],
+  "slot": "dress",
+  "body": "female",
+  "hem": 0.9,
+  "base": {}
+ },
+ "m_swim_briefs": {
+  "hue": 0.601,
+  "sat": 0.318,
+  "logo": [
+   0.0,
+   0.96,
+   0.16300000000000048,
+   "+z",
+   "hips"
+  ],
+  "slot": "bottom",
+  "body": "male",
+  "hem": 0.8,
+  "base": {}
  }
 }
