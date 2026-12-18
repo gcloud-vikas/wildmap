@@ -194,3 +194,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-18) "Console on/off in a developer menu visible only after a specific action, hidden from players" -> phone Developer options title, 10 quick taps -> studio tools with the console switch; removed from Game settings.
 - (2026-12-18) "Need extra security, add a password" (for the hidden studio tools) -> password asked after the 10 taps; only a salted hash in the code, typing hidden, 3 wrong tries lock it for 2 minutes. The password itself is not in the repo.
 - (2026-12-18) "ok ready to build" -> 0.14.3 (1403) bumped with release notes; Vikas runs Actions -> Build Wildmap -> Run workflow.
+- (2026-12-18) "Next version: add the engine where the user can build missions; also a small holiday-land island, plan later" -> noted for the version after 0.14.3 (open_items 'Next version'). Mission Maker starts after the 0.14.3 build has run; island waits for his plan.
