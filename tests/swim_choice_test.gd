@@ -86,13 +86,14 @@ func _process(_d):
 		p.state = p.SWIM
 	if f == 160:
 		_check("off: swim in your clothes", not p._in_swimwear and int(p.body_look.get("top", -1)) == int(main.avatar.look.get("top", -2)))
-		# ...unless you changed at a changing room: then it stays on, in and out.
+		# ...unless you changed at a restroom / WC: then it stays on, in and out.
 		p.change_swimwear(true)
 		p.state = p.NORMAL
 	if f == 180:
-		_check("changing room: swimwear stays on out of the water", p._in_swimwear and int(p.body_look.get("top", -1)) == 9)
-		_check("changing rooms exist", main.life.changing_rooms.size() >= 10, str(main.life.changing_rooms.size()))
+		_check("changed at a WC: swimwear stays on out of the water", p._in_swimwear and int(p.body_look.get("top", -1)) == 9)
+		var cr: Array = main.life.swim_change_rows(false)
+		_check("restrooms offer: back into your clothes", cr.size() == 1 and String(cr[0].label).begins_with("Back"))
 		p.change_swimwear(false)
-		_check("changing room: back into clothes", not p._in_swimwear)
+		_check("WC: back into clothes", not p._in_swimwear)
 		print("SWIMC: " + ("PASS" if bad == 0 else "FAIL"))
 		get_tree().quit()

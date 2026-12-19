@@ -573,11 +573,42 @@ func preview_avatar(on: bool) -> void:
 		if interiors.inside():
 			cam_rig.global_position = interiors.clamp_inside(cam_rig.global_position)
 		cam_rig.look_at(player.global_position + Vector3.UP * 0.95 + right * (side + dist * 0.17))
-	elif not in_menu:
+		_hide_between(cam_rig.global_position, player.global_position + Vector3.UP * 1.0)
+	else:
+		_unhide_between()
+	if not on and not in_menu:
 		cam_rig.cam.fov = 70.0
 		ui.visible = true
 		player.set_physics_process(true)
 		cam_rig.set_target(player)
+
+
+# Trying clothes on: anyone (a shopkeeper, a mannequin, a shopper) standing
+# between the camera and you is hidden while you look, so you see yourself.
+var _preview_hidden: Array = []
+
+
+func _hide_between(from: Vector3, to: Vector3) -> void:
+	_unhide_between()
+	var a2 := Vector2(from.x, from.z)
+	var b2 := Vector2(to.x, to.z)
+	for n in get_tree().root.find_children("*", "Node3D", true, false):
+		if n == player.human or not n.visible or not n.has_method("animate") or not n.has_method("build"):
+			continue
+		var p: Vector3 = n.global_position
+		if absf(p.y - to.y) > 3.0:
+			continue
+		var q := Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a2, b2)
+		if q.distance_to(Vector2(p.x, p.z)) < 0.9 and q.distance_to(b2) > 0.4:
+			n.visible = false
+			_preview_hidden.append(n)
+
+
+func _unhide_between() -> void:
+	for n in _preview_hidden:
+		if is_instance_valid(n):
+			n.visible = true
+	_preview_hidden.clear()
 
 
 func save_now(show := true) -> bool:

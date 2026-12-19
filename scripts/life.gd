@@ -92,14 +92,12 @@ func setup() -> void:
 
 	_find_fish_spots()
 	_build_public_toilets()
-	_build_changing_rooms()
 
 
 # ---------------------------------------------------------------- public toilets
 # Small WC blocks: in the city parks, at fuel stations and in every village.
 # On the map as "WC"; walk up and tap RESTROOM.
 var toilets: Array = []          # door points
-var changing_rooms: Array = []   # door points of beach / riverside changing huts
 
 
 func _build_public_toilets() -> void:
@@ -154,6 +152,9 @@ func _build_public_toilets() -> void:
 						if absf(t.ground_height(q.x + o.x, q.z + o.z) - h0) > 0.6 or t.is_water(q.x + o.x, q.z + o.z):
 							clear = false
 							break
+					# ...and you can walk there from the road (no cliff, no pond)
+					if clear and not walk_to_road_ok(q + fc * 2.4):
+						clear = false
 				if clear:
 					p = q
 					found = true
@@ -199,6 +200,14 @@ func _walkable_home(hd: Array) -> bool:
 	var ga: float = t.ground_height(a.x, a.z)
 	if absf(door.y - ga) > 0.9:
 		return false
+	return walk_to_road_ok(a)
+
+
+# Can you walk from a (on the ground) to the nearest road on land: not too
+# steep anywhere, no water on the way?
+func walk_to_road_ok(a: Vector3) -> bool:
+	var t = main.terrain
+	var ga: float = t.ground_height(a.x, a.z)
 	var rp := nearest_road_point(a)
 	var dist := Vector2(rp.x - a.x, rp.z - a.z).length()
 	var n := maxi(int(dist), 1)
@@ -217,7 +226,11 @@ func _walkable_home(hd: Array) -> bool:
 func nearest_road_point(p: Vector3) -> Vector3:
 	var best := p
 	var bd := INF
-	for r in main.terrain.roads:
+	var T = main.terrain
+	for ri in T.roads.size():
+		if T.road_bridge[ri]:
+			continue          # walk to the road on land, not onto a bridge over water
+		var r: Array = T.roads[ri]
 		var a: Vector3 = r[0]
 		var b: Vector3 = r[1]
 		var ab := Vector2(b.x - a.x, b.z - a.z)
@@ -230,114 +243,33 @@ func nearest_road_point(p: Vector3) -> Vector3:
 	return best
 
 
-# ---------------------------------------------------------------- changing rooms
-# Little huts where people swim and picnic: Paradise Beach, the seaside
-# villages' beaches and every campsite. Change into swimwear there (and back).
-func _build_changing_rooms() -> void:
-	var t = main.terrain
-	var seeds: Array = []      # [point, toward (door faces it)]
-	for pl in t.places:
-		if pl.kind == "tourist":
-			var b := Basis(Vector3.UP, pl.yaw)
-			seeds.append([pl.pos + b * Vector3(-30, 0, -4), pl.pos])
-			seeds.append([pl.pos + b * Vector3(30, 0, -4), pl.pos])
-		elif pl.kind == "camp":
-			seeds.append([pl.pos, pl.pos])
-	for v in t.villages:
-		if (v.sea as Vector2).length() > 0.5:
-			var c: Vector2 = v.pos + v.sea * 26.0
-			seeds.append([Vector3(c.x, 0, c.y), Vector3(c.x, 0, c.y) + Vector3(v.sea.x, 0, v.sea.y) * 20.0])
-	var root := Node3D.new()
-	root.name = "ChangingRooms"
-	add_child(root)
-	var MBs = preload("res://scripts/mesh_builder.gd")
-	var mb = MBs.new()
-	var body := StaticBody3D.new()
-	root.add_child(body)
-	for sd in seeds:
-		var p0: Vector3 = sd[0]
-		var p = null
-		for tries in 48:
-			var ang := tries * 0.785 + 0.6
-			var r := 6.0 + tries * 1.2
-			var q: Vector3 = p0 + Vector3(cos(ang), 0, sin(ang)) * r
-			if t.is_water(q.x, q.z) or t.on_road(q.x, q.z) or t.ground_height(q.x, q.z) < t.SEA + 0.4:
-				continue
-			var clear := true
-			var gk := Vector2i(floori(q.x / t.CHUNK), floori(q.z / t.CHUNK))
-			for hi in t._house_grid.get(gk, []):
-				var hd: Array = t.houses[hi]
-				if Vector2(hd[0].x - q.x, hd[0].z - q.z).length() < maxf(hd[3].x, hd[3].z) * 0.6 + 3.5:
-					clear = false
-					break
-			for wc in toilets + changing_rooms:
-				if Vector2(wc.x - q.x, wc.z - q.z).length() < 7.0:
-					clear = false
-			if t.place_at(q, 2.0) != null and not (t.place_at(q, 2.0).kind in ["camp", "tourist"]):
-				clear = false
-			if not clear:
-				continue
-			var fc: Vector3 = (sd[1] as Vector3) - q
-			fc.y = 0
-			fc = fc.normalized() if fc.length() > 0.5 else Vector3.BACK
-			var h0: float = t.ground_height(q.x, q.z)
-			for o in [Vector3(1.4, 0, 1.4), Vector3(-1.4, 0, 1.4), Vector3(1.4, 0, -1.4), Vector3(-1.4, 0, -1.4), fc * 2.2, fc * 3.6]:
-				if absf(t.ground_height(q.x + o.x, q.z + o.z) - h0) > 0.5 or t.is_water(q.x + o.x, q.z + o.z):
-					clear = false
-					break
-			if clear:
-				p = q
-				sd[1] = q + fc
-				break
-		if p == null:
-			continue
-		var pp: Vector3 = p
-		var face: Vector3 = (sd[1] as Vector3) - pp
-		face.y = 0
-		face = face.normalized()
-		pp.y = t.ground_height(pp.x, pp.z)
-		var bas := Basis(Vector3.UP, atan2(-face.x, -face.z))
-		# striped beach hut on a little base
-		mb.add_box(pp + Vector3.UP * -0.4, Vector3(2.6, 1.0, 2.4), Color("9e9e9e"), bas)
-		for k in 5:
-			var cx := -0.96 + k * 0.48
-			mb.add_box(pp + bas * Vector3(cx, 1.25, 0), Vector3(0.48, 2.5, 2.0), Color("fff3e0") if k % 2 == 0 else Color("4fc3f7"), bas)
-		mb.add_box(pp + Vector3.UP * 2.6, Vector3(2.8, 0.2, 2.4), Color("ff7043"), bas)
-		mb.add_box(pp + bas * Vector3(0, 1.0, -1.02), Vector3(0.9, 2.0, 0.04), Color("ff8a65"), bas)
-		var cs := CollisionShape3D.new()
-		var bx := BoxShape3D.new()
-		bx.size = Vector3(2.4, 2.5, 2.0)
-		cs.shape = bx
-		cs.transform = Transform3D(bas, pp + Vector3.UP * 1.25)
-		body.add_child(cs)
-		var sign := Label3D.new()
-		sign.text = "CHANGING"
-		sign.font_size = 56
-		sign.pixel_size = 0.005
-		sign.modulate = Color("37474f")
-		sign.outline_size = 0
-		sign.transform = Transform3D(bas.rotated(Vector3.UP, PI), pp + bas * Vector3(0, 2.25, -1.06))
-		root.add_child(sign)
-		changing_rooms.append(pp + bas * Vector3(0, 0.1, -2.0))
-	var mi := MeshInstance3D.new()
-	mi.mesh = mb.build(MBs.vc_material())
-	root.add_child(mi)
-
-
-func _changing_menu() -> void:
+# ---------------------------------------------------------------- changing at a WC
+# Every restroom / WC lets you change: out of your clothes into your swimwear
+# (inners), and back into the clothes you had on. Nothing else (outfits are
+# chosen at the wardrobe).
+func swim_change_rows(close_first := true) -> Array:
 	var P = main.player
-	var rows: Array = []
 	if P.swim_changed:
-		rows.append({"label": "Back into your clothes", "call": func():
+		return [{"label": "Back into your clothes", "sub": "What you had on before", "call": func():
+			if close_first:
+				main.dialog.close()
+			main.interiors.fade(func():
+				P.change_swimwear(false)
+				main.ui.toast("Back in your clothes"))}]
+	return [{"label": "Change into swimwear", "sub": "Your inners / swimwear (set at the home wardrobe)", "call": func():
+		if close_first:
 			main.dialog.close()
-			P.change_swimwear(false)
-			main.ui.toast("Back in your clothes")})
-	else:
-		rows.append({"label": "Into swimwear", "sub": "Your swimwear choice from the home wardrobe, if you set one", "call": func():
-			main.dialog.close()
+		main.interiors.fade(func():
 			P.change_swimwear(true)
-			main.ui.toast("Changed into swimwear")})
-	main.dialog.open("Changing Room", rows)
+			main.ui.toast("Changed into swimwear"))}]
+
+
+# The small public WCs: use it, or change.
+func wc_menu(kind := "hut") -> void:
+	var rows: Array = [toilet_row(kind)]
+	rows.append_array(swim_change_rows())
+	rows.append({"label": "Close", "call": func(): main.dialog.close()})
+	main.dialog.open("Restroom", rows, "")
 
 
 func _village_pos(name: String) -> Vector2:
@@ -434,9 +366,7 @@ func actions() -> Array:
 	if _near(food, "") != null:
 		out.append(["EAT $5", func(): main.player.eat_meal()])
 	if _near(toilets, "", 2.6) != null:
-		out.append(["RESTROOM", func(): use_toilet()])
-	if _near(changing_rooms, "", 2.6) != null:
-		out.append(["CHANGE", func(): _changing_menu()])
+		out.append(["RESTROOM", func(): wc_menu("hut")])
 	var pl: String = main.places.context_label()
 	if pl != "":
 		out.append([pl, func(): main.places.activate()])
@@ -622,8 +552,6 @@ func _build_markers() -> Array:
 		m.append([fs, "Fu", Color("e53935"), "fuel"])
 	for wc in toilets:
 		m.append([wc, "WC", Color("1565c0"), "toilet"])
-	for cr in changing_rooms:
-		m.append([cr, "CR", Color("ff7043"), "changing"])
 	m.append_array(main.places.map_markers())
 	var L = main.landmarks
 	if L != null:
@@ -772,7 +700,9 @@ func on_drink() -> void:
 
 
 # A toilet visit: the door closes, a moment of black, a flush. That's all.
-func use_toilet() -> void:
+# kind: "hut" (the small public WCs), "home" (your bathroom), else the big
+# restrooms (mall, café, pub...).
+func use_toilet(kind := "") -> void:
 	main.dialog.close()
 	if bladder < 15.0:
 		main.ui.toast("You don't need to go right now")
@@ -785,13 +715,13 @@ func use_toilet() -> void:
 			main.audio.ui("flush", -2.0)
 			main.ui.toast("Much better"))
 		return
-	main.people.scene("toilet", "", [], func():
+	main.people.scene({"hut": "toilet_hut", "home": "toilet_home"}.get(kind, "toilet"), "", [], func():
 		bladder = 0.0
 		main.ui.toast("Much better"))
 
 
-func toilet_row() -> Dictionary:
-	return {"label": "Use the restroom", "sub": "Bladder %d%%" % int(bladder), "call": use_toilet}
+func toilet_row(kind := "") -> Dictionary:
+	return {"label": "Use the toilet" if kind == "home" else "Use the restroom", "sub": "Bladder %d%%" % int(bladder), "call": func(): use_toilet(kind)}
 
 
 # Bladder too full: no sprinting until you find a toilet.
@@ -860,6 +790,7 @@ func gym_menu() -> void:
 		main.people.scene("shower", "", [], func():
 			main.life.energy = minf(100.0, main.life.energy + 10.0))})
 	rows.append(toilet_row())
+	rows.append_array(swim_change_rows())
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	var pa = main.papps
 	main.dialog.open("Iron Gym", rows, "Fitness %d / 100   ·   Workouts %d" % [int(pa.fitness), pa.workouts] + ("   ·   Member" if gym_member else ""))

@@ -80,7 +80,11 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - **Mission Maker** (players build their own missions in the game): built only from the blocks the game already has (places, people, steps like goto / talk / fight / drive / collect / wait, existing scenes, sets and actions); the maker says so, and collects "can't find what you need" notes. Missions saved on the phone (small JSON, no real storage cost). Start only after the 0.14.3 workflow has run, so unfinished work never goes into that build.
 - **A small holiday island** ("holiday land" kind of place): Vikas will give the plan later. Do not design it before he does.
 
-## Just finished (2026-12-18, code only, not built)
+## Just finished (2026-12-19, code only, not built; next build 0.14.4 / 1404)
+- 0.14.3 feedback: bridges for all roads on water (white Port Marlin suspension bridge), towels in washroom scenes, toilet scenes by place with doors, change into swimwear at every WC (no changing huts), people off roads / solid families / turn at walls, phantom food sign, try-on blockers hidden, shoe gaps, tattoo anywhere with a pointer (studio + creator).
+- Open: Vikas said hands show through UN outfits; not reproduced in pictures (hoodie, dress look right) — ask nothing, watch his next screenshots.
+
+## Earlier (2026-12-18)
 - Night: shore exits (shore_exit_test 70/70), wider highway bends + rounded junction corners (road_drive/road_check PASS), 14 changing rooms + swimwear only there by default, beach-goers (sunbathing, bare-back face down, strollers), hidden studio tools for the developer console. Ready for "build" (0.14.3 / 1403).
 - Entrance audit (tests/reach_audit.gd, 88 doors) PASS: homes for sale on walkable houses, WC huts on level ground with a plinth, house paths follow the slope as steps. Ready for Vikas's "build" (0.14.3 / 1403).
 - Every mission choice has its own end scene (scenes_data.CHOICE_SCENES).

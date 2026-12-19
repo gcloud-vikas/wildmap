@@ -90,7 +90,9 @@
   "slot": "shoes",
   "body": "female",
   "hem": -1.0,
-  "base": {}
+  "base": {
+   "shoes_col": "f0f0f0"
+  }
  },
  "f_plunge_dress": {
   "hue": 0.963,
@@ -234,7 +236,9 @@
   "slot": "shoes",
   "body": "male",
   "hem": 0.96,
-  "base": {}
+  "base": {
+   "shoes_col": "303030"
+  }
  },
  "m_bracelet": {
   "hue": 0.213,
@@ -394,7 +398,8 @@
    "top": 2,
    "top_col": "351b24",
    "bottom": 0,
-   "bottom_col": "242527"
+   "bottom_col": "242527",
+   "shoes_col": "1c1c1c"
   }
  },
  "f_string_bikini": {

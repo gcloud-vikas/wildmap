@@ -160,7 +160,7 @@ func rows(reopen: Callable) -> Array:
 		bg_loading = not bg_loading
 		_changed(reopen)})
 	r.append({"label": "Copy problem report", "sub": "If the game closes by itself, tap this and paste it to the developer", "call": func(): main.diag.copy_report()})
-	r.append({"label": "Swimwear in the water", "sub": "Off: you swim in your clothes; change at a beach changing room", "value": "On" if auto_swimwear else "Off", "call": func():
+	r.append({"label": "Swimwear in the water", "sub": "Off: you swim in your clothes; change at any restroom or WC", "value": "On" if auto_swimwear else "Off", "call": func():
 		auto_swimwear = not auto_swimwear
 		_changed(reopen)})
 	r.append({"label": "Fuel", "sub": "When on, vehicles need filling up at fuel stations", "value": "On" if fuel else "Off", "call": func():

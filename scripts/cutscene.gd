@@ -251,6 +251,7 @@ func _finish() -> void:
 			main.audio.scene_music(false)
 	_props.clear()
 	_moving.clear()
+	_doors.clear()
 	for c in get_children():
 		c.queue_free()
 	_actors.clear()
@@ -514,6 +515,7 @@ func _stage() -> void:
 var _spec: Dictionary = {}
 var _props: Array = []
 var _moving := {}
+var _doors: Array = []       # hinged doors in the set (beat "door": Vector2(index, degrees))
 var _sun: DirectionalLight3D
 var _sun_was := true
 var _rain: CPUParticles3D
@@ -588,14 +590,24 @@ func _generic() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mb.build(MB.vc_material())
 	add_child(mi)
-	# Swimwear for the washroom.
+	# Washroom (shower, bath): clothes off, a white towel round the hips;
+	# women also a towel band round the chest. Barefoot, no accessories.
 	for i in sp.get("swim", []):
 		if i < _cast.size():
 			var lk: Dictionary = _cast[i].look.duplicate()
+			lk.erase("garments")
+			var skw: Color = lk.get("skin", Color("d9a77e"))
 			lk["top"] = 9
+			lk["shirt"] = Color("f5f5f5") if _cast[i].female else skw
+			lk["pattern"] = 0
 			lk["bottom"] = 5
+			lk["pants"] = Color("f5f5f5")
+			lk["shoe"] = 2
+			lk["shoes"] = skw
 			lk["hat"] = 0
 			lk["glasses"] = 0
+			lk["acc"] = {}
+			lk["towel_wrap"] = true
 			_cast[i] = {"look": lk, "female": _cast[i].female, "name": _cast[i].name, "id": _cast[i].get("id", "")}
 	# Spa massage: lying face down, back bare, a towel round the hips
 	# (the front is against the table; nothing else shows).
@@ -727,6 +739,12 @@ func _beat(who: int, act: String, arg) -> void:
 		"sound":
 			if main != null and main.audio != null:
 				main.audio.ui(String(arg), -2.0)
+		"door":
+			# arg Vector2(door index, degrees): swing it open / shut.
+			var di := int(arg.x)
+			if di < _doors.size() and is_instance_valid(_doors[di]):
+				var twd := create_tween()
+				twd.tween_property(_doors[di], "rotation:y", deg_to_rad(arg.y), 0.45).set_trans(Tween.TRANS_SINE)
 		"turn":
 			hm.rotation.y = deg_to_rad(float(arg))
 		"turn_lie":
@@ -1003,6 +1021,35 @@ func _fire(p: Vector3) -> void:
 	l.set_meta("tv", true)
 
 
+# A door on a hinge at `hinge` (floor level), `w` wide along +X when shut
+# (deg 0); deg -90 swings it out toward +Z. Index in _doors for "door" beats.
+func _door(hinge: Vector3, w: float, h: float, col: Color, deg: float, basis := Basis.IDENTITY) -> int:
+	var pv := Node3D.new()
+	pv.position = hinge
+	pv.basis = basis
+	add_child(pv)
+	var leaf := Node3D.new()
+	leaf.rotation.y = deg_to_rad(deg)
+	pv.add_child(leaf)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(w, h, 0.05)
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	mi.material_override = m
+	mi.position = Vector3(w * 0.5, h * 0.5 + 0.02, 0)
+	leaf.add_child(mi)
+	var knob := MeshInstance3D.new()
+	var kb := BoxMesh.new()
+	kb.size = Vector3(0.06, 0.06, 0.12)
+	knob.mesh = kb
+	knob.position = Vector3(w - 0.1, 1.0, 0)
+	leaf.add_child(knob)
+	_doors.append(leaf)
+	return _doors.size() - 1
+
+
 func _glass(c: Vector3, s: Vector3, col: Color) -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
@@ -1055,7 +1102,7 @@ func _build_set(set_name: String, time: String) -> void:
 				_box(Vector3(cx, 0.4, -2.6), Vector3(0.45, 0.8, 0.55), Color("fafafa"))     # bowl, inside the cubicle
 				if k != 1:
 					_box(Vector3(cx, 1.0, -0.82), Vector3(1.2, 1.8, 0.05), Color("42a5f5"))  # closed doors
-			_box(Vector3(-0.45, 1.0, -0.5), Vector3(0.05, 1.8, 0.65), Color("42a5f5"))       # the open door
+			_door(Vector3(-1.05, 0.1, -0.82), 1.2, 1.8, Color("42a5f5"), -95.0)            # the middle door: opens and shuts
 			for k in 2:
 				_box(Vector3(2.75, 0.85, 0.4 + k * 1.2), Vector3(0.5, 0.12, 0.7), Color("fafafa"))
 				_box(Vector3(2.98, 1.0, 0.4 + k * 1.2), Vector3(0.04, 0.25, 0.04), Color("bdbdbd"))
@@ -1103,6 +1150,12 @@ func _build_set(set_name: String, time: String) -> void:
 				var fx := r.randf_range(0.35, 1.85)
 				var fz := r.randf_range(-1.25, -0.55)
 				_box(Vector3(fx, 0.62 + r.randf() * 0.12, fz), Vector3(0.22, 0.14, 0.22) * r.randf_range(0.8, 1.5), Color("ffffff"))
+			# Toilet in the corner, and the bathroom door (front wall).
+			_box(Vector3(2.55, 0.22, -0.05), Vector3(0.5, 0.44, 0.6), Color("fafafa"))
+			_box(Vector3(2.55, 0.46, -0.05), Vector3(0.52, 0.05, 0.62), Color("eceff1"))
+			_box(Vector3(2.85, 0.75, -0.05), Vector3(0.2, 0.6, 0.55), Color("fafafa"))
+			_box(Vector3(-2.1, 1.05, 2.395), Vector3(1.0, 2.1, 0.02), Color("37474f"))        # doorway (hall beyond)
+			_door(Vector3(-2.6, 0.0, 2.36), 1.0, 2.05, Color("bcaaa4"), 0.0, Basis(Vector3.UP, PI))
 			# Sink and mirror.
 			_box(Vector3(2.85, 0.85, 1.0), Vector3(0.5, 0.15, 0.7), Color("fafafa"))
 			_box(Vector3(2.88, 1.6, 1.0), Vector3(0.03, 0.8, 0.6), Color("b3e5fc"))
@@ -1288,6 +1341,18 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(2.8, 1.0, -2.8), Vector3(0.9, 0.9, 0.9), Color("66bb6a"))
 			_box(Vector3(0, 1.8, -3.45), Vector3(2.4, 1.2, 0.04), Color("c5a880"))
 			_main_light = _light(Vector3(0, 2.6, 0.4), Color("ffd8a8"), 1.0, 7.0)
+		"wc_hut":
+			# The little public WC hut, from outside: you go in, the door
+			# shuts, a flush, out again and hands washed at the outside basin.
+			_ground(Color("7cb342"), 40.0)
+			_box(Vector3(0, 1.3, -2.0), Vector3(2.6, 2.6, 2.2), Color("e3f2fd"))
+			_box(Vector3(0, 1.0, -0.93), Vector3(0.92, 2.0, 0.05), Color("263238"))     # dark doorway
+			_box(Vector3(0, 2.7, -2.0), Vector3(2.9, 0.2, 2.5), Color("1565c0"))
+			_box(Vector3(0, 2.35, -0.88), Vector3(0.9, 0.3, 0.04), Color("1565c0"))
+			_door(Vector3(-0.45, 0.02, -0.86), 0.9, 1.95, Color("90caf9"), 0.0)
+			_box(Vector3(0.95, 0.85, -0.75), Vector3(0.5, 0.12, 0.3), Color("fafafa"))    # basin beside the door
+			_box(Vector3(0.95, 1.0, -0.88), Vector3(0.05, 0.25, 0.05), Color("bdbdbd"))
+			_main_light = _light(Vector3(2, 4, 2), Color("ffffff"), 0.6, 12.0)
 		"riverbank":
 			# Grass by the river under the big red bridge (river behind, -Z).
 			_ground(Color("6aa84f"), 70.0)

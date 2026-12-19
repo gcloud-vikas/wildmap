@@ -278,8 +278,14 @@ static func base_look(look: Dictionary) -> Dictionary:
 			l["bottom"] = int(b.bottom)
 			l["pants"] = tint(Color(String(b.bottom_col)), String(p[0]), col)
 	if slots.has("shoes"):
-		l["shoes"] = skin
+		# Under the shoe piece, a plain shoe in its main colour (not skin), so
+		# no bare foot shows through a gap in the canvas.
 		l["shoe"] = 0
+		l["shoes"] = Color("ececec")
+		for p in g:
+			if slot(String(p[0])) in ["shoes", "outfit"]:
+				var sc: String = meta().get(String(p[0]), {}).get("base", {}).get("shoes_col", "ececec")
+				l["shoes"] = tint(Color(sc), String(p[0]), int(p[1]) if p.size() > 1 else 0)
 	if slots.has("hat"):
 		l["hat"] = 0
 	return l

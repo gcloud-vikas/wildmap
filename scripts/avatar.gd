@@ -540,7 +540,13 @@ func _show(title: String) -> void:
 		rows.append({"label": "Glasses", "value": GLASSES[int(_idx.glasses)], "call": func(): _cycle("glasses", GLASSES.size(), title), "prev": func(): _cycle("glasses", GLASSES.size(), title, -1)})
 		for ak in ACC_KEYS:
 			var key: String = ak[0]
+			if key == "tattoo":
+				continue          # tattoos: placed anywhere with the pointer (below / Ink Studio)
 			rows.append({"label": ak[1], "value": "On" if int(_idx[key]) == 1 else "Off", "call": func(): _cycle(key, 2, title), "prev": func(): _cycle(key, 2, title, -1)})
+		if _mode == "all":
+			var nt := tattoos.size()
+			rows.append({"label": "Tattoos", "value": ("%d" % nt) if nt > 0 else "None", "sub": "Place one anywhere with the pointer", "call": func():
+				ink_free(0, func(): _show(title))})
 		rows.append({"label": "Hat", "value": HATS[_idx.hat], "call": func(): _cycle("hat", HATS.size(), title), "prev": func(): _cycle("hat", HATS.size(), title, -1)})
 		if _idx.hat > 0:
 			rows.append({"label": "Hat colour", "value": "%d / %d" % [_idx.hatc + 1, HAT_COLORS.size()], "call": func(): _cycle("hatc", HAT_COLORS.size(), title), "prev": func(): _cycle("hatc", HAT_COLORS.size(), title, -1)})
@@ -594,11 +600,130 @@ func ink_menu() -> void:
 		if not bare.get(sp[3], false):
 			sub += " · under your clothes right now"
 		rows.append({"label": sp[1], "value": "✓" if has else "", "sub": sub, "call": func(): _ink_spot(sid)})
+	rows.push_front({"label": "Anywhere on the body", "sub": "Move a pointer over you, try it, turn it, pick the size", "color": Color("6a1b9a"), "call": func(): ink_free(-1, ink_menu)})
+	for k in tattoos:
+		if String(k).begins_with("x"):
+			var kk: String = k
+			var td: Array = tattoos[k]
+			rows.append({"label": "Your %s" % Tattoo.design_name(String(td[0])), "value": "✓", "sub": "%s ink · placed by you · laser removal $%d" % [Tattoo.INKS[int(td[1])][0], Tattoo.REMOVE_PRICE], "enabled": main.money >= Tattoo.REMOVE_PRICE, "call": func():
+				main.money -= Tattoo.REMOVE_PRICE
+				tattoos.erase(kk)
+				_apply()
+				main.save_now(false)
+				main.ui.toast("Tattoo removed  -$%d" % Tattoo.REMOVE_PRICE)
+				ink_menu()})
 	rows.append({"label": "Turn around", "sub": "See your back", "call": func():
 		_ink_turn()
 		ink_menu()})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	_ink_open("Ink Studio", rows, "Pick a place for your tattoo. You'll see it on you before you pay.")
+
+
+# ---- a tattoo anywhere: a pointer on your body
+# Height (up / down) moves the pointer, Turn spins you so another side faces
+# the pointer; the tattoo is tried on right there while you pick the design,
+# ink, angle and size. price -1: the studio's price by size; 0: free
+# (character creator). back: where to go after.
+const FREE_SIZES := [["Small", 0.06, 45], ["Medium", 0.09, 70], ["Large", 0.13, 100], ["Extra large", 0.18, 140]]
+var _fr := {"h": 1.3, "turn": 0, "di": 0, "ink": 0, "rot": 0, "size": 1}
+var _pointer: MeshInstance3D = null
+
+
+func ink_free(price: int, back: Callable) -> void:
+	var P = main.player
+	if not main.avatar_preview:
+		main.preview_avatar(true)
+	P.human.rotation.y = deg_to_rad(float(_fr.turn))
+	var cam: Vector3 = main.cam_rig.cam.global_position
+	var aim: Vector3 = P.global_position + Vector3.UP * float(_fr.h)
+	var hit: Dictionary = P.human.pick_skin(cam, aim)
+	var sz: Array = FREE_SIZES[int(_fr.size)]
+	var data := []
+	if not hit.is_empty():
+		var pl: Vector3 = hit.pos
+		data = [Tattoo.DESIGNS[int(_fr.di)][0], int(_fr.ink), hit.bone, pl.x, pl.y, pl.z, float(hit.yaw), float(_fr.rot), float(sz[1])]
+		_ink_try["x_try"] = data
+	else:
+		_ink_try.erase("x_try")
+	_apply()
+	_show_pointer(hit)
+	var cost: int = int(sz[2]) if price < 0 else price
+	var nd := Tattoo.DESIGNS.size()
+	var ni := Tattoo.INKS.size()
+	var again := func(): ink_free(price, back)
+	var step := func(key: String, by, lo, hi, wrap := false):
+		var v = _fr[key] + by
+		if wrap:
+			v = posmod(int(v), int(hi))
+		else:
+			v = clampf(float(v), float(lo), float(hi))
+		_fr[key] = v
+		again.call()
+	var rows: Array = []
+	rows.append({"label": "Pointer up / down", "value": "%.2f m" % float(_fr.h), "sub": "Moves the pointer along your body", "call": func(): step.call("h", 0.04, 0.12, 1.78), "prev": func(): step.call("h", -0.04, 0.12, 1.78)})
+	rows.append({"label": "Turn me", "value": "%d°" % int(_fr.turn), "sub": "Another side of you faces the pointer", "call": func(): step.call("turn", 15, 0, 360, true), "prev": func(): step.call("turn", -15, 0, 360, true)})
+	rows.append({"label": "Design", "value": Tattoo.DESIGNS[int(_fr.di)][1], "call": func(): step.call("di", 1, 0, nd, true), "prev": func(): step.call("di", -1, 0, nd, true)})
+	rows.append({"label": "Ink", "value": Tattoo.INKS[int(_fr.ink)][0], "call": func(): step.call("ink", 1, 0, ni, true), "prev": func(): step.call("ink", -1, 0, ni, true)})
+	rows.append({"label": "Turn the tattoo", "value": "%d°" % int(_fr.rot), "call": func(): step.call("rot", 15, 0, 360, true), "prev": func(): step.call("rot", -15, 0, 360, true)})
+	rows.append({"label": "Size", "value": String(sz[0]), "call": func(): step.call("size", 1, 0, FREE_SIZES.size() - 1), "prev": func(): step.call("size", -1, 0, FREE_SIZES.size() - 1)})
+	if not data.is_empty():
+		rows.append({"label": "Get it here" if cost > 0 else "Put it here", "value": ("$%d" % cost) if cost > 0 else "", "color": Color("2e7d32"), "enabled": main.money >= cost, "call": func():
+			main.money -= cost
+			var n := 1
+			while tattoos.has("x%d" % n):
+				n += 1
+			tattoos["x%d" % n] = data
+			_ink_try.erase("x_try")
+			_apply()
+			if cost > 0:
+				main.save_now(false)
+				main.ui.toast("New tattoo: %s!  -$%d" % [Tattoo.design_name(String(data[0])), cost])
+			_free_done(back)})
+	else:
+		rows.append({"label": "Point at your skin", "sub": "Move the pointer or turn: it's off your body or on top of you", "enabled": false})
+	if tattoos.size() > 0:
+		rows.append({"label": "Remove the last one", "value": ("$%d" % Tattoo.REMOVE_PRICE) if price != 0 else "", "sub": "Laser removal" if price != 0 else "", "enabled": price == 0 or main.money >= Tattoo.REMOVE_PRICE, "call": func():
+			var keys := tattoos.keys()
+			tattoos.erase(keys[keys.size() - 1])
+			if price != 0:
+				main.money -= Tattoo.REMOVE_PRICE
+			_apply()
+			again.call()})
+	rows.append({"label": "Back", "call": func():
+		_ink_try.erase("x_try")
+		_apply()
+		_free_done(back)})
+	_ink_open("Tattoo anywhere", rows, "The red dot is the pointer: it's tried on you right there." + ("" if not hit.is_empty() else "\n(The pointer isn't on bare skin.)"))
+
+
+func _free_done(back: Callable) -> void:
+	_show_pointer({})
+	if main.player != null and main.player.human != null:
+		main.player.human.rotation.y = 0.0
+	_fr.turn = 0
+	if back.is_valid():
+		back.call()
+
+
+func _show_pointer(hit: Dictionary) -> void:
+	if hit.is_empty():
+		if _pointer != null and is_instance_valid(_pointer):
+			_pointer.queue_free()
+		_pointer = null
+		return
+	if _pointer == null or not is_instance_valid(_pointer):
+		_pointer = MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.012
+		sm.height = 0.024
+		_pointer.mesh = sm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color("ff1744")
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.no_depth_test = true
+		_pointer.material_override = m
+		main.add_child(_pointer)
+	_pointer.global_position = (hit.world as Vector3) + (hit.normal as Vector3) * 0.01
 
 
 func _ink_spot(sid: String) -> void:
@@ -677,6 +802,9 @@ func _ink_open(title: String, rows: Array, msg: String) -> void:
 		main.preview_avatar(false)
 		if _ink_turned:
 			_ink_turn()
+		_show_pointer({})
+		if main.player != null and main.player.human != null:
+			main.player.human.rotation.y = 0.0
 		_ink_clear_try())
 	if not main.avatar_preview:
 		main.preview_avatar(true)

@@ -134,7 +134,7 @@ func actions() -> Array:
 		if _near(paradise.get("snack")):
 			out.append(["SNACKS", _snack_menu])
 		if _near(paradise.get("restroom")):
-			out.append(["RESTROOM", func(): main.life.use_toilet()])
+			out.append(["RESTROOM", func(): main.life.wc_menu("hut")])
 	if marina != null and _near(marina.get("desk"), 3.0):
 		out.append(["RENT A BOAT", _boat_menu])
 	if airport != null and _near(airport.get("checkin"), 3.5):
@@ -358,6 +358,7 @@ func _snack_menu() -> void:
 					main.life.energy = minf(100.0, main.life.energy + 35.0)
 					main.ui.toast("An hour in the sun. Bliss."), 1.6)})
 	rows.append(main.life.toilet_row())
+	rows.append_array(main.life.swim_change_rows())
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open("Paradise Beach Snack Bar", rows, "")
 
@@ -405,8 +406,9 @@ func _checkin() -> void:
 # ---------------------------------------------------------------- families
 
 # Parents out with their kids in villages, the city park and the beach.
-# Pure scenery: no physics, nothing can hit or hurt them, and they head off
-# as soon as there's trouble (a wanted level) or you drive close.
+# Solid (you bump into them, never walk through), but nothing can hurt them;
+# they keep off roads and streets, and head off as soon as there's trouble
+# (a wanted level) or you drive close.
 var families: Array = []       # {parent, kid, dir, t}
 var _fam_t := 0.0
 
@@ -422,8 +424,10 @@ func _update_families(delta: float) -> void:
 			f.t = randf_range(4.0, 9.0)
 			f.dir = f.dir.rotated(Vector3.UP, randf_range(-1.2, 1.2))
 		var np: Vector3 = pa.global_position + f.dir * 1.0 * delta
-		if main.terrain.is_water(np.x, np.z):
+		var sd := Vector3(f.dir.z, 0, -f.dir.x)
+		if main.terrain.is_water(np.x, np.z) or _road_here(np) or _road_here(np + sd * 0.6) or _blocked_ahead(pa, f.dir):
 			f.dir = -f.dir
+			f.t = randf_range(4.0, 9.0)
 			continue
 		np.y = main.people._ground(np).y
 		pa.global_position = np
@@ -439,6 +443,11 @@ func _update_families(delta: float) -> void:
 		kd.speed = 1.6
 		pa.animate(delta)
 		kd.animate(delta)
+		var bl: Array = f.get("bodies", [])
+		for k in bl.size():
+			if is_instance_valid(bl[k]):
+				var hh: float = 0.9 if k == 0 else 0.55
+				bl[k].global_position = [pa, kd][k].global_position + Vector3.UP * hh
 	_fam_t -= delta
 	if _fam_t > 0.0:
 		return
@@ -449,7 +458,7 @@ func _update_families(delta: float) -> void:
 		var f2: Dictionary = families[i]
 		var far: bool = not is_instance_valid(f2.parent) or f2.parent.global_position.distance_to(pp) > 120.0
 		if far or danger:
-			for n in [f2.parent, f2.kid]:
+			for n in [f2.parent, f2.kid] + f2.get("bodies", []):
 				if is_instance_valid(n):
 					n.queue_free()
 			families.remove_at(i)
@@ -488,7 +497,20 @@ func _update_families(delta: float) -> void:
 	kid.scale = Vector3.ONE * 0.62
 	kid.global_position = at + Vector3(0.6, 0, 0)
 	parent.hold("hold_hand")
-	families.append({"parent": parent, "kid": kid, "dir": Vector3(cos(a + PI * 0.6), 0, sin(a + PI * 0.6)), "t": 5.0})
+	# Solid, but no one can hurt them (no damage handler).
+	var bodies: Array = []
+	for k in 2:
+		var sb := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.25 if k == 0 else 0.2
+		cap.height = 1.75 if k == 0 else 1.1
+		cs.shape = cap
+		sb.add_child(cs)
+		add_child(sb)
+		sb.global_position = [parent, kid][k].global_position + Vector3.UP * (0.9 if k == 0 else 0.55)
+		bodies.append(sb)
+	families.append({"parent": parent, "kid": kid, "dir": Vector3(cos(a + PI * 0.6), 0, sin(a + PI * 0.6)), "t": 5.0, "bodies": bodies})
 
 
 # ---------------------------------------------------------------- tourists
@@ -833,7 +855,7 @@ func _update_couples(delta: float) -> void:
 					n.speed = 3.6
 			"stroll":
 				var np: Vector3 = a.global_position + c.dir * 0.9 * delta
-				if main.terrain.is_water(np.x, np.z) or _road_here(np) or _road_here(np + Vector3(c.dir.z, 0, -c.dir.x) * 0.55):
+				if main.terrain.is_water(np.x, np.z) or _road_here(np) or _road_here(np + Vector3(c.dir.z, 0, -c.dir.x) * 0.55) or _blocked_ahead(a, c.dir):
 					c.dir = -c.dir
 				else:
 					np.y = main.people._ground(np).y
@@ -950,6 +972,18 @@ const SceneryBody = preload("res://scripts/scenery_body.gd")
 
 
 # Roads and city streets: couples keep to the pavement, the grass, the sand.
+# A wall, a stall or a tree right in front (so walkers turn instead of
+# pressing into it).
+func _blocked_ahead(n: Node3D, dir: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(n.global_position + Vector3.UP * 0.8, n.global_position + Vector3.UP * 0.8 + dir * 0.9)
+	q.collide_with_areas = false
+	var r := get_world_3d().direct_space_state.intersect_ray(q)
+	if r.is_empty():
+		return false
+	var c = r.collider
+	return not (c is CharacterBody3D) and not (c is StaticBody3D and c.get_parent() == self and c.get_child_count() == 1 and c.get_child(0) is CollisionShape3D and c.get_child(0).shape is CapsuleShape3D)
+
+
 func _road_here(p: Vector3) -> bool:
 	return main.terrain.on_road(p.x, p.z) or main.world.on_street(p.x, p.z)
 

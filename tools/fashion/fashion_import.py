@@ -380,6 +380,17 @@ def build(item_id, it, bare):
             if len(pix):
                 base["bottom"] = 0
                 base["bottom_col"] = "%02x%02x%02x" % tuple(int(v) for v in np.median(pix, 0))
+    if sl in ("shoes", "outfit"):
+        # Main colour of the shoes: the plain shoe under the piece takes it, so
+        # a gap never shows a bare foot.
+        pix = img[70:1270][:, 60:1560][alpha]
+        if sl == "shoes" and len(pix):
+            q = (pix // 32) * 32
+            vals, cnt = np.unique(q.reshape(-1, q.shape[-1])[:, :3], axis=0, return_counts=True)
+            m = vals[cnt.argmax()] + 16
+            base["shoes_col"] = "%02x%02x%02x" % tuple(int(min(255, v)) for v in m)
+        elif sl == "outfit":
+            base["shoes_col"] = "1c1c1c"
     # Lowest edge of the body part of a top (sleeves don't count): bottoms worn with
     # it are cut a little above this, so a long kurti never shows jeans through it.
     torso = occ & np.isin(bone, [BONES.index(b) for b in ("hips", "spine", "chest")])

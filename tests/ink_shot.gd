@@ -22,7 +22,7 @@ func _process(_d):
 		var gid := OS.get_environment("GARM")
 		if gid != "":
 			var l: Dictionary = A.current_look()
-			l["garments"] = [[gid, 0]]
+			l["garments"] = Array(gid.split(",")).map(func(x): return [x, 0])
 			main.player.rebuild_body(l)
 		main.teleport(main.world.spawn_point + Vector3(6, 0, 10))
 	if f == 60:

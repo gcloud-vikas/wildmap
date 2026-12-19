@@ -261,6 +261,7 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool, chunk: Node3D, mb
 		# rest of the city comes out exactly as before.
 		var nl := ladders.size()
 		var nk := kiosks.size()
+		var ns := _signs.size()
 		var junk := Node3D.new()
 		var jb := StaticBody3D.new()
 		junk.add_child(jb)
@@ -271,6 +272,7 @@ func _make_block(idx: Vector2i, c: Vector3, forced_park: bool, chunk: Node3D, mb
 		ladders.resize(nl)
 		kiosks.resize(nk)
 		kiosk_centers.resize(nk)
+		_signs.resize(ns)        # (the thrown-away stall's STREET FOOD sign too)
 		_make_shop_block(mb, bb, body, c, idx)
 	elif _shop_type(idx) != "":
 		_make_shop_block(mb, bb, body, c, idx)

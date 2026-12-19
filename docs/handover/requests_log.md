@@ -195,3 +195,9 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-18) "Need extra security, add a password" (for the hidden studio tools) -> password asked after the 10 taps; only a salted hash in the code, typing hidden, 3 wrong tries lock it for 2 minutes. The password itself is not in the repo.
 - (2026-12-18) "ok ready to build" -> 0.14.3 (1403) bumped with release notes; Vikas runs Actions -> Build Wildmap -> Run workflow.
 - (2026-12-18) "Next version: add the engine where the user can build missions; also a small holiday-land island, plan later" -> noted for the version after 0.14.3 (open_items 'Next version'). Mission Maker starts after the 0.14.3 build has run; island waits for his plan.
+- (2026-12-19) Screenshots + "how do small games look real?" -> answered. "Big special bridge with a beach view (Port Marlin) and a bridge where the road sits on the water blocking it" -> all 28 roads-on-water became bridges, Port Marlin coast road is a white suspension bridge.
+- (2026-12-19) "Bathing with clothes on" -> towels in shower/bath scenes. "Home uses the same 3-cubicle restroom; small WC but big room; door never closes, player walks through it" -> 3 toilet scenes by place, doors that open and shut.
+- (2026-12-19) "Sam sat on the road; NPCs walk into walls; I pass through kids and parents; food stall marked where there's none" -> fixed.
+- (2026-12-19) "Tattoo anywhere with a pointer (up/down, rotate me), try first, rotate the tattoo; also in character creation; laser removal" -> done.
+- (2026-12-19) "UN outfit fit: hands, canvas shoe shows foot; can't see the try-on, shopkeeper blocks" -> blockers hidden during try-on, shoe gaps no longer skin.
+- (2026-12-19) "No changing rooms; every WC lets you change to inners/swimwear and back to the clothes you wore, nothing else" -> done.

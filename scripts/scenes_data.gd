@@ -465,8 +465,20 @@ const SCENES := {
 	"toilet": {"set": "restroom", "time": "indoor", "cast": ["you"],
 		"actors": [[0, Vector3(-0.45, 0, 1.2), 180, "walk", ""]],
 		"shots": [[0.0, Vector3(1.8, 1.7, 2.6), Vector3(1.5, 1.65, 2.2), Vector3(-0.45, 1.0, -1.2)], [0.62, Vector3(-1.2, 1.9, 2.7), Vector3(-0.9, 1.85, 2.4), Vector3(2.5, 1.1, 0.8)]],
-		"beats": [[0.02, 0, "move_to", Vector3(-0.45, 0, -2.0)], [0.24, 0, "hide", ""], [0.42, -1, "sound", "flush"], [0.6, 0, "show", ""], [0.61, 0, "place", Vector3(2.3, 0, 0.8)], [0.62, 0, "turn", -90], [0.64, 0, "hold", "cook"]],
+		"beats": [[0.02, 0, "move_to", Vector3(-0.45, 0, -2.0)], [0.22, -1, "door", Vector2(0, 0)], [0.26, 0, "hide", ""], [0.4, -1, "sound", "flush"], [0.52, 0, "show", ""], [0.53, -1, "door", Vector2(0, -95)], [0.6, 0, "place", Vector3(2.3, 0, 0.8)], [0.62, 0, "turn", -90], [0.64, 0, "hold", "cook"]],
 		"lines": [[-1, "Restroom."], [-1, "Flush."], [-1, "Hands washed."]]},
+	# Public WC hut (the small ones on the map): seen from outside.
+	"toilet_hut": {"set": "wc_hut", "time": "day", "cast": ["you"],
+		"actors": [[0, Vector3(1.6, 0, 2.4), 200, "walk", ""]],
+		"shots": [[0.0, Vector3(3.2, 1.7, 3.6), Vector3(2.9, 1.65, 3.2), Vector3(0.0, 1.1, -1.0)]],
+		"beats": [[0.02, 0, "move_to", Vector3(0.0, 0, -0.35)], [0.17, -1, "door", Vector2(0, -100)], [0.2, 0, "move_to", Vector3(0.0, 0, -2.0)], [0.3, -1, "door", Vector2(0, 0)], [0.33, 0, "hide", ""], [0.45, -1, "sound", "flush"], [0.58, -1, "door", Vector2(0, -100)], [0.6, 0, "show", ""], [0.6, 0, "place", Vector3(0.0, 0, -0.4)], [0.61, 0, "move_to", Vector3(0.95, 0, -0.3)], [0.68, -1, "door", Vector2(0, 0)], [0.74, 0, "turn", 0], [0.76, 0, "hold", "cook"]],
+		"lines": [[-1, "In you go."], [-1, "Flush."], [-1, "Hands washed at the basin."]]},
+	# At home: into your bathroom, the door shuts behind you; after, hands at the sink.
+	"toilet_home": {"set": "washroom", "time": "indoor", "cast": ["you"],
+		"actors": [[0, Vector3(-2.1, 0, 3.2), 180, "walk", ""]],
+		"shots": [[0.0, Vector3(1.7, 1.9, -1.9), Vector3(1.4, 1.85, -1.5), Vector3(-2.1, 1.1, 2.0)], [0.55, Vector3(0.6, 1.7, -0.4), Vector3(0.9, 1.65, -0.1), Vector3(2.85, 1.1, 1.0)]],
+		"beats": [[0.0, -1, "door", Vector2(0, -100)], [0.02, 0, "move_to", Vector3(-2.1, 0, 1.6)], [0.18, -1, "door", Vector2(0, 0)], [0.2, 0, "move_to", Vector3(2.0, 0, 1.0)], [0.34, 0, "hide", ""], [0.4, -1, "sound", "flush"], [0.54, 0, "show", ""], [0.55, 0, "place", Vector3(2.35, 0, 1.0)], [0.56, 0, "turn", -90], [0.58, 0, "hold", "cook"]],
+		"lines": [[-1, "Your own bathroom."], [-1, "Flush."], [-1, "Hands washed."]]},
 	# ---------------------------------------------------------------- VI Games Playhouse (one per game)
 	"ph_arcade": {"set": "playhouse", "time": "indoor", "cast": ["you", "kid", "kid"],
 		"actors": [[0, Vector3(-6.2, 0, -4.4), 0, "idle", ""], [1, Vector3(-5.4, 0, -3.5), -30, "idle", ""], [2, Vector3(-7.0, 0, -3.4), 30, "idle", ""]],

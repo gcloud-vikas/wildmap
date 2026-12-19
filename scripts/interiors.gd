@@ -740,7 +740,8 @@ func _washroom_menu() -> void:
 			main.people.scene("shower", "", [], func():
 				main.life.energy = minf(100.0, main.life.energy + 15.0)
 				main.ui.toast("Fresh and clean"))},
-		main.life.toilet_row(),
+		main.life.toilet_row("home"),
+		main.life.swim_change_rows()[0],
 		{"label": "Bubble bath", "sub": "Relax: energy back", "call": func():
 			main.dialog.close()
 			main.people.scene("bath", "", [], func():
@@ -1144,6 +1145,7 @@ func _cafe_menu() -> void:
 		main.life.fridge += 1
 		main.ui.toast("Meal packed for your fridge")})
 	rows.append(main.life.toilet_row())
+	rows.append_array(main.life.swim_change_rows())
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open(place.get("name", "Café"), rows, "")
 
@@ -1195,6 +1197,7 @@ func _pub_menu() -> void:
 				main.life.energy = minf(100.0, main.life.energy + (10.0 if item[0] == "Soda" else 15.0))
 				main.ui.toast("Cheers!")})
 	rows.append(main.life.toilet_row())
+	rows.append_array(main.life.swim_change_rows())
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open(place.get("name", "Pub"), rows, "")
 
@@ -1249,7 +1252,7 @@ func _build_mall() -> void:
 		["GLAMOUR SALON", Color("ec407a"), Vector3(-21.9, 0, 6), Vector3.RIGHT, func(): main.avatar.open("Glamour Salon", 30, Callable(), "hair")],
 		["FRESHMART", Color("2e7d32"), Vector3(21.9, 0, -6), Vector3.LEFT, _grocery_menu],
 		["BEAN CAFE", Color("5d4037"), Vector3(21.9, 0, 6), Vector3.LEFT, _cafe_menu],
-		["RESTROOMS", Color("0277bd"), Vector3(-13, 0, -16.9), Vector3.BACK, func(): main.dialog.open("Restrooms", [main.life.toilet_row(), {"label": "Close", "call": func(): main.dialog.close()}], "")],
+		["RESTROOMS", Color("0277bd"), Vector3(-13, 0, -16.9), Vector3.BACK, func(): main.dialog.open("Restrooms", [main.life.toilet_row()] + main.life.swim_change_rows() + [{"label": "Close", "call": func(): main.dialog.close()}], "")],
 		["FOOD COURT", Color("ef6c00"), Vector3(21.9, U, -4), Vector3.LEFT, _food_court],
 		["GIFT SHOP", Color("ad1457"), Vector3(-2, U, 16.9), Vector3.FORWARD, _gift_menu],
 		["STARLIGHT CINEMA", Color("1a237e"), Vector3(-15, U, -16.9), Vector3.BACK, _cinema_menu],

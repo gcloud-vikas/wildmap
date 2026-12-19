@@ -12,10 +12,10 @@ Sound effects, all made in code at start-up (no audio files): gunshots, punches,
 
 Functions: `_ready`, `_mdb`, `next_station`, `scene_music`, `sting`, `_db`, `at`, `ui`, `talk`, `shot`, `ambulance`, `_process`, `_update_siren`, `_update_menu_music`, `_update_radio`, `_loop`, `_update_music`, `_update_ambience`, `_wav`, `_buf`, `_generate_all`, `_exit_tree`, `_generate_music`, `_wav16`, `_shot`, `_punch`, `_horn`, `_siren_wail`, `_hilo`, `_note`, `_ringtone`, `_ringback`, `_notify`, `_engine_loop`, `_rotor`, `_flush`, `_bark`, `_jet`, `_splash`, `_bird`, `_gravel_loop`, `_screech_loop`, `_city_loop`, `_waves_loop`, `_babble`, `_reson`
 
-### scripts/avatar.gd (682 lines)
+### scripts/avatar.gd (810 lines)
 Avatar creator: pick skin, hair, clothes and build. Live preview on the player.
 
-Functions: `un_female`, `un_slot`, `un_owns`, `un_worn`, `un_colour`, `_set_worn`, `un_wear`, `un_take_off`, `un_set_colour`, `_un_clear`, `un_menu`, `_un_item_menu`, `_un_open`, `current_look`, `_base_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `_swim_pieces`, `worn_swim`, `is_swim_outfit`, `look_in`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`, `ink_menu`, `_ink_spot`, `_ink_turn`, `_ink_clear_try`, `_ink_open`
+Functions: `un_female`, `un_slot`, `un_owns`, `un_worn`, `un_colour`, `_set_worn`, `un_wear`, `un_take_off`, `un_set_colour`, `_un_clear`, `un_menu`, `_un_item_menu`, `_un_open`, `current_look`, `_base_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `_swim_pieces`, `worn_swim`, `is_swim_outfit`, `look_in`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`, `ink_menu`, `ink_free`, `_free_done`, `_show_pointer`, `_ink_spot`, `_ink_turn`, `_ink_clear_try`, `_ink_open`
 
 ### scripts/beach_party.gd (148 lines)
 Night beach party at Sunny Bay: a bonfire, coloured lights and people dancing from 8pm to 2am. Walk up to the fire to dance (and slow dance with your partner if they came with you).
@@ -42,7 +42,7 @@ Drivable low-poly car. Built entirely in code: no model or texture files. Drives
 
 Functions: `_ready`, `_body_mesh`, `_build_bike`, `_lights`, `set_indicator`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
 
-### scripts/city_gen.gd (798 lines)
+### scripts/city_gen.gd (800 lines)
 Procedural city. Everything is generated from a seed, so the map costs almost no storage: the same seed always gives the same city.
 
 Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material`, `_flat`, `_add_mesh`, `_add_col`, `_make_ground`, `_make_roads`, `gang_at`, `block_index`, `block_center_of`, `has_block`, `on_street`, `city_half`, `_make_block`, `_make_park`, `_make_hospital`, `_make_police`, `_pb`, `_make_school`, `_make_playhouse`, `_compound`, `_slide`, `_swings`, `_bouncy`, `_ballpit`, `_carousel`, `_make_garage`, `_add_kiosk`, `_add_bench`, `_add_tree`, `_add_low_wall`, `_add_rock`, `_shop_type`, `_make_shop_block`, `_make_buildings`, `_add_ladder`, `_make_car_spawns`, `_make_parking_marks`, `_nearest_road_axis`, `_car_xform`
@@ -52,10 +52,10 @@ Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1582 lines)
+### scripts/cutscene.gd (1647 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
-Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_glass`, `_walls`, `_build_set`
+Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_door`, `_glass`, `_walls`, `_build_set`
 
 ### scripts/dev_console.gd (218 lines)
 Developer console (like a browser's console), on while Wildmap is in testing. Every engine and script error and warning is caught as it happens, with the file, line and the script call stack, shown on screen, saved on the phone (so it survives a crash) and added to problem reports. - A small red/amber counter in the top corner when something went wrong; tap it (or Settings -> Developer console) to open the console.
@@ -77,7 +77,7 @@ Tiny visual effects: bullet tracers, muzzle flashes, hit puffs.
 
 Functions: `_ready`, `_mat`, `_spawn`, `tracer`, `blood`, `_process`
 
-### scripts/garment.gd (285 lines)
+### scripts/garment.gd (291 lines)
 Untitled Needleworks clothes made from Vikas's drawings (tools/fashion/fashion_import.py makes fashion/<id>.bin + .png). Each piece is one small skinned mesh worn over the body; its texture is the drawing itself, so it looks exactly like the design. Colours: a hue shift (or a colour wash for white/grey/black pieces) in the shader, so the pattern, stitching and shading stay as drawn.
 
 Functions: `meta`, `exists`, `mesh`, `material`, `tint`, `slot`, `clip_for`, `logo`, `base_look`
@@ -92,12 +92,12 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (1398 lines)
+### scripts/humanoid.gd (1501 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
-Functions: `build`, `_wear`, `_un_patches`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_masks_of`, `bare_zones`, `_tattoos`
+Functions: `build`, `_wear`, `_un_patches`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_free_tattoo`
 
-### scripts/interiors.gd (1512 lines)
+### scripts/interiors.gd (1515 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
 
 Functions: `setup`, `inside`, `enter`, `_spawn_local`, `leave`, `outside_pos`, `_clear`, `fade`, `_indoor_view`, `clamp_inside`, `_flash`, `_size`, `_begin`, `max_cam_dist`, `_box`, `_end`, `_station`, `_label`, `_person`, `_walker`, `_walker_next`, `_diner`, `_upset`, `_update_life`, `_process`, `context_label`, `activate`, `station_pos`, `home_level`, `is_guest`, `_build_home`, `_frosted`, `_washroom_menu`, `_sleep_menu`, `_fridge_menu`, `_wardrobe_menu`, `_laptop_menu`, `_watch_tv`, `_build_hospital`, `_hospital_menu`, `_build_shop`, `_build_life`, `_juice_menu`, `_build_boutique`, `_logo`, `preview_spot`, `_shop_menu`, `_build_cafe`, `_cafe_counter`, `_table`, `_cafe_menu`, `_build_pub`, `_pub_menu`, `_dance_menu`, `_build_mall`, `_shop_front`, `_upper_floor`, `_col_only`, `_ramp`, `_stairs`, `_escalator`, `_update_escalators`, `_gift_menu`, `_grocery_menu`, `_food_court`, `_cinema_menu`
@@ -107,20 +107,20 @@ Part-time jobs (for money and food) and volunteering (for reputation). Each job 
 
 Functions: `setup`, `rows`, `_name`, `start`, `stop`, `_aim`, `_village`, `_nearest`, `_random_house`, `_road_spot`, `_next_fare`, `status_text`, `_physics_process`, `_reach`, `_spawn_items`, `_add_item`, `_aim_item`, `_finish`
 
-### scripts/landmarks.gd (1078 lines)
+### scripts/landmarks.gd (1112 lines)
 Public landmarks: Paradise Beach (the famous tourist beach: sunbathers, swimmers, a snack bar, restrooms), the Island Marina (rent a jet ski or a speedboat) and Wildmap Airport (one flight off the island, in a mission).
 
-Functions: `setup`, `_find_climbs`, `_climb_actions`, `_climb`, `anchor`, `_pt`, `_near`, `actions`, `_build_logo`, `_school_menu`, `_play_menu`, `_update_kids`, `_kid_spot`, `_kid_body`, `_snack_menu`, `_boat_menu`, `launch`, `_checkin`, `_update_families`, `_process`, `_beach_look`, `_lie`, `_towel`, `_add_walker`, `_update_walkers`, `_build_tourists`, `_clear_tourists`, `_prune_walkers`, `_update_village_beaches`, `village_shore`, `_build_village_beach`, `_update_couples`, `_road_here`, `_couple_bump`, `_couple_hit`, `_look_of`, `_update_street_life`, `_tip_busker`, `_buy_hotdog`
+Functions: `setup`, `_find_climbs`, `_climb_actions`, `_climb`, `anchor`, `_pt`, `_near`, `actions`, `_build_logo`, `_school_menu`, `_play_menu`, `_update_kids`, `_kid_spot`, `_kid_body`, `_snack_menu`, `_boat_menu`, `launch`, `_checkin`, `_update_families`, `_process`, `_beach_look`, `_lie`, `_towel`, `_add_walker`, `_update_walkers`, `_build_tourists`, `_clear_tourists`, `_prune_walkers`, `_update_village_beaches`, `village_shore`, `_build_village_beach`, `_update_couples`, `_blocked_ahead`, `_road_here`, `_couple_bump`, `_couple_hit`, `_look_of`, `_update_street_life`, `_tip_busker`, `_buy_hotdog`
 
 ### scripts/legal.gd (59 lines)
 Terms of Use and Privacy Policy, shown in the game. Before the first game the player must agree (asked again whenever POLICY_VERSION goes up). Also readable any time from About. Keep in step with docs/release/*.md.
 
 Functions: `accepted`, `accept`, `show_doc`
 
-### scripts/life.gd (1033 lines)
+### scripts/life.gd (964 lines)
 Everyday life: homes to buy, shops, food, reputation, and (optional) hunger and energy. Also decides what the context button does near these places.
 
-Functions: `setup`, `_build_public_toilets`, `_walkable_home`, `nearest_road_point`, `_build_changing_rooms`, `_changing_menu`, `_village_pos`, `_door`, `_add_home`, `add_boards`, `owned_homes`, `_near`, `actions`, `context_label`, `_short`, `activate`, `_activate_old`, `_buy_menu`, `_home_menu`, `_gun_shop`, `_update_sign`, `map_markers`, `_build_markers`, `_process`, `_label`, `_update_labels_and_vendors`, `_update_refuel`, `_commas`, `on_ate`, `on_drink`, `use_toilet`, `toilet_row`, `too_full`, `spa_menu`, `yoga_menu`, `gym_menu`, `_workout`, `to_save`, `from_save`, `_find_fish_spots`, `fish_label`, `_fish`, `_update_fishing`, `store_outfit`, `home_name`, `reset`
+Functions: `setup`, `_build_public_toilets`, `_walkable_home`, `walk_to_road_ok`, `nearest_road_point`, `swim_change_rows`, `wc_menu`, `_village_pos`, `_door`, `_add_home`, `add_boards`, `owned_homes`, `_near`, `actions`, `context_label`, `_short`, `activate`, `_activate_old`, `_buy_menu`, `_home_menu`, `_gun_shop`, `_update_sign`, `map_markers`, `_build_markers`, `_process`, `_label`, `_update_labels_and_vendors`, `_update_refuel`, `_commas`, `on_ate`, `on_drink`, `use_toilet`, `toilet_row`, `too_full`, `spa_menu`, `yoga_menu`, `gym_menu`, `_workout`, `to_save`, `from_save`, `_find_fish_spots`, `fish_label`, `_fish`, `_update_fishing`, `store_outfit`, `home_name`, `reset`
 
 ### scripts/lights.gd (93 lines)
 Night lighting: street lamp heads glow everywhere (one MultiMesh for the whole island), a few real lights follow the lamps nearest to you, and the vehicle you drive gets real headlights. Cheap enough for phones.
@@ -132,10 +132,10 @@ The real brand logos as flat pictures, so they look exactly like the artwork eve
 
 Functions: `material`, `quad`
 
-### scripts/main.gd (841 lines)
+### scripts/main.gd (872 lines)
 Wildmap entry point. Builds the world, player, people, camera, controls, phone, sky and saves, and runs cheats.
 
-Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `_new_game_profile`, `_new_game_look`, `preview_avatar`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`, `_on_back`
+Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `_new_game_profile`, `_new_game_look`, `preview_avatar`, `_hide_between`, `_unhide_between`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`, `_on_back`
 
 ### scripts/menu.gd (216 lines)
 Home screen (over a slow camera flight around the city) and the pause menu.
@@ -172,7 +172,7 @@ Local multiplayer over Wi-Fi or a phone hotspot (no internet needed). One phone 
 
 Functions: `online`, `_ready`, `nearby_ok`, `_nearby`, `_nearby_ready`, `host_nearby`, `look_nearby`, `join_nearby`, `local_ip`, `host`, `join`, `leave`, `start_listening`, `stop_listening`, `_process`, `_on_peer_connected`, `_on_peer_disconnected`, `_remove_player`, `_hello`, `_hello_to`, `_intro`, `_state`, `_clock`, `_animate_remote`, `where`, `nearest_player`, `is_friend`, `is_partner`, `player_menu`, `ask`, `_req`, `_req_yes`, `_req_no`, `_do`, `_add_close`, `_set_partner`, `_broke_up`, `_gift_menu`, `_gift`, `_selfie`, `_selfie_too`, `_together`, `_moment`, `_share`, `_ask_partner`, `_partner_yes`, `teleport_to`, `to_save`, `from_save`, `room_menu`
 
-### scripts/npc.gd (433 lines)
+### scripts/npc.gd (449 lines)
 A person in the street: civilian, cop or gang member. Civilians walk the pavements, cross streets and flee from danger. Cops and gang members chase, fight and shoot. Anyone can be fought or escaped.
 
 Functions: `setup`, `is_dead`, `start_wander`, `_roam_point`, `_check_stuck`, `_wet`, `attack`, `flee_from`, `take_damage`, `_die`, `_corner_pos`, `_next_wander_goal`, `_line_of_sight`, `_physics_process`, `_do_attack`, `flee_from_hurt`, `_line_blocked`, `_try_step`
@@ -182,7 +182,7 @@ Spawns and directs everyone in the streets: pedestrians, cops, gangs. Also handl
 
 Functions: `_ready`, `npcs`, `hostiles`, `cheat`, `_look`, `_make_look`, `spawn`, `_random_corner_near`, `_road_point_around`, `set_wanted`, `on_gunshot`, `on_player_attack`, `_gang_war`, `on_npc_killed`, `on_lost_target`, `_drop`, `reset_after_death`, `_warm_looks`, `prewarm`, `_physics_process`, `_update_villagers`, `_update_turf`, `_update_cops`, `_update_ambush`, `_point_near_player`, `start_event`, `_check_event`, `_update_pickups`, `_update_car_hits`, `crowd_target`, `raining`, `_pick_role`
 
-### scripts/people.gd (1245 lines)
+### scripts/people.gd (1263 lines)
 The people of Wildmap: story characters, friends, relatives and people you can date. Tracks who you know (Contacts), how close you are, partners, living together, birthdays, gifts and memories; puts people in the world at their hangouts; lets them follow you (on foot, in cars, indoors); and does the moments: chat, hug, hold hands, slow dance, kiss, selfies, dates. On screen romance stays at hugs, holding hands, dancing and kissing.
 
 Functions: `setup`, `_new_rel`, `reset`, `to_save`, `from_save`, `id_for_name`, `name_of`, `is_female`, `day`, `know`, `add_close`, `remember`, `message`, `unread`, `partner_id`, `partners`, `home_partners`, `scene`, `sleep_look`, `SD_has`, `parents_of`, `number_of`, `look_of`, `whereabouts`, `home_activity`, `hangout`, `_spawn`, `_despawn`, `node_of`, `_ground`, `_process`, `_update_hangouts`, `nearest`, `context_label`, `activate`, `_meet`, `_hearts`, `talk_menu`, `_limit`, `_chat`, `_compliment`, `_gift_menu`, `_give`, `ignored_invite`, `_check_neglect`, `break_up`, `_ask_out`, `_move_in`, `_doy`, `_make_dog`, `_dog_stride`, `_update_dog`, `moment`, `_play_both`, `follow`, `stop_follow`, `is_following`, `_update_followers`, `bring_followers`, `_new_day`, `_hourly`, `together`, `bedtime_lines`, `good_morning_together`
@@ -222,7 +222,7 @@ A solid body for scenery people (street couples): you bump into them, and a punc
 
 Functions: `take_damage`
 
-### scripts/scenes_data.gd (876 lines)
+### scripts/scenes_data.gd (888 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
 Functions: `choice_scene`, `scene_for`
@@ -257,10 +257,10 @@ Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`
 
-### scripts/terrain.gd (2793 lines)
+### scripts/terrain.gd (3021 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
-Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_build_corner_arcs`, `_blend_road_height`, `_walk_arm`, `_add_arc`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_index`, `_add_bridge`, `_suspension`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
+Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_bridge_wet_runs`, `_build_corner_arcs`, `_blend_road_height`, `_walk_arm`, `_add_arc`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_style`, `big_bridge_index`, `_add_bridge`, `_bridge_cols`, `_suspension`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
 
 ### scripts/text_input.gd (63 lines)
 A small on-screen box for typing a line of text (the phone's keyboard pops up on Android). ask(title, current, done(text)).
@@ -349,7 +349,7 @@ Dumps the bare body's boxes (rest pose) for tools/fashion_import.py.
 ### tests/bounce_test.gd (22 lines)
 The trampoline scene really bounces you (actor height changes).
 
-### tests/bridge_shot.gd (37 lines)
+### tests/bridge_shot.gd (44 lines)
 Pictures of the big suspension bridge (west main road).
 
 ### tests/bridge_spans.gd (29 lines)
@@ -359,6 +359,9 @@ Lists bridge spans (runs of bridge segments) by length.
 
 ### tests/call_test.gd (41 lines)
 After a mission the next job's giver rings: a real "Incoming call" you can answer, not a "...is calling" note. Finish the first mission, close the "Mission complete" box, and check the call screen appears and can be answered.
+
+### tests/causeway_audit.gd (37 lines)
+Roads that run over water on an embankment instead of a bridge (block the river / sea). Lists each stretch: start, end, length.
 
 ### tests/cave_probe.gd (15 lines)
 
@@ -414,6 +417,9 @@ Indoor people have life: mall shoppers walk, diners eat, shopkeepers greet you, 
 
 ### tests/indoor_view_test.gd (78 lines)
 Inside any place you must never see the sea or the sky, and the try-on camera must stay inside the room so you can see yourself. For each room: stand at every station (wardrobe, shop counters...), open the try-on preview, check the camera is inside the walls, the sea is hidden and the backdrop is a plain colour. Saves one picture per room.
+
+### tests/ink_free_shot.gd (43 lines)
+Tattoo anywhere: the pointer and the tried-on tattoo at a few heights / turns; then buys one and checks it stays (and a top over it hides it).
 
 ### tests/ink_mask_test.gd (46 lines)
 Tattoos are cut by what covers the skin: a bikini band over the shoulder blade hides the part under it, a tank top hides the collarbone, bare skin shows everything. Also times the mask work.
@@ -502,7 +508,7 @@ Per-system CPU time while driving (each system's _process/_physics_process is ca
 
 ### tests/quit_probe.gd (7 lines)
 
-### tests/reach_audit.gd (193 lines)
+### tests/reach_audit.gd (211 lines)
 Whole-island check that every door and entrance can actually be used: - BLOCKED: something solid (lamp post, tree, rock, kiosk, wall...) stands in the 3 m in front of the door - STEP: the door is well above or below the ground in front of it (a house on a slope with no steps) - CLIMB: the way from the door to the nearest road is too steep to walk,
 
 ### tests/reach_pics.gd (44 lines)
@@ -556,7 +562,7 @@ Needleworks store: shopkeeper and mannequins facing, close-ups of the clothes.
 ### tests/studio_lock_test.gd (41 lines)
 Studio tools (developer console switch): 10 taps on the Developer options title ask for the password; a wrong one doesn't unlock, the right one does. The password is not in this file: STUDIO_PW env var (skips that check if unset).
 
-### tests/swim_choice_test.gd (98 lines)
+### tests/swim_choice_test.gd (99 lines)
 Your own swimwear: save a swimwear outfit, pick it at the wardrobe ("Swimwear underneath"), jump in the sea: you swim in it; back on land you are in your clothes again. Non-swim outfits can't be picked.
 
 ### tests/swim_npc.gd (38 lines)

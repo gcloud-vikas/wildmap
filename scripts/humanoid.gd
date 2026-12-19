@@ -45,6 +45,7 @@ var _cur := {}
 var _hips_off := Vector3.ZERO
 var _held_item: MeshInstance3D
 var _last_skin := {}
+var cur_skin := {}          # boxes of this body (tattoo placement picks on them)
 static var _skin_cache := {}
 var _seed := 0.0
 
@@ -89,7 +90,8 @@ func build(look: Dictionary) -> void:
 		_un_patches(look)
 	for gp in garments:
 		_wear(String(gp[0]), int(gp[1]) if gp.size() > 1 else 0, float(look.get("width", 1.0)), global_rest, Garment.clip_for(String(gp[0]), garments))
-	_tattoos(look, _skin_cache.get(key, {}), garments)
+	cur_skin = _skin_cache.get(key, {})
+	_tattoos(look, cur_skin, garments)
 
 	var ba := BoneAttachment3D.new()
 	ba.bone_name = "la_r"
@@ -1275,7 +1277,7 @@ func _target_pose() -> Array:
 # ---------------------------------------------------------------- tattoos
 # Each tattoo is a small picture on the skin, on its bone, shown only where
 # the skin is bare (clothes and Needleworks pieces cover it).
-const TATTOO_BONES := ["chest", "spine", "ua_l", "ua_r", "la_l", "la_r", "sh_l", "sh_r"]
+const TATTOO_BONES := ["chest", "spine", "ua_l", "ua_r", "la_l", "la_r", "sh_l", "sh_r", "hips", "th_l", "th_r"]
 const MASK_N := 16
 
 
@@ -1285,55 +1287,132 @@ const MASK_N := 16
 # sits just above the outermost skin. [mask bytes, position, rot_y, share shown]
 static func _ink_masks(rec: Array, skin: Color, dims: Dictionary) -> Dictionary:
 	var out := {}
-	var skins := [skin, skin.darkened(0.1), skin.darkened(0.15), skin.darkened(0.25)]
 	for sp in Tattoo.SPOTS:
 		var sid: String = sp[0]
-		var bone: String = sp[2]
-		var size: float = sp[4]
 		var pl: Array = Tattoo.place(sid, dims)
-		var pos: Vector3 = pl[0]
-		var bs := Basis(Vector3.UP, float(pl[1]))
-		var n := bs * Vector3(0, 0, 1)
-		var u := bs * Vector3(1, 0, 0)
-		var v := Vector3.UP
-		var mask := PackedByteArray()
-		mask.resize(MASK_N * MASK_N)
-		var shown := 0
-		var outer := -9.0
-		for j in MASK_N:
-			for i in MASK_N:
-				var c := pos + u * ((i + 0.5) / MASK_N - 0.5) * size + v * (0.5 - (j + 0.5) / MASK_N) * size
-				var best := -9.0
-				var best_col := Color.BLACK
-				for b in rec:
-					if b[0] != bone:
-						continue
-					var bc: Vector3 = b[1]
-					var hs: Vector3 = (b[2] as Vector3) * 0.5
-					var d := c - bc
-					# Inside the box across the face (the two directions along the skin)?
-					var t1 := absf(d.dot(u)) <= absf((hs * u.abs()).length()) + 0.0005
-					var t2 := absf(d.y) <= hs.y + 0.0005
-					if not (t1 and t2):
-						continue
-					var o: float = bc.dot(n) + (hs * n.abs()).length()
-					if o > best:
-						best = o
-						best_col = b[3]
-				var ok := false
-				if best > -9.0:
-					for sc in skins:
-						if best_col.is_equal_approx(sc):
-							ok = true
-							break
-				if ok:
-					shown += 1
-					outer = maxf(outer, best)
-				mask[j * MASK_N + i] = 255 if ok else 0
-		if outer > -9.0:
-			# Ink right on the outermost skin, a hair above it.
-			pos += n * (outer + 0.0025 - pos.dot(n))
-		out[sid] = [mask, pos, float(pl[1]), float(shown) / (MASK_N * MASK_N)]
+		out[sid] = _mask_one(rec, skin, sp[2], pl[0], Basis(Vector3.UP, float(pl[1])), sp[4])
+		out[sid].insert(2, float(pl[1]))        # [mask, pos, rot_y, share shown]
+	return out
+
+
+# One tattoo square on a bone: pos (bone space), bs (its face: x across, y up,
+# z out of the skin), size. [mask bytes, position on the skin, share shown]
+static func _mask_one(rec: Array, skin: Color, bone: String, pos: Vector3, bs: Basis, size: float) -> Array:
+	var skins := [skin, skin.darkened(0.1), skin.darkened(0.15), skin.darkened(0.25)]
+	var n := bs * Vector3(0, 0, 1)
+	var u := bs * Vector3(1, 0, 0)
+	var v := bs * Vector3(0, 1, 0)
+	var mask := PackedByteArray()
+	mask.resize(MASK_N * MASK_N)
+	var shown := 0
+	var outer := -9.0
+	for j in MASK_N:
+		for i in MASK_N:
+			var c := pos + u * ((i + 0.5) / MASK_N - 0.5) * size + v * (0.5 - (j + 0.5) / MASK_N) * size
+			var best := -9.0
+			var best_col := Color.BLACK
+			for b in rec:
+				if b[0] != bone:
+					continue
+				var bc: Vector3 = b[1]
+				var hs: Vector3 = (b[2] as Vector3) * 0.5
+				var d := c - bc
+				# Inside the box across the face (the two directions along the skin)?
+				var t1 := absf(d.dot(u)) <= absf((hs * u.abs()).length()) + 0.0005
+				var t2 := absf(d.dot(v)) <= absf((hs * v.abs()).length()) + 0.0005
+				if not (t1 and t2):
+					continue
+				var o: float = bc.dot(n) + (hs * n.abs()).length()
+				if o > best:
+					best = o
+					best_col = b[3]
+			var ok := false
+			if best > -9.0:
+				for sc in skins:
+					if best_col.is_equal_approx(sc):
+						ok = true
+						break
+			if ok:
+				shown += 1
+				outer = maxf(outer, best)
+			mask[j * MASK_N + i] = 255 if ok else 0
+	var p2 := pos
+	if outer > -9.0:
+		# Ink right on the outermost skin, a hair above it.
+		p2 += n * (outer + 0.0025 - pos.dot(n))
+	return [mask, p2, float(shown) / (MASK_N * MASK_N)]
+
+
+# A tattoo placed anywhere (Ink Studio pointer): [design, ink, bone, x, y, z,
+# yaw, rot (deg, turned in the skin's plane), size]. Its face basis.
+static func free_basis(d: Array) -> Basis:
+	return Basis(Vector3.UP, float(d[6])) * Basis(Vector3(0, 0, 1), deg_to_rad(float(d[7])))
+
+
+static func free_mask(info: Dictionary, d: Array) -> Array:
+	if not info.has("cmask"):
+		info["cmask"] = {}
+	var k := var_to_str(d.slice(2))
+	if not info.cmask.has(k):
+		if info.cmask.size() > 60:
+			info.cmask.clear()
+		info.cmask[k] = _mask_one(info.get("rec", []), info.get("skin", Color.WHITE), String(d[2]), Vector3(float(d[3]), float(d[4]), float(d[5])), free_basis(d), float(d[8]))
+	return info.cmask[k]
+
+
+# Where a line from `from` toward `to` (world) first meets this body's skin
+# boxes: {bone, pos (bone space), yaw, world, normal} or {} (missed, or a top /
+# bottom face, which can't take a tattoo).
+func pick_skin(from: Vector3, to: Vector3) -> Dictionary:
+	var rec: Array = cur_skin.get("rec", [])
+	var dirw := (to - from).normalized()
+	var best_t := INF
+	var out := {}
+	for b in rec:
+		var bi: int = _idx.get(String(b[0]), -1)
+		if bi < 0:
+			continue
+		var bt: Transform3D = skel.global_transform * skel.get_bone_global_pose(bi)
+		var inv := bt.affine_inverse()
+		var o: Vector3 = inv * from
+		var dl: Vector3 = (inv.basis * dirw)
+		var c: Vector3 = b[1]
+		var hs: Vector3 = (b[2] as Vector3) * 0.5
+		var tmin := -INF
+		var tmax := INF
+		var axis := -1
+		var sgn := 0.0
+		var ok := true
+		for ax in 3:
+			var oo: float = o[ax] - c[ax]
+			if absf(dl[ax]) < 1e-6:
+				if absf(oo) > hs[ax]:
+					ok = false
+					break
+				continue
+			var t1: float = (-hs[ax] - oo) / dl[ax]
+			var t2: float = (hs[ax] - oo) / dl[ax]
+			var s1 := -1.0
+			if t1 > t2:
+				var tt := t1
+				t1 = t2
+				t2 = tt
+				s1 = 1.0
+			if t1 > tmin:
+				tmin = t1
+				axis = ax
+				sgn = s1
+			tmax = minf(tmax, t2)
+		if not ok or tmin > tmax or tmin < 0.0 or axis < 0:
+			continue
+		if tmin < best_t:
+			var nl := Vector3.ZERO
+			nl[axis] = sgn
+			if absf(nl.y) > 0.5:
+				continue
+			best_t = tmin
+			var hl: Vector3 = o + dl * tmin
+			out = {"bone": String(b[0]), "pos": hl, "yaw": atan2(nl.x, nl.z), "world": bt * hl, "normal": (bt.basis * nl).normalized()}
 	return out
 
 
@@ -1376,6 +1455,9 @@ func _tattoos(look: Dictionary, skin_info: Dictionary, garments: Array) -> void:
 	# an open back leaves it showing). The ink is under them, on the skin.
 	var zones: Dictionary = (skin_info.get("zones", {}) as Dictionary).duplicate()
 	for sid in tt:
+		if String(sid).begins_with("x"):
+			_free_tattoo(String(sid), tt[sid], skin_info)
+			continue
 		var sp: Array = Tattoo.spot(String(sid))
 		if sp.is_empty() or not zones.get(sp[3], false) or not masks.has(sid):
 			continue
@@ -1396,3 +1478,24 @@ func _tattoos(look: Dictionary, skin_info: Dictionary, garments: Array) -> void:
 		q.rotation.y = mk[2]
 		q.name = "tattoo_" + String(sid)
 		at.add_child(q)
+
+
+func _free_tattoo(sid: String, d: Array, skin_info: Dictionary) -> void:
+	if d.size() < 9 or not _idx.has(String(d[2])):
+		return
+	var mk: Array = free_mask(skin_info, d)
+	if float(mk[2]) <= 0.0:
+		return
+	var at := BoneAttachment3D.new()
+	at.bone_name = String(d[2])
+	skel.add_child(at)
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(float(d[8]), float(d[8]))
+	q.mesh = qm
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	q.material_override = Tattoo.material(String(d[0]), int(d[1]), mk[0], MASK_N)
+	q.position = mk[1]
+	q.basis = free_basis(d)
+	q.name = "tattoo_" + sid
+	at.add_child(q)

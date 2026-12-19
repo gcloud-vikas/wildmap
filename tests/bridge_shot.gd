@@ -15,6 +15,13 @@ func _process(_d):
 		main = get_tree().current_scene
 		return
 	if f == 5:
+		# --views=fx,fy,fz,tx,ty,tz;...  (default: the west bridge)
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--views="):
+				views = []
+				for part in a.substr(8).split(";"):
+					var v := part.split(",")
+					views.append([Vector3(float(v[0]), float(v[1]), float(v[2])), Vector3(float(v[3]), float(v[4]), float(v[5]))])
 		main.menu.home_active = false
 		main.exit_menu()
 		main.papps.set_airplane(true)

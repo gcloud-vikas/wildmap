@@ -502,6 +502,18 @@ func hangout(id: String):
 	r.seed = hash("%s:%d" % [id, main.game_day])
 	var ang := r.randf() * TAU
 	var q: Vector3 = (p as Vector3) + Vector3(cos(ang), 0, sin(ang)) * r.randf_range(9.0, 15.0)
+	# Never on a street or road (and in the city, close by on the pavement):
+	# try other spots, else right at the place.
+	var hc: float = main.world.city_half()
+	var in_city: bool = absf(p.x) < hc + 20.0 and absf(p.z) < hc + 20.0
+	for k in 10:
+		var bad: bool = main.world.on_street(q.x, q.z) if in_city else main.terrain.on_road(q.x, q.z)
+		if not bad:
+			break
+		ang = r.randf() * TAU
+		q = (p as Vector3) + Vector3(cos(ang), 0, sin(ang)) * (r.randf_range(1.5, 4.0) if in_city else r.randf_range(9.0, 15.0))
+		if k == 9:
+			q = p
 	# Never stand in the sea: step back toward the spot until it's dry.
 	for i in 6:
 		if not main.terrain.is_water(q.x, q.z):
@@ -587,7 +599,13 @@ func _update_hangouts() -> void:
 				1:
 					hm.hold("phone")
 				2:
-					hm.mode = "sit_ground"
+					# Sit on the grass only out of town (never on a street,
+					# a pavement or a road).
+					var hc2: float = main.world.city_half()
+					if (absf(h.x) > hc2 + 20.0 or absf(h.z) > hc2 + 20.0) and not main.terrain.on_road(h.x, h.z) and not main.terrain.is_water(h.x, h.z):
+						hm.mode = "sit_ground"
+					else:
+						hm.hold("phone")
 				3:
 					hm.hold("eat")
 				4:

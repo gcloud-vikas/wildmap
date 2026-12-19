@@ -111,6 +111,7 @@ func _roam_point() -> Vector3:
 var _best_d := 1e9
 var _stuck_t := 0.0
 var _stuck_n := 0
+var _wall_t := 0.0
 
 
 func _check_stuck(d: float, delta: float) -> void:
@@ -331,6 +332,21 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor() and is_on_wall() and hv.length() > 0.5:
 		_try_step(hv, delta)
+	# Walking into a wall and not getting anywhere: turn away from it within
+	# about half a second (instead of standing pressed against it).
+	if state == "wander" and hv.length() > 0.5 and is_on_wall() and get_real_velocity().length() < 0.4:
+		_wall_t += delta
+		if _wall_t > 0.5:
+			_wall_t = 0.0
+			var wn := get_wall_normal()
+			wn.y = 0.0
+			_dir = -_dir
+			_next_wander_goal()
+			if wn.length() > 0.1 and (_goal - global_position).dot(wn) < 0.0:
+				# the new goal is still through the wall: walk away from it first
+				_goal = global_position + wn.normalized() * 3.0 + Vector3(wn.z, 0, -wn.x).normalized() * _rng.randf_range(-3.0, 3.0)
+	else:
+		_wall_t = 0.0
 
 	human.rotation.y = facing
 	var hs := hv.length()

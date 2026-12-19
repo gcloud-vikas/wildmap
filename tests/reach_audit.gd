@@ -103,24 +103,17 @@ func _check(t: Array) -> void:
 		issues.append("STEP %.1f m between door and ground" % (door.y - gy))
 	# Walk to the nearest road.
 	if not in_city:
-		var rp := _nearest_road(front_pt)
-		var dist := Vector2(rp.x - front_pt.x, rp.z - front_pt.z).length()
-		if dist > 2.0:
-			var steps := int(dist)
-			var prev := gy
-			var worst := 0.0
-			var wet := false
-			for k in range(1, steps + 1):
-				var q := front_pt.lerp(rp, float(k) / steps)
-				var h := _ground(q.x, q.z)
-				worst = maxf(worst, absf(h - prev) / (dist / steps))
-				if h < main.terrain.SEA + 0.1 and not main.terrain.on_road(q.x, q.z):
-					wet = true
-				prev = h
-			if worst > 1.5:
-				issues.append("CLIMB: slope %.0f%% on the way to the road (%.0f m)" % [worst * 100.0, dist])
-			if wet:
-				issues.append("WATER between door and road (%.0f m)" % dist)
+		# the nearest road on land, or (an island, a pond) a bridge: either way is fine
+		var best_iss: Array = []
+		for allow_bridge in [false, true]:
+			var rp := _nearest_road(front_pt, allow_bridge)
+			var iss := _walk_issues(front_pt, gy, rp)
+			if iss.is_empty():
+				best_iss = []
+				break
+			if not allow_bridge:
+				best_iss = iss
+		issues.append_array(best_iss)
 	if not issues.is_empty():
 		bad += 1
 		var line := "%s at (%.0f, %.0f, %.0f) facing (%.2f, %.2f): %s" % [name, door.x, door.y, door.z, fr.x, fr.z, "; ".join(issues)]
@@ -159,10 +152,35 @@ func _blocker(space, door: Vector3, fr: Vector3) -> String:
 	return ""
 
 
-func _nearest_road(p: Vector3) -> Vector3:
+func _walk_issues(front_pt: Vector3, gy: float, rp: Vector3) -> Array:
+	var issues := []
+	var dist := Vector2(rp.x - front_pt.x, rp.z - front_pt.z).length()
+	if dist > 2.0:
+		var steps := int(dist)
+		var prev := gy
+		var worst := 0.0
+		var wet := false
+		for k in range(1, steps + 1):
+			var q := front_pt.lerp(rp, float(k) / steps)
+			var h := _ground(q.x, q.z)
+			worst = maxf(worst, absf(h - prev) / (dist / steps))
+			if h < main.terrain.SEA + 0.1 and not main.terrain.on_road(q.x, q.z):
+				wet = true
+			prev = h
+		if worst > 1.5:
+			issues.append("CLIMB: slope %.0f%% on the way to the road (%.0f m)" % [worst * 100.0, dist])
+		if wet:
+			issues.append("WATER between door and road (%.0f m)" % dist)
+	return issues
+
+
+func _nearest_road(p: Vector3, allow_bridge := false) -> Vector3:
 	var best := p
 	var bd := 1e18
-	for r in main.terrain.roads:
+	for ri in main.terrain.roads.size():
+		if main.terrain.road_bridge[ri] and not allow_bridge:
+			continue
+		var r: Array = main.terrain.roads[ri]
 		var a: Vector3 = r[0]
 		var b: Vector3 = r[1]
 		var ab := Vector2(b.x - a.x, b.z - a.z)
