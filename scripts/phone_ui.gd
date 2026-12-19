@@ -420,6 +420,8 @@ func _missions() -> void:
 		rows.append({"label": "Nothing right now", "sub": "Live a little — new missions arrive by message", "enabled": false})
 	if S.active == "" and not S.done.is_empty():
 		rows.append({"label": "Replay a mission", "sub": "Play any finished mission again (no rewards)", "call": func(): _replay_list()})
+	if main.maker != null:
+		rows.append({"label": "Mission Maker", "sub": "Make your own missions from the game's blocks", "color": Color("4527a0"), "call": func(): main.maker.open()})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open("Missions", rows, "Story missions done: %d" % int(S.stats.get("main_missions", 0)))
 

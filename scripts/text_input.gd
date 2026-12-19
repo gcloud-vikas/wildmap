@@ -38,8 +38,9 @@ func _ready() -> void:
 	box.add_child(ok)
 
 
-func ask(title: String, current: String, done: Callable, secret := false) -> void:
+func ask(title: String, current: String, done: Callable, secret := false, max_len := 18) -> void:
 	_title.text = title
+	_edit.max_length = max_len
 	_edit.text = current
 	_edit.secret = secret
 	_done = done

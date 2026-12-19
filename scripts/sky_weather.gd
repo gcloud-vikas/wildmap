@@ -22,6 +22,12 @@ func setup(parent: Node3D) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_sky_affect = 0.3
+	# A touch richer colour (the low-poly look): mild saturation and contrast.
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.05
+	env.adjustment_contrast = 1.04
+	sky_mat.sky_curve = 0.11
+	sky_mat.sun_angle_max = 18.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	parent.add_child(we)
@@ -29,7 +35,11 @@ func setup(parent: Node3D) -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = shadows_allowed
 	sun.directional_shadow_max_distance = 70.0
+	# Softer, lighter shadows (bright day light, like the reference look).
+	sun.shadow_opacity = 0.78
+	sun.shadow_blur = 1.4
 	parent.add_child(sun)
+	_build_clouds(parent)
 
 	_rain = CPUParticles3D.new()
 	_rain.amount = 900
@@ -98,6 +108,7 @@ func _process(delta: float) -> void:
 	_apply()
 	if main and main.cam_rig:
 		_rain.global_position = main.cam_rig.global_position + Vector3.UP * 14.0
+		_move_clouds(delta)
 
 
 func _apply() -> void:
@@ -108,13 +119,13 @@ func _apply() -> void:
 	var elev := deg_to_rad(lerpf(8.0, 62.0, maxf(day, 0.0)))
 	sun.rotation = Vector3(-elev, deg_to_rad(-38.0 + (hour - 13.0) * 12.0), 0)
 	# At night the same light acts as a dim blue moon.
-	sun.light_energy = maxf(1.15 * light, 0.45 * (1.0 - light))
-	sun.light_color = Color(1.0, 0.92, 0.85).lerp(Color(1.0, 0.6, 0.35), dusk).lerp(Color(0.55, 0.65, 1.0), 1.0 - light)
+	sun.light_energy = maxf(1.22 * light, 0.45 * (1.0 - light))
+	sun.light_color = Color(1.0, 0.95, 0.86).lerp(Color(1.0, 0.6, 0.35), dusk).lerp(Color(0.55, 0.65, 1.0), 1.0 - light)
 	if light < 0.05:
 		sun.rotation = Vector3(-deg_to_rad(45.0), deg_to_rad(30.0), 0)
 	sun.shadow_enabled = shadows_allowed
-	var day_top := Color("4a86c8")
-	var day_hor := Color("bcd4e6")
+	var day_top := Color("3f8fe0")
+	var day_hor := Color("cfe7f6")
 	var night_top := Color("0b1226")
 	var night_hor := Color("2e3c58")
 	var top := night_top.lerp(day_top, light).lerp(Color("5b4a8e"), dusk * 0.45)
@@ -150,3 +161,62 @@ func _apply() -> void:
 	_rain.emitting = rainy and not (main != null and main.interiors != null and main.interiors.inside())
 	if main and main.world and main.world._bld_mat:
 		main.world._bld_mat.set_shader_parameter("night", 1.0 - light)
+
+
+# ---------------------------------------------------------------- clouds
+# Puffy low-poly clouds high over the island (not on Low): a few clusters of
+# faceted balls that drift with the wind and wrap around you.
+var _clouds: Node3D = null
+var _cloud_mat: StandardMaterial3D = null
+const CLOUD_N := 14
+const CLOUD_R := 1600.0
+
+
+func _build_clouds(parent: Node3D) -> void:
+	_clouds = Node3D.new()
+	_clouds.name = "Clouds"
+	parent.add_child(_clouds)
+	_cloud_mat = StandardMaterial3D.new()
+	_cloud_mat.vertex_color_use_as_albedo = true
+	_cloud_mat.roughness = 1.0
+	_cloud_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	_cloud_mat.disable_receive_shadows = true
+	var MBs = preload("res://scripts/mesh_builder.gd")
+	var r := RandomNumberGenerator.new()
+	r.seed = 4242
+	for i in CLOUD_N:
+		var mb = MBs.new()
+		var n := r.randi_range(4, 7)
+		for k in n:
+			var o := Vector3(r.randf_range(-40, 40), r.randf_range(-6, 8), r.randf_range(-22, 22))
+			var rr := r.randf_range(14.0, 26.0)
+			mb.add_blob(o, Vector3(rr, rr * 0.62, rr), Color("ffffff").darkened(0.04 * (k % 3)), Basis.IDENTITY, 0.08, i * 11 + k)
+		var mi := MeshInstance3D.new()
+		mi.mesh = mb.build(_cloud_mat)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(r.randf_range(-CLOUD_R, CLOUD_R), r.randf_range(330.0, 420.0), r.randf_range(-CLOUD_R, CLOUD_R))
+		_clouds.add_child(mi)
+	_clouds.visible = preload("res://scripts/mesh_builder.gd").shape > 0
+
+
+func _move_clouds(delta: float) -> void:
+	if _clouds == null:
+		return
+	_clouds.visible = preload("res://scripts/mesh_builder.gd").shape > 0 and weather != "fog"
+	if not _clouds.visible:
+		return
+	var c: Vector3 = main.cam_rig.global_position
+	for mi in _clouds.get_children():
+		var p: Vector3 = mi.position + Vector3(3.0, 0, 1.2) * delta
+		# keep them around you: wrap across the box
+		if p.x - c.x > CLOUD_R: p.x -= CLOUD_R * 2.0
+		elif p.x - c.x < -CLOUD_R: p.x += CLOUD_R * 2.0
+		if p.z - c.z > CLOUD_R: p.z -= CLOUD_R * 2.0
+		elif p.z - c.z < -CLOUD_R: p.z += CLOUD_R * 2.0
+		mi.position = p
+	# grey in the rain, warm at dusk, dark at night
+	var day := clampf(sin((hour - 6.0) / 14.0 * PI) * 1.4, 0.0, 1.0)
+	var col := Color(0.2, 0.22, 0.3).lerp(Color(1, 1, 1), day)
+	if weather == "rain":
+		col = col.lerp(Color(0.55, 0.58, 0.62), 0.7)
+	_cloud_mat.albedo_color = col

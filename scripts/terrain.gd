@@ -986,12 +986,39 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 			B.call(Vector3(0, sz.y / 2.0 - 1.0, 0), Vector3(sz.x, sz.y + 2.0, sz.z), col)
 			if kind == "adobe":
 				B.call(Vector3(0, sz.y + 0.2, 0), Vector3(sz.x + 0.3, 0.4, sz.z + 0.3), roof, false)
-			else:
+			elif MB.shape == 0 or mb == null:
 				B.call(Vector3(0, sz.y + 0.5, 0), Vector3(sz.x + 0.8, 1.0, sz.z + 0.8), roof, false)
 				B.call(Vector3(0, sz.y + 1.2, 0), Vector3(sz.x - 1.5, 0.6, sz.z * 0.5), roof.darkened(0.1), false)
+			else:
+				# A pitched roof with the gable over the front, wooden planks on
+				# cabins, a chimney.
+				var rh: float = sz.x * 0.34
+				mb.add_roof(base + bas * Vector3(0, sz.y, 0), Vector3(sz.x, rh, sz.z), roof, bas, 0.45)
+				for gz in [-1.0, 1.0]:
+					var zf: float = gz * (sz.z / 2.0 + 0.01)
+					var c0: Vector3 = base + bas * Vector3(-sz.x / 2.0, sz.y, zf)
+					var c1: Vector3 = base + bas * Vector3(sz.x / 2.0, sz.y, zf)
+					var c2: Vector3 = base + bas * Vector3(0, sz.y + rh * 0.97, zf)
+					mb.add_tri(c0, c1, c2, col.lightened(0.03), base + bas * Vector3(0, sz.y + rh * 0.3, 0))
+				if kind == "cabin" or kind == "farmhouse":
+					for k in int(sz.y / 0.45):
+						for fz in [-1.0, 1.0]:
+							B.call(Vector3(0, 0.3 + k * 0.45, fz * (sz.z / 2.0 + 0.015)), Vector3(sz.x, 0.05, 0.03), col.darkened(0.18), false)
+				B.call(Vector3(sz.x * 0.25, sz.y + rh * 0.75, sz.z * 0.2), Vector3(0.7, rh * 1.2, 0.7), Color("8d6e63").darkened(0.1), false)
 			B.call(Vector3(0, 1.0, -(sz.z / 2.0 + 0.02)), Vector3(1.2, 2.2, 0.06), dark, false)
 			for wx in [-sz.x * 0.3, sz.x * 0.3]:
 				B.call(Vector3(wx, 2.0, -(sz.z / 2.0 + 0.02)), Vector3(1.4, 1.1, 0.06), glass, false)
+				if MB.shape > 0 and mb != null:
+					# white frame and a sill
+					B.call(Vector3(wx, 2.0, -(sz.z / 2.0 + 0.03)), Vector3(1.6, 0.1, 0.05), Color("f2efe8"), false)
+					B.call(Vector3(wx, 2.6, -(sz.z / 2.0 + 0.03)), Vector3(1.6, 0.1, 0.05), Color("f2efe8"), false)
+					B.call(Vector3(wx, 1.42, -(sz.z / 2.0 + 0.08)), Vector3(1.7, 0.08, 0.16), Color("f2efe8"), false)
+			if MB.shape > 0 and mb != null and kind in ["house", "farmhouse", "cabin"]:
+				# door frame and a little porch roof on two posts
+				B.call(Vector3(0, 2.18, -(sz.z / 2.0 + 0.03)), Vector3(1.45, 0.12, 0.05), Color("f2efe8"), false)
+				B.call(Vector3(0, 2.55, -(sz.z / 2.0 + 0.7)), Vector3(2.6, 0.1, 1.5), roof.darkened(0.05), false)
+				for px in [-1.15, 1.15]:
+					B.call(Vector3(px, 1.25, -(sz.z / 2.0 + 1.35)), Vector3(0.12, 2.5, 0.12), Color("f2efe8"), false)
 			if kind == "house":
 				# Front path, 1 m slabs that follow the ground: flat where the
 				# ground is flat, stairs where it slopes. Never floating.
@@ -1503,32 +1530,36 @@ func _color(x: float, z: float, h: float, slope: float, biome: String) -> Color:
 	if h < SEA + 0.8:
 		return Color("b8a67e")       # sand under / at the water
 	if biome == "city":
-		return Color("5d8a45")
-	var c := Color("6a9f4e")
+		return Color("5f9a47")
+	var c := Color("67a347")
 	match biome:
 		"forest":
-			c = Color("355f30")
+			c = Color("447f38")
 		"meadow":
-			c = Color("5d8a45")
+			c = Color("64a046")
 		"snow":
-			c = Color("5e7a4e") if h < 60.0 else Color("cdd5de")
+			c = Color("6c9a58") if h < 60.0 else Color("cdd5de")
 		"desert":
-			c = Color("c4a46c")
+			c = Color("d4b072")
 			if h > 30.0:
-				c = Color("a5663b")
+				c = Color("b8743f")
 		"dry":
-			c = Color("a39556") if (n_detail.get_noise_2d(x * 2.0, z * 2.0) > -0.2) else Color("8c8a4c")
+			c = Color("b0a35c") if (n_detail.get_noise_2d(x * 2.0, z * 2.0) > -0.2) else Color("98944f")
 		"farm":
 			var f := n_field.get_noise_2d(x, z)
-			c = [Color("6f8f40"), Color("a8933f"), Color("587f36"), Color("86663f"), Color("8fa152")][int((f * 0.5 + 0.5) * 4.99)]
+			c = [Color("7ea64a"), Color("c2a84a"), Color("66973f"), Color("9a7448"), Color("a0b85e")][int((f * 0.5 + 0.5) * 4.99)]
 		"coast":
-			c = Color("66944a")
+			c = Color("66a049")
 			# Wide sandy beaches along the south coast, blending into grass.
 			var sand_top := 6.5 + n_detail.get_noise_2d(x * 0.5, z * 0.5) * 2.5
 			if h < sand_top:
-				c = Color("d2c08f")
+				c = Color("e0cc95")
 			elif h < sand_top + 2.0:
-				c = Color("d2c08f").lerp(c, (h - sand_top) / 2.0)
+				c = Color("e0cc95").lerp(c, (h - sand_top) / 2.0)
+	# Soft patches of lighter / yellower grass (the low-poly meadow look).
+	if biome in ["meadow", "forest", "coast", "snow"] and c.g > c.r:
+		var pn := n_detail.get_noise_2d(x * 0.35 + 91.0, z * 0.35 - 47.0)
+		c = c.lerp(Color("8fb954"), clampf(pn * 0.9, 0.0, 0.3))
 	if slope < 0.72:
 		c = c.lerp(Color("7d7a74"), 0.85)
 	var snowline := 150.0 if biome != "snow" else 120.0
@@ -1685,6 +1716,16 @@ func _plan(c: Vector2i) -> void:
 			_chunks.erase(k)
 			map_tiles.erase(k)
 			map_marks.erase(k)
+
+
+# Graphics level changed: every chunk is built again (props change shape).
+func rebuild_all() -> void:
+	for k in _chunks.keys():
+		_chunks[k].node.queue_free()
+	_chunks.clear()
+	map_tiles.clear()
+	map_marks.clear()
+	_last_center = Vector2i(99999, 99999)
 
 
 # Builds the chunks right around a point immediately (after teleports/loading).
@@ -2412,58 +2453,106 @@ func _box_col(shapes: Array, center: Vector3, size: Vector3, basis := Basis.IDEN
 
 func _pine(mb, body, p: Vector3, rng: RandomNumberGenerator, snowy: bool) -> void:
 	var s := rng.randf_range(0.8, 1.4)
-	var g := Color("2f5e34") if not snowy else Color("3d5c45")
-	mb.add_box(p + Vector3(0, 1.2 * s, 0), Vector3(0.4, 2.4, 0.4) * s, Color("5a3a22"))
-	for i in 3:
-		var w := (2.8 - i * 0.8) * s
-		mb.add_box(p + Vector3(0, (2.4 + i * 1.5) * s, 0), Vector3(w, 1.5 * s, w), g.lightened(i * 0.05))
-		if snowy:
-			mb.add_box(p + Vector3(0, (3.2 + i * 1.5) * s, 0), Vector3(w * 0.8, 0.12, w * 0.8), Color("f2f4f7"))
+	var g := Color("2f6b3a") if not snowy else Color("3d5c45")
+	if MB.shape == 0:
+		mb.add_box(p + Vector3(0, 1.2 * s, 0), Vector3(0.4, 2.4, 0.4) * s, Color("5a3a22"))
+		for i in 3:
+			var w := (2.8 - i * 0.8) * s
+			mb.add_box(p + Vector3(0, (2.4 + i * 1.5) * s, 0), Vector3(w, 1.5 * s, w), g.lightened(i * 0.05))
+			if snowy:
+				mb.add_box(p + Vector3(0, (3.2 + i * 1.5) * s, 0), Vector3(w * 0.8, 0.12, w * 0.8), Color("f2f4f7"))
+	else:
+		mb.add_cyl(p, 0.22 * s, 2.2 * s, Color("5a3a22"), 5)
+		for i in 3:
+			var r := (1.75 - i * 0.45) * s
+			var y := (1.5 + i * 1.35) * s
+			mb.add_cone(p + Vector3(0, y, 0), r, 2.3 * s, g.lightened(i * 0.06), 7)
+			if snowy:
+				mb.add_cone(p + Vector3(0, y + 1.25 * s, 0), r * 0.48, 1.05 * s, Color("f2f4f7"), 7)
 	_box_col(body, p + Vector3(0, 1.5 * s, 0), Vector3(0.5, 3.0, 0.5) * s)
 
 
 func _round_tree(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var s := rng.randf_range(0.8, 1.3)
-	mb.add_box(p + Vector3(0, 1.3 * s, 0), Vector3(0.45, 2.6, 0.45) * s, Color("6b4423"))
-	mb.add_box(p + Vector3(0, 3.4 * s, 0), Vector3(3.0, 2.2, 3.0) * s, Color("4e8a3a"))
+	if MB.shape == 0:
+		mb.add_box(p + Vector3(0, 1.3 * s, 0), Vector3(0.45, 2.6, 0.45) * s, Color("6b4423"))
+		mb.add_box(p + Vector3(0, 3.4 * s, 0), Vector3(3.0, 2.2, 3.0) * s, Color("4e8a3a"))
+	else:
+		# trunk and a crown of a few faceted balls, like the low-poly look
+		var g := Color("5a9e3c").lerp(Color("7cb342"), fposmod(p.x * 0.37 + p.z * 0.11, 1.0))
+		mb.add_cyl(p, 0.24 * s, 2.9 * s, Color("6b4423"), 6)
+		var sd := absi(hash(Vector2i(int(p.x * 10.0), int(p.z * 10.0)))) % 997
+		mb.add_blob(p + Vector3(0, 3.7 * s, 0), Vector3(1.55, 1.35, 1.55) * s, g, Basis.IDENTITY, 0.1, sd)
+		mb.add_blob(p + Vector3(0.8 * s, 3.2 * s, 0.35 * s), Vector3(1.0, 0.9, 1.0) * s, g.darkened(0.06), Basis.IDENTITY, 0.1, sd + 1)
+		mb.add_blob(p + Vector3(-0.6 * s, 4.4 * s, -0.4 * s), Vector3(0.95, 0.85, 0.95) * s, g.lightened(0.06), Basis.IDENTITY, 0.1, sd + 2)
 	_box_col(body, p + Vector3(0, 1.3 * s, 0), Vector3(0.5, 2.6, 0.5) * s)
 
 
 func _acacia(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var s := rng.randf_range(0.9, 1.3)
-	mb.add_box(p + Vector3(0, 1.6 * s, 0), Vector3(0.35, 3.2, 0.35) * s, Color("6b4a2b"))
-	mb.add_box(p + Vector3(0, 3.4 * s, 0), Vector3(4.2, 0.6, 3.6) * s, Color("6f7f3a"))
+	if MB.shape == 0:
+		mb.add_box(p + Vector3(0, 1.6 * s, 0), Vector3(0.35, 3.2, 0.35) * s, Color("6b4a2b"))
+		mb.add_box(p + Vector3(0, 3.4 * s, 0), Vector3(4.2, 0.6, 3.6) * s, Color("6f7f3a"))
+	else:
+		mb.add_cyl(p, 0.18 * s, 3.3 * s, Color("6b4a2b"), 5)
+		mb.add_blob(p + Vector3(0, 3.6 * s, 0), Vector3(2.2, 0.45, 1.9) * s, Color("6f7f3a"), Basis.IDENTITY, 0.12, absi(hash(Vector2i(int(p.x * 10.0), int(p.z * 10.0)))) % 997)
 	_box_col(body, p + Vector3(0, 1.6 * s, 0), Vector3(0.4, 3.2, 0.4) * s)
 
 
 func _bush(mb, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var s := rng.randf_range(0.6, 1.2)
-	mb.add_box(p + Vector3(0, 0.35 * s, 0), Vector3(1.2, 0.7, 1.1) * s, Color("7a7d3e"))
+	if MB.shape == 0:
+		mb.add_box(p + Vector3(0, 0.35 * s, 0), Vector3(1.2, 0.7, 1.1) * s, Color("7a7d3e"))
+	else:
+		mb.add_blob(p + Vector3(0, 0.35 * s, 0), Vector3(0.7, 0.5, 0.65) * s, Color("6f8f3a"), Basis.IDENTITY, 0.15, absi(hash(Vector2i(int(p.x * 10.0), int(p.z * 10.0)))) % 997)
 
 
 func _palm(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var lean := Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
-	mb.add_box(p + Vector3(0, 2.5, 0), Vector3(0.35, 5.0, 0.35), Color("8a6a45"), lean)
 	var top := p + lean * Vector3(0, 5.0, 0)
-	for i in 4:
-		var b := Basis(Vector3.UP, i * PI / 2.0 + 0.4)
-		mb.add_box(top + b * Vector3(0, 0, 1.2), Vector3(0.6, 0.12, 2.6), Color("3f8f3a"), b)
+	if MB.shape == 0:
+		mb.add_box(p + Vector3(0, 2.5, 0), Vector3(0.35, 5.0, 0.35), Color("8a6a45"), lean)
+		for i in 4:
+			var b := Basis(Vector3.UP, i * PI / 2.0 + 0.4)
+			mb.add_box(top + b * Vector3(0, 0, 1.2), Vector3(0.6, 0.12, 2.6), Color("3f8f3a"), b)
+	else:
+		mb.add_cyl(p, 0.19, 5.0, Color("8a6a45"), 6, lean)
+		# drooping fronds: two slanted leaves each
+		for i in 6:
+			var b := Basis(Vector3.UP, i * TAU / 6.0 + 0.3)
+			var c1: Vector3 = top + b * Vector3(0, 0.15, 1.3)
+			var tip: Vector3 = top + b * Vector3(0, -0.9, 2.7)
+			var w: Vector3 = b * Vector3(0.45, 0, 0)
+			var gc := Color("3f8f3a").lightened(0.04 * (i % 3))
+			mb.add_tri(top, c1 - w, c1 + w, gc, top + Vector3.DOWN)
+			mb.add_tri(c1 - w, tip, c1 + w, gc, top + Vector3.DOWN)
+		mb.add_blob(top + Vector3(0, -0.15, 0), Vector3(0.35, 0.3, 0.35), Color("6d4c2b"))
 	_box_col(body, p + Vector3(0, 2.5, 0), Vector3(0.4, 5.0, 0.4))
 
 
 func _cactus(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var g := Color("4f7f3a")
 	var h := rng.randf_range(1.6, 3.2)
-	mb.add_box(p + Vector3(0, h / 2.0, 0), Vector3(0.45, h, 0.45), g)
-	mb.add_box(p + Vector3(0.45, h * 0.55, 0), Vector3(0.5, 0.3, 0.3), g)
-	mb.add_box(p + Vector3(0.6, h * 0.7, 0), Vector3(0.3, 0.7, 0.3), g)
+	if MB.shape == 0:
+		mb.add_box(p + Vector3(0, h / 2.0, 0), Vector3(0.45, h, 0.45), g)
+		mb.add_box(p + Vector3(0.45, h * 0.55, 0), Vector3(0.5, 0.3, 0.3), g)
+		mb.add_box(p + Vector3(0.6, h * 0.7, 0), Vector3(0.3, 0.7, 0.3), g)
+	else:
+		mb.add_cyl(p, 0.24, h, g, 7)
+		mb.add_blob(p + Vector3(0, h, 0), Vector3(0.24, 0.16, 0.24), g)
+		mb.add_cyl(p + Vector3(0.2, h * 0.55, 0), 0.13, 0.45, g, 6, Basis(Vector3(0, 0, 1), -PI * 0.5))
+		mb.add_cyl(p + Vector3(0.6, h * 0.53, 0), 0.14, 0.75, g, 6)
+		mb.add_blob(p + Vector3(0.6, h * 0.53 + 0.75, 0), Vector3(0.14, 0.1, 0.14), g)
 	_box_col(body, p + Vector3(0, h / 2.0, 0), Vector3(0.5, h, 0.5))
 
 
 func _rock(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var s := Vector3(rng.randf_range(1.0, 3.0), rng.randf_range(0.6, 1.8), rng.randf_range(1.0, 3.0))
 	var b := Basis(Vector3.UP, rng.randf() * TAU)
-	mb.add_box(p + Vector3(0, s.y * 0.35, 0), s, Color("85817a"), b)
+	if MB.shape == 0:
+		mb.add_box(p + Vector3(0, s.y * 0.35, 0), s, Color("85817a"), b)
+	else:
+		mb.add_blob(p + Vector3(0, s.y * 0.3, 0), s * 0.55, Color("8a867e"), b, 0.28, absi(hash(Vector2i(int(p.x * 10.0), int(p.z * 10.0)))) % 997)
 	_box_col(body, p + Vector3(0, s.y * 0.35, 0), s, b)
 
 

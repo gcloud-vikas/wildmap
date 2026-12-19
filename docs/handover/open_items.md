@@ -76,11 +76,14 @@ counting server. Waiting for Vikas to say start, and which server to use.
 ## In progress (2026-12-18)
 - Mission scenes step 2 done (27 scenes). Left without an end scene on purpose: drives, deliveries, pickups, plain errands, and talk-only missions (c1_1-c1_3, c2_1, c2_2, c2_4, c2_5, c2_7, c3_1, c3_3, c3_8a/b, c4_1, c4_5, c5_x except c5_7, c6_1, c6_3, c6_4, c6_7, c7_1-c7_3, c7_5, c7_8, c8_1, c8_3, sam_1 is a choice scene, sam_2 has one). Vikas can name any he wants a scene for.
 
-## Next version (after 0.14.3), planned by Vikas 2026-12-18
+## Next version (0.15.0), planned by Vikas 2026-12-18 — Mission Maker DONE in code 2026-12-20
 - **Mission Maker** (players build their own missions in the game): built only from the blocks the game already has (places, people, steps like goto / talk / fight / drive / collect / wait, existing scenes, sets and actions); the maker says so, and collects "can't find what you need" notes. Missions saved on the phone (small JSON, no real storage cost). Start only after the 0.14.3 workflow has run, so unfinished work never goes into that build.
 - **A small holiday island** ("holiday land" kind of place): Vikas will give the plan later. Do not design it before he does.
 
-## Just finished (2026-12-19, code only, not built; next build 0.14.4 / 1404)
+## Just finished (2026-12-20, code only, not built; next build 0.15.0 / 1500, notes ready)
+- Low-poly look (Graphics Low/Medium/High/Ultra, Low = classic blocks), Mission Maker. Holiday island still waits for Vikas's plan.
+
+## Earlier (2026-12-19)
 - 0.14.3 feedback: bridges for all roads on water (white Port Marlin suspension bridge), towels in washroom scenes, toilet scenes by place with doors, change into swimwear at every WC (no changing huts), people off roads / solid families / turn at walls, phantom food sign, try-on blockers hidden, shoe gaps, tattoo anywhere with a pointer (studio + creator).
 - Open: Vikas said hands show through UN outfits; not reproduced in pictures (hoodie, dress look right) — ask nothing, watch his next screenshots.
 

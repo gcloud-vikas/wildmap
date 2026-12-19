@@ -180,7 +180,14 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 		if bname in TATTOO_BONES:
 			rec.append([bname, center, size, col])
 		mb.bone = _idx[bname]
-		mb.add_box(global_rest[bname] + center, size, col)
+		# Medium graphics and up: body parts have softened edges (same size,
+		# so clothes and tattoos fit as before); small details stay crisp.
+		var mn: float = minf(size.x, minf(size.y, size.z))
+		if MB.shape > 0 and mn >= 0.06:
+			var hb: float = mn * 0.5 * (0.42 if bname == "head" and size.y > 0.18 else 0.3)
+			mb.add_rbox(global_rest[bname] + center, size, col, Basis.IDENTITY, hb)
+		else:
+			mb.add_box(global_rest[bname] + center, size, col)
 
 	var female: bool = look.get("female", false)
 	# A plain shop-dummy body (design templates): no face, no garment details.

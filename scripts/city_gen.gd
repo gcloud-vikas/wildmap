@@ -594,9 +594,16 @@ func _add_tree(mb, body: StaticBody3D, base: Vector3) -> void:
 	var trunk := Color("6b4423")
 	var g := Color.from_hsv(rng.randf_range(0.25, 0.34), rng.randf_range(0.5, 0.7), rng.randf_range(0.45, 0.6))
 	var h := rng.randf_range(2.2, 3.2)
-	mb.add_box(base + Vector3(0, h / 2.0, 0), Vector3(0.45, h, 0.45), trunk)
-	mb.add_box(base + Vector3(0, h + 0.9, 0), Vector3(2.8, 2.0, 2.8), g)
-	mb.add_box(base + Vector3(0, h + 2.4, 0), Vector3(1.8, 1.1, 1.8), g.lightened(0.08))
+	if MB.shape == 0:
+		mb.add_box(base + Vector3(0, h / 2.0, 0), Vector3(0.45, h, 0.45), trunk)
+		mb.add_box(base + Vector3(0, h + 0.9, 0), Vector3(2.8, 2.0, 2.8), g)
+		mb.add_box(base + Vector3(0, h + 2.4, 0), Vector3(1.8, 1.1, 1.8), g.lightened(0.08))
+	else:
+		var sd := absi(hash(Vector2i(int(base.x * 10.0), int(base.z * 10.0)))) % 997
+		mb.add_cyl(base, 0.22, h + 0.6, trunk, 6)
+		mb.add_blob(base + Vector3(0, h + 1.0, 0), Vector3(1.5, 1.25, 1.5), g, Basis.IDENTITY, 0.1, sd)
+		mb.add_blob(base + Vector3(0.6, h + 2.0, 0.3), Vector3(1.0, 0.85, 1.0), g.lightened(0.08), Basis.IDENTITY, 0.1, sd + 1)
+		mb.add_blob(base + Vector3(-0.7, h + 0.6, -0.3), Vector3(0.9, 0.75, 0.9), g.darkened(0.05), Basis.IDENTITY, 0.1, sd + 2)
 	_add_col(body, base + Vector3(0, h / 2.0, 0), Vector3(0.45, h, 0.45))
 
 

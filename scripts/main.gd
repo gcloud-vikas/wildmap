@@ -39,6 +39,7 @@ var interiors
 var profile
 var text_input
 var story
+var maker                        # Mission Maker (your own missions)
 var people
 var net
 var audio
@@ -76,6 +77,8 @@ func _ready() -> void:
 	saves = preload("res://scripts/save_system.gd").new()
 	add_child(saves)
 
+	# Blocks or low-poly shapes, from Settings > Graphics (before anything is built).
+	preload("res://scripts/mesh_builder.gd").shape = preload("res://scripts/settings.gd").early_shape()
 	world = preload("res://scripts/city_gen.gd").new()
 	world.name = "World"
 	world.seed_value = WORLD_SEED
@@ -254,6 +257,8 @@ func _ready() -> void:
 	places.setup()
 	people.setup()
 	story.setup()
+	maker = preload("res://scripts/mission_maker.gd").new()
+	maker.setup(self)
 	party.setup()
 	landmarks.setup()
 	ads = preload("res://scripts/ads.gd").new()

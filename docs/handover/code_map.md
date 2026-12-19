@@ -37,12 +37,12 @@ Third-person camera. Drag on the right side of the screen to look around. In a v
 
 Functions: `_ready`, `set_target`, `forward_flat`, `aim_dir`, `_is_car`, `_veh_size`, `_focus`, `_process`
 
-### scripts/car.gd (552 lines)
+### scripts/car.gd (587 lines)
 Drivable low-poly car. Built entirely in code: no model or texture files. Drives along its +Z axis.
 
-Functions: `_ready`, `_body_mesh`, `_build_bike`, `_lights`, `set_indicator`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
+Functions: `_ready`, `_body_mesh`, `_shaped_body`, `_build_bike`, `_lights`, `set_indicator`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
 
-### scripts/city_gen.gd (800 lines)
+### scripts/city_gen.gd (807 lines)
 Procedural city. Everything is generated from a seed, so the map costs almost no storage: the same seed always gives the same city.
 
 Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material`, `_flat`, `_add_mesh`, `_add_col`, `_make_ground`, `_make_roads`, `gang_at`, `block_index`, `block_center_of`, `has_block`, `on_street`, `city_half`, `_make_block`, `_make_park`, `_make_hospital`, `_make_police`, `_pb`, `_make_school`, `_make_playhouse`, `_compound`, `_slide`, `_swings`, `_bouncy`, `_ballpit`, `_carousel`, `_make_garage`, `_add_kiosk`, `_add_bench`, `_add_tree`, `_add_low_wall`, `_add_rock`, `_shop_type`, `_make_shop_block`, `_make_buildings`, `_add_ladder`, `_make_car_spawns`, `_make_parking_marks`, `_nearest_road_axis`, `_car_xform`
@@ -92,7 +92,7 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (1501 lines)
+### scripts/humanoid.gd (1508 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
 Functions: `build`, `_wear`, `_un_patches`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_free_tattoo`
@@ -132,7 +132,7 @@ The real brand logos as flat pictures, so they look exactly like the artwork eve
 
 Functions: `material`, `quad`
 
-### scripts/main.gd (872 lines)
+### scripts/main.gd (877 lines)
 Wildmap entry point. Builds the world, player, people, camera, controls, phone, sky and saves, and runs cheats.
 
 Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `_new_game_profile`, `_new_game_look`, `preview_avatar`, `_hide_between`, `_unhide_between`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`, `_on_back`
@@ -142,10 +142,15 @@ Home screen (over a slow camera flight around the city) and the pause menu.
 
 Functions: `show_home`, `_who`, `_players`, `_describe`, `_load`, `_load_menu`, `_confirm_new`, `_settings`, `_invite`, `_collection`, `_consent`, `_about`, `pause`, `_process`
 
-### scripts/mesh_builder.gd (97 lines)
+### scripts/mesh_builder.gd (344 lines)
 Builds low-poly vertex-coloured meshes from boxes. Many props are merged into one mesh so the game needs very few draw calls and no texture files at all.
 
-Functions: `vc_material`, `add_quad`, `add_box`, `is_empty`, `build`
+Functions: `vc_material`, `add_quad`, `add_box`, `is_empty`, `build`, `add_tri`, `_vary`, `add_blob`, `add_cone`, `add_cyl`, `add_roof`, `add_extrude`, `add_rbox`
+
+### scripts/mission_maker.gd (374 lines)
+Mission Maker: make your own missions from the game's existing blocks (go somewhere, someone talks, get a vehicle, drive, fight, lose the police, collect, survive, a scene, wait for a time of day, a message). Only what the game already has: no new places, people, shapes or scenes. Your missions live on this phone only (user://my_missions.json, a few KB) and play like any mission (Phone > Missions > Mission Maker).
+
+Functions: `setup`, `_load`, `_save`, `mission_id`, `_register_all`, `to_mission`, `steps_of`, `place_name`, `_name_in`, `_idx_in`, `block_text`, `_who_name`, `_people_ids`, `_scene_ids`, `open`, `_mission_menu`, `_editor`, `_add_menu`, `_block_menu`
 
 ### scripts/movie_screen.gd (83 lines)
 The cinema: a short full-screen "movie" (title, a little animated scene, THE END), then time moves on two hours.
@@ -192,7 +197,7 @@ The phone's everyday side: phone calls you can answer and talk through, message 
 
 Functions: `reset`, `to_save`, `from_save`, `wall_color`, `tone_pitch`, `_process`, `_remind`, `add_plan`, `events_on`, `calendar_open`, `day_name`, `is_weekend`, `health_open`, `run_speed_bonus`, `snap`, `_snap`, `photo_tex`, `messages_open`, `thread_open`, `incoming_call`, `_show_call`, `_ring_loop`, `_answer`, `_decline`, `set_airplane`, `call_out`, `chat_calls`, `_ride_places`, `rides_open`, `_ride_choose`, `_book`, `_ride_arrives`, `_ride_go`
 
-### scripts/phone_ui.gd (1142 lines)
+### scripts/phone_ui.gd (1144 lines)
 In-game touchscreen smartphone. Every cheat is an app. Swipe left/right between home pages, tap apps, swipe down (or tap PHONE) to close. The game slows right down while the phone is open.
 
 Functions: `home_pages`, `_ready`, `_s`, `show_phone`, `hide_phone`, `_apply_time_scale`, `phone_rect`, `_screen_rect`, `_input`, `_gesture`, `tap`, `open_app`, `_contacts`, `_contact`, `_messages`, `_missions`, `_replay_list`, `_trophies`, `_memories`, `run_cheat`, `_text`, `_settings_row`, `_dev_row`, `_tap_studio`, `_toggle_cheat_apps`, `_tap_build`, `back`, `_process`, `_draw`, `_title`, `_draw_grid`, `_draw_list`, `_set_span`, `_clamp_center`, `_draw_zoom_map`, `_draw_map`, `_button`, `_draw_markers`, `_draw_nav`, `_draw_island`, `_draw_garage`, `_round_rect`, `_round_rect_outline`, `_text_at`, `_draw_gallery`, `_draw_photo`, `settings_menu`
@@ -227,20 +232,20 @@ The scene library: every short "video" besides the hand-built ones in cutscene.g
 
 Functions: `choice_scene`, `scene_for`
 
-### scripts/settings.gd (178 lines)
+### scripts/settings.gd (201 lines)
 Player settings, stored in user://settings.cfg (separate from the two save files).
 
-Functions: `load_settings`, `save_settings`, `apply`, `rows`, `_changed`
+Functions: `shape_for`, `early_shape`, `load_settings`, `save_settings`, `apply`, `rows`, `_changed`
 
 ### scripts/signs.gd (27 lines)
 Readable 3D name signs (shops, buildings, villages). The text faces +Z of the node, so give it a basis whose Z axis points out from the wall.
 
 Functions: `make`, `on_wall`
 
-### scripts/sky_weather.gd (152 lines)
+### scripts/sky_weather.gd (222 lines)
 Day/night cycle and weather. One in-game hour = one real minute.
 
-Functions: `setup`, `set_hour`, `set_weather`, `is_night`, `_process`, `_apply`
+Functions: `setup`, `set_hour`, `set_weather`, `is_night`, `_process`, `_apply`, `_build_clouds`, `_move_clouds`
 
 ### scripts/story.gd (1890 lines)
 The story engine. Missions are data (scripts/story_data.gd): a list of steps run one after another. Missions arrive as phone messages from the people of the island once they unlock (after earlier missions, a number of in-game days and enough reputation), and start from the Missions app or by talking to the person. Also runs dates, random mini stories and the Island Challenge (choices, alternate endings), and trophies.
@@ -257,12 +262,12 @@ Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`
 
-### scripts/terrain.gd (3021 lines)
+### scripts/terrain.gd (3110 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
-Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_bridge_wet_runs`, `_build_corner_arcs`, `_blend_road_height`, `_walk_arm`, `_add_arc`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_style`, `big_bridge_index`, `_add_bridge`, `_bridge_cols`, `_suspension`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
+Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_bridge_wet_runs`, `_build_corner_arcs`, `_blend_road_height`, `_walk_arm`, `_add_arc`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `rebuild_all`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_style`, `big_bridge_index`, `_add_bridge`, `_bridge_cols`, `_suspension`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
 
-### scripts/text_input.gd (63 lines)
+### scripts/text_input.gd (64 lines)
 A small on-screen box for typing a line of text (the phone's keyboard pops up on Android). ask(title, current, done(text)).
 
 Functions: `_ready`, `ask`, `_ok`
@@ -360,6 +365,9 @@ Lists bridge spans (runs of bridge segments) by length.
 ### tests/call_test.gd (41 lines)
 After a mission the next job's giver rings: a real "Incoming call" you can answer, not a "...is calling" note. Finish the first mission, close the "Mission complete" box, and check the call screen appears and can be answered.
 
+### tests/car_shot.gd (36 lines)
+A row of cars to look at (one of each kind), in the park.
+
 ### tests/causeway_audit.gd (37 lines)
 Roads that run over water on an embankment instead of a bridge (block the river / sea). Lists each stretch: start, end, length.
 
@@ -448,6 +456,12 @@ Walking animals move their legs (diagonal pairs swing opposite ways).
 ### tests/lineup_swim.gd (52 lines)
 
 ### tests/lm_shot.gd (35 lines)
+
+### tests/look_shots.gd (73 lines)
+Fixed views to compare the look before / after visual changes: --tag=name saves /tmp/fshots/look_<tag>_<n>.png
+
+### tests/maker_test.gd (80 lines)
+Mission Maker: a mission made of blocks is registered, plays from start to end (talk, go somewhere, a message, a scene), pays its reward once, and saves / loads. Also every block type turns into valid steps.
 
 ### tests/mall_shot.gd (34 lines)
 

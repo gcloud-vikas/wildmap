@@ -2,9 +2,10 @@
 extends Node
 
 const CAR = preload("res://scripts/car.gd")
+const MB = preload("res://scripts/mesh_builder.gd")
 
 const PATH := "user://settings.cfg"
-const QUALITY := ["Low", "Medium", "High"]
+const QUALITY := ["Low", "Medium", "High", "Ultra"]
 const SIZES := ["Small", "Medium", "Large"]
 
 var main
@@ -26,11 +27,25 @@ var voices := true              # characters read their lines aloud
 var auto_swimwear := false      # change into swimwear in the water (off: use a changing room)       # false = joystick steering, true = left/right + gas/brake buttons
 
 
+# Shapes: Low = the classic blocks, Medium / High = low-poly shapes,
+# Ultra = rounder. Read before the world is built (main._ready).
+static func shape_for(q: int) -> int:
+	return [0, 1, 1, 2][clampi(q, 0, 3)]
+
+
+static func early_shape() -> int:
+	var cf := ConfigFile.new()
+	var q := 1
+	if cf.load(PATH) == OK:
+		q = int(cf.get_value("game", "quality", q))
+	return shape_for(q)
+
+
 func load_settings() -> void:
 	var cf := ConfigFile.new()
 	if cf.load(PATH) != OK:
 		return
-	quality = int(cf.get_value("game", "quality", quality))
+	quality = clampi(int(cf.get_value("game", "quality", quality)), 0, 3)
 	cam_sens = float(cf.get_value("game", "cam_sens", cam_sens))
 	invert_y = bool(cf.get_value("game", "invert_y", invert_y))
 	controls_size = int(cf.get_value("game", "controls_size", controls_size))
@@ -77,23 +92,31 @@ func apply() -> void:
 	if main.audio != null:
 		main.audio.volume = sound
 		main.audio.music_volume = music
-	main.sky.sun.directional_shadow_max_distance = [0.0, 50.0, 80.0][quality]
+	var q2: int = mini(quality, 2)       # Ultra: High's budgets (+ rounder shapes)
+	main.sky.sun.directional_shadow_max_distance = [0.0, 50.0, 80.0, 100.0][quality]
 	main.sky.shadows_allowed = quality > 0
 	var phone: bool = OS.has_feature("mobile") or "--phone" in OS.get_cmdline_user_args()
-	main.terrain.VIEW = ([3, 4, 5] if phone else [4, 5, 6])[quality]
+	main.terrain.VIEW = ([3, 4, 5] if phone else [4, 5, 6])[q2]
 	if main.lights != null:
-		main.lights.max_lights = [0, 3, 6][quality]
+		main.lights.max_lights = [0, 3, 6][q2]
 	# Physics: fewer steps on phones, and never pile up steps when a frame is
 	# slow (that is what made the game crawl at 3-8 fps and then close).
 	Engine.max_physics_steps_per_frame = 2 if phone else 4
-	Engine.physics_ticks_per_second = ([30, 40, 60] if phone else [60, 60, 60])[quality]
+	Engine.physics_ticks_per_second = ([30, 40, 60] if phone else [60, 60, 60])[q2]
 	Engine.max_fps = 60
 	# Phones: no multisampling on Low/Medium (less GPU work, fewer driver problems).
 	main.get_viewport().msaa_3d = Viewport.MSAA_DISABLED if phone and quality < 2 else Viewport.MSAA_2X
 	main.terrain._last_center = Vector2i(99999, 99999)
-	main.npcs.civ_count = [7, 11, 14][quality]
-	main.traffic.count = [6, 9, 14][quality]
-	main.get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][quality]
+	# Shapes changed (blocks <-> low-poly): rebuild the island's chunks; the
+	# city and people pick it up on the next start.
+	var sh := shape_for(quality)
+	if sh != MB.shape:
+		MB.shape = sh
+		if main.terrain.has_method("rebuild_all"):
+			main.terrain.rebuild_all()
+	main.npcs.civ_count = [7, 11, 14][q2]
+	main.traffic.count = [6, 9, 14][q2]
+	main.get_viewport().scaling_3d_scale = [0.7, 0.85, 1.0][q2]
 	main.ui.size_mul = [0.85, 1.0, 1.2][controls_size]
 	main.dialog.text_mul = [1.0, 1.15, 1.3][text_size]
 	main.ui.drive_buttons = drive_buttons
@@ -103,11 +126,11 @@ func apply() -> void:
 
 func rows(reopen: Callable) -> Array:
 	var r: Array = []
-	r.append({"label": "Graphics", "sub": "Low is smoother on older phones", "value": QUALITY[quality], "call": func():
-		quality = (quality + 1) % 3
+	r.append({"label": "Graphics", "sub": "Low: classic blocks, smoothest on older phones. Ultra: roundest shapes. (The city changes on the next start.)", "value": QUALITY[quality], "call": func():
+		quality = (quality + 1) % 4
 		_changed(reopen),
 		"prev": func():
-			quality = (quality + 2) % 3
+			quality = (quality + 3) % 4
 			_changed(reopen)})
 	r.append({"label": "Sound", "value": ["Off", "Low", "Medium", "High"][sound], "call": func():
 		sound = (sound + 1) % 4

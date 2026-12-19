@@ -201,3 +201,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-19) "Tattoo anywhere with a pointer (up/down, rotate me), try first, rotate the tattoo; also in character creation; laser removal" -> done.
 - (2026-12-19) "UN outfit fit: hands, canvas shoe shows foot; can't see the try-on, shopkeeper blocks" -> blockers hidden during try-on, shoe gaps no longer skin.
 - (2026-12-19) "No changing rooms; every WC lets you change to inners/swimwear and back to the clothes you wore, nothing else" -> done.
+- (2026-12-19) "Make it look like real shapes like this low-poly picture, same code type" + "graphics Ultra to Low, Low can stay blocks, no duplicate code" + "make it ready for 15 along with everything planned, no crash" -> low-poly look on one code path with 4 graphics levels, Mission Maker built, release notes v0.15.0 ready; not bumped or built.

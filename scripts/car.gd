@@ -104,7 +104,7 @@ func _ready() -> void:
 		mass = 2600.0
 		center_of_mass = Vector3(0, 0.25, 0)
 
-	var bkey := "%s:%s" % [vtype, body_color.to_html()]
+	var bkey := "%s:%s:%d" % [vtype, body_color.to_html(), MB.shape]
 	var bmesh: ArrayMesh = _mesh_cache.get(bkey, null)
 	if bmesh == null:
 		bmesh = _body_mesh(sz, cb, body_y, cab_y, hl)
@@ -158,8 +158,14 @@ static var _mesh_cache := {}
 func _body_mesh(sz: Vector3, cb: Vector4, body_y: float, cab_y: float, hl: float) -> ArrayMesh:
 	var mb := MB.new()
 	var dark := Color("1d2329")
-	mb.add_box(Vector3(0, body_y, 0), sz, body_color)
-	if vtype == "bus":
+	var shaped: bool = MB.shape > 0 and not is_open and vtype not in ["bus", "truck", "van"]
+	if shaped:
+		_shaped_body(mb, sz, cb, body_y, cab_y, dark)
+	else:
+		mb.add_box(Vector3(0, body_y, 0), sz, body_color)
+	if shaped:
+		pass
+	elif vtype == "bus":
 		mb.add_box(Vector3(0, cab_y, cb.w), Vector3(cb.x, cb.y, cb.z), body_color)
 		for sx in [-1.0, 1.0]:
 			mb.add_box(Vector3(sx * (cb.x / 2.0 + 0.01), cab_y + 0.25, -0.3), Vector3(0.02, cb.y * 0.45, cb.z - 2.0), dark)
@@ -213,6 +219,35 @@ func _body_mesh(sz: Vector3, cb: Vector4, body_y: float, cab_y: float, hl: float
 	if vtype == "hypercar":
 		mb.add_box(Vector3(0, body_y + 0.05, 0), Vector3(sz.x + 0.02, 0.06, sz.z * 0.9), Color("111111"))
 	return mb.build(MB.vc_material())
+
+
+# Low-poly car (Graphics Medium and up): a body with a sloped bonnet and boot,
+# a cabin with a raked windscreen and rear window, dark glass all round.
+# Same size as the box car, so nothing about driving changes.
+func _shaped_body(mb, sz: Vector3, cb: Vector4, body_y: float, cab_y: float, dark: Color) -> void:
+	var hl := sz.z * 0.5
+	var y0 := body_y - sz.y * 0.5
+	var y1 := body_y + sz.y * 0.5
+	var sporty: bool = vtype in ["sports", "hypercar", "supercar"]
+	var nose: float = 0.55 if sporty else 0.32
+	# side profile (z forward = +z, y up), going round
+	var body := [Vector2(-hl, y0 + 0.06), Vector2(-hl, y1 - 0.12), Vector2(-hl + 0.3, y1), Vector2(hl - 0.75, y1),
+		Vector2(hl, y1 - nose * sz.y), Vector2(hl, y0 + 0.08), Vector2(hl - 0.2, y0), Vector2(-hl + 0.2, y0)]
+	var bc := body_color
+	mb.add_extrude(body, -sz.x * 0.5, sz.x * 0.5, [bc.darkened(0.08), bc, bc.lightened(0.04), bc, bc.lightened(0.06), bc.darkened(0.1), bc.darkened(0.3), bc.darkened(0.1)], bc)
+	# cabin: trapezoid, front glass raked further on sporty cars
+	var zb0: float = cb.w - cb.z * 0.5
+	var zb1: float = cb.w + cb.z * 0.5
+	var ct := cab_y - cb.y * 0.5
+	var top := cab_y + cb.y * 0.5
+	var rake_f: float = cb.z * (0.38 if sporty else 0.28)
+	var rake_r: float = cb.z * (0.3 if sporty else 0.18)
+	var cab := [Vector2(zb0, ct), Vector2(zb0 + rake_r, top), Vector2(zb1 - rake_f, top), Vector2(zb1, ct)]
+	var w2: float = cb.x * 0.5
+	mb.add_extrude(cab, -w2, w2, [dark, bc, dark, bc], dark.lightened(0.05))
+	# a body-coloured strip under the side windows and pillars
+	for sx in [-1.0, 1.0]:
+		mb.add_box(Vector3(sx * (w2 + 0.005), ct + 0.04, cb.w), Vector3(0.02, 0.08, cb.z), bc)
 
 
 func _build_bike(T: Dictionary) -> void:
