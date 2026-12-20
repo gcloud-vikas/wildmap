@@ -94,6 +94,11 @@ func _look(kind: String, gang := -1, pos := Vector3.ZERO) -> Dictionary:
 		pool.append(l)
 		_look_pool[pk] = pool
 		return l.duplicate(true)
+	# Prefer a look whose body is already built (others are still being made in the background).
+	for tries in 6:
+		var cand: Dictionary = pool[_rng.randi() % pool.size()]
+		if HumanoidScript.is_ready(cand):
+			return cand.duplicate(true)
 	return pool[_rng.randi() % pool.size()].duplicate(true)
 
 
@@ -372,7 +377,7 @@ func _warm_looks() -> void:
 	for kind in ["civ", "cop"]:
 		var pool: Array = _look_pool.get("%s:%d:%s" % [kind, -1, area], [])
 		if pool.size() < LOOK_POOL:
-			HumanoidScript.warm(_look(kind, -1, p))
+			HumanoidScript.warm_async(_look(kind, -1, p))
 			return
 
 
@@ -385,10 +390,11 @@ func prewarm(at: Vector3) -> void:
 	for pos in [Vector3.ZERO, at]:
 		for kind in ["civ", "cop"]:
 			for i in LOOK_POOL:
-				HumanoidScript.warm(_look(kind, -1, pos))
+				HumanoidScript.warm_async(_look(kind, -1, pos))
 
 
 func _physics_process(delta: float) -> void:
+	HumanoidScript.flush_warm()
 	_warm_looks()
 	if player == null:
 		return
