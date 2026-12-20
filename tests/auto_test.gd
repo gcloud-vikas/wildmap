@@ -1746,7 +1746,15 @@ func _physics_process(delta: float) -> void:
 				var hb3 = Hs.new()
 				add_child(hb3)
 				hb3.build({"female": true, "pregnant": 3})
-				_check("bump stages are different sizes", hb.skel.get_child(0).mesh.get_aabb().size.z < hb3.skel.get_child(0).mesh.get_aabb().size.z)
+				var belly := func(h) -> float:
+					# how far the front of the belly sticks out (waist height)
+					var a: Array = h.skel.get_child(0).mesh.surface_get_arrays(0)
+					var mz := 0.0
+					for v in a[Mesh.ARRAY_VERTEX]:
+						if v.y > 1.0 and v.y < 1.25 and absf(v.x) < 0.12:
+							mz = minf(mz, v.z)
+					return mz
+				_check("bump stages are different sizes", float(belly.call(hb3)) < float(belly.call(hb)) - 0.03)
 				hb.queue_free()
 				hb3.queue_free()
 				# Checkpoints: fail part-way, retry starts from the last checkpoint, side effects not repeated.

@@ -81,7 +81,8 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - **A small holiday island** ("holiday land" kind of place): Vikas will give the plan later. Do not design it before he does.
 
 ## In progress: 0.16 on branch next-0.16 (Kenney CC0 models)
-- Done: nature models + ground clutter, village houses, cars, city trees. Next: people (free rigged human onto our skeleton, refit clothes/tattoos), then city/shop buildings. Merge into main after Vikas builds 0.15.0.
+- Done: nature models + ground clutter, village houses, cars, city trees, animated animals, joined real people (face + hair from Quaternius, outfits painted from boxes).
+- Next: hairstyle variety (Quaternius hairstyle meshes), Needleworks garments + tattoos refit to the new body, city/shop buildings, phone triangle check. Merge into main after Vikas builds 0.15.0.
 
 ## Just finished (2026-12-20, code only, not built; next build 0.15.0 / 1500, notes ready)
 - Low-poly look (Graphics Low/Medium/High/Ultra, Low = classic blocks), Mission Maker. Holiday island still waits for Vikas's plan.

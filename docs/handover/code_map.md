@@ -92,10 +92,10 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (1508 lines)
+### scripts/humanoid.gd (1952 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
-Functions: `build`, `_wear`, `_un_patches`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_free_tattoo`
+Functions: `build`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_on_head`, `_body`, `_surface_z`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_un_patches`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_free_tattoo`
 
 ### scripts/interiors.gd (1515 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
@@ -312,10 +312,10 @@ Weekend plans: on Saturdays and Sundays friends (or your partner) suggest someth
 
 Functions: `reset`, `to_save`, `from_save`, `_process`, `_pick_host`, `_pick_plan`, `_friends`, `offer`, `accept`
 
-### scripts/wildlife.gd (459 lines)
+### scripts/wildlife.gd (579 lines)
 Animals around you: deer, rabbits and boars in the forest, goats and snow foxes up in the snow, camels and lizards in the desert, cows and sheep on the farms, wild horses on the dry plains, a stray dog or cat in town, fish in rivers, dolphins out at sea and birds in the sky. They're spawned near you and removed when you're far away, so they cost almost nothing.
 
-Functions: `_ready`, `_mesh`, `_bird_mesh`, `_max_land`, `_process`, `_count`, `_spawn_land`, `_spawn_water`, `_add`, `_ground_y`, `_update_animals`, `_spawn_birds`, `_update_birds`, `_swing`
+Functions: `_ready`, `_mesh`, `_bird_mesh`, `_max_land`, `_process`, `_count`, `_spawn_land`, `_spawn_water`, `_add`, `_model`, `_measure`, `_clip`, `_ground_y`, `_update_animals`, `_spawn_birds`, `_update_birds`, `_swing`
 
 ### scripts/words.gd (30 lines)
 Story text that fits your character. Write story lines with tokens and they come out right for a woman or a man: {name} {he} {him} {his} {He} {His} {sibling} {child} {grandchild} {title} (Ms/Mr) {guy} (girl/guy) {partner} (girlfriend/boyfriend, for the player's partner as seen by others) {Bro} (friends greeting you: Bro / Hey you) {Brothers} (Brothers / Best friends)
@@ -332,13 +332,16 @@ Functions: `fill`
 ### tests/ahead_test.gd (29 lines)
 Marker far away -> its land is built ahead, then teleporting there needs no building.
 
+### tests/animal_sheet.gd (55 lines)
+Row of every land animal (real models on Medium+), one walking, one standing, with a person for scale.
+
 ### tests/arrows_test.gd (50 lines)
 Option rows have < > arrows: tapping < steps back. The character creator has "Back: your profile".
 
 ### tests/audio_pad_test.gd (32 lines)
 Every made-in-code sound must have sample data past the last sample Godot reads (looping: index loop_end is read; one-shot: index len-1). Without it Godot 4.5.1 read past the buffer and Android crashed the game (0.13/0.14).
 
-### tests/auto_test.gd (1889 lines)
+### tests/auto_test.gd (1897 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
 
 ### tests/back_test.gd (43 lines)
@@ -453,6 +456,8 @@ Every shop person behind a counter faces the customers (their nearest button), i
 Walking animals move their legs (diagonal pairs swing opposite ways).
 
 ### tests/lineup.gd (49 lines)
+
+### tests/lineup_body.gd (90 lines)
 
 ### tests/lineup_glam.gd (105 lines)
 

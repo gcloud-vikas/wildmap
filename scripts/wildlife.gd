@@ -14,6 +14,28 @@ var _meshes := {}
 var _legs := {}              # kind -> {mesh, hips: [Vector3], h}
 var _t := 0.0
 var _rng := RandomNumberGenerator.new()
+var _model_h := {}           # model file -> its standing height in metres (measured once)
+
+# Real animated animals (free CC0 models: Quaternius, and a cat from Vuena) on
+# Medium and up; Low keeps the block animals. kind -> [file, height m, tints {material: colour}]
+const MODELS := {
+	"deer": ["Deer.glb", 1.55, {}],
+	"cow": ["Cow.glb", 1.55, {}],
+	"horse": ["Horse.glb", 1.95, {}],
+	"dog": ["ShibaInu.glb", 0.62, {}],
+	"snowfox": ["Fox.glb", 0.55, {"Main": Color("f4f6f8"), "Main_Light": Color("ffffff"), "Grey": Color("dfe5ea")}],
+	"goat": ["Alpaca.glb", 1.05, {"Main": Color("eceff1"), "Main_Light": Color("ffffff"), "Main_Dark": Color("9e9e9e")}],
+	"camel": ["Alpaca.glb", 2.1, {"Main": Color("c9a26b"), "Main_Light": Color("dcc08f"), "Main_Dark": Color("9c7646")}],
+	"cat": ["Cat.glb", 0.42, {}],
+	"sheep": ["Sheep.fbx", 1.8, {}],
+	"boar": ["Pig.fbx", 0.8, {"Material.003": Color("5d4037"), "Material": Color("3e2723")}],
+}
+# Each model's clip names: idle, walk, run, graze.
+const CLIPS := {
+	"Cat.glb": ["idle", "walk", "run", "eat"],
+	"Sheep.fbx": ["Armature|Idle", "", "", ""],
+	"Pig.fbx": ["Armature|Idle", "", "", ""],
+}
 
 # kind: [body colour, size scale, walk speed, run speed, shy (flees), sound]
 const KINDS := {
@@ -243,7 +265,9 @@ func _spawn_water(pp: Vector3) -> void:
 
 func _add(kind: String, p: Vector3) -> Dictionary:
 	var mi := MeshInstance3D.new()
-	mi.mesh = _mesh(kind)
+	var model: Node3D = _model(kind)
+	if model == null:
+		mi.mesh = _mesh(kind)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if kind in ["fish", "lizard", "rabbit"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	add_child(mi)
 	if not (kind in ["fish", "dolphin"]):
@@ -251,7 +275,13 @@ func _add(kind: String, p: Vector3) -> Dictionary:
 	mi.global_position = p
 	mi.rotation.y = _rng.randf() * TAU
 	var legs: Array = []
-	if _legs.has(kind):
+	var ap: AnimationPlayer = null
+	if model != null:
+		mi.add_child(model)
+		var aps := model.find_children("*", "AnimationPlayer", true, false)
+		if not aps.is_empty():
+			ap = aps[0]
+	elif _legs.has(kind):
 		var li: Dictionary = _legs[kind]
 		for hp in li.hips:
 			var lg := MeshInstance3D.new()
@@ -260,9 +290,91 @@ func _add(kind: String, p: Vector3) -> Dictionary:
 			lg.cast_shadow = mi.cast_shadow
 			mi.add_child(lg)
 			legs.append(lg)
-	var d := {"node": mi, "kind": kind, "state": "idle", "t": _rng.randf_range(1.0, 4.0), "target": p, "speed": 0.0, "home": p, "bark": _rng.randf_range(4.0, 12.0), "legs": legs, "phase": _rng.randf() * TAU}
+	var d := {"node": mi, "kind": kind, "state": "idle", "t": _rng.randf_range(1.0, 4.0), "target": p, "speed": 0.0, "home": p, "bark": _rng.randf_range(4.0, 12.0), "legs": legs, "phase": _rng.randf() * TAU, "ap": ap, "clip": ""}
 	animals.append(d)
 	return d
+
+
+# A real animal model, scaled to its height and recoloured; null = use the blocks.
+func _model(kind: String) -> Node3D:
+	if MB.shape == 0 or not MODELS.has(kind):
+		return null
+	var info: Array = MODELS[kind]
+	var ps = load("res://assets/animals/" + String(info[0]))
+	if ps == null:
+		return null
+	var root := Node3D.new()
+	var inst: Node3D = ps.instantiate()
+	root.add_child(inst)
+	var h: float = _model_h.get(info[0], -1.0)
+	if h < 0.0:
+		h = _measure(inst)
+		_model_h[info[0]] = h
+	inst.scale = Vector3.ONE * (float(info[1]) / maxf(h, 0.001))
+	var tints: Dictionary = info[2]
+	for m in inst.find_children("*", "MeshInstance3D", true, false):
+		var gi := m as MeshInstance3D
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if tints.is_empty():
+			continue
+		for si in gi.mesh.get_surface_count():
+			var mat = gi.mesh.surface_get_material(si)
+			if mat is BaseMaterial3D and tints.has(mat.resource_name):
+				var key := "%s:%s:%s" % [kind, gi.name, si]
+				var nm: BaseMaterial3D = _tinted.get(key, null)
+				if nm == null:
+					nm = mat.duplicate()
+					nm.albedo_color = tints[mat.resource_name]
+					_tinted[key] = nm
+				gi.set_surface_override_material(si, nm)
+	return root
+
+
+var _tinted := {}
+
+
+# Height of a freshly loaded model in its own units (meshes may sit under scaled
+# armatures, so measure through the node transforms).
+static func _measure(inst: Node3D) -> float:
+	var lo := INF
+	var hi := -INF
+	for m in inst.find_children("*", "MeshInstance3D", true, false):
+		var gi := m as MeshInstance3D
+		var xf := Transform3D.IDENTITY
+		var n: Node = gi
+		while n != null and n != inst.get_parent():
+			if n is Node3D:
+				xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var ab: AABB = xf * gi.get_aabb()
+		lo = minf(lo, ab.position.y)
+		hi = maxf(hi, ab.end.y)
+	return hi - lo if hi > lo else 1.0
+
+
+# Pick the clip that matches how fast the animal moves.
+func _clip(a: Dictionary, spd: float, walk_spd: float) -> void:
+	var ap: AnimationPlayer = a.get("ap", null)
+	if ap == null:
+		return
+	var info: Array = MODELS[a.kind]
+	var names: Array = CLIPS.get(info[0], ["Idle", "Walk", "Gallop", "Eating"])
+	var want := String(names[0])
+	var scale := 1.0
+	if spd > walk_spd * 1.35 and names[2] != "":
+		want = names[2]
+		scale = clampf(spd / maxf(0.5, walk_spd * 2.5), 0.6, 1.6)
+	elif spd > 0.08 and names[1] != "":
+		want = names[1]
+		scale = clampf(spd / maxf(0.3, walk_spd), 0.5, 1.6)
+	elif a.state == "idle" and names[3] != "" and int(a.get("graze", 0)) == 1:
+		want = names[3]
+	if a.clip != want and ap.has_animation(want):
+		var anim := ap.get_animation(want)
+		anim.loop_mode = Animation.LOOP_LINEAR
+		ap.play(want, 0.25)
+		a.clip = want
+	ap.speed_scale = scale
 
 
 func _ground_y(p: Vector3) -> float:
@@ -352,6 +464,7 @@ func _update_animals(frame_dt: float, pp: Vector3) -> void:
 				a.t = _rng.randf_range(4.0, 9.0)
 			else:
 				a.state = "idle"
+				a["graze"] = 1 if _rng.randf() < 0.5 and a.kind in ["cow", "horse", "deer", "goat", "camel", "dog", "snowfox", "cat"] else 0
 				a.t = _rng.randf_range(2.0, 6.0)
 		var spd := 0.0
 		if a.state == "walk":
@@ -364,6 +477,7 @@ func _update_animals(frame_dt: float, pp: Vector3) -> void:
 			spd = 0.0
 			if a.state != "idle":
 				a.state = "idle"
+				a["graze"] = 1 if _rng.randf() < 0.5 and a.kind in ["cow", "horse", "deer", "goat", "camel", "dog", "snowfox", "cat"] else 0
 				a.t = _rng.randf_range(2.0, 5.0)
 		a.speed = lerpf(a.speed, spd, 1.0 - exp(-5.0 * delta))
 		if a.speed > 0.05:
@@ -379,13 +493,19 @@ func _update_animals(frame_dt: float, pp: Vector3) -> void:
 			a.phase = fmod(float(a.phase) + float(a.speed) / maxf(0.2, lh) * 2.2 * delta, TAU)
 			var amp := clampf(float(a.speed) / maxf(0.5, float(k[2])), 0.0, 1.6) * 0.45
 			_swing(a, amp)
+			_clip(a, float(a.speed), float(k[2]))
 			# A little bounce in the stride (bigger for a running or hopping animal).
 			var hop := absf(sin(float(a.phase))) * (0.06 if a.kind != "rabbit" else 0.25) * clampf(a.speed / 3.0, 0.0, 1.0)
+			if a.ap != null:
+				hop = absf(sin(float(a.phase) * 1.5)) * 0.04 if CLIPS.get(MODELS[a.kind][0], ["", "x"])[1] == "" else 0.0
 			n.global_position = np2 + Vector3.UP * hop
 			var want_yaw := atan2(dir.x, dir.z)
 			n.rotation.y = lerp_angle(n.rotation.y, want_yaw, 1.0 - exp(-8.0 * delta))
 		else:
 			_swing(a, 0.0)
+			_clip(a, 0.0, float(k[2]))
+			if a.ap != null:
+				continue
 			# Grazing: dip the head now and then (a small nod of the body).
 			n.rotation.x = sin(Time.get_ticks_msec() * 0.002 + p.x) * 0.05 if a.kind in ["cow", "sheep", "horse", "deer", "goat", "camel"] else 0.0
 
