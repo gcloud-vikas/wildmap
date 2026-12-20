@@ -111,6 +111,9 @@ static var _body_data := {}
 # Her bust sits a little lower on the real body than on the box one: chest bands
 # (bikini tops, crop tops, towels) are matched that much lower so they cover it.
 const BUST_SHIFT := 0.06
+const LIP_LO := 0.011
+const LIP_HI := 0.004
+const LIP_W := 0.03
 const UP_OF := {"th": "torso", "sh": "th", "ft": "sh", "la": "ua"}
 const DOWN_OF := {"th": "sh", "sh": "ft"}
 const DEF_BOX := {
@@ -358,7 +361,7 @@ static func _on_head(sex: String, c: Vector3, s: Vector3) -> Vector3:
 
 
 # The joined body, stretched to this look's boxes and painted with their colours.
-func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: Color, hair_col: Color, bald: bool, prints: Array = [], bare_shoulders := false, beard := 0) -> Array:
+func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: Color, hair_col: Color, bald: bool, prints: Array = [], bare_shoulders := false, beard := 0, lips := Color("b0414a")) -> Array:
 	var D := body_data()
 	if D.is_empty():
 		return []
@@ -367,7 +370,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	# Colours by id: 0 skin, 1 eye white, 2 hair, 3 iris, 4 stubble, then the bands,
 	# then the printed details. The shape and which id each face takes depend only on
 	# the sizes, so they are cached: a new person with known proportions is a recolour.
-	var pal: Array = [skin, Color("f4f1ec"), hair_col, eye_col, skin.lerp(hair_col, 0.35)]
+	var pal: Array = [skin, Color("f4f1ec"), hair_col, eye_col, skin.lerp(hair_col, 0.35), lips]
 	var skey_parts: Array = [sex, bald, bare_shoulders, beard]
 	for i in wraps.size():
 		var w: Array = wraps[i]
@@ -463,6 +466,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	var mouth: float = ey - 0.093
 	if beard > 0:
 		cuts["head"].append_array([ey - 0.062, ey - 0.075, mouth + 0.008, mouth + 0.03, mouth - 0.005])
+	cuts["head"].append_array([mouth - LIP_LO, mouth + LIP_HI])
 	# Printed details (shirt fronts, ties, zips, strings, pockets) as rectangles on the
 	# front or back of the torso. Chest details are fitted between the waist and the
 	# real neckline (the box chest was taller).
@@ -609,6 +613,10 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 						5:
 							if fy < ey - 0.062:
 								lin = 2
+				if pb == "head" and nrm.z < -0.3:
+					var ly: float = ctr.y - gr["head"].y
+					if ly > mouth - LIP_LO and ly < mouth + LIP_HI and absf(ctr.x) < LIP_W:
+						lin = 5      # lips
 				for rc in mine:
 					if ctr.x > rc[0] and ctr.x < rc[1] and ctr.y > rc[2] and ctr.y < rc[3]:
 						lin = rc[5]
@@ -1113,8 +1121,8 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 		box.call("chest", Vector3(-chest_w * 0.28, 0.24, 0), Vector3(0.07, 0.17, 0.28 * j + 0.016), bw)
 		box.call("chest", Vector3(-0.1, 0.25, -0.149), Vector3(0.07, 0.07, 0.008), Color("eeeeee"))
 		box.call("chest", Vector3(-0.1, 0.25, -0.154), Vector3(0.03, 0.03, 0.004), Color("b71c1c"))
-	if bare_chest or open_front:
-		# A bit of definition: chest line and stomach.
+	if (bare_chest or open_front) and MB.shape == 0:
+		# A bit of definition: chest line and stomach (the real body has its own).
 		var sk2 := skin.darkened(0.1)
 		box.call("chest", Vector3(0, 0.1, -0.142), Vector3(0.2 if not open_front else 0.1, 0.012, 0.006), sk2)
 		box.call("chest", Vector3(0, 0.2, -0.142), Vector3(0.012, 0.16, 0.006), sk2)
@@ -1620,7 +1628,8 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 	_last_skin["rec"] = rec
 	_last_skin["skin"] = skin
 	if MB.shape > 0:
-		var surf: Array = _body(mb, sex, wraps, skin, global_rest, eyes, hair, mq, prints, sleeveless or bare_chest, beard_style)
+		var surf: Array = _body(mb, sex, wraps, skin, global_rest, eyes, hair, mq, prints, sleeveless or bare_chest, beard_style, lips)
+		_last_skin["surf"] = surf
 		for d in decals:
 			var c: Vector3 = d[1]
 			var sz: Vector3 = d[2]
@@ -2328,10 +2337,43 @@ func _tattoos(look: Dictionary, skin_info: Dictionary, garments: Array) -> void:
 		q.mesh = qm
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		q.material_override = Tattoo.material(String(d[0]), int(d[1]) if d.size() > 1 else 0, mk[0], MASK_N)
-		q.position = mk[1]
+		q.position = _on_skin(skin_info, String(sp[2]), mk[1], Basis(Vector3.UP, mk[2]).z)
 		q.rotation.y = mk[2]
 		q.name = "tattoo_" + String(sid)
 		at.add_child(q)
+
+
+# Medium+: the ink sits on the real body's skin, not on the old box surface.
+func _on_skin(skin_info: Dictionary, bone: String, local: Vector3, n: Vector3) -> Vector3:
+	var surf: Array = skin_info.get("surf", [])
+	if surf.is_empty() or not _rest.has(bone):
+		return local
+	var base := Vector3.ZERO
+	var b := bone
+	while b != "":
+		base += _rest[b]
+		b = _parent_of(b)
+	var p: Vector3 = base + local
+	n = n.normalized()
+	var best := -INF
+	for e in surf:
+		var v: Vector3 = e[1]
+		var d: Vector3 = v - p
+		var t := d.dot(n)
+		if t < -0.12 or t > 0.08:
+			continue
+		if (d - n * t).length() < 0.035 and t > best:
+			best = t
+	if best == -INF:
+		return local
+	return local + n * (best + 0.004)
+
+
+func _parent_of(bone: String) -> String:
+	for b in BONES:
+		if b[0] == bone:
+			return b[1]
+	return ""
 
 
 func _free_tattoo(sid: String, d: Array, skin_info: Dictionary) -> void:
@@ -2349,7 +2391,7 @@ func _free_tattoo(sid: String, d: Array, skin_info: Dictionary) -> void:
 	q.mesh = qm
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	q.material_override = Tattoo.material(String(d[0]), int(d[1]), mk[0], MASK_N)
-	q.position = mk[1]
 	q.basis = free_basis(d)
+	q.position = _on_skin(skin_info, String(d[2]), mk[1], q.basis.z)
 	q.name = "tattoo_" + sid
 	at.add_child(q)
