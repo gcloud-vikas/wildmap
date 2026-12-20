@@ -111,6 +111,10 @@ static var _body_data := {}
 # Her bust sits a little lower on the real body than on the box one: chest bands
 # (bikini tops, crop tops, towels) are matched that much lower so they cover it.
 const BUST_SHIFT := 0.06
+# Our hairstyles on the real head: a fitted hair mesh (tools/hair_mesh.py), "" = the
+# body's own hair, "buzz" = hair-coloured scalp only.
+const HAIR_MESH := ["", "F2", "buzz", "F4", "F4", "M3", "buzz", "F1", "F1", "M1",
+	"M3", "F2", "F2", "F2", "F3", "M2", "M4", "F2", "M1"]
 const LIP_LO := 0.011
 const LIP_HI := 0.004
 const LIP_W := 0.03
@@ -247,6 +251,18 @@ static func body_data() -> Dictionary:
 				vv.append(Vector3(raw[k], raw[k + 1], raw[k + 2]))
 			_body_data[sex] = {"v": vv, "i": PackedInt32Array(src.i), "j": PackedInt32Array(src.j), "w": PackedFloat32Array(src.w), "r": PackedInt32Array(src.get("r", []))}
 		_body_data["bones"] = d.bones
+		var hf := FileAccess.open("res://assets/body/hair.json", FileAccess.READ)
+		if hf != null:
+			var hd = JSON.parse_string(hf.get_as_text())
+			if hd is Dictionary:
+				for sx in hd:
+					for nm in hd[sx]:
+						var raw2: Array = hd[sx][nm].v
+						var hv := PackedVector3Array()
+						for k in range(0, raw2.size(), 3):
+							hv.append(Vector3(raw2[k], raw2[k + 1], raw2[k + 2]))
+						hd[sx][nm] = {"v": hv, "i": PackedInt32Array(hd[sx][nm].i)}
+				_body_data["hair"] = hd
 		# Where the real head's eyes, top and face are (relative to the head bone),
 		# so hats, glasses and beards made for the box head land on it.
 		for sex in ["m", "f"]:
@@ -361,7 +377,7 @@ static func _on_head(sex: String, c: Vector3, s: Vector3) -> Vector3:
 
 
 # The joined body, stretched to this look's boxes and painted with their colours.
-func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: Color, hair_col: Color, bald: bool, prints: Array = [], bare_shoulders := false, beard := 0, lips := Color("b0414a")) -> Array:
+func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: Color, hair_col: Color, bald: bool, prints: Array = [], bare_shoulders := false, beard := 0, lips := Color("b0414a"), hstyle := 0) -> Array:
 	var D := body_data()
 	if D.is_empty():
 		return []
@@ -371,7 +387,14 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	# then the printed details. The shape and which id each face takes depend only on
 	# the sizes, so they are cached: a new person with known proportions is a recolour.
 	var pal: Array = [skin, Color("f4f1ec"), hair_col, eye_col, skin.lerp(hair_col, 0.35), lips]
-	var skey_parts: Array = [sex, bald, bare_shoulders, beard]
+	var hmesh: String = HAIR_MESH[hstyle] if hstyle >= 0 and hstyle < HAIR_MESH.size() else ""
+	if hmesh == "" and sex == "f" and hstyle == 0:
+		hmesh = ""
+	# The body's own hair stays under a styled haircut (those pieces leave the back of
+	# the head open); only a buzz cut leaves it out.
+	var own_hair := hmesh != "buzz" and not bald
+	var buzz := hmesh == "buzz" and not bald
+	var skey_parts: Array = [sex, bald, bare_shoulders, beard, hmesh]
 	for i in wraps.size():
 		var w: Array = wraps[i]
 		pal.append(w[3])
@@ -467,6 +490,8 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	if beard > 0:
 		cuts["head"].append_array([ey - 0.062, ey - 0.075, mouth + 0.008, mouth + 0.03, mouth - 0.005])
 	cuts["head"].append_array([mouth - LIP_LO, mouth + LIP_HI])
+	if hmesh == "buzz":
+		cuts["head"].append_array([ey + 0.05, ey - 0.07])
 	# Printed details (shirt fronts, ties, zips, strings, pockets) as rectangles on the
 	# front or back of the torso. Chest details are fitted between the waist and the
 	# real neckline (the box chest was taller).
@@ -510,7 +535,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	var no_cuts: Array = []
 	for t in range(0, ii.size(), 3):
 		var region: int = rg[t / 3] if rg.size() > t / 3 else 0
-		if region == 2 and bald:
+		if region == 2 and not own_hair:
 			continue
 		var i0 := ii[t]
 		var i1 := ii[t + 2]       # glTF counter-clockwise -> Godot clockwise
@@ -593,6 +618,9 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 				if pb == "torso" or pb == "head":
 					pb = "head" if ctr.y > neck_y else "torso"
 				lin = _paint_at(by_bone, pb, ctr, skin, gr, sex)
+				var hy: float = ctr.y - gr["head"].y
+				if buzz and pb == "head" and ((hy > ey + 0.05 and nrm.y > -0.3) or (hy > ey - 0.07 and nrm.z > 0.35)):
+					lin = 2      # buzz cut: hair-coloured scalp
 				if beard > 0 and pb == "head" and nrm.z < 0.25:
 					var fy: float = ctr.y - gr["head"].y
 					var fx := absf(ctr.x)
@@ -661,6 +689,29 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 				OV.append(v)
 				ON.append(Vector3(0, 0, -1))
 				OS_.append(3)
+				OB.append_array([hi, 0, 0, 0])
+				OW.append_array([1.0, 0.0, 0.0, 0.0])
+	# A styled haircut: its own mesh on the head (the body's hair is left out).
+	if not bald and hmesh != "" and hmesh != "buzz" and D.has("hair") and D.hair[sex].has(hmesh):
+		var hm: Dictionary = D.hair[sex][hmesh]
+		var hv: PackedVector3Array = hm.v
+		var hi2: PackedInt32Array = hm.i
+		var off_h: Vector3 = Vector3.ZERO
+		var big := 1.22 if hstyle == 10 else 1.0      # big afro
+		var hc: Vector3 = Vector3(0, gr["head"].y + float(bd.get("top_y", 0.3)) - 0.12, 0)
+		for t2 in range(0, hi2.size(), 3):
+			var pa: Vector3 = hc + (hv[hi2[t2]] - hc) * big + off_h
+			# (these hair files wind their faces the other way round from the bodies)
+			var pb2: Vector3 = hc + (hv[hi2[t2 + 1]] - hc) * big + off_h
+			var pc: Vector3 = hc + (hv[hi2[t2 + 2]] - hc) * big + off_h
+			var hn := (pb2 - pa).cross(pc - pa) * -1.0
+			if hn.length_squared() < 1e-14:
+				continue
+			hn = hn.normalized()
+			for v in [pa, pb2, pc]:
+				OV.append(v)
+				ON.append(hn)
+				OS_.append(2)
 				OB.append_array([hi, 0, 0, 0])
 				OW.append_array([1.0, 0.0, 0.0, 0.0])
 	# Points of the body by their main bone, for putting details on its surface.
@@ -1628,7 +1679,7 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 	_last_skin["rec"] = rec
 	_last_skin["skin"] = skin
 	if MB.shape > 0:
-		var surf: Array = _body(mb, sex, wraps, skin, global_rest, eyes, hair, mq, prints, sleeveless or bare_chest, beard_style, lips)
+		var surf: Array = _body(mb, sex, wraps, skin, global_rest, eyes, hair, mq, prints, sleeveless or bare_chest, beard_style, lips, hair_style)
 		_last_skin["surf"] = surf
 		for d in decals:
 			var c: Vector3 = d[1]

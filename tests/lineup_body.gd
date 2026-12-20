@@ -36,6 +36,11 @@ func _process(_d: float) -> void:
 				lk = lk.duplicate()
 				for k in sw[i]:
 					lk[k] = sw[i][k]
+			if OS.get_environment("HAIR") != "":
+				lk = lk.duplicate()
+				lk["hair_style"] = (int(OS.get_environment("HAIR")) + i) % 19
+				lk["hat"] = 0
+				lk["glasses"] = 0
 			hm.build(lk)
 			hm.position = Vector3(-3.15 + i * 0.9, 0.8, -1.0)
 			if OS.get_environment("POSE") != "":
