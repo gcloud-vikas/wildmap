@@ -66,6 +66,10 @@ func setup(look: Dictionary) -> void:
 	human = Humanoid.new()
 	add_child(human)
 	human.build(look)
+	# Medium: passers-by cast no shadow (the phone draws every shadow caster twice).
+	if preload("res://scripts/mesh_builder.gd").detail <= 1:
+		for m in human.find_children("*", "MeshInstance3D", true, false):
+			(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	human.set_held(weapon)
 	match kind:
 		"cop":

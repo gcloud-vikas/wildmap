@@ -42,7 +42,7 @@ Drivable low-poly car. Built entirely in code: no model or texture files. Drives
 
 Functions: `_ready`, `_body_mesh`, `_model_body`, `_shaped_body`, `_build_bike`, `_lights`, `set_indicator`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
 
-### scripts/city_gen.gd (823 lines)
+### scripts/city_gen.gd (825 lines)
 Procedural city. Everything is generated from a seed, so the map costs almost no storage: the same seed always gives the same city.
 
 Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material`, `_flat`, `_add_mesh`, `_add_col`, `_make_ground`, `_make_roads`, `gang_at`, `block_index`, `block_center_of`, `has_block`, `on_street`, `city_half`, `_make_block`, `_make_park`, `_make_hospital`, `_make_police`, `_pb`, `_make_school`, `_make_playhouse`, `_compound`, `_slide`, `_swings`, `_bouncy`, `_ballpit`, `_carousel`, `_make_garage`, `_add_kiosk`, `_add_bench`, `_add_tree`, `_add_low_wall`, `_add_rock`, `_shop_type`, `_make_shop_block`, `_make_buildings`, `_add_ladder`, `_make_car_spawns`, `_make_parking_marks`, `_nearest_road_axis`, `_car_xform`, `_tree_model`
@@ -142,7 +142,7 @@ Home screen (over a slow camera flight around the city) and the pause menu.
 
 Functions: `show_home`, `_who`, `_players`, `_describe`, `_load`, `_load_menu`, `_confirm_new`, `_settings`, `_invite`, `_collection`, `_consent`, `_about`, `pause`, `_process`
 
-### scripts/mesh_builder.gd (394 lines)
+### scripts/mesh_builder.gd (397 lines)
 Builds low-poly vertex-coloured meshes from boxes. Many props are merged into one mesh so the game needs very few draw calls and no texture files at all.
 
 Functions: `vc_material`, `add_quad`, `add_box`, `is_empty`, `build`, `add_tri`, `_vary`, `add_blob`, `add_cone`, `add_cyl`, `add_roof`, `add_extrude`, `add_rbox`, `add_model`
@@ -182,7 +182,7 @@ Local multiplayer over Wi-Fi or a phone hotspot (no internet needed). One phone 
 
 Functions: `online`, `_ready`, `nearby_ok`, `_nearby`, `_nearby_ready`, `host_nearby`, `look_nearby`, `join_nearby`, `local_ip`, `host`, `join`, `leave`, `start_listening`, `stop_listening`, `_process`, `_on_peer_connected`, `_on_peer_disconnected`, `_remove_player`, `_hello`, `_hello_to`, `_intro`, `_state`, `_clock`, `_animate_remote`, `where`, `nearest_player`, `is_friend`, `is_partner`, `player_menu`, `ask`, `_req`, `_req_yes`, `_req_no`, `_do`, `_add_close`, `_set_partner`, `_broke_up`, `_gift_menu`, `_gift`, `_selfie`, `_selfie_too`, `_together`, `_moment`, `_share`, `_ask_partner`, `_partner_yes`, `teleport_to`, `to_save`, `from_save`, `room_menu`
 
-### scripts/npc.gd (449 lines)
+### scripts/npc.gd (453 lines)
 A person in the street: civilian, cop or gang member. Civilians walk the pavements, cross streets and flee from danger. Cops and gang members chase, fight and shoot. Anyone can be fought or escaped.
 
 Functions: `setup`, `is_dead`, `start_wander`, `_roam_point`, `_check_stuck`, `_wet`, `attack`, `flee_from`, `take_damage`, `_die`, `_corner_pos`, `_next_wander_goal`, `_line_of_sight`, `_physics_process`, `_do_attack`, `flee_from_hurt`, `_line_blocked`, `_try_step`
@@ -237,7 +237,7 @@ The scene library: every short "video" besides the hand-built ones in cutscene.g
 
 Functions: `choice_scene`, `scene_for`
 
-### scripts/settings.gd (203 lines)
+### scripts/settings.gd (206 lines)
 Player settings, stored in user://settings.cfg (separate from the two save files).
 
 Functions: `shape_for`, `early_shape`, `load_settings`, `save_settings`, `apply`, `rows`, `_changed`
@@ -267,7 +267,7 @@ Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`
 
-### scripts/terrain.gd (3213 lines)
+### scripts/terrain.gd (3216 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
 Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_bridge_wet_runs`, `_build_corner_arcs`, `_blend_road_height`, `_walk_arm`, `_add_arc`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `rebuild_all`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_style`, `big_bridge_index`, `_add_bridge`, `_bridge_cols`, `_suspension`, `_add_clutter`, `_add_props`, `_box_col`, `_house_model`, `_model`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
@@ -355,6 +355,9 @@ Builds res://world/terrain.bin: every island chunk's heights and colours at full
 
 ### tests/beach_shot.gd (75 lines)
 Pictures of beach-goers: Paradise Beach and a seaside village beach.
+
+### tests/bench.gd (59 lines)
+Same walk through town on any version: frame times, triangles, draw calls, memory.
 
 ### tests/body_boxes.gd (29 lines)
 Dumps the bare body's boxes (rest pose) for tools/fashion_import.py.

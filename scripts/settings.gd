@@ -38,6 +38,7 @@ static func early_shape() -> int:
 	var q := 1
 	if cf.load(PATH) == OK:
 		q = int(cf.get_value("game", "quality", q))
+	MB.detail = clampi(q, 0, 3)
 	return shape_for(q)
 
 
@@ -110,7 +111,9 @@ func apply() -> void:
 	# Shapes changed (blocks <-> low-poly): rebuild the island's chunks; the
 	# city and people pick it up on the next start.
 	var sh := shape_for(quality)
-	if sh != MB.shape:
+	var det_changed: bool = MB.detail != quality
+	MB.detail = quality
+	if sh != MB.shape or (det_changed and sh > 0):
 		MB.shape = sh
 		if sh > 0:
 			preload("res://scripts/model_lib.gd").load_all()

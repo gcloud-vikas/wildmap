@@ -209,3 +209,5 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-20) "in game I saw VI Games, it must be VI6 Games" -> all in-game text now says VI6 Games.
 - (2026-12-20) "we can add white into eyes" -> white eyes with irises; beards painted on the face.
 - (2026-12-20) "fix it all, you have the full approve" -> spawn stutter (threaded builds + shape cache), tattoos on real skin, Needleworks rebuilt on the real body (.b2), hairstyles, creator rows; "lips aren't visible" -> lips painted.
+- (2026-12-20) "considering the old runs which went good in phone, measure current run" -> same-route benchmark vs 0.14.2 (numbers in memory.md).
+- (2026-12-21) "as 15 not yet built, so push all to 15" -> next-0.16 merged into main; Medium trimmed for phones; release notes updated.

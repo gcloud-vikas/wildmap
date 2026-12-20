@@ -1879,6 +1879,7 @@ func _compute_chunk(k: Vector2i, res: int, col: bool, bk_in = null) -> Dictionar
 				data[j * n + i] = hv[j * n + i] / step
 		out.hdata = data
 	var props := MB.new()
+	props.far = res < 32
 	var shapes: Array = []
 	var marks: Array = []
 	if res >= 16:
@@ -2390,7 +2391,7 @@ func _suspension(mb, shapes: Array, a: Vector3, b: Vector3, side: Vector3, hw: f
 func _add_clutter(mb, k: Vector2i) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(k.x * 31, k.y * 17, seed_value + 5))
-	var n: int = 70 if MB.shape == 1 else 140
+	var n: int = [0, 18, 60, 120][clampi(MB.detail, 0, 3)]     # Medium: a light sprinkle
 	for t in n:
 		var x := k.x * CHUNK + rng.randf() * CHUNK
 		var z := k.y * CHUNK + rng.randf() * CHUNK
@@ -2529,6 +2530,8 @@ func _house_model(mb, base: Vector3, bas: Basis, sz: Vector3, col: Color, roof: 
 func _model(mb, names: Array, p: Vector3, h: float, tint := Color(1, 1, 1)) -> bool:
 	if MB.shape == 0:
 		return false
+	if MB.detail <= 1 and mb.get("far") == true:
+		return false      # Medium: the detailed models only near you, simple shapes further out
 	var ML = preload("res://scripts/model_lib.gd")
 	var hs := absi(hash(Vector2i(int(p.x * 7.0), int(p.z * 7.0))))
 	var nm: String = names[hs % names.size()]

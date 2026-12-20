@@ -3,6 +3,7 @@
 # and no texture files at all.
 extends RefCounted
 
+var far := false          # a far ring: Medium draws simple shapes there
 var verts := PackedVector3Array()
 var norms := PackedVector3Array()
 var cols := PackedColorArray()
@@ -14,6 +15,8 @@ var bone := -1   # when >= 0, every new vertex is skinned to this bone
 # cheapest), 1 = low-poly shapes (cones, faceted round tops, gable roofs),
 # 2 = the same, a little rounder (Ultra). Every shape below falls back to a
 # box at 0, so there is one code path for all levels.
+# Graphics level 0 Low .. 3 Ultra (Medium keeps a phone-sized budget).
+static var detail := 1
 static var shape := 1
 
 

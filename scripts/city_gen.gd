@@ -811,6 +811,8 @@ func _car_xform(pos: Vector3, heading: Vector3) -> Transform3D:
 
 # A ready-made tree (Graphics Medium and up), picked by position.
 func _tree_model(mb, base: Vector3, h: float) -> bool:
+	if preload("res://scripts/mesh_builder.gd").detail <= 1:
+		return false      # Medium: the city's many trees stay simple low-poly shapes
 	var ML = preload("res://scripts/model_lib.gd")
 	var names := ["tree_oak", "tree_default", "tree_detailed", "tree_fat"]
 	var hs := absi(hash(Vector2i(int(base.x * 7.0), int(base.z * 7.0))))

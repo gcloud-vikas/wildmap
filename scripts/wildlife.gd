@@ -314,7 +314,7 @@ func _model(kind: String) -> Node3D:
 	var tints: Dictionary = info[2]
 	for m in inst.find_children("*", "MeshInstance3D", true, false):
 		var gi := m as MeshInstance3D
-		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if MB.detail >= 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if tints.is_empty():
 			continue
 		for si in gi.mesh.get_surface_count():
