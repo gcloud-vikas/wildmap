@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Untitled Needleworks pieces for the real (Medium+ graphics) body.
+
+fashion_import.py builds each piece around the old box body (fashion/<id>.bin, still
+used on Low). This script builds the same piece on the real low-poly body instead
+(fashion/<id>.b2): the piece is the part of the body's own surface that the drawing
+covers, lifted a few millimetres off the skin and skinned exactly like the body, so it
+fits and bends with it. The drawing is projected on as before (front faces from the
+front view, back from the back view, sides from the side view) using the same texture
+(fashion/<id>.png); its transparent parts still cut the exact outline. Skirts and long
+tops get a flared tube below the hips, shaped by the drawing's outline.
+
+Each body point is first moved back to where the box body had it (arms 7 cm up, chest
+heights stretched to the box chest, torso widths to the box widths), because the
+drawings were made on the box body templates.
+
+Output .b2: "WMG2", u32 vertex count, u32 index count, then per vertex
+  pos xyz, normal xyz, uv (f32), bones u8 x4, weights f32 x4, then u32 indices.
+Run from the repo root: python3 tools/fashion/fashion_body.py [ids...]
+"""
+import json, struct, sys, pathlib
+import numpy as np
+from scipy import ndimage
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import fashion_import as FI
+
+ROOT = FI.ROOT
+OUT = FI.OUT
+PPM, GY, VIEW_X = FI.PPM, FI.GY, FI.VIEW_X
+H = FI.H
+BIAS = {"shoes": 0.004, "bottom": 0.006, "top": 0.011, "dress": 0.011, "outfit": 0.011, "hat": 0.012, "neck": 0.018, "wrist": 0.02}
+OUR_POS = {"hips": (0, .95, 0), "spine": (0, 1.03, 0), "chest": (0, 1.29, 0), "head": (0, 1.61, 0),
+           "ua_l": (-.3, 1.55, 0), "la_l": (-.3, 1.24, 0), "ua_r": (.3, 1.55, 0), "la_r": (.3, 1.24, 0),
+           "th_l": (-.12, .95, 0), "sh_l": (-.12, .49, 0), "ft_l": (-.12, .05, 0),
+           "th_r": (.12, .95, 0), "sh_r": (.12, .49, 0), "ft_r": (.12, .05, 0)}
+KCH = 0.87
+CHEST_Y = 1.29
+
+
+def box_half(sex, y):
+    """Half width / depth of the box torso at height y."""
+    if y < 1.07:
+        return 0.21 if sex == "m" else 0.23, 0.12
+    if y < 1.30:
+        return (0.22 if sex == "m" else 0.18), 0.125
+    return (0.26 if sex == "m" else 0.23), 0.14
+
+
+def load_body(sex):
+    d = json.load(open(ROOT / "assets/body/body.json"))
+    b = d[sex]
+    V = np.array(b["v"], float).reshape(-1, 3)
+    I = np.array(b["i"], int).reshape(-1, 3)
+    J = np.array(b["j"], int).reshape(-1, 4)
+    W = np.array(b["w"], float).reshape(-1, 4)
+    R = np.array(b["r"], int)
+    return d["bones"], V, I, J, W, R
+
+
+def smooth_normals(V, I):
+    N = np.zeros_like(V)
+    # glTF counter-clockwise: outward = (b - a) x (c - a)
+    fn = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]])
+    for k in range(3):
+        np.add.at(N, I[:, k], fn)
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-9)
+    return N, fn
+
+
+def to_box(sex, bones, V, J):
+    """Where each body point was on the box body (for reading the drawing)."""
+    B = V.copy()
+    names = [bones[j] for j in J[:, 0]]
+    torso = np.array([n in ("hips", "spine", "chest") for n in names])
+    arm = np.array([n[:2] in ("ua", "la") for n in names])
+    # torso widths per 2 cm slice
+    ys = V[:, 1]
+    for k in np.unique(np.floor(ys[torso] / 0.02)):
+        sel = torso & (np.floor(ys / 0.02) == k)
+        hw = np.abs(V[sel, 0]).max()
+        hd = np.abs(V[sel, 2]).max()
+        bx, bz = box_half(sex, (k + 0.5) * 0.02)
+        B[sel, 0] = V[sel, 0] * (bx / max(hw, 1e-3))
+        B[sel, 2] = V[sel, 2] * (bz / max(hd, 1e-3))
+    head = np.array([n == "head" for n in names])
+    if head.any():
+        top = V[head, 1].max() - 1.61
+        B[head, 1] = V[head, 1] - (top - 0.33)
+    up = torso & (ys > CHEST_Y)
+    B[up, 1] = CHEST_Y + (ys[up] - CHEST_Y) / KCH
+    B[arm, 1] += 0.07
+    return B
+
+
+def sheet_px(view, p):
+    x, y, z = p
+    if view == "front":
+        sx = VIEW_X["front"] - x * PPM
+    elif view == "back":
+        sx = VIEW_X["back"] + x * PPM
+    else:
+        sx = VIEW_X["side"] + z * PPM
+    return sx, GY - y * PPM
+
+
+def uv_of(view, p):
+    sx, sy = sheet_px(view, p)
+    return ((sx - 60) / 1500, (sy - 70) / 1200)
+
+
+def hit(mask, view, p):
+    sx, sy = sheet_px(view, p)
+    ix, iy = int(round(sx)), int(round(sy))
+    if 0 <= iy < mask.shape[0] and 0 <= ix < mask.shape[1]:
+        x0 = VIEW_X[view] - 250
+        if x0 <= ix < x0 + 500:
+            return bool(mask[iy, ix])
+    return False
+
+
+def build(item_id, it, bare):
+    sex = "f" if it["body"] == "female" else "m"
+    slot = it["slot"]
+    img = FI.load(it["sheet"])
+    m = FI.masks(img, bare[it["body"]], slot, bool(it.get("drop_grey", False)))
+    md = ndimage.binary_dilation(m, iterations=6)
+    bones, V, I, J, W, R = load_body(sex)
+    N, FN = smooth_normals(V, I)
+    B = to_box(sex, bones, V, J)
+    head = bones.index("head")
+    off = BIAS.get(slot, 0.01)
+
+    # Long garments (dresses, long tops): does the drawing cover the gap between the legs?
+    hem_tube = None
+    if slot in ("dress", "top"):
+        ys = np.arange(0.95, 0.2, -0.01)
+        low = None
+        for y in ys:
+            if hit(m, "front", (0.0, y, 0)) or hit(m, "back", (0.0, y, 0)):
+                low = y
+            else:
+                break
+        if low is not None and low < 0.84:
+            hem_tube = low
+
+    verts, norms, uvs, bns, wts, idx = [], [], [], [], [], []
+
+    def add_tri(ps, ns, view, bw):
+        k0 = len(verts)
+        for p, n, (b, w) in zip(ps, ns, bw):
+            verts.append(p)
+            norms.append(n)
+            bns.append(b)
+            wts.append(w)
+        for p_box in view[1]:
+            uvs.append(uv_of(view[0], p_box))
+        idx.extend([k0, k0 + 2, k0 + 1])     # Godot: clockwise from outside
+
+    for t, tri in enumerate(I):
+        own = J[tri, 0]
+        if slot == "hat":
+            if not all(o == head for o in own):
+                continue
+        elif (own == head).sum() >= 2 and slot not in ("neck",):
+            continue
+        if R[t] == 1:
+            continue
+        if slot == "neck" and V[tri, 1].mean() > 1.57:
+            continue      # a chain lies on the neck and chest, never the chin
+        if R[t] == 2 and slot != "hat":
+            continue
+        c = B[tri].mean(0)
+        n = FN[t]
+        if hem_tube is not None and c[1] < 0.9 and all(bones[o][:2] in ("th", "sh") for o in own):
+            continue      # inside the skirt tube
+        if n[2] < -0.45:
+            view, ok = "front", hit(md, "front", c)
+        elif n[2] > 0.45:
+            view, ok = "back", hit(md, "back", c)
+        else:
+            view = "side"
+            ok = hit(md, "side", c) and (hit(md, "front", c) or hit(md, "back", c))
+        if not ok:
+            continue
+        ps = [V[v] + N[v] * off for v in tri]
+        ns = [N[v] for v in tri]
+        bw = [(J[v].tolist(), W[v].tolist()) for v in tri]
+        add_tri(ps, ns, (view, [B[v] for v in tri]), bw)
+
+    # Skirt tube from the waist (just above the crotch) to the drawn hem.
+    if hem_tube is not None:
+        hb, tl, tr = bones.index("hips"), bones.index("th_l"), bones.index("th_r")
+        y_top = 0.93
+        rings = np.linspace(y_top, hem_tube, 6)
+        n_seg = 16
+        P, Nn, Wt, Bx = [], [], [], []
+        # Snug round the real hips at the top, out to the drawn hem width at the bottom,
+        # in a smooth A-line (the drawing's box-body outline is too square to copy).
+        not_arm = np.array([bones[j][:2] not in ("ua", "la") for j in J[:, 0]])
+        band = V[(np.abs(V[:, 1] - y_top) < 0.02) & not_arm]
+        top_w = float(np.abs(band[:, 0]).max()) + 0.012 if len(band) else 0.18
+        top_d = float(np.abs(band[:, 2]).max()) + 0.012 if len(band) else 0.13
+        legs = V[(V[:, 1] < y_top) & (V[:, 1] > hem_tube) & not_arm]
+        if len(legs):
+            top_w = max(top_w, float(np.abs(legs[:, 0]).max()) + 0.015)
+            top_d = max(top_d, float(np.abs(legs[:, 2]).max()) + 0.02)
+        hem_w = 0.0
+        for x in np.arange(0.0, 0.45, 0.005):
+            if hit(m, "front", (x, hem_tube + 0.02, 0)) or hit(m, "front", (-x, hem_tube + 0.02, 0)):
+                hem_w = x
+        hem_w = float(np.clip(hem_w * 0.85, top_w + 0.02, top_w + 0.12))
+        def drawn_w(y):
+            w_ = 0.0
+            for x in np.arange(0.0, 0.45, 0.005):
+                if hit(m, "front", (x, y, 0)) or hit(m, "front", (-x, y, 0)):
+                    w_ = x
+            return max(w_, 0.05)
+        for r, y in enumerate(rings):
+            t0 = r / (len(rings) - 1)
+            hw = top_w + (hem_w - top_w) * (t0 ** 0.8)
+            hd = top_d + (hem_w - top_w) * 0.7 * (t0 ** 0.8)
+            # read the drawing inside its own outline at this height
+            kx = 0.9 * drawn_w(min(y, rings[0]) if r else y + 0.01) / hw
+            ky = y if r < len(rings) - 1 else y + 0.012
+            row, nrow, wrow, brow = [], [], [], []
+            t = r / (len(rings) - 1)
+            for i in range(n_seg):
+                a = 2 * np.pi * i / n_seg
+                x, z = np.cos(a), np.sin(a)
+                p = np.array([x * hw, y, z * hd])
+                row.append(p)
+                nrow.append(np.array([x, 0.2, z * 1.4]) / np.linalg.norm([x, 0.2, z * 1.4]))
+                leg = min(0.7, max(0.0, (t - 0.15) * 0.9))
+                side = -x
+                wrow.append(([hb, tl, tr, 0], [1 - leg, leg * (0.5 + 0.5 * side), leg * (0.5 - 0.5 * side), 0.0]))
+                brow.append(np.array([p[0] * kx, ky, p[2] * kx]))
+            P.append(row); Nn.append(nrow); Wt.append(wrow); Bx.append(brow)
+        for r in range(len(rings) - 1):
+            for i in range(n_seg):
+                j = (i + 1) % n_seg
+                for q in ((r, i), (r + 1, i), (r + 1, j)), ((r, i), (r + 1, j), (r, j)):
+                    pts = [P[a][b] for a, b in q]
+                    mid = sum(pts) / 3.0
+                    view = "front" if mid[2] < -0.07 else ("back" if mid[2] > 0.07 else "side")
+                    # outward winding (glTF style, flipped on write)
+                    nrm = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+                    qq = list(q)
+                    if np.dot(nrm, np.array([mid[0], 0, mid[2]])) < 0:
+                        qq = [qq[0], qq[2], qq[1]]
+                    add_tri([P[a][b] for a, b in qq], [Nn[a][b] for a, b in qq], (view, [Bx[a][b] for a, b in qq]),
+                            [Wt[a][b] for a, b in qq])
+
+    with open(OUT / f"{item_id}.b2", "wb") as f:
+        f.write(b"WMG2")
+        f.write(struct.pack("<II", len(verts), len(idx)))
+        for p, n, t, b, w in zip(verts, norms, uvs, bns, wts):
+            f.write(struct.pack("<8f", *p, *n, *t))
+            f.write(struct.pack("<4B", *[int(x) for x in b]))
+            ws = np.array(w, float)
+            ws = ws / max(ws.sum(), 1e-9)
+            f.write(struct.pack("<4f", *ws))
+        f.write(struct.pack(f"<{len(idx)}I", *idx))
+    return len(verts), len(idx) // 3, hem_tube
+
+
+def main():
+    only = sys.argv[1:]
+    bare = FI.bare_bodies()
+    for item_id, it in FI.ITEMS.items():
+        if only and item_id not in only:
+            continue
+        nv, nt, hem = build(item_id, it, bare)
+        print(f"{item_id:20s} {nv:6d} verts {nt:6d} tris  skirt to {hem}")
+
+
+if __name__ == "__main__":
+    main()

@@ -5,6 +5,9 @@
 # so the pattern, stitching and shading stay as drawn.
 extends RefCounted
 
+const MB := preload("res://scripts/mesh_builder.gd")
+const Hum := preload("res://scripts/humanoid.gd")
+
 const BONES := ["hips", "spine", "chest", "head", "ua_l", "la_l", "ua_r", "la_r", "th_l", "sh_l", "ft_l", "th_r", "sh_r", "ft_r"]
 
 # Colour choices for every piece: [name, hue (0-1, -1 = keep), saturation, value x, lift to white]
@@ -113,9 +116,14 @@ static func exists(id: String) -> bool:
 
 # The mesh for one piece, built from fashion/<id>.bin. `w` = the body's width.
 static func mesh(id: String, w := 1.0) -> ArrayMesh:
-	var key := "%s:%.2f" % [id, w]
+	var key := "%s:%.2f:%d" % [id, w, MB.shape]
 	if _meshes.has(key):
 		return _meshes[key]
+	if MB.shape > 0:
+		var m2 := _mesh_b2(id, w)
+		if m2 != null:
+			_meshes[key] = m2
+			return m2
 	var f := FileAccess.open("res://fashion/%s.bin" % id, FileAccess.READ)
 	if f == null:
 		return null
@@ -141,6 +149,8 @@ static func mesh(id: String, w := 1.0) -> ArrayMesh:
 		f.get_buffer(3)
 		bones[i * 4] = b
 		weights[i * 4] = 1.0
+	if MB.shape > 0:
+		_refit(pos, bones, "f" if id.begins_with("f_") else "m")
 	var idx := PackedInt32Array()
 	idx.resize(ni)
 	for i in ni:
@@ -289,3 +299,164 @@ static func base_look(look: Dictionary) -> Dictionary:
 	if slots.has("hat"):
 		l["hat"] = 0
 	return l
+
+
+# Medium+: the piece made on the real body (tools/fashion/fashion_body.py), skinned
+# like the body itself.
+static func _mesh_b2(id: String, w: float) -> ArrayMesh:
+	var f := FileAccess.open("res://fashion/%s.b2" % id, FileAccess.READ)
+	if f == null or f.get_buffer(4).get_string_from_ascii() != "WMG2":
+		return null
+	var nv := f.get_32()
+	var ni := f.get_32()
+	var pos := PackedVector3Array()
+	var nor := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	pos.resize(nv)
+	nor.resize(nv)
+	uv.resize(nv)
+	bones.resize(nv * 4)
+	weights.resize(nv * 4)
+	for i in nv:
+		pos[i] = Vector3(f.get_float() * w, f.get_float(), f.get_float())
+		nor[i] = Vector3(f.get_float(), f.get_float(), f.get_float())
+		uv[i] = Vector2(f.get_float(), f.get_float())
+		for q in 4:
+			bones[i * 4 + q] = f.get_8()
+		for q in 4:
+			weights[i * 4 + q] = f.get_float()
+	var idx := PackedInt32Array()
+	idx.resize(ni)
+	for i in ni:
+		idx[i] = f.get_32()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = pos
+	arr[Mesh.ARRAY_NORMAL] = nor
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_BONES] = bones
+	arr[Mesh.ARRAY_WEIGHTS] = weights
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+
+# ---------------------------------------------------------------- refit
+# Medium+: the pieces were made around the box body. Each point keeps how far it
+# stood outside the box (its own looseness), measured from the bone's axis in its
+# direction, and is put that far outside the real body instead. Chest pieces are
+# fitted under the real neckline, sleeves follow the real (lower) arms, hats sit
+# on the real head.
+const SECT := 16
+const SLICE := 0.02
+static var _tables := {}
+
+
+static func _group(b: String) -> String:
+	return "torso" if b in ["hips", "spine", "chest"] else b
+
+
+static func _rest_of() -> Dictionary:
+	var gr := {}
+	for b in Hum.BONES:
+		gr[b[0]] = (gr[b[1]] if b[1] != "" else Vector3.ZERO) + b[2]
+	return gr
+
+
+# Outer radius of the real body around each bone's axis, by height and direction.
+static func _table(sex: String) -> Dictionary:
+	if _tables.has(sex):
+		return _tables[sex]
+	var D: Dictionary = Hum.body_data()
+	var t := {}
+	if D.is_empty():
+		return t
+	var gr := _rest_of()
+	var names: Array = D.bones
+	var bd: Dictionary = D[sex]
+	var vv: PackedVector3Array = bd.v
+	var jj: PackedInt32Array = bd.j
+	var rg: PackedInt32Array = bd.r
+	var ii: PackedInt32Array = bd.i
+	var hair := {}
+	for k in range(0, ii.size(), 3):
+		if rg.size() > k / 3 and rg[k / 3] == 2:
+			for q in 3:
+				hair[ii[k + q]] = true
+	for i in vv.size():
+		if hair.has(i):
+			continue
+		var g := _group(String(names[jj[i * 4]]))
+		var ax: Vector3 = Vector3.ZERO if g == "torso" else gr[g]
+		var d := Vector2(vv[i].x - ax.x, vv[i].z - ax.z)
+		var sec := int(posmod(int(floor((atan2(d.y, d.x) + PI) / TAU * SECT)), SECT))
+		var sl := int(floor(vv[i].y / SLICE))
+		var key := "%s:%d:%d" % [g, sl, sec]
+		t[key] = maxf(float(t.get(key, 0.0)), d.length())
+	_tables[sex] = t
+	return t
+
+
+static func _body_r(t: Dictionary, g: String, y: float, sec: int):
+	var sl := int(floor(y / SLICE))
+	for dy in [0, 1, -1, 2, -2, 3, -3]:
+		for ds in [0, 1, -1]:
+			var key := "%s:%d:%d" % [g, sl + dy, posmod(sec + ds, SECT)]
+			if t.has(key):
+				return t[key]
+	return null
+
+
+static func _box_r(half: Vector2, ang: float) -> float:
+	var c := absf(cos(ang))
+	var s := absf(sin(ang))
+	var rx := half.x / c if c > 1e-4 else INF
+	var rz := half.y / s if s > 1e-4 else INF
+	return minf(rx, rz)
+
+
+static func _refit(pos: PackedVector3Array, bones: PackedInt32Array, sex: String) -> void:
+	var t := _table(sex)
+	if t.is_empty():
+		return
+	var D: Dictionary = Hum.body_data()
+	var bd: Dictionary = D[sex]
+	var gr := _rest_of()
+	var chest_y: float = gr["chest"].y
+	var kch := 0.87
+	for i in pos.size():
+		var b: String = BONES[bones[i * 4]]
+		var p: Vector3 = pos[i]
+		var k := b.left(2) if b.contains("_") else b
+		if k == "ft":
+			continue
+		if k == "head":
+			p.y += float(bd.top_y) - 0.33
+			pos[i] = p
+			continue
+		if k == "ua" or k == "la":
+			p.y -= 0.07
+		if k == "chest" and p.y > chest_y:
+			p.y = chest_y + (p.y - chest_y) * kch
+		var g := _group(b)
+		var ax: Vector3 = Vector3.ZERO if g == "torso" else gr[g]
+		var d := Vector2(p.x - ax.x, p.z - ax.y if false else p.z - ax.z)
+		var r := d.length()
+		if r < 1e-4:
+			pos[i] = p
+			continue
+		var ang := atan2(d.y, d.x)
+		var dv: Vector2 = Hum.DEF_BOX[sex][k]
+		var box_r := _box_r(dv * 0.5, ang)
+		var sec := int(posmod(int(floor((ang + PI) / TAU * SECT)), SECT))
+		var br = _body_r(t, g, p.y, sec)
+		if br == null:
+			pos[i] = p
+			continue
+		var loose := r - box_r
+		var nr := float(br) + maxf(loose, 0.006)
+		var nd := d / r * nr
+		pos[i] = Vector3(ax.x + nd.x, p.y, ax.z + nd.y)
