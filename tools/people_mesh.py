@@ -131,6 +131,8 @@ def build(path, sex):
         Q += G[:, gi:gi + 1] * out[g]
     # ground the feet
     Q[:, 1] -= Q[:, 1].min()
+    # The man's "Eyes" material is also used lower down (dark trims): only the head's are eyes.
+    reg = np.where((reg == 1) & (Q[T].mean(1)[:, 1] < 1.5), 0, reg)
     jj, ww = [], []
     for w in Bw:
         o = np.argsort(-w)[:4]; s = w[o].sum()

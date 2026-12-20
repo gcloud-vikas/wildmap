@@ -252,10 +252,51 @@ static func body_data() -> Dictionary:
 			var eye := Vector3.ZERO
 			var ne := 0
 			var top := -INF
+			var el := Vector3.ZERO
+			var er := Vector3.ZERO
+			var nl := 0
+			var nr := 0
 			for t in range(0, ii.size(), 3):
 				if rg.size() > t / 3 and rg[t / 3] == 1:
-					eye += (vv[ii[t]] + vv[ii[t + 1]] + vv[ii[t + 2]]) / 3.0
+					var tc: Vector3 = (vv[ii[t]] + vv[ii[t + 1]] + vv[ii[t + 2]]) / 3.0
+					eye += tc
 					ne += 1
+					if tc.x < 0.0:
+						el += tc
+						nl += 1
+					else:
+						er += tc
+						nr += 1
+			# centre of each eye's box (triangle centroids lean to the denser side)
+			var bl := AABB()
+			var br := AABB()
+			var fl0 := true
+			var fr0 := true
+			for t in range(0, ii.size(), 3):
+				if rg.size() > t / 3 and rg[t / 3] == 1:
+					for q in 3:
+						var pv: Vector3 = vv[ii[t + q]]
+						if pv.x < 0.0:
+							bl = AABB(pv, Vector3.ZERO) if fl0 else bl.expand(pv)
+							fl0 = false
+						else:
+							br = AABB(pv, Vector3.ZERO) if fr0 else br.expand(pv)
+							fr0 = false
+			el = bl.get_center()
+			er = br.get_center()
+			# front of each eye (where the iris goes)
+			var fl := el.z
+			var fr := er.z
+			for t in range(0, ii.size(), 3):
+				if rg.size() > t / 3 and rg[t / 3] == 1:
+					for q in 3:
+						var p: Vector3 = vv[ii[t + q]]
+						if p.x < 0.0 and Vector2(p.x - el.x, p.y - el.y).length() < 0.012:
+							fl = minf(fl, p.z)
+						elif p.x >= 0.0 and Vector2(p.x - er.x, p.y - er.y).length() < 0.012:
+							fr = minf(fr, p.z)
+			bd["eye_l"] = Vector3(el.x, el.y, fl)
+			bd["eye_r"] = Vector3(er.x, er.y, fr)
 			for k in vv.size():
 				if bd.j[k * 4] == 3:
 					top = maxf(top, vv[k].y)
@@ -287,7 +328,7 @@ static func _on_head(sex: String, c: Vector3, s: Vector3) -> Vector3:
 
 
 # The joined body, stretched to this look's boxes and painted with their colours.
-func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: Color, hair_col: Color, bald: bool, prints: Array = [], bare_shoulders := false) -> Array:
+func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: Color, hair_col: Color, bald: bool, prints: Array = [], bare_shoulders := false, beard := 0) -> Array:
 	var D := body_data()
 	if D.is_empty():
 		return []
@@ -365,6 +406,13 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 				if absf(w[1].x) < 0.03:
 					cuts[up_b].append(gr[dn_b].y + w[1].y + w[2].y * 0.5 - gr[up_b].y)
 	cuts["head"] = [neck_y - gr["head"].y]
+	# Facial hair, painted on the real face (heights from its eyes).
+	var ey: float = bd.get("eye_y", 0.1)
+	var mouth: float = ey - 0.093
+	var hair_lin2 := hair_col.srgb_to_linear()
+	var stub_lin := skin.lerp(hair_col, 0.35).srgb_to_linear()
+	if beard > 0:
+		cuts["head"].append_array([ey - 0.062, ey - 0.075, mouth + 0.008, mouth + 0.03, mouth - 0.005])
 	# Printed details (shirt fronts, ties, zips, strings, pockets) as rectangles on the
 	# front or back of the torso. Chest details are fitted between the waist and the
 	# real neckline (the box chest was taller).
@@ -393,6 +441,9 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	var ii: PackedInt32Array = bd.i
 	var rg: PackedInt32Array = bd.r
 	var eye_lin := eye_col.srgb_to_linear()
+	var white_lin := Color("f4f1ec").srgb_to_linear()
+	var eye_l: Vector3 = bd.get("eye_l", Vector3(-0.057, 1.7, -0.07))
+	var eye_r: Vector3 = bd.get("eye_r", Vector3(0.057, 1.7, -0.07))
 	var hair_lin := hair_col.srgb_to_linear()
 	for t in range(0, ii.size(), 3):
 		var region: int = rg[t / 3] if rg.size() > t / 3 else 0
@@ -471,7 +522,8 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 			ctr /= float(pc.size())
 			var lin: Color
 			if region == 1:
-				lin = eye_lin
+				# White of the eye, with the iris (eye colour) where it looks forward.
+				lin = white_lin      # the iris is a small disc on top (below)
 			elif region == 2:
 				lin = hair_lin
 			else:
@@ -479,6 +531,26 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 				if pb == "torso" or pb == "head":
 					pb = "head" if ctr.y > neck_y else "torso"
 				lin = _paint_at(by_bone, pb, ctr, skin, gr, sex).srgb_to_linear()
+				if beard > 0 and pb == "head" and nrm.z < 0.25:
+					var fy: float = ctr.y - gr["head"].y
+					var fx := absf(ctr.x)
+					var tache := fy > mouth + 0.008 and fy < mouth + 0.03 and fx < 0.04
+					match beard:
+						1:
+							if fy < ey - 0.062:
+								lin = stub_lin
+						2:
+							if tache:
+								lin = hair_lin2
+						3:
+							if tache or (fy < mouth - 0.005 and fx < 0.032):
+								lin = hair_lin2
+						4:
+							if tache or fy < ey - 0.075:
+								lin = hair_lin2
+						5:
+							if fy < ey - 0.062:
+								lin = hair_lin2
 				for rc in mine:
 					if ctr.x > rc[0] and ctr.x < rc[1] and ctr.y > rc[2] and ctr.y < rc[3]:
 						lin = rc[5]
@@ -500,6 +572,21 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 						else:
 							mb.bones.append(0)
 							mb.weights.append(0.0)
+	# Irises: a small dark disc on the front of each eye.
+	var hi: int = names.find("head")
+	for ec in [eye_l, eye_r]:
+		var c0: Vector3 = ec + Vector3(0, 0, -0.0015)
+		for k in 10:
+			var a0 := TAU * k / 10.0
+			var a1 := TAU * (k + 1) / 10.0
+			var p0 := c0 + Vector3(cos(a0), sin(a0), 0) * 0.0115
+			var p1 := c0 + Vector3(cos(a1), sin(a1), 0) * 0.0115
+			for v in [c0, p0, p1]:
+				mb.verts.append(v)
+				mb.norms.append(Vector3(0, 0, -1))
+				mb.cols.append(eye_lin)
+				mb.bones.append_array([hi, 0, 0, 0])
+				mb.weights.append_array([1.0, 0.0, 0.0, 0.0])
 	# Points of the body by their main bone, for putting details on its surface.
 	var surf: Array = []
 	for i in pts.size():
@@ -1186,6 +1273,9 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 		if female:
 			box.call("head", Vector3(-0.07, 0.245, -0.142), Vector3(0.06, 0.012, 0.01), Color("1a1a1a"))
 			box.call("head", Vector3(0.07, 0.245, -0.142), Vector3(0.06, 0.012, 0.01), Color("1a1a1a"))
+	var beard_style := facial if MB.shape > 0 else 0
+	if MB.shape > 0:
+		facial = 0      # real head: facial hair is painted onto the face instead (_body)
 	match facial:
 		1:      # stubble
 			box.call("head", Vector3(0, 0.09, -0.142), Vector3(0.26, 0.09, 0.005), skin.lerp(hair, 0.35))
@@ -1369,7 +1459,7 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 	_last_skin["rec"] = rec
 	_last_skin["skin"] = skin
 	if MB.shape > 0:
-		var surf: Array = _body(mb, sex, wraps, skin, global_rest, eyes, hair, mq, prints, sleeveless or bare_chest)
+		var surf: Array = _body(mb, sex, wraps, skin, global_rest, eyes, hair, mq, prints, sleeveless or bare_chest, beard_style)
 		for d in decals:
 			var c: Vector3 = d[1]
 			var sz: Vector3 = d[2]
