@@ -15,10 +15,10 @@ const AD_SET := 1
 const SHOW := 260.0
 
 # [id, headline, small line, background, text colour, art]
-# art: "dice" (the VI Games dice showing six), "gamebox", "film", "radio", "wave", "cup", "dumbbell", "boat", "cart"
+# art: "dice" (the VI6 Games dice showing six), "gamebox", "film", "radio", "wave", "cup", "dumbbell", "boat", "cart"
 const ADS := [
-	["vi6", "GAMES", "Play more at the VI Games Playhouse · city centre", Color("311b92"), Color.WHITE, "dice"],
-	["gamebox", "GAMEBOX", "One app, many games. No ads. By VI Games", Color("00897b"), Color.WHITE, "gamebox"],
+	["vi6", "GAMES", "Play more at the VI6 Games Playhouse · city centre", Color("311b92"), Color.WHITE, "dice"],
+	["gamebox", "GAMEBOX", "One app, many games. No ads. By VI6 Games", Color("00897b"), Color.WHITE, "gamebox"],
 	["cinema", "STARLIGHT CINEMA", "Now showing at Wildmap Mall", Color("1a237e"), Color("ffd54f"), "film"],
 	["fm", "WILDMAP FM", "The island's sound. Tune in on your car radio", Color("e65100"), Color.WHITE, "radio"],
 	["beach", "PARADISE BEACH", "Sun, sea and snacks. Follow the coast road", Color("0288d1"), Color("fff59d"), "wave"],
@@ -178,7 +178,7 @@ func _ad_art(root: Node3D, mb, a: Array, w: float, h: float, cy: float, mural: b
 	mb.add_box(Vector3(0, cy - h * 0.36, 0.04), Vector3(w, h * 0.22, 0.04), bg.lightened(0.18))
 	var art_x := -w * 0.32
 	if String(a[0]) in ["vi6", "playhouse"]:
-		# The real VI Games logo picture (never redrawn), PLAYHOUSE under it.
+		# The real VI6 Games logo picture (never redrawn), PLAYHOUSE under it.
 		var play: bool = String(a[0]) == "playhouse"
 		var lg := Logo.quad(Logo.VI, h * (0.3 if play else 0.36), w * 0.86)
 		lg.position = Vector3(0, cy + h * (0.2 if play else 0.12), 0.09)

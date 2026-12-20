@@ -205,3 +205,5 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-20) "Graphics still almost the same; I want the shaping quality of the reference image" + "ok you can, but my budget is 0 forever" -> real low-poly models from Kenney's free CC0 packs (trees, nature, grass, houses, cars) on branch next-0.16; people next.
 - (2026-12-20) "super, looks cool, now we can go for all living beings" -> animated animal models (Quaternius CC0) and real people bodies on next-0.16.
 - (2026-12-20) "humans are not good looking, they are not joined" / "what are the boxes beside hips? and foot are flat" / "humans are weird looking" -> replaced the segment attempt with one joined Quaternius person per sex (real face, hair, hands, feet), clothes painted from our boxes.
+- (2026-12-20) "white lines on faces, rigid skirts, scan the full body and fix all faults" + "swimsuits cover only the parts, not the shoulders" + "skirts too large, covering hands" -> full-body scan (front/back/side/faces/swim/walking) and fixes listed in memory.md.
+- (2026-12-20) "in game I saw VI Games, it must be VI6 Games" -> all in-game text now says VI6 Games.

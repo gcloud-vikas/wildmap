@@ -722,7 +722,7 @@ func _draw() -> void:
 			_draw_photo(sc)
 		"dev":
 			_title(sc, "Developer options")
-			# hidden: tap the title 10 times quickly (studio tools, for VI Games only)
+			# hidden: tap the title 10 times quickly (studio tools, for VI6 Games only)
 			_hits.append([Rect2(sc.position, Vector2(sc.size.x, 46 * s)), _tap_studio])
 			var on: bool = main.cheat_apps
 			var drows := [["cheats", "Cheat apps:  " + ("ON" if on else "OFF")]]

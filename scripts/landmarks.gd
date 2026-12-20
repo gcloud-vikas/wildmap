@@ -152,7 +152,7 @@ func actions() -> Array:
 
 # ---------------------------------------------------------------- school and playhouse
 
-# The VI Games logo over the playhouse door: the real logo picture, PLAYHOUSE under it.
+# The VI6 Games logo over the playhouse door: the real logo picture, PLAYHOUSE under it.
 func _build_logo() -> void:
 	if playhouse == null:
 		return
@@ -214,7 +214,7 @@ func _play_menu() -> void:
 					msg = msg % randi_range(4000, 9999)
 				main.ui.toast(msg))})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
-	main.dialog.open("VI Games Playhouse", rows, "Games, bouncy castle, ball pit and slides. Kids play free!")
+	main.dialog.open("VI6 Games Playhouse", rows, "Games, bouncy castle, ball pit and slides. Kids play free!")
 
 
 # Kids playing at the school (weekday daytime) and the playhouse (every day).

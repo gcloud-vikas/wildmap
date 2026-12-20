@@ -73,6 +73,10 @@ func _process(_d: float) -> void:
 			for c in cs.get_children():
 				if c is Node3D and c.has_method("build"):
 					c.rotation.y = 0.0
+		if OS.get_environment("ROT") != "":
+			for c in cs.get_children():
+				if c is Node3D and c.has_method("build"):
+					c.rotation.y = PI + deg_to_rad(float(OS.get_environment("ROT")))
 		cam.fov = 50
 		cam.current = true
 		main.ui.visible = false

@@ -112,7 +112,7 @@ def build(path, sex):
         fa_len = 0.26 / abs(J['Palm' + U][0] - J['LowerArm' + U][0])
         out['la_' + o], s2 = limb('la_' + o, 'LowerArm' + U, el, fa_len, 0, BOX[sex]['la'], True, side)
         wr = el + np.array([0, -0.26, 0])
-        hsz = s2[0] * 1.0
+        hsz = s2[0] * 0.78      # their hands are large for our arms
         dv = P - J['Palm' + U]
         out['hand_' + o] = wr + np.stack([side * dv[:, 1] * hsz, -dv[:, 0] * side * hsz * 0.9, dv[:, 2] * hsz], 1)
         # leg

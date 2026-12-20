@@ -479,7 +479,7 @@ const SCENES := {
 		"shots": [[0.0, Vector3(1.7, 1.9, -1.9), Vector3(1.4, 1.85, -1.5), Vector3(-2.1, 1.1, 2.0)], [0.55, Vector3(0.6, 1.7, -0.4), Vector3(0.9, 1.65, -0.1), Vector3(2.85, 1.1, 1.0)]],
 		"beats": [[0.0, -1, "door", Vector2(0, -100)], [0.02, 0, "move_to", Vector3(-2.1, 0, 1.6)], [0.18, -1, "door", Vector2(0, 0)], [0.2, 0, "move_to", Vector3(2.0, 0, 1.0)], [0.34, 0, "hide", ""], [0.4, -1, "sound", "flush"], [0.54, 0, "show", ""], [0.55, 0, "place", Vector3(2.35, 0, 1.0)], [0.56, 0, "turn", -90], [0.58, 0, "hold", "cook"]],
 		"lines": [[-1, "Your own bathroom."], [-1, "Flush."], [-1, "Hands washed."]]},
-	# ---------------------------------------------------------------- VI Games Playhouse (one per game)
+	# ---------------------------------------------------------------- VI6 Games Playhouse (one per game)
 	"ph_arcade": {"set": "playhouse", "time": "indoor", "cast": ["you", "kid", "kid"],
 		"actors": [[0, Vector3(-6.2, 0, -4.4), 0, "idle", ""], [1, Vector3(-5.4, 0, -3.5), -30, "idle", ""], [2, Vector3(-7.0, 0, -3.4), 30, "idle", ""]],
 		"shots": [[0.0, Vector3(-4.0, 1.7, -1.6), Vector3(-4.4, 1.65, -2.0), Vector3(-6.2, 1.3, -5.2)], [0.45, Vector3(-6.2, 1.5, -6.6), Vector3(-6.2, 1.5, -6.4), Vector3(-6.2, 1.3, -4.2)], [0.75, Vector3(-3.6, 2.0, -1.0), Vector3(-3.9, 1.9, -1.4), Vector3(-6.2, 1.0, -4.2)]],

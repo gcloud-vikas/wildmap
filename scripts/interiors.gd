@@ -1260,7 +1260,7 @@ func _build_mall() -> void:
 	for f in fronts:
 		_shop_front(f)
 	_label("WILDMAP MALL", Vector3(8, U + 2.0, -16.88), Vector3.BACK, 1.0, Color("00838f"))
-	# Movie posters beside the cinema (upstairs), and a VI Games poster.
+	# Movie posters beside the cinema (upstairs), and a VI6 Games poster.
 	var cin := Vector3(-15, U, -16.9)
 	var cn := Vector3.BACK
 	var clat := Vector3(cn.z, 0, -cn.x)

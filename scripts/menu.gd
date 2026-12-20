@@ -180,7 +180,7 @@ func _about() -> void:
 	d.open("About", [
 		{"label": "Terms of Use", "call": func(): Legal.show_doc(main, "Terms of Use", Legal.TERMS, _about)},
 		{"label": "Privacy Policy", "call": func(): Legal.show_doc(main, "Privacy Policy", Legal.PRIVACY, _about)},
-		{"label": "Back", "call": show_home}], "Wildmap  ·  version %s\nby VI Games\n\nAn offline open world: no ads, no purchases.\nBuilt with the Godot engine." % VERSION)
+		{"label": "Back", "call": show_home}], "Wildmap  ·  version %s\nby VI6 Games\n\nAn offline open world: no ads, no purchases.\nBuilt with the Godot engine." % VERSION)
 
 
 # ---------------------------------------------------------------- pause menu

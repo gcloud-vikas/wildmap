@@ -1510,7 +1510,7 @@ func _build_set(set_name: String, time: String) -> void:
 			for t in [Vector3(-2, 0, 1.5), Vector3(1.5, 0, 2.0)]:
 				_box(t + Vector3(0, 0.75, 0), Vector3(1.0, 0.06, 1.0), Color("6d4c41"))
 		"playhouse":
-			# Inside the VI Games Playhouse: arcade (left back), trampolines
+			# Inside the VI6 Games Playhouse: arcade (left back), trampolines
 			# (middle back), ball pit (right), mini golf (front).
 			_walls(Vector3(18, 4.2, 14), Color("ede7f6"), Color("4527a0"))
 			var stripes := [Color("ef5350"), Color("ffca28"), Color("66bb6a"), Color("29b6f6"), Color("ec407a"), Color("ffa726")]
