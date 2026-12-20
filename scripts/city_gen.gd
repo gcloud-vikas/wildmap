@@ -598,6 +598,8 @@ func _add_tree(mb, body: StaticBody3D, base: Vector3) -> void:
 		mb.add_box(base + Vector3(0, h / 2.0, 0), Vector3(0.45, h, 0.45), trunk)
 		mb.add_box(base + Vector3(0, h + 0.9, 0), Vector3(2.8, 2.0, 2.8), g)
 		mb.add_box(base + Vector3(0, h + 2.4, 0), Vector3(1.8, 1.1, 1.8), g.lightened(0.08))
+	elif _tree_model(mb, base, h + 3.2):
+		pass
 	else:
 		var sd := absi(hash(Vector2i(int(base.x * 10.0), int(base.z * 10.0)))) % 997
 		mb.add_cyl(base, 0.22, h + 0.6, trunk, 6)
@@ -805,3 +807,17 @@ func _nearest_road_axis(c: Vector3) -> Vector3:
 func _car_xform(pos: Vector3, heading: Vector3) -> Transform3D:
 	# Cars drive along their +Z axis.
 	return Transform3D(Basis.looking_at(-heading, Vector3.UP), pos)
+
+
+# A ready-made tree (Graphics Medium and up), picked by position.
+func _tree_model(mb, base: Vector3, h: float) -> bool:
+	var ML = preload("res://scripts/model_lib.gd")
+	var names := ["tree_oak", "tree_default", "tree_detailed", "tree_fat"]
+	var hs := absi(hash(Vector2i(int(base.x * 7.0), int(base.z * 7.0))))
+	var nm: String = names[hs % names.size()]
+	if not ML.models.has(nm):
+		return false
+	var ab: AABB = ML.models[nm].aabb
+	var k := h / maxf(ab.size.y, 0.01)
+	var b := Basis(Vector3.UP, float(hs % 628) / 100.0).scaled(Vector3.ONE * k)
+	return mb.add_model(nm, Transform3D(b, base - b * Vector3(0, ab.position.y, 0)))

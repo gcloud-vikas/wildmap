@@ -37,15 +37,15 @@ Third-person camera. Drag on the right side of the screen to look around. In a v
 
 Functions: `_ready`, `set_target`, `forward_flat`, `aim_dir`, `_is_car`, `_veh_size`, `_focus`, `_process`
 
-### scripts/car.gd (587 lines)
+### scripts/car.gd (617 lines)
 Drivable low-poly car. Built entirely in code: no model or texture files. Drives along its +Z axis.
 
-Functions: `_ready`, `_body_mesh`, `_shaped_body`, `_build_bike`, `_lights`, `set_indicator`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
+Functions: `_ready`, `_body_mesh`, `_model_body`, `_shaped_body`, `_build_bike`, `_lights`, `set_indicator`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
 
-### scripts/city_gen.gd (807 lines)
+### scripts/city_gen.gd (823 lines)
 Procedural city. Everything is generated from a seed, so the map costs almost no storage: the same seed always gives the same city.
 
-Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material`, `_flat`, `_add_mesh`, `_add_col`, `_make_ground`, `_make_roads`, `gang_at`, `block_index`, `block_center_of`, `has_block`, `on_street`, `city_half`, `_make_block`, `_make_park`, `_make_hospital`, `_make_police`, `_pb`, `_make_school`, `_make_playhouse`, `_compound`, `_slide`, `_swings`, `_bouncy`, `_ballpit`, `_carousel`, `_make_garage`, `_add_kiosk`, `_add_bench`, `_add_tree`, `_add_low_wall`, `_add_rock`, `_shop_type`, `_make_shop_block`, `_make_buildings`, `_add_ladder`, `_make_car_spawns`, `_make_parking_marks`, `_nearest_road_axis`, `_car_xform`
+Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material`, `_flat`, `_add_mesh`, `_add_col`, `_make_ground`, `_make_roads`, `gang_at`, `block_index`, `block_center_of`, `has_block`, `on_street`, `city_half`, `_make_block`, `_make_park`, `_make_hospital`, `_make_police`, `_pb`, `_make_school`, `_make_playhouse`, `_compound`, `_slide`, `_swings`, `_bouncy`, `_ballpit`, `_carousel`, `_make_garage`, `_add_kiosk`, `_add_bench`, `_add_tree`, `_add_low_wall`, `_add_rock`, `_shop_type`, `_make_shop_block`, `_make_buildings`, `_add_ladder`, `_make_car_spawns`, `_make_parking_marks`, `_nearest_road_axis`, `_car_xform`, `_tree_model`
 
 ### scripts/collection.gd (159 lines)
 20 rare cars hidden around the island. Find one, drive it into your garage (next to the starting park) and it joins your collection for good. Collected cars wait in the garage; the phone's Garage app can deliver them.
@@ -132,7 +132,7 @@ The real brand logos as flat pictures, so they look exactly like the artwork eve
 
 Functions: `material`, `quad`
 
-### scripts/main.gd (877 lines)
+### scripts/main.gd (879 lines)
 Wildmap entry point. Builds the world, player, people, camera, controls, phone, sky and saves, and runs cheats.
 
 Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `_new_game_profile`, `_new_game_look`, `preview_avatar`, `_hide_between`, `_unhide_between`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`, `_on_back`
@@ -142,15 +142,20 @@ Home screen (over a slow camera flight around the city) and the pause menu.
 
 Functions: `show_home`, `_who`, `_players`, `_describe`, `_load`, `_load_menu`, `_confirm_new`, `_settings`, `_invite`, `_collection`, `_consent`, `_about`, `pause`, `_process`
 
-### scripts/mesh_builder.gd (344 lines)
+### scripts/mesh_builder.gd (394 lines)
 Builds low-poly vertex-coloured meshes from boxes. Many props are merged into one mesh so the game needs very few draw calls and no texture files at all.
 
-Functions: `vc_material`, `add_quad`, `add_box`, `is_empty`, `build`, `add_tri`, `_vary`, `add_blob`, `add_cone`, `add_cyl`, `add_roof`, `add_extrude`, `add_rbox`
+Functions: `vc_material`, `add_quad`, `add_box`, `is_empty`, `build`, `add_tri`, `_vary`, `add_blob`, `add_cone`, `add_cyl`, `add_roof`, `add_extrude`, `add_rbox`, `add_model`
 
 ### scripts/mission_maker.gd (374 lines)
 Mission Maker: make your own missions from the game's existing blocks (go somewhere, someone talks, get a vehicle, drive, fight, lose the police, collect, survive, a scene, wait for a time of day, a message). Only what the game already has: no new places, people, shapes or scenes. Your missions live on this phone only (user://my_missions.json, a few KB) and play like any mission (Phone > Missions > Mission Maker).
 
 Functions: `setup`, `_load`, `_save`, `mission_id`, `_register_all`, `to_mission`, `steps_of`, `place_name`, `_name_in`, `_idx_in`, `block_text`, `_who_name`, `_people_ids`, `_scene_ids`, `open`, `_mission_menu`, `_editor`, `_add_menu`, `_block_menu`
+
+### scripts/model_lib.gd (116 lines)
+Ready-made low-poly models (Kenney packs, CC0: free for any use, forever; see assets/kenney/LICENSE.txt). Loaded once on the main thread at start (Graphics Medium and up), turned into plain triangle lists with colours, so chunks / cars / buildings can copy them straight into their own mesh (MeshBuilder.add_model): one draw call per chunk, as before.
+
+Functions: `load_all`, `has`, `_load_one`, `_walk`
 
 ### scripts/movie_screen.gd (83 lines)
 The cinema: a short full-screen "movie" (title, a little animated scene, THE END), then time moves on two hours.
@@ -232,7 +237,7 @@ The scene library: every short "video" besides the hand-built ones in cutscene.g
 
 Functions: `choice_scene`, `scene_for`
 
-### scripts/settings.gd (201 lines)
+### scripts/settings.gd (203 lines)
 Player settings, stored in user://settings.cfg (separate from the two save files).
 
 Functions: `shape_for`, `early_shape`, `load_settings`, `save_settings`, `apply`, `rows`, `_changed`
@@ -262,10 +267,10 @@ Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`
 
-### scripts/terrain.gd (3110 lines)
+### scripts/terrain.gd (3213 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
-Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_bridge_wet_runs`, `_build_corner_arcs`, `_blend_road_height`, `_walk_arm`, `_add_arc`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `rebuild_all`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_style`, `big_bridge_index`, `_add_bridge`, `_bridge_cols`, `_suspension`, `_add_props`, `_box_col`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
+Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_bridge_wet_runs`, `_build_corner_arcs`, `_blend_road_height`, `_walk_arm`, `_add_arc`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `rebuild_all`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_style`, `big_bridge_index`, `_add_bridge`, `_bridge_cols`, `_suspension`, `_add_clutter`, `_add_props`, `_box_col`, `_house_model`, `_model`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
 
 ### scripts/text_input.gd (64 lines)
 A small on-screen box for typing a line of text (the phone's keyboard pops up on Android). ask(title, current, done(text)).
@@ -457,7 +462,7 @@ Walking animals move their legs (diagonal pairs swing opposite ways).
 
 ### tests/lm_shot.gd (35 lines)
 
-### tests/look_shots.gd (73 lines)
+### tests/look_shots.gd (75 lines)
 Fixed views to compare the look before / after visual changes: --tag=name saves /tmp/fshots/look_<tag>_<n>.png
 
 ### tests/maker_test.gd (80 lines)
@@ -485,6 +490,9 @@ Checks every mission step that uses a place: the spot the game will use must be 
 Plays every mission start to finish the way a player would (teleporting between places to save time): walks/drives to markers, gets in vehicles, picks things up, fights, answers dialogs. Reports any step that never completes. Time-based steps (wait for night, escape the police, survive, races and chases) are skipped forward and listed separately.
 
 ### tests/mission_routes.gd (34 lines)
+
+### tests/model_sheet.gd (53 lines)
+Grid of ready-made models (houses, cars) to look at.
 
 ### tests/money_test.gd (71 lines)
 Missions that buy things: offered only when affordable, they charge for it, the thing is really yours, and "Mission complete" shows earned and spent.

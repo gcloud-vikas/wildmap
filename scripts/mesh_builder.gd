@@ -342,3 +342,53 @@ func add_rbox(center: Vector3, size: Vector3, col: Color, basis := Basis.IDENTIT
 		for sy in [-1.0, 1.0]:
 			for sz in [-1.0, 1.0]:
 				add_tri(P.call(sx * hx, sy * (hy - b), sz * (hz - b)), P.call(sx * (hx - b), sy * hy, sz * (hz - b)), P.call(sx * (hx - b), sy * (hy - b), sz * hz), lin_dark, center)
+
+
+# Copy a ready-made model (ModelLib, loaded at start) in, placed by xf.
+# tint multiplies its colours. Returns false if the model isn't loaded (the
+# caller then draws its own shape).
+func add_model(name: String, xf: Transform3D, tint := Color(1, 1, 1), paint = null, white = null) -> bool:
+	var m = preload("res://scripts/model_lib.gd").models.get(name)
+	if m == null:
+		return false
+	var mv: PackedVector3Array = m.v
+	var mn: PackedVector3Array = m.n
+	var mc: PackedColorArray = m.c
+	var nb := xf.basis.inverse().transposed()
+	var tl := tint.srgb_to_linear() if tint != Color(1, 1, 1) else tint
+	var tinted := tint != Color(1, 1, 1)
+	# paint: the model's main colour becomes this (sRGB); white: its near-white
+	# parts (house walls) become this.
+	var pfrom = m.get("paint")
+	var pto: Color = (paint as Color).srgb_to_linear() if paint != null else Color.BLACK
+	var wto: Color = (white as Color).srgb_to_linear() if white != null else Color.BLACK
+	# the whole colour family of the paint (lighter / darker shades too)
+	var ph := -1.0
+	var pv := 1.0
+	if paint != null and pfrom != null:
+		var ps: Color = (pfrom as Color).linear_to_srgb()
+		ph = ps.h
+		pv = maxf(ps.v, 0.05)
+	var tos: Color = (paint as Color) if paint != null else Color.BLACK
+	var cache := {}
+	for i in mv.size():
+		verts.append(xf * mv[i])
+		norms.append((nb * mn[i]).normalized())
+		var col: Color = mc[i]
+		if cache.has(col):
+			col = cache[col]
+		else:
+			var c0 := col
+			var cs := col.linear_to_srgb()
+			var dh := absf(cs.h - ph)
+			dh = minf(dh, 1.0 - dh)
+			if ph >= 0.0 and cs.s > 0.28 and dh < 0.07:
+				col = Color.from_hsv(tos.h, tos.s, clampf(tos.v * cs.v / pv, 0.0, 1.0)).srgb_to_linear()
+			elif white != null and col.r > 0.75 and col.g > 0.75 and col.b > 0.75:
+				col = wto
+			cache[c0] = col
+		cols.append(col * tl if tinted else col)
+		if bone >= 0:
+			bones.append_array([bone, 0, 0, 0])
+			weights.append_array([1.0, 0.0, 0.0, 0.0])
+	return true

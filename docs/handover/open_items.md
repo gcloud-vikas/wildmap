@@ -80,6 +80,9 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - **Mission Maker** (players build their own missions in the game): built only from the blocks the game already has (places, people, steps like goto / talk / fight / drive / collect / wait, existing scenes, sets and actions); the maker says so, and collects "can't find what you need" notes. Missions saved on the phone (small JSON, no real storage cost). Start only after the 0.14.3 workflow has run, so unfinished work never goes into that build.
 - **A small holiday island** ("holiday land" kind of place): Vikas will give the plan later. Do not design it before he does.
 
+## In progress: 0.16 on branch next-0.16 (Kenney CC0 models)
+- Done: nature models + ground clutter, village houses, cars, city trees. Next: people (free rigged human onto our skeleton, refit clothes/tattoos), then city/shop buildings. Merge into main after Vikas builds 0.15.0.
+
 ## Just finished (2026-12-20, code only, not built; next build 0.15.0 / 1500, notes ready)
 - Low-poly look (Graphics Low/Medium/High/Ultra, Low = classic blocks), Mission Maker. Holiday island still waits for Vikas's plan.
 

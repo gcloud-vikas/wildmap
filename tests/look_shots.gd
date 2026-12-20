@@ -17,6 +17,8 @@ var views := [
 	[Vector3(-2700, 3, -1440), Vector3(-2700, 4, -1500), 14.0],    # forest (Timber Camp)
 	[Vector3(2440, 6, -1740), Vector3(2400, 2.5, -1800), 15.0],    # Elk Ridge village close
 	[Vector3(-560, 3, 760), Vector3(-600, 3, 700), 11.0],          # meadow with trees
+	[Vector3(-1300, 2.5, -1150), Vector3(-1330, 3, -1200), 13.0],  # forest close
+	[Vector3(-2050, 2.5, 2300), Vector3(-2090, 2.5, 2260), 13.0],  # desert close
 ]
 var i := 0
 var st := 0

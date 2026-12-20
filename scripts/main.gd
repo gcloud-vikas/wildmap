@@ -79,6 +79,8 @@ func _ready() -> void:
 
 	# Blocks or low-poly shapes, from Settings > Graphics (before anything is built).
 	preload("res://scripts/mesh_builder.gd").shape = preload("res://scripts/settings.gd").early_shape()
+	if preload("res://scripts/mesh_builder.gd").shape > 0:
+		preload("res://scripts/model_lib.gd").load_all()      # ready-made trees, rocks... (before chunks build)
 	world = preload("res://scripts/city_gen.gd").new()
 	world.name = "World"
 	world.seed_value = WORLD_SEED

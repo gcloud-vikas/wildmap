@@ -159,10 +159,19 @@ func _body_mesh(sz: Vector3, cb: Vector4, body_y: float, cab_y: float, hl: float
 	var mb := MB.new()
 	var dark := Color("1d2329")
 	var shaped: bool = MB.shape > 0 and not is_open and vtype not in ["bus", "truck", "van"]
-	if shaped:
+	var modelled := false
+	if shaped and MODELS.has(vtype):
+		# Graphics Medium and up: a ready-made low-poly car (Kenney, CC0),
+		# fitted to this car's size, its paint in this car's colour.
+		modelled = _model_body(mb, sz, body_y)
+	if modelled:
+		pass
+	elif shaped:
 		_shaped_body(mb, sz, cb, body_y, cab_y, dark)
 	else:
 		mb.add_box(Vector3(0, body_y, 0), sz, body_color)
+	if modelled:
+		return mb.build(MB.vc_material())
 	if shaped:
 		pass
 	elif vtype == "bus":
@@ -219,6 +228,27 @@ func _body_mesh(sz: Vector3, cb: Vector4, body_y: float, cab_y: float, hl: float
 	if vtype == "hypercar":
 		mb.add_box(Vector3(0, body_y + 0.05, 0), Vector3(sz.x + 0.02, 0.06, sz.z * 0.9), Color("111111"))
 	return mb.build(MB.vc_material())
+
+
+const MODELS := {"sedan": "sedan", "sports": "sedan-sports", "taxi": "taxi", "police": "police", "van": "van",
+	"supercar": "sedan-sports", "hypercar": "race", "muscle": "hatchback-sports", "rally": "suv"}
+
+
+func _model_body(mb, sz: Vector3, body_y: float) -> bool:
+	var ML = preload("res://scripts/model_lib.gd")
+	var nm: String = MODELS[vtype]
+	if not ML.models.has(nm):
+		return false
+	var ab: AABB = ML.models[nm].aabb
+	var kx := sz.x / maxf(ab.size.x, 0.01)
+	var kz := sz.z / maxf(ab.size.z, 0.01)
+	var ky := (kx + kz) * 0.5
+	var b := Basis.from_scale(Vector3(kx, ky, kz))
+	# its lowest point (under the body; wheels are ours) at the body's bottom
+	var y0: float = body_y - sz.y * 0.5 - 0.12
+	var c := Vector3(-(ab.position.x + ab.size.x * 0.5) * kx, y0 - ab.position.y * ky, -(ab.position.z + ab.size.z * 0.5) * kz)
+	var keep_paint: bool = vtype in ["taxi", "police"]
+	return mb.add_model(nm, Transform3D(b, c), Color(1, 1, 1), null if keep_paint else body_color)
 
 
 # Low-poly car (Graphics Medium and up): a body with a sloped bonnet and boot,

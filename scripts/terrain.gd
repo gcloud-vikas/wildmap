@@ -966,8 +966,9 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 	var sz: Vector3 = hd[3]
 	var kind: String = hd[4]
 	var front := bas * Vector3(0, 0, -1)
+	var vis := [true]        # false: a ready-made model is drawn instead (solid boxes still go in)
 	var B := func(center: Vector3, size: Vector3, c: Color, solid := true) -> void:
-		if mb != null:
+		if mb != null and vis[0]:
 			mb.add_box(base + bas * center, size, c, bas)
 		if solid:
 			_box_col(shapes, base + bas * center, size, bas)
@@ -983,9 +984,16 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 				roof = Color("4e342e")
 			elif kind == "adobe":
 				roof = col.darkened(0.15)
+			# Graphics Medium and up: a ready-made house (Kenney, CC0), fitted to
+			# the plot, roof in this house's roof colour, walls in its colour.
+			# The solid box stays the same.
+			if MB.shape > 0 and mb != null and kind in ["house", "farmhouse", "cabin"] and _house_model(mb, base, bas, sz, col, roof, kind):
+				vis[0] = false
 			B.call(Vector3(0, sz.y / 2.0 - 1.0, 0), Vector3(sz.x, sz.y + 2.0, sz.z), col)
 			if kind == "adobe":
 				B.call(Vector3(0, sz.y + 0.2, 0), Vector3(sz.x + 0.3, 0.4, sz.z + 0.3), roof, false)
+			elif not vis[0]:
+				pass
 			elif MB.shape == 0 or mb == null:
 				B.call(Vector3(0, sz.y + 0.5, 0), Vector3(sz.x + 0.8, 1.0, sz.z + 0.8), roof, false)
 				B.call(Vector3(0, sz.y + 1.2, 0), Vector3(sz.x - 1.5, 0.6, sz.z * 0.5), roof.darkened(0.1), false)
@@ -1008,17 +1016,18 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 			B.call(Vector3(0, 1.0, -(sz.z / 2.0 + 0.02)), Vector3(1.2, 2.2, 0.06), dark, false)
 			for wx in [-sz.x * 0.3, sz.x * 0.3]:
 				B.call(Vector3(wx, 2.0, -(sz.z / 2.0 + 0.02)), Vector3(1.4, 1.1, 0.06), glass, false)
-				if MB.shape > 0 and mb != null:
+				if MB.shape > 0 and mb != null and vis[0]:
 					# white frame and a sill
 					B.call(Vector3(wx, 2.0, -(sz.z / 2.0 + 0.03)), Vector3(1.6, 0.1, 0.05), Color("f2efe8"), false)
 					B.call(Vector3(wx, 2.6, -(sz.z / 2.0 + 0.03)), Vector3(1.6, 0.1, 0.05), Color("f2efe8"), false)
 					B.call(Vector3(wx, 1.42, -(sz.z / 2.0 + 0.08)), Vector3(1.7, 0.08, 0.16), Color("f2efe8"), false)
-			if MB.shape > 0 and mb != null and kind in ["house", "farmhouse", "cabin"]:
+			if MB.shape > 0 and mb != null and vis[0] and kind in ["house", "farmhouse", "cabin"]:
 				# door frame and a little porch roof on two posts
 				B.call(Vector3(0, 2.18, -(sz.z / 2.0 + 0.03)), Vector3(1.45, 0.12, 0.05), Color("f2efe8"), false)
 				B.call(Vector3(0, 2.55, -(sz.z / 2.0 + 0.7)), Vector3(2.6, 0.1, 1.5), roof.darkened(0.05), false)
 				for px in [-1.15, 1.15]:
 					B.call(Vector3(px, 1.25, -(sz.z / 2.0 + 1.35)), Vector3(0.12, 2.5, 0.12), Color("f2efe8"), false)
+			vis[0] = true
 			if kind == "house":
 				# Front path, 1 m slabs that follow the ground: flat where the
 				# ground is flat, stairs where it slopes. Never floating.
@@ -1032,7 +1041,7 @@ func _structure(mb, shapes: Array, hd: Array) -> void:
 					var depth := maxf(0.35, absf(prev_top - top) + 0.35)
 					B.call(Vector3(0, top - depth / 2.0, lz), Vector3(1.4, depth, 1.0), Color("b8b2a6"), false)
 					prev_top = top
-			if kind == "cabin":
+			if kind == "cabin" and (MB.shape == 0 or mb == null):
 				B.call(Vector3(sz.x * 0.3, sz.y + 1.6, 0), Vector3(0.6, 1.6, 0.6), Color("5d4037"), false)
 		"shop", "warehouse", "sawmill", "lodge":
 			B.call(Vector3(0, sz.y / 2.0 - 1.0, 0), Vector3(sz.x, sz.y + 2.0, sz.z), col)
@@ -1530,13 +1539,13 @@ func _color(x: float, z: float, h: float, slope: float, biome: String) -> Color:
 	if h < SEA + 0.8:
 		return Color("b8a67e")       # sand under / at the water
 	if biome == "city":
-		return Color("5f9a47")
-	var c := Color("67a347")
+		return Color("6c9e48")
+	var c := Color("7aa846")
 	match biome:
 		"forest":
 			c = Color("447f38")
 		"meadow":
-			c = Color("64a046")
+			c = Color("78a845")
 		"snow":
 			c = Color("6c9a58") if h < 60.0 else Color("cdd5de")
 		"desert":
@@ -1549,7 +1558,7 @@ func _color(x: float, z: float, h: float, slope: float, biome: String) -> Color:
 			var f := n_field.get_noise_2d(x, z)
 			c = [Color("7ea64a"), Color("c2a84a"), Color("66973f"), Color("9a7448"), Color("a0b85e")][int((f * 0.5 + 0.5) * 4.99)]
 		"coast":
-			c = Color("66a049")
+			c = Color("74a648")
 			# Wide sandy beaches along the south coast, blending into grass.
 			var sand_top := 6.5 + n_detail.get_noise_2d(x * 0.5, z * 0.5) * 2.5
 			if h < sand_top:
@@ -1874,6 +1883,8 @@ func _compute_chunk(k: Vector2i, res: int, col: bool, bk_in = null) -> Dictionar
 	var marks: Array = []
 	if res >= 16:
 		_add_props(props, shapes, k, marks)
+	if res >= 32 and MB.shape > 0:
+		_add_clutter(props, k)
 	out.marks = marks
 	_add_houses(props, shapes, k)
 	out.props = props
@@ -2373,6 +2384,48 @@ func _suspension(mb, shapes: Array, a: Vector3, b: Vector3, side: Vector3, hw: f
 			_box_col(shapes, q + Vector3(0, 0.8, 0), Vector3(2.0, 2.0, 3.0), basis)
 
 
+# Close to you (nearest chunks), Medium graphics and up: grass tufts,
+# flowers, little bushes and stones on the ground, like the low-poly look.
+# No collisions; never on roads, in water, on house plots or places.
+func _add_clutter(mb, k: Vector2i) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(k.x * 31, k.y * 17, seed_value + 5))
+	var n: int = 70 if MB.shape == 1 else 140
+	for t in n:
+		var x := k.x * CHUNK + rng.randf() * CHUNK
+		var z := k.y * CHUNK + rng.randf() * CHUNK
+		var r := rng.randf()
+		var biome := biome_at(x, z)
+		if biome in ["city", "ocean", "desert", "snow"] and not (biome == "snow" and height(x, z) < 60.0):
+			continue
+		var h := height(x, z)
+		if h < SEA + 0.6 or is_water(x, z):
+			continue
+		var ri = _road_info(x, z)
+		if ri != null and ri[0] < ri[2] * 0.5 + 3.0:
+			continue
+		if _city_k(x, z) > 0.2 or place_at(Vector3(x, h, z), 2.0) != null:
+			continue
+		var near_house := false
+		for hi in _house_grid.get(k, []):
+			if Vector2(houses[hi][0].x - x, houses[hi][0].z - z).length() < maxf(houses[hi][3].x, houses[hi][3].z) * 0.6 + 2.0:
+				near_house = true
+				break
+		if near_house:
+			continue
+		var p := Vector3(x, h - 0.03, z)
+		if biome == "dry":
+			_model(mb, ["grass_leafs", "rock_smallA", "rock_smallC"], p, rng.randf_range(0.3, 0.6), Color("c9b870"))
+		elif r < 0.62:
+			_model(mb, ["grass_leafs", "grass_leafs", "grass_leafs", "grass"], p, rng.randf_range(0.4, 0.75))
+		elif r < 0.75:
+			_model(mb, ["flower_redA", "flower_yellowA", "flower_purpleA"], p, rng.randf_range(0.35, 0.55))
+		elif r < 0.9:
+			_model(mb, ["plant_bushSmall", "plant_bush"], p, rng.randf_range(0.5, 0.9))
+		else:
+			_model(mb, ["rock_smallA", "rock_smallC", "stump_round", "mushroom_redGroup"], p, rng.randf_range(0.25, 0.5))
+
+
 func _add_props(mb, body: Array, k: Vector2i, marks: Array = []) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(k.x, k.y, seed_value))
@@ -2451,10 +2504,48 @@ func _box_col(shapes: Array, center: Vector3, size: Vector3, basis := Basis.IDEN
 	shapes.append([center, size, basis])
 
 
+func _house_model(mb, base: Vector3, bas: Basis, sz: Vector3, col: Color, roof: Color, kind: String) -> bool:
+	var ML = preload("res://scripts/model_lib.gd")
+	var pool := ["building-type-a", "building-type-c", "building-type-e", "building-type-g", "building-type-h", "building-type-i", "building-type-k", "building-type-l", "building-type-o", "building-type-p", "building-type-q", "building-type-r", "building-type-s", "building-type-u"]
+	if sz.x > sz.z * 1.35:
+		pool = ["building-type-b", "building-type-d", "building-type-n", "building-type-g", "building-type-m"]
+	var hs := absi(hash(Vector2i(int(base.x * 3.0), int(base.z * 3.0))))
+	var nm: String = pool[hs % pool.size()]
+	if not ML.models.has(nm):
+		return false
+	var ab: AABB = ML.models[nm].aabb
+	var kx := sz.x / maxf(ab.size.x, 0.01)
+	var kz := sz.z / maxf(ab.size.z, 0.01)
+	var ky := (kx + kz) * 0.5
+	var sb := bas * Basis.from_scale(Vector3(kx, ky, kz))
+	var c := Vector3(-(ab.position.x + ab.size.x * 0.5) * kx, -ab.position.y * ky - 0.05, -(ab.position.z + ab.size.z * 0.5) * kz)
+	var wall := col.lightened(0.35) if kind != "cabin" else col
+	return mb.add_model(nm, Transform3D(sb, base + bas * c), Color(1, 1, 1), roof, wall)
+
+
+# Place a ready-made model (ModelLib) standing at p, scaled so it is `h`
+# metres tall, turned by a stable angle. Picks one of `names` by position.
+# false: not loaded (Low graphics, or missing) -> the caller draws its own.
+func _model(mb, names: Array, p: Vector3, h: float, tint := Color(1, 1, 1)) -> bool:
+	if MB.shape == 0:
+		return false
+	var ML = preload("res://scripts/model_lib.gd")
+	var hs := absi(hash(Vector2i(int(p.x * 7.0), int(p.z * 7.0))))
+	var nm: String = names[hs % names.size()]
+	if not ML.models.has(nm):
+		return false
+	var ab: AABB = ML.models[nm].aabb
+	var k := h / maxf(ab.size.y, 0.01)
+	var b := Basis(Vector3.UP, float(hs % 628) / 100.0).scaled(Vector3.ONE * k)
+	return mb.add_model(nm, Transform3D(b, p - b * Vector3(0, ab.position.y, 0)), tint)
+
+
 func _pine(mb, body, p: Vector3, rng: RandomNumberGenerator, snowy: bool) -> void:
 	var s := rng.randf_range(0.8, 1.4)
 	var g := Color("2f6b3a") if not snowy else Color("3d5c45")
-	if MB.shape == 0:
+	if _model(mb, ["tree_pineTallA", "tree_pineTallB", "tree_pineRoundA", "tree_pineRoundC", "tree_pineDefaultA"], p, 7.0 * s, Color("e6eef2") if snowy else Color(1, 1, 1)):
+		pass
+	elif MB.shape == 0:
 		mb.add_box(p + Vector3(0, 1.2 * s, 0), Vector3(0.4, 2.4, 0.4) * s, Color("5a3a22"))
 		for i in 3:
 			var w := (2.8 - i * 0.8) * s
@@ -2474,7 +2565,9 @@ func _pine(mb, body, p: Vector3, rng: RandomNumberGenerator, snowy: bool) -> voi
 
 func _round_tree(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var s := rng.randf_range(0.8, 1.3)
-	if MB.shape == 0:
+	if _model(mb, ["tree_oak", "tree_default", "tree_detailed", "tree_fat", "tree_tall", "tree_oak_dark", "tree_default_dark"], p, 6.0 * s):
+		pass
+	elif MB.shape == 0:
 		mb.add_box(p + Vector3(0, 1.3 * s, 0), Vector3(0.45, 2.6, 0.45) * s, Color("6b4423"))
 		mb.add_box(p + Vector3(0, 3.4 * s, 0), Vector3(3.0, 2.2, 3.0) * s, Color("4e8a3a"))
 	else:
@@ -2490,7 +2583,9 @@ func _round_tree(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 
 func _acacia(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var s := rng.randf_range(0.9, 1.3)
-	if MB.shape == 0:
+	if _model(mb, ["tree_plateau"], p, 4.4 * s, Color("d8d0a0")):
+		pass
+	elif MB.shape == 0:
 		mb.add_box(p + Vector3(0, 1.6 * s, 0), Vector3(0.35, 3.2, 0.35) * s, Color("6b4a2b"))
 		mb.add_box(p + Vector3(0, 3.4 * s, 0), Vector3(4.2, 0.6, 3.6) * s, Color("6f7f3a"))
 	else:
@@ -2501,7 +2596,9 @@ func _acacia(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 
 func _bush(mb, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var s := rng.randf_range(0.6, 1.2)
-	if MB.shape == 0:
+	if _model(mb, ["plant_bushDetailed", "plant_bushLarge", "plant_bush"], p, 1.0 * s):
+		pass
+	elif MB.shape == 0:
 		mb.add_box(p + Vector3(0, 0.35 * s, 0), Vector3(1.2, 0.7, 1.1) * s, Color("7a7d3e"))
 	else:
 		mb.add_blob(p + Vector3(0, 0.35 * s, 0), Vector3(0.7, 0.5, 0.65) * s, Color("6f8f3a"), Basis.IDENTITY, 0.15, absi(hash(Vector2i(int(p.x * 10.0), int(p.z * 10.0)))) % 997)
@@ -2510,7 +2607,9 @@ func _bush(mb, p: Vector3, rng: RandomNumberGenerator) -> void:
 func _palm(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var lean := Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
 	var top := p + lean * Vector3(0, 5.0, 0)
-	if MB.shape == 0:
+	if _model(mb, ["tree_palmTall", "tree_palmBend", "tree_palmDetailedTall"], p, 6.5):
+		pass
+	elif MB.shape == 0:
 		mb.add_box(p + Vector3(0, 2.5, 0), Vector3(0.35, 5.0, 0.35), Color("8a6a45"), lean)
 		for i in 4:
 			var b := Basis(Vector3.UP, i * PI / 2.0 + 0.4)
@@ -2533,7 +2632,9 @@ func _palm(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 func _cactus(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var g := Color("4f7f3a")
 	var h := rng.randf_range(1.6, 3.2)
-	if MB.shape == 0:
+	if _model(mb, ["cactus_tall", "cactus_short"], p, h):
+		pass
+	elif MB.shape == 0:
 		mb.add_box(p + Vector3(0, h / 2.0, 0), Vector3(0.45, h, 0.45), g)
 		mb.add_box(p + Vector3(0.45, h * 0.55, 0), Vector3(0.5, 0.3, 0.3), g)
 		mb.add_box(p + Vector3(0.6, h * 0.7, 0), Vector3(0.3, 0.7, 0.3), g)
@@ -2549,7 +2650,9 @@ func _cactus(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 func _rock(mb, body, p: Vector3, rng: RandomNumberGenerator) -> void:
 	var s := Vector3(rng.randf_range(1.0, 3.0), rng.randf_range(0.6, 1.8), rng.randf_range(1.0, 3.0))
 	var b := Basis(Vector3.UP, rng.randf() * TAU)
-	if MB.shape == 0:
+	if _model(mb, ["rock_largeA", "rock_largeC", "rock_largeE", "rock_tallA", "rock_tallC", "stone_largeA", "stone_tallB"], p + Vector3(0, -0.15, 0), s.y * 1.1, Color("d8d2c8")):
+		pass
+	elif MB.shape == 0:
 		mb.add_box(p + Vector3(0, s.y * 0.35, 0), s, Color("85817a"), b)
 	else:
 		mb.add_blob(p + Vector3(0, s.y * 0.3, 0), s * 0.55, Color("8a867e"), b, 0.28, absi(hash(Vector2i(int(p.x * 10.0), int(p.z * 10.0)))) % 997)

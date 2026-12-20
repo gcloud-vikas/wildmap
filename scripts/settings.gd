@@ -112,6 +112,8 @@ func apply() -> void:
 	var sh := shape_for(quality)
 	if sh != MB.shape:
 		MB.shape = sh
+		if sh > 0:
+			preload("res://scripts/model_lib.gd").load_all()
 		if main.terrain.has_method("rebuild_all"):
 			main.terrain.rebuild_all()
 	main.npcs.civ_count = [7, 11, 14][q2]
