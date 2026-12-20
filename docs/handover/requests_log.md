@@ -208,3 +208,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-20) "white lines on faces, rigid skirts, scan the full body and fix all faults" + "swimsuits cover only the parts, not the shoulders" + "skirts too large, covering hands" -> full-body scan (front/back/side/faces/swim/walking) and fixes listed in memory.md.
 - (2026-12-20) "in game I saw VI Games, it must be VI6 Games" -> all in-game text now says VI6 Games.
 - (2026-12-20) "we can add white into eyes" -> white eyes with irises; beards painted on the face.
+- (2026-12-20) "fix it all, you have the full approve" -> spawn stutter (threaded builds + shape cache), tattoos on real skin, Needleworks rebuilt on the real body (.b2), hairstyles, creator rows; "lips aren't visible" -> lips painted.

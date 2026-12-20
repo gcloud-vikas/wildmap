@@ -503,8 +503,10 @@ func _show(title: String) -> void:
 	if _mode in ["all", "hair"]:
 		rows.append({"label": "Hair style", "value": STYLES[_idx.style], "call": func(): _cycle("style", STYLES.size(), title), "prev": func(): _cycle("style", STYLES.size(), title, -1)})
 		rows.append({"label": "Hair colour", "value": "%d / %d" % [_idx.hair + 1, HAIRS.size()], "call": func(): _cycle("hair", HAIRS.size(), title), "prev": func(): _cycle("hair", HAIRS.size(), title, -1)})
-		rows.append({"label": "Hair type", "value": HAIR_TYPES[int(_idx.get("hair_type", 0))], "call": func(): _cycle("hair_type", HAIR_TYPES.size(), title), "prev": func(): _cycle("hair_type", HAIR_TYPES.size(), title, -1)})
-		rows.append({"label": "Hair texture", "value": HAIR_TEX[int(_idx.get("hair_tex", 0))], "call": func(): _cycle("hair_tex", HAIR_TEX.size(), title), "prev": func(): _cycle("hair_tex", HAIR_TEX.size(), title, -1)})
+		# Hair type / texture shape the block hair (Low graphics); the real heads have their own.
+		if preload("res://scripts/mesh_builder.gd").shape == 0:
+			rows.append({"label": "Hair type", "value": HAIR_TYPES[int(_idx.get("hair_type", 0))], "call": func(): _cycle("hair_type", HAIR_TYPES.size(), title), "prev": func(): _cycle("hair_type", HAIR_TYPES.size(), title, -1)})
+			rows.append({"label": "Hair texture", "value": HAIR_TEX[int(_idx.get("hair_tex", 0))], "call": func(): _cycle("hair_tex", HAIR_TEX.size(), title), "prev": func(): _cycle("hair_tex", HAIR_TEX.size(), title, -1)})
 		if _idx.female == 0:
 			rows.append({"label": "Facial hair", "value": FACIAL[int(_idx.beard)], "call": func(): _cycle("beard", FACIAL.size(), title), "prev": func(): _cycle("beard", FACIAL.size(), title, -1)})
 		rows.append({"label": "Lip colour", "value": "Natural" if int(_idx.lips) < 0 else "%d / %d" % [int(_idx.lips) + 1, LIPS.size()], "call": func():

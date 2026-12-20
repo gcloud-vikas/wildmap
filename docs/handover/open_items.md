@@ -82,7 +82,8 @@ counting server. Waiting for Vikas to say start, and which server to use.
 
 ## In progress: 0.16 on branch next-0.16 (Kenney CC0 models)
 - Done: nature models + ground clutter, village houses, cars, city trees, animated animals, joined real people (face + hair from Quaternius, outfits painted from boxes).
-- Next: hairstyle variety (Quaternius hairstyle meshes), Needleworks garments + tattoos refit to the new body, city/shop buildings, phone triangle check. Merge into main after Vikas builds 0.15.0.
+- Done too: threaded people builds, tattoos on real skin, Needleworks .b2 on the real body, hairstyles, lips, eye whites, beards.
+- Next: city/shop buildings; phone triangle/frame-time check on a real device; rabbits/fish/dolphins still blocks; camels are llama-shaped. Merge into main after Vikas builds 0.15.0.
 
 ## Just finished (2026-12-20, code only, not built; next build 0.15.0 / 1500, notes ready)
 - Low-poly look (Graphics Low/Medium/High/Ultra, Low = classic blocks), Mission Maker. Holiday island still waits for Vikas's plan.
