@@ -41,6 +41,6 @@ for g in ["male", "female"]:
             for k in range(0, 21, 5):
                 y = GROUND - k * 0.1 * PPM + 70
                 d.text((8, y), f"{k*10}cm", fill=(90, 110, 140), font=F, anchor="lm")
-        d.text((W / 2, H - 20), f"Wildmap body template ({g}) - Untitled Needleworks design sheet" + (" - grid 10 cm" if grid else ""), fill=(80, 80, 80), font=F, anchor="mm")
+        d.text((W / 2, H - 20), f"Wildmap body template v2 (MakeHuman, {g}) - Untitled Needleworks design sheet" + (" - grid 10 cm" if grid else ""), fill=(80, 80, 80), font=F, anchor="mm")
         c.save(f"{out}/{g}_template{'_grid' if grid else ''}.png")
         print("wrote", g, grid)
