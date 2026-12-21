@@ -331,6 +331,24 @@ static func body_data() -> Dictionary:
 			bd["eye_y"] = eye.y
 			bd["top_y"] = top - hb.y
 			bd["front_z"] = front
+			# The ears (for earrings): the widest skin of the head a little below the
+			# eyes, at the sides (hair pieces left out).
+			var hairv := {}
+			for t in range(0, ii.size(), 3):
+				if rg.size() > t / 3 and rg[t / 3] == 2:
+					for q2 in 3:
+						hairv[ii[t + q2]] = true
+			var ear := 0.0
+			var ear_z := 0.0
+			for k in vv.size():
+				if bd.j[k * 4] != 3 or hairv.has(k):
+					continue
+				var q3: Vector3 = vv[k] - hb
+				if absf(q3.y - (eye.y - 0.045)) < 0.03 and absf(q3.x) > ear:
+					ear = absf(q3.x)
+					ear_z = q3.z
+			bd["ear_x"] = ear if ear > 0.04 else 0.075
+			bd["ear_z"] = ear_z
 			_tri_owners(bd)
 	return _body_data
 
@@ -373,6 +391,11 @@ static func _on_head(sex: String, c: Vector3, s: Vector3) -> Vector3:
 		c.y += float(bd.eye_y) - 0.22           # face things: eyes line up
 	if c.z < -0.1:
 		c.z += float(bd.front_z) + 0.13      # front of the face
+	elif absf(c.x) > 0.12 and maxf(s.x, maxf(s.y, s.z)) < 0.06:
+		# earrings: hang from the real ear lobes, not out in the air
+		c.x = signf(c.x) * (float(bd.get("ear_x", 0.075)) + s.x * 0.25)
+		c.z = float(bd.get("ear_z", 0.0))
+		c.y -= 0.025
 	return c
 
 
@@ -394,7 +417,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	# the head open); only a buzz cut leaves it out.
 	var own_hair := hmesh != "buzz" and not bald
 	var buzz := hmesh == "buzz" and not bald
-	var skey_parts: Array = [sex, bald, bare_shoulders, beard, hmesh]
+	var skey_parts: Array = [sex, bald, bare_shoulders, beard, hmesh, _cull]
 	for i in wraps.size():
 		var w: Array = wraps[i]
 		pal.append(w[3])
@@ -533,10 +556,15 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	var hp_i: int = names.find("hips")
 	var sp_i: int = names.find("spine")
 	var no_cuts: Array = []
+	var cull := {}
+	for ct in _cull:
+		cull[ct] = true
 	for t in range(0, ii.size(), 3):
 		var region: int = rg[t / 3] if rg.size() > t / 3 else 0
 		if region == 2 and not own_hair:
 			continue
+		if cull.has(t / 3):
+			continue      # under opaque Needleworks cloth
 		var i0 := ii[t]
 		var i1 := ii[t + 2]       # glTF counter-clockwise -> Godot clockwise
 		var i2 := ii[t + 1]
@@ -878,9 +906,42 @@ func _wear(id: String, colour: int, w: float, global_rest: Dictionary, clip := 9
 		at.bone_name = lg[4]
 		skel.add_child(at)
 		var q = preload("res://scripts/logo.gd").quad(preload("res://scripts/logo.gd").UN_PATCH, 0.045)
-		q.position = Vector3(float(lg[0]) * w, float(lg[1]), float(lg[2])) - global_rest[lg[4]]
+		var at_p := Vector3(float(lg[0]) * w, float(lg[1]), float(lg[2]))
+		if MB.shape > 0:
+			# (the cloth is drawn its layer bias nearer the eye, so the patch goes that much further out)
+			at_p = _on_cloth(m, at_p, String(lg[3]), float(Garment.BIAS.get(Garment.slot(id), 0.01)) + 0.004)
+		q.position = at_p - global_rest[lg[4]]
 		q.rotation.y = {"-z": PI, "+z": 0.0, "-x": -PI * 0.5, "+x": PI * 0.5}.get(lg[3], 0.0)
 		at.add_child(q)
+
+
+# Medium+: the spot on the cloth's outside nearest to a patch's planned spot
+# (the plan was made for the box body), a hair in front of it.
+static func _on_cloth(m: Mesh, p: Vector3, facing: String, lift := 0.004) -> Vector3:
+	var vs: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var ax := 2 if facing.ends_with("z") else 0
+	var sgn := -1.0 if facing.begins_with("-") else 1.0
+	var best := -INF
+	var found := false
+	var out := p
+	for r in [0.025, 0.05]:
+		for v in vs:
+			var d: Vector3 = v - p
+			d[ax] = 0.0
+			if d.length() > r:
+				continue
+			var depth: float = v[ax] * sgn
+			if depth > best:
+				best = depth
+				out = v
+				found = true
+		if found:
+			break
+	if not found:
+		return p
+	var res := Vector3(p)
+	res[ax] = out[ax] + sgn * lift
+	return res
 
 
 # Untitled Needleworks: the real leather patch picture (never a coloured box)
@@ -1001,7 +1062,11 @@ static func warm(look: Dictionary) -> void:
 	h.free()
 
 
+var _cull := PackedInt32Array()     # body faces left out (under Needleworks cloth)
+
+
 func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
+	_cull = look.get("_cull", PackedInt32Array())
 	var skin: Color = look.get("skin", Color("d9a77e"))
 	var shirt: Color = look.get("shirt", Color("2f6db5"))
 	var pants: Color = look.get("pants", Color("2c3240"))

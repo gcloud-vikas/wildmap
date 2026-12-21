@@ -194,6 +194,7 @@ func _process(delta: float) -> void:
 		var a: Dictionary = animals[i]
 		if not is_instance_valid(a.node) or a.node.global_position.distance_to(pp) > 230.0:
 			if is_instance_valid(a.node):
+				_keep_model(a)
 				a.node.queue_free()
 			animals.remove_at(i)
 	for i in range(birds.size() - 1, -1, -1):
@@ -201,6 +202,11 @@ func _process(delta: float) -> void:
 		if f.node.global_position.distance_to(pp) > 320.0:
 			f.node.queue_free()
 			birds.remove_at(i)
+	# Driving fast: no new animals (you'd be past them before they're seen, and
+	# making and dropping them nonstop ate phone memory).
+	var pl = main.player
+	if pl.is_driving() and pl.vehicle is RigidBody3D and (pl.vehicle as RigidBody3D).linear_velocity.length() > 22.0:
+		return
 	_spawn_land(pp)
 	_spawn_water(pp)
 	_spawn_birds(pp)
@@ -290,7 +296,7 @@ func _add(kind: String, p: Vector3) -> Dictionary:
 			lg.cast_shadow = mi.cast_shadow
 			mi.add_child(lg)
 			legs.append(lg)
-	var d := {"node": mi, "kind": kind, "state": "idle", "t": _rng.randf_range(1.0, 4.0), "target": p, "speed": 0.0, "home": p, "bark": _rng.randf_range(4.0, 12.0), "legs": legs, "phase": _rng.randf() * TAU, "ap": ap, "clip": ""}
+	var d := {"node": mi, "model": model, "kind": kind, "state": "idle", "t": _rng.randf_range(1.0, 4.0), "target": p, "speed": 0.0, "home": p, "bark": _rng.randf_range(4.0, 12.0), "legs": legs, "phase": _rng.randf() * TAU, "ap": ap, "clip": ""}
 	animals.append(d)
 	return d
 
@@ -299,6 +305,15 @@ func _add(kind: String, p: Vector3) -> Dictionary:
 func _model(kind: String) -> Node3D:
 	if MB.shape == 0 or not MODELS.has(kind):
 		return null
+	# Reuse a model put aside earlier: making a new skinned model every time an
+	# animal appears (and freeing it when it's left behind) made phone graphics
+	# memory climb until Android closed the game.
+	var spare: Array = _spare.get(kind, [])
+	if not spare.is_empty():
+		var r: Node3D = spare.pop_back()
+		for apn in r.find_children("*", "AnimationPlayer", true, false):
+			(apn as AnimationPlayer).stop()
+		return r
 	var info: Array = MODELS[kind]
 	var ps = load("res://assets/animals/" + String(info[0]))
 	if ps == null:
@@ -331,6 +346,29 @@ func _model(kind: String) -> Node3D:
 
 
 var _tinted := {}
+var _spare := {}          # kind -> [model roots kept for reuse]
+const SPARE_MAX := 6
+
+
+# An animal is being removed: keep its model to reuse for the next one.
+func _keep_model(a: Dictionary) -> void:
+	var m = a.get("model", null)
+	if m == null or not is_instance_valid(m):
+		return
+	var list: Array = _spare.get(a.kind, [])
+	if list.size() >= SPARE_MAX:
+		return
+	m.get_parent().remove_child(m)
+	list.append(m)
+	_spare[a.kind] = list
+
+
+func _exit_tree() -> void:
+	for k in _spare:
+		for m in _spare[k]:
+			if is_instance_valid(m):
+				m.free()
+	_spare.clear()
 
 
 # Height of a freshly loaded model in its own units (meshes may sit under scaled

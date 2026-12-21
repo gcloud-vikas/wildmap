@@ -213,3 +213,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-21) "as 15 not yet built, so push all to 15" -> next-0.16 merged into main; Medium trimmed for phones; release notes updated.
 - (2026-12-21) "well i see bikes are still in old shape" -> real low-poly motorbikes on Medium+ (street, dirt, super with fairing), Low unchanged; part of 0.15.0.
 - (2026-12-21) "ok let's build then" -> 0.15.0 (1500) bumped, quit crash fixed, sandbox APK signed and sent; GitHub workflow run is Vikas's.
+- (2026-12-21) Phone report 0.15.0: floating items on cloth, skin through sleeves, low-memory kills on long fast drives -> cloth cut at drawn edges + hidden body under cloth + patch/earrings fixed; animal models reused and no spawns at speed. Not built. Also asked what to look for in a free human body model (answered: CC0, one joined rigged low-poly mesh, man + woman, modest base; MakeHuman offered).

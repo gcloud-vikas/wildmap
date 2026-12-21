@@ -63,9 +63,20 @@ vec3 hsv2rgb(vec3 c) {
 }
 
 void fragment() {
-	vec4 c = texture(tex, UV);
+	// u + 2 marks a face that is all cloth (Medium+ pieces): never see-through;
+	// where it reads past the drawing's edge, take the cloth colour nearby.
+	vec2 uv = UV;
+	bool solid = uv.x > 1.5;
+	if (solid) {
+		uv.x -= 2.0;
+	}
+	vec4 c = texture(tex, uv);
+	if (solid && c.a < 0.5) {
+		vec4 m = textureLod(tex, uv, 4.0);
+		c = vec4(m.a > 0.02 ? m.rgb / m.a : vec3(0.85), 1.0);
+	}
 	// UV.v is the sheet height, i.e. the rest-pose height on the body.
-	if (c.a < 0.5 || 2.1 - 2.2 * UV.y > clip_y) {
+	if (c.a < 0.5 || 2.1 - 2.2 * uv.y > clip_y) {
 		discard;
 	}
 	vec3 col = c.rgb;
@@ -298,7 +309,34 @@ static func base_look(look: Dictionary) -> Dictionary:
 				l["shoes"] = tint(Color(sc), String(p[0]), int(p[1]) if p.size() > 1 else 0)
 	if slots.has("hat"):
 		l["hat"] = 0
+	# Medium+: body faces fully under opaque cloth are left out, so skin can never
+	# poke through a sleeve or a trouser leg when the arms and legs move.
+	if MB.shape > 0:
+		var cull := cull_for(g)
+		if not cull.is_empty():
+			l["_cull"] = cull
 	return l
+
+
+static var _cov := {}
+
+
+static func cull_for(g: Array) -> PackedInt32Array:
+	var set := {}
+	for p in g:
+		var id := String(p[0])
+		if "bikini" in id or "swim" in id:
+			continue          # swimwear: the body stays whole under it
+		if not _cov.has(id):
+			var a = null
+			if FileAccess.file_exists("res://fashion/%s.cov.json" % id) and FileAccess.file_exists("res://fashion/%s.b2" % id):
+				a = JSON.parse_string(FileAccess.get_file_as_string("res://fashion/%s.cov.json" % id))
+			_cov[id] = a if a is Array else []
+		for t in _cov[id]:
+			set[int(t)] = true
+	var out := PackedInt32Array(set.keys())
+	out.sort()
+	return out
 
 
 # Medium+: the piece made on the real body (tools/fashion/fashion_body.py), skinned

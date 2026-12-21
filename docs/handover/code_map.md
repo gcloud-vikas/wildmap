@@ -77,10 +77,10 @@ Tiny visual effects: bullet tracers, muzzle flashes, hit puffs.
 
 Functions: `_ready`, `_mat`, `_spawn`, `tracer`, `blood`, `_process`
 
-### scripts/garment.gd (462 lines)
+### scripts/garment.gd (500 lines)
 Untitled Needleworks clothes made from Vikas's drawings (tools/fashion/fashion_import.py makes fashion/<id>.bin + .png). Each piece is one small skinned mesh worn over the body; its texture is the drawing itself, so it looks exactly like the design. Colours: a hue shift (or a colour wash for white/grey/black pieces) in the shader, so the pattern, stitching and shading stay as drawn.
 
-Functions: `meta`, `exists`, `mesh`, `material`, `tint`, `slot`, `clip_for`, `logo`, `base_look`, `_mesh_b2`, `_group`, `_rest_of`, `_table`, `_body_r`, `_box_r`, `_refit`
+Functions: `meta`, `exists`, `mesh`, `material`, `tint`, `slot`, `clip_for`, `logo`, `base_look`, `cull_for`, `_mesh_b2`, `_group`, `_rest_of`, `_table`, `_body_r`, `_box_r`, `_refit`
 
 ### scripts/glow.gd (51 lines)
 Shared glowing materials (street lamps, headlights, tail lights) that turn on at night. One material each, so every lamp and car switches together.
@@ -92,10 +92,10 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (2457 lines)
+### scripts/humanoid.gd (2522 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
-Functions: `build`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
+Functions: `build`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
 
 ### scripts/interiors.gd (1515 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
@@ -312,10 +312,10 @@ Weekend plans: on Saturdays and Sundays friends (or your partner) suggest someth
 
 Functions: `reset`, `to_save`, `from_save`, `_process`, `_pick_host`, `_pick_plan`, `_friends`, `offer`, `accept`
 
-### scripts/wildlife.gd (579 lines)
+### scripts/wildlife.gd (617 lines)
 Animals around you: deer, rabbits and boars in the forest, goats and snow foxes up in the snow, camels and lizards in the desert, cows and sheep on the farms, wild horses on the dry plains, a stray dog or cat in town, fish in rivers, dolphins out at sea and birds in the sky. They're spawned near you and removed when you're far away, so they cost almost nothing.
 
-Functions: `_ready`, `_mesh`, `_bird_mesh`, `_max_land`, `_process`, `_count`, `_spawn_land`, `_spawn_water`, `_add`, `_model`, `_measure`, `_clip`, `_ground_y`, `_update_animals`, `_spawn_birds`, `_update_birds`, `_swing`
+Functions: `_ready`, `_mesh`, `_bird_mesh`, `_max_land`, `_process`, `_count`, `_spawn_land`, `_spawn_water`, `_add`, `_model`, `_keep_model`, `_exit_tree`, `_measure`, `_clip`, `_ground_y`, `_update_animals`, `_spawn_birds`, `_update_birds`, `_swing`
 
 ### scripts/words.gd (30 lines)
 Story text that fits your character. Write story lines with tokens and they come out right for a woman or a man: {name} {he} {him} {his} {He} {His} {sibling} {child} {grandchild} {title} (Ms/Mr) {guy} (girl/guy) {partner} (girlfriend/boyfriend, for the player's partner as seen by others) {Bro} (friends greeting you: Bro / Hey you) {Brothers} (Brothers / Best friends)
@@ -456,6 +456,9 @@ Every shop person behind a counter faces the customers (their nearest button), i
 
 ### tests/kids_shot.gd (32 lines)
 
+### tests/leak_drive.gd (91 lines)
+Memory leak check: carry the player round a big loop at driving speed for a while (chunks stream in and out again and again) and print memory every 20 s. Memory should level off. env MIN (minutes, default 5), SPD (m/s, default 50), CAR=sports: carry a car along the road where memory climbed on the phone (fast driving, with the look-ahead). Watch the process RSS from outside (ps). godot --path . -- --tscript=leak_drive
+
 ### tests/legal_shot.gd (14 lines)
 
 ### tests/legs_test.gd (32 lines)
@@ -463,7 +466,7 @@ Walking animals move their legs (diagonal pairs swing opposite ways).
 
 ### tests/lineup.gd (49 lines)
 
-### tests/lineup_body.gd (99 lines)
+### tests/lineup_body.gd (110 lines)
 
 ### tests/lineup_glam.gd (105 lines)
 

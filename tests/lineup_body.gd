@@ -41,6 +41,17 @@ func _process(_d: float) -> void:
 				lk["hair_style"] = (int(OS.get_environment("HAIR")) + i) % 19
 				lk["hat"] = 0
 				lk["glasses"] = 0
+			if OS.get_environment("GARM") != "":
+				# GARM="f_crop_shirt,f_jeans" (women) / "m_polo,..." (men): Needleworks pieces
+				lk = lk.duplicate()
+				var want := []
+				for gid in OS.get_environment("GARM").split(","):
+					if gid.begins_with("f_" if lk.get("female", false) else "m_"):
+						want.append([gid, 0])
+				lk["garments"] = want
+			if OS.get_environment("ACC") != "":
+				lk = lk.duplicate()
+				lk["acc"] = {"earrings": true, "necklace": true}
 			hm.build(lk)
 			hm.position = Vector3(-3.15 + i * 0.9, 0.8, -1.0)
 			if OS.get_environment("POSE") != "":

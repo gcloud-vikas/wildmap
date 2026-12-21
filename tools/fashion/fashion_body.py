@@ -120,6 +120,71 @@ def hit(mask, view, p):
     return False
 
 
+def inside_pt(mask, view, p, tri_pts, c):
+    """p if the drawing covers it there, else the nearest covered point on the way
+    to the face's other corners or its middle (None if the face has none)."""
+    if hit(mask, view, p):
+        return p
+    best = None
+    for q in [c] + list(tri_pts):
+        for k in np.linspace(0.1, 1.0, 10):
+            r = p + (q - p) * k
+            if hit(mask, view, r):
+                if best is None or k < best[0]:
+                    best = (k, r)
+                break
+    return None if best is None else best[1]
+
+
+def _mix_w(wa, wb, k):
+    """Blend two (bones, weights) sets: k of b."""
+    acc = {}
+    for (bs, ws), f in ((wa, 1.0 - k), (wb, k)):
+        for b, w in zip(bs, ws):
+            if w > 0:
+                acc[b] = acc.get(b, 0.0) + w * f
+    top = sorted(acc.items(), key=lambda x: -x[1])[:4]
+    while len(top) < 4:
+        top.append((0, 0.0))
+    return ([int(b) for b, _ in top], [float(w) for _, w in top])
+
+
+def clip_face(tri, ins, V, N, B, J, W, off):
+    """The part of a body face inside the drawing, as triangles:
+    [(points, normals, box points, (bones, weights) per corner)]."""
+    corners = []
+    for v in tri:
+        corners.append((V[v], N[v], B[v], (J[v].tolist(), W[v].tolist())))
+    inside = [ins(c[2]) for c in corners]
+    if not any(inside):
+        return []
+    poly = []
+    for i in range(3):
+        a, b = corners[i], corners[(i + 1) % 3]
+        ia, ib = inside[i], inside[(i + 1) % 3]
+        if ia:
+            poly.append(a)
+        if ia != ib:
+            lo, hi = 0.0, 1.0      # find where the edge leaves the drawing
+            for _ in range(12):
+                mid = (lo + hi) / 2
+                pm = a[2] + (b[2] - a[2]) * mid
+                if ins(pm) == ia:
+                    lo = mid
+                else:
+                    hi = mid
+            k = (lo + hi) / 2 if ia else (lo + hi) / 2
+            k = lo if ia else hi
+            n = a[1] + (b[1] - a[1]) * k
+            n = n / max(np.linalg.norm(n), 1e-9)
+            poly.append((a[0] + (b[0] - a[0]) * k, n, a[2] + (b[2] - a[2]) * k, _mix_w(a[3], b[3], k)))
+    out = []
+    for i in range(1, len(poly) - 1):
+        q = [poly[0], poly[i], poly[i + 1]]
+        out.append(([c[0] + c[1] * off for c in q], [c[1] for c in q], [c[2] for c in q], [c[3] for c in q]))
+    return out
+
+
 def build(item_id, it, bare):
     sex = "f" if it["body"] == "female" else "m"
     slot = it["slot"]
@@ -146,8 +211,9 @@ def build(item_id, it, bare):
             hem_tube = low
 
     verts, norms, uvs, bns, wts, idx = [], [], [], [], [], []
+    covered = []      # body faces fully under opaque cloth: the game leaves them out
 
-    def add_tri(ps, ns, view, bw):
+    def add_tri(ps, ns, view, bw, solid=False):
         k0 = len(verts)
         for p, n, (b, w) in zip(ps, ns, bw):
             verts.append(p)
@@ -155,7 +221,8 @@ def build(item_id, it, bare):
             bns.append(b)
             wts.append(w)
         for p_box in view[1]:
-            uvs.append(uv_of(view[0], p_box))
+            u, v = uv_of(view[0], p_box)
+            uvs.append((u + 2.0 if solid else u, v))     # u + 2: all cloth (no see-through)
         idx.extend([k0, k0 + 2, k0 + 1])     # Godot: clockwise from outside
 
     for t, tri in enumerate(I):
@@ -184,10 +251,41 @@ def build(item_id, it, bare):
             ok = hit(md, "side", c) and (hit(md, "front", c) or hit(md, "back", c))
         if not ok:
             continue
+        boxes = [B[v] for v in tri]
+        solid = False
+        if slot in ("top", "dress", "outfit", "bottom", "shoes"):
+            # Clothes: the whole face is cloth. Corners past the drawing's edge read
+            # the drawing just inside it, so edges follow the body's faces (no thin
+            # torn-looking spikes with skin between them). Body faces fully under the
+            # drawing are left out in the game (nothing can poke through).
+            pts = boxes + [c]
+            if view == "side":
+                full = all(hit(m, "side", q) and (hit(m, "front", q) or hit(m, "back", q)) for q in pts)
+            else:
+                full = all(hit(m, view, q) for q in pts)
+            if full:
+                covered.append(int(t))
+            else:
+                # Cut the face along the drawing's edge (a clean hem / sleeve end
+                # instead of a zigzag of whole faces).
+                # (cut at the slightly grown outline, so thin gaps between real legs
+                # and arms that the drawing doesn't quite reach stay covered)
+                ins = (lambda q: hit(md, "side", q) and (hit(md, "front", q) or hit(md, "back", q))) if view == "side" else (lambda q: hit(md, view, q))
+                for piece in clip_face(tri, ins, V, N, B, J, W, off):
+                    pp, pn, pb, pw = piece
+                    pb = [inside_pt(m, view, q, pb, sum(pb) / 3.0) if not hit(m, view, q) else q for q in pb]
+                    if any(q is None for q in pb):
+                        continue
+                    add_tri(pp, pn, (view, pb), pw, True)
+                continue
+            snapped = [inside_pt(m, view, q, boxes, c) for q in boxes]
+            if all(q is not None for q in snapped):
+                boxes = snapped
+                solid = True
         ps = [V[v] + N[v] * off for v in tri]
         ns = [N[v] for v in tri]
         bw = [(J[v].tolist(), W[v].tolist()) for v in tri]
-        add_tri(ps, ns, (view, [B[v] for v in tri]), bw)
+        add_tri(ps, ns, (view, boxes), bw, solid)
 
     # Skirt tube from the waist (just above the crotch) to the drawn hem.
     if hem_tube is not None:
@@ -262,6 +360,8 @@ def build(item_id, it, bare):
             ws = ws / max(ws.sum(), 1e-9)
             f.write(struct.pack("<4f", *ws))
         f.write(struct.pack(f"<{len(idx)}I", *idx))
+    with open(OUT / f"{item_id}.cov.json", "w") as f:
+        json.dump(covered, f)
     return len(verts), len(idx) // 3, hem_tube
 
 
