@@ -17,6 +17,9 @@ BOX = {"m": {"chest": (.52, .28), "ua": (.15, .15), "la": (.12, .12), "th": (.19
        "f": {"chest": (.46, .28), "ua": (.15, .15), "la": (.12, .12), "th": (.19, .21), "sh": (.17, .19), "ft": (.18, .30), "head": (.28, .28)}}
 
 
+BUST_Y = 1.29       # her bust point (the chest bone's height)
+
+
 def conv(p):        # USD Z-up, facing -Y  ->  ours Y-up, facing -Z
     p = np.atleast_2d(p)
     return np.stack([-p[:, 0], p[:, 2], p[:, 1]], 1)
@@ -131,6 +134,24 @@ def build(path, sex):
         Q += G[:, gi:gi + 1] * out[g]
     # ground the feet
     Q[:, 1] -= Q[:, 1].min()
+    if sex == "f":
+        # Her bust sat high (almost at the collarbone). Real proportions put the
+        # bust point at about 0.72 of standing height, level with our chest bone
+        # (1.29): move the front of the chest down that much, fading out to the
+        # waist and the collarbone, the back untouched.
+        tor = dom == groups.index('torso')
+        y, z = Q[:, 1], Q[:, 2]
+        cand = tor & (y > 1.2) & (y < 1.5) & (np.abs(Q[:, 0]) > 0.03) & (np.abs(Q[:, 0]) < 0.15)
+        apex = y[cand][np.argmin(z[cand])]
+        D = apex - BUST_Y
+        if D > 0.005:
+            lo, hi = apex - 0.21, apex + 0.16
+            t = np.where(y < apex, (y - lo) / (apex - lo), (hi - y) / (hi - apex))
+            t = np.clip(t, 0, 1)
+            bump = t * t * (3 - 2 * t)
+            front = np.clip((0.03 - z) / 0.07, 0, 1)
+            Q[:, 1] = np.where(tor, y - D * bump * front, y)
+        print("  bust point", round(float(apex), 3), "->", BUST_Y)
     # The man's "Eyes" material is also used lower down (dark trims): only the head's are eyes.
     reg = np.where((reg == 1) & (Q[T].mean(1)[:, 1] < 1.5), 0, reg)
     jj, ww = [], []

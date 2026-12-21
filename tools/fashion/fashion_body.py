@@ -36,6 +36,8 @@ OUR_POS = {"hips": (0, .95, 0), "spine": (0, 1.03, 0), "chest": (0, 1.29, 0), "h
            "th_r": (.12, .95, 0), "sh_r": (.12, .49, 0), "ft_r": (.12, .05, 0)}
 KCH = 0.87
 CHEST_Y = 1.29
+# box y -> real y on her torso; same points as F_TORSO_Y in scripts/humanoid.gd
+F_TORSO_Y = [(0.0, 0.0), (1.10, 1.10), (1.345, 1.22), (1.41, 1.30), (1.475, 1.38), (1.60, 1.54), (3.0, 2.94)]
 
 
 def box_half(sex, y):
@@ -88,8 +90,14 @@ def to_box(sex, bones, V, J):
     if head.any():
         top = V[head, 1].max() - 1.61
         B[head, 1] = V[head, 1] - (top - 0.33)
-    up = torso & (ys > CHEST_Y)
-    B[up, 1] = CHEST_Y + (ys[up] - CHEST_Y) / KCH
+    if sex == "f":
+        # her real bust is lower than the box one (scripts/humanoid.gd F_TORSO_Y):
+        # read the drawing at the box height that matches each real height
+        up = torso & (ys > F_TORSO_Y[1][1])
+        B[up, 1] = np.interp(ys[up], [b for a, b in F_TORSO_Y], [a for a, b in F_TORSO_Y])
+    else:
+        up = torso & (ys > CHEST_Y)
+        B[up, 1] = CHEST_Y + (ys[up] - CHEST_Y) / KCH
     B[arm, 1] += 0.07
     return B
 
@@ -242,6 +250,59 @@ def build(item_id, it, bare):
         n = FN[t]
         if hem_tube is not None and c[1] < 0.9 and all(bones[o][:2] in ("th", "sh") for o in own):
             continue      # inside the skirt tube
+        if slot in ("top", "dress", "outfit", "bottom", "shoes"):
+            # Clothes are read the way they are worn: on the torso, a point is
+            # covered when the drawing covers that height a little inside the
+            # body's outline (front or back by the way it faces), so the sides of
+            # the body follow the hem, neckline and straps instead of the ragged
+            # outer edge of the picture. Arms and legs: the front or back picture.
+            view = "front" if n[2] < -0.45 else ("back" if n[2] > 0.45 else "side")
+            tor = all(bones[J[v][0]] in ("hips", "spine", "chest") for v in tri)
+            arm = any(bones[J[v][0]][:2] in ("ua", "la") for v in tri)
+            if arm and (slot in ("bottom", "shoes") or V[tri, 1].min() < 1.0):
+                continue      # hands (and arms hanging by trousers or a skirt) stay bare
+
+            def cov(q, mk, view=view, tor=tor):
+                if tor:
+                    bx = box_half(sex, q[1])[0] * 0.8
+                    qq = np.array([np.clip(q[0], -bx, bx), q[1], q[2]])
+                    if view == "front":
+                        return hit(mk, "front", qq)
+                    if view == "back":
+                        return hit(mk, "back", qq)
+                    return hit(mk, "front", qq) or hit(mk, "back", qq)
+                if view == "side":
+                    return hit(mk, "front", q) or hit(mk, "back", q) or hit(mk, "side", q)
+                return hit(mk, view, q)
+            uv_view = view
+            pts = [B[v] for v in tri] + [c]
+            if tor:
+                # the torso's sides read the front or back picture just inside its
+                # edge (the side picture rarely matches the front one there)
+                if uv_view == "side":
+                    uv_view = "front" if c[2] < 0 else "back"
+                tpts = []
+                for q in pts:
+                    bx = box_half(sex, q[1])[0] * 0.8
+                    tpts.append(np.array([np.clip(q[0], -bx, bx), q[1], q[2]]))
+            else:
+                tpts = pts
+            if all(cov(q, m) for q in pts):
+                covered.append(int(t))
+                snapped = [inside_pt(m, uv_view, q, tpts[:3], tpts[3]) for q in tpts[:3]]
+                boxes = [q if q is not None else tpts[k] for k, q in enumerate(snapped)]
+                add_tri([V[v] + N[v] * off for v in tri], [N[v] for v in tri], (uv_view, boxes),
+                        [(J[v].tolist(), W[v].tolist()) for v in tri], True)
+                continue
+            for piece in clip_face(tri, lambda q: cov(q, md), V, N, B, J, W, off):
+                pp, pn, pb, pw = piece
+                if tor:
+                    pb = [np.array([np.clip(q[0], -box_half(sex, q[1])[0] * 0.8, box_half(sex, q[1])[0] * 0.8), q[1], q[2]]) for q in pb]
+                ctr = sum(pb) / 3.0
+                pb = [q if hit(m, uv_view, q) else (inside_pt(m, uv_view, q, pb, ctr)) for q in pb]
+                pb = [q if q is not None else ctr for q in pb]
+                add_tri(pp, pn, (uv_view, pb), pw, True)
+            continue
         if n[2] < -0.45:
             view, ok = "front", hit(md, "front", c)
         elif n[2] > 0.45:

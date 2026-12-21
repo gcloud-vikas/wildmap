@@ -73,6 +73,9 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - More school life: parent-teacher day, the sports day in the story.
 - Playhouse arcade mini-games as real playable games (right now PLAY just passes the time with a fun result).
 
+## Just finished (2026-12-21 night, not built)
+- Crash ~40 s after start fixed (worker threads made meshes). Bust anatomical. Clothes worn properly (clean sides, hands bare).
+
 ## Just finished (2026-12-21 evening, not built)
 - Memory: animal model reuse + no animal spawns at speed (phone low-memory kills). Needs a phone check of a long fast countryside drive after the next build.
 - Clothes: clean cut sleeves/hems, no skin through cloth, patch on cloth, earrings on ears.

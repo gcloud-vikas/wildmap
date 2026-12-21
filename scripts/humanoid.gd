@@ -108,9 +108,20 @@ static var _mesh_cache := {}
 # the body (width, toned, puffy jackets...) and their colours paint it (shirt, sleeves,
 # shorts, belts, shoes...), so every outfit works as before. Small details stay boxes.
 static var _body_data := {}
-# Her bust sits a little lower on the real body than on the box one: chest bands
-# (bikini tops, crop tops, towels) are matched that much lower so they cover it.
-const BUST_SHIFT := 0.06
+# Her box body had the bust high, near the collarbone; the real body has it where
+# it belongs (bust point at the chest bone, 1.29). Heights on her box torso are
+# matched to the real one by these points (box y -> real y), so bikini tops, crop
+# tops, necklines and hems land on the right part of her.
+const F_TORSO_Y := [[0.0, 0.0], [1.10, 1.10], [1.345, 1.22], [1.41, 1.30], [1.475, 1.38], [1.60, 1.54], [3.0, 2.94]]
+
+
+static func f_torso_y(yb: float) -> float:
+	for k in range(1, F_TORSO_Y.size()):
+		var a: Array = F_TORSO_Y[k - 1]
+		var b: Array = F_TORSO_Y[k]
+		if yb <= b[0] or k == F_TORSO_Y.size() - 1:
+			return lerpf(a[1], b[1], (yb - a[0]) / (b[0] - a[0]))
+	return yb
 # Our hairstyles on the real head: a fitted hair mesh (tools/hair_mesh.py), "" = the
 # body's own hair, "buzz" = hair-coloured scalp only.
 const HAIR_MESH := ["", "F2", "buzz", "F4", "F4", "M3", "buzz", "F1", "F1", "M1",
@@ -446,9 +457,13 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	for b in ["hips", "spine", "chest"]:
 		for w in by_bone.get(b, []):
 			var c: Vector3 = gr[b] + w[1]
-			if b == "chest" and sex == "f":
-				c.y -= BUST_SHIFT
-			torso.append(["torso", c, w[2], w[3], w[4]])
+			var sz: Vector3 = w[2]
+			if sex == "f":
+				var lo := f_torso_y(c.y - sz.y * 0.5)
+				var hi := f_torso_y(c.y + sz.y * 0.5)
+				c.y = (lo + hi) * 0.5
+				sz = Vector3(sz.x, hi - lo, sz.z)
+			torso.append(["torso", c, sz, w[3], w[4]])
 	by_bone["torso"] = torso
 	gr = gr.duplicate()
 	gr["torso"] = Vector3.ZERO
@@ -527,10 +542,13 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 		var sz: Vector3 = pr[2]
 		var y0: float = c.y - sz.y * 0.5
 		var y1: float = c.y + sz.y * 0.5
-		if bn == "chest":
+		var base: Vector3 = gr[bn]
+		if sex == "f" and bn in ["chest", "spine", "hips"]:
+			y0 = f_torso_y(base.y + y0) - base.y
+			y1 = f_torso_y(base.y + y1) - base.y
+		elif bn == "chest":
 			y0 = -0.01 + (y0 + 0.01) * kch
 			y1 = -0.01 + (y1 + 0.01) * kch
-		var base: Vector3 = gr[bn]
 		rects.append([base.x + c.x - sz.x * 0.5, base.x + c.x + sz.x * 0.5, base.y + y0, base.y + y1, 0 if c.z < 0.0 else 1, print_ids[pi]])
 	# Sleeveless tops, swimwear: bare shoulders outside the straps, above the armpits.
 	if bare_shoulders:
@@ -908,6 +926,8 @@ func _wear(id: String, colour: int, w: float, global_rest: Dictionary, clip := 9
 		var q = preload("res://scripts/logo.gd").quad(preload("res://scripts/logo.gd").UN_PATCH, 0.045)
 		var at_p := Vector3(float(lg[0]) * w, float(lg[1]), float(lg[2]))
 		if MB.shape > 0:
+			if id.begins_with("f_") and String(lg[4]) in ["chest", "spine", "hips"]:
+				at_p.y = f_torso_y(at_p.y)
 			# (the cloth is drawn its layer bias nearer the eye, so the patch goes that much further out)
 			at_p = _on_cloth(m, at_p, String(lg[3]), float(Garment.BIAS.get(Garment.slot(id), 0.01)) + 0.004)
 		q.position = at_p - global_rest[lg[4]]
@@ -995,11 +1015,12 @@ static func _warm_task(key: String, look: Dictionary) -> void:
 		h._idx[b[0]] = i
 		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + b[2]
 		i += 1
-	var m: ArrayMesh = h._build_mesh(look, global_rest)
+	h._build_mesh(look, global_rest, true)
+	var shape = h._last_mb
 	var sk: Dictionary = h._last_skin
 	h.free()
 	_done_lock.lock()
-	_done.append([key, m, sk])
+	_done.append([key, shape, sk])
 	_done_lock.unlock()
 
 
@@ -1012,14 +1033,15 @@ static func is_ready(look: Dictionary) -> bool:
 
 # Main thread: take in finished background looks.
 static func flush_warm() -> void:
-	if _done.is_empty():
-		return
 	_done_lock.lock()
+	if _done.is_empty():
+		_done_lock.unlock()
+		return
 	var got := _done.duplicate()
 	_done.clear()
 	_done_lock.unlock()
 	for d in got:
-		_mesh_cache[d[0]] = d[1]
+		_mesh_cache[d[0]] = d[1].build(MB.vc_material())
 		_skin_cache[d[0]] = d[2]
 		if _pending.has(d[0]):
 			WorkerThreadPool.wait_for_task_completion(_pending[d[0]])
@@ -1065,7 +1087,13 @@ static func warm(look: Dictionary) -> void:
 var _cull := PackedInt32Array()     # body faces left out (under Needleworks cloth)
 
 
-func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
+var _last_mb = null      # background build: the finished shape, made into a mesh on the main thread
+
+
+# defer: background thread. Graphics resources must only be made on the main
+# thread (on phones the renderer's own data was corrupted when a worker made
+# meshes, and the game crashed); the shape is kept in _last_mb instead.
+func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> ArrayMesh:
 	_cull = look.get("_cull", PackedInt32Array())
 	var skin: Color = look.get("skin", Color("d9a77e"))
 	var shirt: Color = look.get("shirt", Color("2f6db5"))
@@ -1777,6 +1805,9 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary) -> ArrayMesh:
 				mb.add_rbox(at, sz, d[3], Basis.IDENTITY, minf(sz.x, minf(sz.y, sz.z)) * 0.4)
 			else:
 				mb.add_box(at, sz, d[3])
+	if defer:
+		_last_mb = mb
+		return null
 	return mb.build(MB.vc_material())
 
 
