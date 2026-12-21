@@ -494,6 +494,9 @@ Renders plain grey front/back/side views of the male and female body, flat (orth
 ### tests/menu_shots.gd (55 lines)
 Screenshots of the home screen, character creator, shop, home and jobs: godot --path . --rendering-driver opengl3 -- --menu-shots
 
+### tests/mh_sheet.gd (83 lines)
+Sample sheet of the MakeHuman bodies (tools/mh_body.py): front, three-quarter, side and back, man on top, woman below, like a modelling turnaround. godot --path . --rendering-driver opengl3 -s tests/mh_sheet.gd   (env SRC, OUT)
+
 ### tests/minimap_shot.gd (29 lines)
 Pictures of the minimap in different places (river, forest, coast, city).
 
