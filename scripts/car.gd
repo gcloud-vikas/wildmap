@@ -301,35 +301,19 @@ func _build_bike(T: Dictionary) -> void:
 	var dark := Color("1e1e1e")
 	var metal := Color("8a8f96")
 	var wr: float = T.wheel
-	mb.add_box(Vector3(0, 0.62, 0), Vector3(0.22, 0.22, 1.2), metal)
-	mb.add_box(Vector3(0, 0.82, 0.25), Vector3(0.36, 0.26, 0.55), body_color)
-	mb.add_box(Vector3(0, 0.86, -0.3), Vector3(0.3, 0.1, 0.6), dark)
-	mb.add_box(Vector3(0, 0.62, -0.75), Vector3(0.24, 0.12, 0.5), body_color)
-	mb.add_box(Vector3(0, 0.95, 0.62), Vector3(0.7, 0.05, 0.05), dark)
-	mb.add_box(Vector3(0, 0.78, 0.68), Vector3(0.06, 0.4, 0.06), metal, Basis(Vector3.RIGHT, -0.35))
-	mb.add_box(Vector3(0, 0.88, 0.78), Vector3(0.14, 0.1, 0.06), Color("fff6c8"))
-	mb.add_box(Vector3(0, 0.7, -1.02), Vector3(0.12, 0.08, 0.04), Color("d0201a"))
-	mb.add_box(Vector3(0.12, 0.42, -0.4), Vector3(0.08, 0.08, 0.6), metal)
-	if T.get("fairing", false):
-		mb.add_box(Vector3(0, 0.82, 0.62), Vector3(0.44, 0.36, 0.4), body_color, Basis(Vector3.RIGHT, -0.5))
-		mb.add_box(Vector3(0, 1.02, 0.6), Vector3(0.3, 0.16, 0.04), Color("1d2329"), Basis(Vector3.RIGHT, -0.6))
-		mb.add_box(Vector3(0, 0.6, 0.15), Vector3(0.42, 0.3, 0.7), body_color)
-	if T.get("dirt", false):
-		mb.add_box(Vector3(0, 0.88, 0.78), Vector3(0.18, 0.04, 0.5), body_color)
-		mb.add_box(Vector3(0, 0.82, -0.85), Vector3(0.18, 0.04, 0.5), body_color)
+	if MB.shape > 0:
+		_bike_shape(mb, T, metal, dark)
+	else:
+		_bike_blocks(mb, T, metal, dark)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mb.build(MB.vc_material())
 	_lean_node.add_child(mi)
-	_lights([Vector3(0, 0.88, 0.82)], [Vector3(0, 0.7, -1.05)], Vector3(0.16, 0.12, 0.04), _lean_node)
-	var wheel_mesh := CylinderMesh.new()
-	wheel_mesh.top_radius = wr
-	wheel_mesh.bottom_radius = wr
-	wheel_mesh.height = 0.16
-	wheel_mesh.radial_segments = 12
-	wheel_mesh.rings = 1
-	var wmat := StandardMaterial3D.new()
-	wmat.albedo_color = Color("1a1a1a")
-	wheel_mesh.material = wmat
+	if MB.shape > 0:
+		var hl := Vector3(0, 0.86, 0.92) if T.get("fairing", false) else Vector3(0, 0.88, 0.82)
+		_lights([hl], [Vector3(0, 0.84, -1.04)], Vector3(0.12, 0.06, 0.03), _lean_node)
+	else:
+		_lights([Vector3(0, 0.88, 0.82)], [Vector3(0, 0.7, -1.05)], Vector3(0.16, 0.12, 0.04), _lean_node)
+	var wheel_mesh: Mesh = _bike_wheel(wr)
 	# Four physics wheels close together; only one wheel of each pair is drawn.
 	for p in [Vector3(0.14, 0.5, 0.72), Vector3(-0.14, 0.5, 0.72), Vector3(0.14, 0.5, -0.72), Vector3(-0.14, 0.5, -0.72)]:
 		var w := VehicleWheel3D.new()
@@ -352,6 +336,138 @@ func _build_bike(T: Dictionary) -> void:
 			wm.rotation.z = PI / 2.0
 			wm.position = Vector3(-0.14, 0, 0)
 			w.add_child(wm)
+
+
+# Blocks (Low graphics): the classic box bike.
+func _bike_blocks(mb, T: Dictionary, metal: Color, dark: Color) -> void:
+	mb.add_box(Vector3(0, 0.62, 0), Vector3(0.22, 0.22, 1.2), metal)
+	mb.add_box(Vector3(0, 0.82, 0.25), Vector3(0.36, 0.26, 0.55), body_color)
+	mb.add_box(Vector3(0, 0.86, -0.3), Vector3(0.3, 0.1, 0.6), dark)
+	mb.add_box(Vector3(0, 0.62, -0.75), Vector3(0.24, 0.12, 0.5), body_color)
+	mb.add_box(Vector3(0, 0.95, 0.62), Vector3(0.7, 0.05, 0.05), dark)
+	mb.add_box(Vector3(0, 0.78, 0.68), Vector3(0.06, 0.4, 0.06), metal, Basis(Vector3.RIGHT, -0.35))
+	mb.add_box(Vector3(0, 0.88, 0.78), Vector3(0.14, 0.1, 0.06), Color("fff6c8"))
+	mb.add_box(Vector3(0, 0.7, -1.02), Vector3(0.12, 0.08, 0.04), Color("d0201a"))
+	mb.add_box(Vector3(0.12, 0.42, -0.4), Vector3(0.08, 0.08, 0.6), metal)
+	if T.get("fairing", false):
+		mb.add_box(Vector3(0, 0.82, 0.62), Vector3(0.44, 0.36, 0.4), body_color, Basis(Vector3.RIGHT, -0.5))
+		mb.add_box(Vector3(0, 1.02, 0.6), Vector3(0.3, 0.16, 0.04), Color("1d2329"), Basis(Vector3.RIGHT, -0.6))
+		mb.add_box(Vector3(0, 0.6, 0.15), Vector3(0.42, 0.3, 0.7), body_color)
+	if T.get("dirt", false):
+		mb.add_box(Vector3(0, 0.88, 0.78), Vector3(0.18, 0.04, 0.5), body_color)
+		mb.add_box(Vector3(0, 0.82, -0.85), Vector3(0.18, 0.04, 0.5), body_color)
+
+
+# A tube from a to b (low-poly), for frames, forks, bars and pipes.
+static func _tube(mb, a: Vector3, b: Vector3, r: float, col: Color, sides := 6) -> void:
+	var d := b - a
+	var l := d.length()
+	if l < 0.001:
+		return
+	var y := d / l
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	var z := x.cross(y)
+	mb.add_cyl(a, r, l, col, sides, Basis(x, y, z))
+
+
+# Medium and up: a proper low-poly motorbike (tank, seat, tail, engine, frame,
+# forks, bars, exhaust, mudguards; a fairing on the super bike, tall mudguards and
+# a number board on the dirt bike). Drives along +Z.
+func _bike_shape(mb, T: Dictionary, metal: Color, dark: Color) -> void:
+	var c := body_color
+	var chrome := Color("c9ced4")
+	var engine := Color("3a3d42")
+	var dirt: bool = T.get("dirt", false)
+	var fair: bool = T.get("fairing", false)
+	var hub_f := Vector3(0, 0.36, 0.72)
+	var hub_r := Vector3(0, 0.36, -0.72)
+	var head := Vector3(0, 0.98, 0.56)       # steering head
+	# Engine and frame
+	mb.add_rbox(Vector3(0, 0.5, 0.08), Vector3(0.28, 0.3, 0.42), engine, Basis.IDENTITY, 0.05)
+	mb.add_rbox(Vector3(0, 0.44, 0.08), Vector3(0.34, 0.12, 0.2), metal, Basis.IDENTITY, 0.03)
+	for sx in [-0.09, 0.09]:
+		_tube(mb, Vector3(sx, 0.92, 0.5), Vector3(sx, 0.62, -0.25), 0.025, metal)
+		_tube(mb, Vector3(sx, 0.48, -0.12), hub_r + Vector3(sx, 0, 0), 0.03, metal)   # swingarm
+	_tube(mb, Vector3(0, 0.95, 0.52), Vector3(0, 0.42, 0.3), 0.03, metal)
+	# Tank, seat, tail
+	var tank := [Vector2(-0.02, 0.8), Vector2(0.42, 0.82), Vector2(0.5, 0.93), Vector2(0.38, 1.02), Vector2(0.05, 1.0), Vector2(-0.06, 0.9)]
+	mb.add_extrude(tank, -0.15, 0.15, [c, c.darkened(0.08)], c.lightened(0.05))
+	var seat_top := 0.95 if not dirt else 1.0
+	var seat := [Vector2(-0.04, 0.86), Vector2(-0.68, 0.84), Vector2(-0.74, 0.9), Vector2(-0.62, seat_top), Vector2(-0.04, seat_top)]
+	mb.add_extrude(seat, -0.12, 0.12, [dark], dark.lightened(0.05))
+	var tail := [Vector2(-0.6, 0.8), Vector2(-1.02, 0.88), Vector2(-1.04, 0.93), Vector2(-0.7, 0.92)]
+	mb.add_extrude(tail, -0.09, 0.09, [c], c.lightened(0.05))
+	# Front forks, handlebar, mirrors, headlight
+	for sx in [-0.085, 0.085]:
+		_tube(mb, Vector3(sx, 1.0, 0.56), hub_f + Vector3(sx, 0, 0), 0.028, chrome)
+	_tube(mb, Vector3(-0.34, 1.04, 0.52), Vector3(0.34, 1.04, 0.52), 0.018, dark)
+	for sx in [-0.3, 0.3]:
+		_tube(mb, Vector3(sx * 0.9, 1.04, 0.52), Vector3(sx * 1.13, 1.04, 0.52), 0.026, dark)   # grips
+		if not dirt:
+			_tube(mb, Vector3(sx * 0.8, 1.04, 0.53), Vector3(sx * 0.85, 1.2, 0.5), 0.008, dark)
+			mb.add_rbox(Vector3(sx * 0.86, 1.22, 0.5), Vector3(0.09, 0.05, 0.02), dark, Basis.IDENTITY, 0.008)
+	if not fair:
+		_tube(mb, Vector3(0, 0.88, 0.66), Vector3(0, 0.88, 0.8), 0.07, dark, 8)
+		mb.add_cyl(Vector3(0, 0.88, 0.8), 0.06, 0.01, Color("fff6c8"), 8, Basis(Vector3.RIGHT, PI / 2.0))
+	# Exhaust
+	_tube(mb, Vector3(0.1, 0.42, 0.25), Vector3(0.15, 0.4, -0.2), 0.03, chrome)
+	_tube(mb, Vector3(0.15, 0.4, -0.2), Vector3(0.17, 0.6, -0.82), 0.045, chrome, 8)
+	mb.add_cone(Vector3(0.17, 0.6, -0.82) + Vector3(0, 0, 0), 0.045, 0.0, dark, 8)
+	# Mudguards
+	if dirt:
+		var ff := [Vector2(0.55, 0.78), Vector2(1.0, 0.8), Vector2(1.05, 0.76), Vector2(0.6, 0.74)]
+		mb.add_extrude(ff, -0.07, 0.07, [c], c)
+		mb.add_rbox(Vector3(0, 0.98, 0.66), Vector3(0.24, 0.2, 0.03), Color("fafafa"), Basis(Vector3.RIGHT, -0.3), 0.01)   # number board
+		var rf := [Vector2(-0.7, 0.9), Vector2(-1.15, 0.96), Vector2(-1.16, 0.92), Vector2(-0.75, 0.86)]
+		mb.add_extrude(rf, -0.07, 0.07, [c], c)
+	else:
+		var ff2 := [Vector2(0.5, 0.66), Vector2(0.72, 0.74), Vector2(0.95, 0.66), Vector2(0.92, 0.62), Vector2(0.72, 0.7), Vector2(0.53, 0.62)]
+		mb.add_extrude(ff2, -0.07, 0.07, [c], c)
+	mb.add_rbox(Vector3(0, 0.84, -1.02), Vector3(0.14, 0.06, 0.03), Color("d0201a"), Basis.IDENTITY, 0.01)
+	# Super bike: full fairing, windscreen, belly pan
+	if fair:
+		var nose := [Vector2(0.32, 0.5), Vector2(0.78, 0.62), Vector2(0.92, 0.84), Vector2(0.8, 1.02), Vector2(0.5, 1.06), Vector2(0.3, 0.86)]
+		mb.add_extrude(nose, -0.21, 0.21, [c, c.darkened(0.08)], c.lightened(0.04))
+		var scr := [Vector2(0.55, 1.05), Vector2(0.78, 1.03), Vector2(0.6, 1.18), Vector2(0.5, 1.12)]
+		mb.add_extrude(scr, -0.13, 0.13, [Color("2a3440")], Color("2a3440"))
+		var belly := [Vector2(0.4, 0.32), Vector2(-0.15, 0.32), Vector2(-0.2, 0.5), Vector2(0.4, 0.56)]
+		mb.add_extrude(belly, -0.19, 0.19, [c.darkened(0.05)], c)
+		mb.add_rbox(Vector3(0, 0.86, 0.9), Vector3(0.18, 0.06, 0.02), Color("fff6c8"), Basis.IDENTITY, 0.01)
+
+
+# A wheel: tyre, rim and hub (Medium+), a plain dark disc on Low. Axis along Y
+# (the wheel node turns it on its side).
+static var _wheels := {}
+
+
+static func _bike_wheel(r: float) -> Mesh:
+	var key := "%.2f:%d" % [r, MB.shape]
+	if _wheels.has(key):
+		return _wheels[key]
+	if MB.shape == 0:
+		var cm := CylinderMesh.new()
+		cm.top_radius = r
+		cm.bottom_radius = r
+		cm.height = 0.16
+		cm.radial_segments = 12
+		cm.rings = 1
+		var wmat := StandardMaterial3D.new()
+		wmat.albedo_color = Color("1a1a1a")
+		cm.material = wmat
+		_wheels[key] = cm
+		return cm
+	var mb := MB.new()
+	var flip := Basis(Vector3.RIGHT, PI)
+	# tyre (both faces), then rim and hub on each side
+	mb.add_cyl(Vector3(0, -0.06, 0), r, 0.12, Color("1a1a1a"), 14)
+	mb.add_cyl(Vector3(0, 0.06, 0), r, 0.12, Color("1a1a1a"), 14, flip)
+	mb.add_cyl(Vector3(0, 0.06, 0), r * 0.62, 0.006, Color("9aa0a8"), 10)
+	mb.add_cyl(Vector3(0, 0.066, 0), r * 0.16, 0.012, Color("2b2e33"), 6)
+	mb.add_cyl(Vector3(0, -0.06, 0), r * 0.62, 0.006, Color("9aa0a8"), 10, flip)
+	mb.add_cyl(Vector3(0, -0.066, 0), r * 0.16, 0.012, Color("2b2e33"), 6, flip)
+	var m: Mesh = mb.build(MB.vc_material())
+	_wheels[key] = m
+	return m
 
 
 func _lights(heads: Array, tails: Array, size: Vector3, parent: Node3D) -> void:

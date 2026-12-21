@@ -37,10 +37,10 @@ Third-person camera. Drag on the right side of the screen to look around. In a v
 
 Functions: `_ready`, `set_target`, `forward_flat`, `aim_dir`, `_is_car`, `_veh_size`, `_focus`, `_process`
 
-### scripts/car.gd (617 lines)
+### scripts/car.gd (733 lines)
 Drivable low-poly car. Built entirely in code: no model or texture files. Drives along its +Z axis.
 
-Functions: `_ready`, `_body_mesh`, `_model_body`, `_shaped_body`, `_build_bike`, `_lights`, `set_indicator`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
+Functions: `_ready`, `_body_mesh`, `_model_body`, `_shaped_body`, `_build_bike`, `_bike_blocks`, `_tube`, `_bike_shape`, `_bike_wheel`, `_lights`, `set_indicator`, `seat_transform`, `forward_speed`, `_puppet_check`, `_exit_tree`, `_on_ground`, `_sanity`, `main_ref`, `_physics_process`
 
 ### scripts/city_gen.gd (825 lines)
 Procedural city. Everything is generated from a seed, so the map costs almost no storage: the same seed always gives the same city.
@@ -358,6 +358,9 @@ Pictures of beach-goers: Paradise Beach and a seaside village beach.
 
 ### tests/bench.gd (59 lines)
 Same walk through town on any version: frame times, triangles, draw calls, memory.
+
+### tests/bike_shot.gd (40 lines)
+The motorbikes in a row (street, dirt, super, street from behind). env AT="x,y,z" moves the camera.
 
 ### tests/body_boxes.gd (29 lines)
 Dumps the bare body's boxes (rest pose) for tools/fashion_import.py.

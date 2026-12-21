@@ -73,6 +73,12 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - More school life: parent-teacher day, the sports day in the story.
 - Playhouse arcade mini-games as real playable games (right now PLAY just passes the time with a fun result).
 
+## Just finished (2026-12-21)
+- Real low-poly motorbikes on Medium+ (street, dirt, super with fairing); Low keeps box bikes. In 0.15.0, not built.
+
+## Still simple shapes (later, when Vikas asks)
+- City and shop buildings (blocks), bicycles none, camels llama-shaped, rabbits/fish/dolphins blocks. Check Medium draw calls on the phone after the 0.15.0 build.
+
 ## In progress (2026-12-18)
 - Mission scenes step 2 done (27 scenes). Left without an end scene on purpose: drives, deliveries, pickups, plain errands, and talk-only missions (c1_1-c1_3, c2_1, c2_2, c2_4, c2_5, c2_7, c3_1, c3_3, c3_8a/b, c4_1, c4_5, c5_x except c5_7, c6_1, c6_3, c6_4, c6_7, c7_1-c7_3, c7_5, c7_8, c8_1, c8_3, sam_1 is a choice scene, sam_2 has one). Vikas can name any he wants a scene for.
 
