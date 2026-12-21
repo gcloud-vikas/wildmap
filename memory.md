@@ -948,3 +948,8 @@ Vikas said "include all these" for the 10-point list. Code done:
 ## 2026-12-21: real motorbikes (Medium+), in 0.15.0 (not built)
 - Vikas: "well i see bikes are still in old shape". No free CC0 motorcycle model was found (Kenney kits have none, Quaternius has only bicycles), so car.gd `_bike_shape` builds one procedurally: rounded engine, frame and swingarm tubes, shaped tank, seat and tail (extruded profiles), chrome forks, handlebar with grips, mirrors (street), round headlight, exhaust, mudguards, tail light; dirt bike: high mudguards + number board, no mirrors; super bike: full fairing, windscreen, belly pan. Wheels have tyre, rim and hub (`_bike_wheel`, cached per radius/level). Low keeps `_bike_blocks` (the old box bike). Light glows moved to the new lamp spots on Medium+.
 - Picture test: tests/bike_shot.gd (`-- --tscript=bike_shot`, env AT="x,y,z" for the camera). Suite 331/331.
+
+## 2026-12-21: 0.15.0 (1500) built
+- Vikas: "ok let's build then". Version bumped to 0.15.0 / 1500 (export_presets Android + iOS, menu.gd VERSION).
+- Found during the pre-build terrain bake: the game crashed on quit (signal 11 in a mutex) when background look builds were still running. Fix: Humanoid.wait_all() waits for every pending worker task; npc_manager calls it in _exit_tree. Bake and suite now exit clean; suite 331/331.
+- Sandbox APK: plain template (use_gradle_build switched off only for the local export, not committed), unsigned export then signed with the wildmap key (v2+v3 verified), 44 MB, manifest says 0.15.0 / 1500. Sent to Vikas. GitHub build is Vikas's to run (Actions -> Build Wildmap, version 0.15.0).

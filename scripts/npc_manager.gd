@@ -778,3 +778,7 @@ func _pick_role() -> String:
 	if r < jog_chance + 0.25 and h > 6.0 and h < 12.0:
 		return "coffee"
 	return ""
+
+
+func _exit_tree() -> void:
+	HumanoidScript.wait_all()

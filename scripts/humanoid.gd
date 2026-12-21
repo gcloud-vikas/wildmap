@@ -965,6 +965,15 @@ static func flush_warm() -> void:
 			_pending.erase(d[0])
 
 
+# Before quitting: let every background look finish, so no worker is left using
+# the shared caches and locks while the game shuts down.
+static func wait_all() -> void:
+	for k in _pending.keys():
+		WorkerThreadPool.wait_for_task_completion(_pending[k])
+	_pending.clear()
+	flush_warm()
+
+
 # A look still being built in the background: wait for it rather than build twice.
 static func _await(key: String) -> void:
 	if _pending.has(key):

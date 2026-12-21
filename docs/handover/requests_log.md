@@ -212,3 +212,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-20) "considering the old runs which went good in phone, measure current run" -> same-route benchmark vs 0.14.2 (numbers in memory.md).
 - (2026-12-21) "as 15 not yet built, so push all to 15" -> next-0.16 merged into main; Medium trimmed for phones; release notes updated.
 - (2026-12-21) "well i see bikes are still in old shape" -> real low-poly motorbikes on Medium+ (street, dirt, super with fairing), Low unchanged; part of 0.15.0.
+- (2026-12-21) "ok let's build then" -> 0.15.0 (1500) bumped, quit crash fixed, sandbox APK signed and sent; GitHub workflow run is Vikas's.

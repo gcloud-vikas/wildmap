@@ -73,7 +73,11 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - More school life: parent-teacher day, the sports day in the story.
 - Playhouse arcade mini-games as real playable games (right now PLAY just passes the time with a fun result).
 
+## Waiting on Vikas (2026-12-21)
+- Run Actions -> Build Wildmap -> Run workflow, version 0.15.0, android (gives the AAB and nearby rooms). Then phone check: Medium smoothness (draw calls ~2.4x 0.14.2).
+
 ## Just finished (2026-12-21)
+- 0.15.0 (1500) built: sandbox APK sent; quit crash fixed (Humanoid.wait_all).
 - Real low-poly motorbikes on Medium+ (street, dirt, super with fairing); Low keeps box bikes. In 0.15.0, not built.
 
 ## Still simple shapes (later, when Vikas asks)

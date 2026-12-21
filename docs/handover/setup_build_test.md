@@ -31,6 +31,9 @@
 1. Set the version in `export_presets.cfg` (Android `version/code` and `version/name`, plus the iOS `short_version` and `version`).
    Rule: versionCode = major*10000 + minor*100 + patch (0.12.0 → 1200, 0.13.0 → 1300).
 2. Export: `godot --headless --path . --export-release "Android" build/Wildmap-unsigned.apk`
+   The Android preset uses Gradle (for nearby rooms on GitHub). For a sandbox APK, switch `gradle_build/use_gradle_build`
+   to false in the first preset for the export only (do not commit), then restore it. The "Could not find release
+   keystore" error at the end is expected: the unsigned APK is still written; sign it in step 3.
 3. Sign:
    `java -jar /tmp/uber.jar -a build/Wildmap-unsigned.apk --ks <keystore> --ksAlias wildmap --ksPass <pw> --ksKeyPass <pw> -o /tmp/sign/out`
 4. Send the signed APK to Vikas and write `docs/releases/vX.Y.Z.md`.
