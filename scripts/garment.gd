@@ -30,7 +30,7 @@ const COLOURS := [
 
 const SHADER := """
 shader_type spatial;
-render_mode cull_back, depth_draw_opaque;
+render_mode cull_back, depth_draw_opaque, specular_disabled;
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform float hue = -1.0;      // -1 keep, -2 grey (black / white), else target hue
 uniform float base_hue = -1.0; // the piece's own main hue, -1 = it's white/grey/black
@@ -41,11 +41,14 @@ uniform float clip_y = 99.0;   // bottoms under a long top: nothing above this (
 uniform float bias = 0.0;      // layer: drawn this many metres "in front" (jewellery over tops...)
 
 void vertex() {
+	// (POSITION must be written on every path: once a shader writes it, Godot
+	// no longer projects the vertex itself, so a piece with no bias, the shoes,
+	// would vanish.)
+	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	if (bias > 0.0) {
-		vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 		v.xyz -= normalize(v.xyz) * bias;
-		POSITION = PROJECTION_MATRIX * v;
 	}
+	POSITION = PROJECTION_MATRIX * v;
 }
 
 vec3 rgb2hsv(vec3 c) {
@@ -73,7 +76,10 @@ void fragment() {
 	vec4 c = texture(tex, uv);
 	if (solid && c.a < 0.5) {
 		vec4 m = textureLod(tex, uv, 4.0);
-		c = vec4(m.a > 0.02 ? m.rgb / m.a : vec3(0.85), 1.0);
+		if (m.a <= 0.02) {
+			m = textureLod(tex, uv, 6.0);
+		}
+		c = vec4(m.a > 0.002 ? m.rgb / m.a : vec3(0.5), 1.0);
 	}
 	// UV.v is the sheet height, i.e. the rest-pose height on the body.
 	if (c.a < 0.5 || 2.1 - 2.2 * uv.y > clip_y) {
@@ -99,7 +105,9 @@ void fragment() {
 		h.z = mix(h.z * vmul, 1.0, lift);
 		col = hsv2rgb(h);
 	}
-	ALBEDO = col;
+	// The drawing's colours arrive undecoded on the Compatibility renderer (the one
+	// the game uses): decode here so pieces look as drawn, not washed out.
+	ALBEDO = pow(max(col, vec3(0.0)), vec3(2.2));
 	ROUGHNESS = 0.85;
 }
 """
@@ -294,6 +302,7 @@ static func base_look(look: Dictionary) -> Dictionary:
 		var col := int(p[1]) if p.size() > 1 else 0
 		if b.has("top"):
 			l["top"] = int(b.top)
+			l["_under_un"] = true
 			l["shirt"] = tint(Color(String(b.top_col)), String(p[0]), col)
 		if b.has("bottom"):
 			l["bottom"] = int(b.bottom)

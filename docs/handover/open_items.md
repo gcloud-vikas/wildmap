@@ -73,10 +73,16 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - More school life: parent-teacher day, the sports day in the story.
 - Playhouse arcade mini-games as real playable games (right now PLAY just passes the time with a fun result).
 
+## Next (Needleworks v2)
+- Accessories from the v2 sheets: f_backpack, m_backpack, f_earrings, m_earrings, f_glasses, m_glasses, f_pendant, m_chunky_chain (head close-up sheets need their own fit; necklaces/bracelets already rebuilt from full-body sheets).
+- Small leftovers seen in the turnarounds: white knit vest and cream cropped shirt edges slightly ragged at the sides (pale shading close to the body grey); Low quality reads v2 sheets onto the box body (partial tops).
+
 ## Waiting on Vikas
-- New Needleworks drawings on the v2 templates (docs/fashion/v2); when they come, import them for the new bodies. v2 sheets are drawn on the real body, so they must be read directly (box point = real point, no to_box/to_box_rest): add a per-item "sheet": "v2" flag in tools/fashion and skip the box mapping for those.
 - Say "build" for the next version (notes: docs/releases/next.md).
 - MakeHuman sample bodies (sheet sent 2026-12-21): if approved, put them in the game (rig, eyes, hair, painting, clothes).
+
+## Just finished (2026-12-22 early, not built)
+- Needleworks v2: 13 new pieces + 28 redraws on the new bodies, in the shop; skirts hang from the hips, shoes visible, true colours, no hood boxes. Suite 330/331 (auto-drive flaky).
 
 ## Just finished (2026-12-21 night, not built)
 - Crash ~40 s after start fixed (worker threads made meshes). Bust anatomical. Clothes worn properly (clean sides, hands bare).

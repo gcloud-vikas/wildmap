@@ -12,7 +12,7 @@ Sound effects, all made in code at start-up (no audio files): gunshots, punches,
 
 Functions: `_ready`, `_mdb`, `next_station`, `scene_music`, `sting`, `_db`, `at`, `ui`, `talk`, `shot`, `ambulance`, `_process`, `_update_siren`, `_update_menu_music`, `_update_radio`, `_loop`, `_update_music`, `_update_ambience`, `_wav`, `_buf`, `_generate_all`, `_exit_tree`, `_generate_music`, `_wav16`, `_shot`, `_punch`, `_horn`, `_siren_wail`, `_hilo`, `_note`, `_ringtone`, `_ringback`, `_notify`, `_engine_loop`, `_rotor`, `_flush`, `_bark`, `_jet`, `_splash`, `_bird`, `_gravel_loop`, `_screech_loop`, `_city_loop`, `_waves_loop`, `_babble`, `_reson`
 
-### scripts/avatar.gd (812 lines)
+### scripts/avatar.gd (827 lines)
 Avatar creator: pick skin, hair, clothes and build. Live preview on the player.
 
 Functions: `un_female`, `un_slot`, `un_owns`, `un_worn`, `un_colour`, `_set_worn`, `un_wear`, `un_take_off`, `un_set_colour`, `_un_clear`, `un_menu`, `_un_item_menu`, `_un_open`, `current_look`, `_base_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `_swim_pieces`, `worn_swim`, `is_swim_outfit`, `look_in`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`, `ink_menu`, `ink_free`, `_free_done`, `_show_pointer`, `_ink_spot`, `_ink_turn`, `_ink_clear_try`, `_ink_open`
@@ -77,7 +77,7 @@ Tiny visual effects: bullet tracers, muzzle flashes, hit puffs.
 
 Functions: `_ready`, `_mat`, `_spawn`, `tracer`, `blood`, `_process`
 
-### scripts/garment.gd (501 lines)
+### scripts/garment.gd (510 lines)
 Untitled Needleworks clothes made from Vikas's drawings (tools/fashion/fashion_import.py makes fashion/<id>.bin + .png). Each piece is one small skinned mesh worn over the body; its texture is the drawing itself, so it looks exactly like the design. Colours: a hue shift (or a colour wash for white/grey/black pieces) in the shader, so the pattern, stitching and shading stay as drawn.
 
 Functions: `meta`, `exists`, `mesh`, `material`, `tint`, `slot`, `clip_for`, `logo`, `base_look`, `cull_for`, `_mesh_b2`, `_group`, `_rest_of`, `_table`, `_body_r`, `_box_r`, `_refit`
@@ -92,7 +92,7 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (2691 lines)
+### scripts/humanoid.gd (2694 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
 Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
@@ -262,7 +262,7 @@ All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chap
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
 
-### scripts/tattoo.gd (146 lines)
+### scripts/tattoo.gd (150 lines)
 Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.py), the inks, the places on the body, prices. A look carries "tattoos": {spot id: [design id, ink index]}. Each one is a small picture on the skin that only shows where the skin is bare.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`
@@ -466,7 +466,7 @@ Walking animals move their legs (diagonal pairs swing opposite ways).
 
 ### tests/lineup.gd (49 lines)
 
-### tests/lineup_body.gd (121 lines)
+### tests/lineup_body.gd (131 lines)
 
 ### tests/lineup_glam.gd (105 lines)
 
@@ -629,6 +629,9 @@ Renders bikes and the helicopter: -- --vehicle-shots <dir>
 
 ### tests/waiting_test.gd (42 lines)
 "Wait for the evening" doesn't hold you: the mission waits on the side, you can play another one, and it comes back by itself when its time comes.
+
+### tests/wear_sheet.gd (86 lines)
+Turnaround of people wearing Needleworks pieces on a plain grey backdrop: front, three-quarter, side, back for each look. No city, no stage. xvfb-run godot --path . --rendering-driver opengl3 -s tests/wear_sheet.gd env LOOKS="f:f_wrap_top,f_jeans|m:m_tee,m_shorts" (one row per look), OUT, Q (quality 0-3), FEET=1 (close-up of the lower legs), SKIN (index 0-5), POSE (walk/run/sit, frame WAIT)
 
 ### tests/where.gd (20 lines)
 

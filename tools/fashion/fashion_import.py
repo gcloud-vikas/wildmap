@@ -64,8 +64,12 @@ def thicken_strings(a):
 def bare_bodies():
     out = {}
     for g in ("male", "female"):
-        stack = [load(i["sheet"]) for i in ITEMS.values() if i["body"] == g]
-        out[g] = np.median(np.stack(stack), axis=0).astype(np.int16)
+        stack = [load(i["sheet"]) for i in ITEMS.values() if i["body"] == g and not i.get("v2")]
+        if stack:
+            out[g] = np.median(np.stack(stack), axis=0).astype(np.int16)
+        # v2 sheets (MakeHuman bodies, tools/fashion/v2_normalize.py) are drawn on the v2 template
+        t = Image.open(ROOT / f"docs/fashion/v2/{g}_template.png").convert("RGB").resize((W, H), Image.LANCZOS)
+        out[g + "_v2"] = np.asarray(t).astype(np.int16)
     return out
 
 
@@ -120,6 +124,73 @@ def masks(img, bare, slot, drop_grey=False):
     return m
 
 
+def masks_v2(img, tmpl, slot, drop_grey=False, light_body=False, pale=False):
+    """Cloth on a v2 sheet (drawn over the v2 template's cool grey body): whatever is
+    neither page nor that grey body. Pale warm colours (cream, sand, blush) are cloth
+    because the body grey is always slightly blue; dark greys are cloth where they are
+    much darker than the template body there."""
+    r, g, b = img[..., 0], img[..., 1], img[..., 2]
+    mn, mx = img.min(2), img.max(2)
+    lum = img.mean(2)
+    white = (mn > 236) & (mx - mn < 18)
+    if slot == "shoes":
+        white = (mn > 248) & (mx - mn < 10)   # white sneakers are a little greyer than the page
+    grid = (mn > 165) & (b >= g) & (g >= r - 4) & (b - r > 6) & (b - r < 70)
+    lab, _ = ndimage.label(white | grid)
+    bg = np.isin(lab, np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) & (lab > 0)
+    cool = (b - r >= 3) & (b - r <= 24) & (mx - mn <= 26) & (g >= r - 2) & (g <= b + 2)
+    cb = cool & (lum > 70) & (lum < 228)
+    tmn, tmx = tmpl.min(2), tmpl.max(2)
+    tbody = ~((tmn > 230) & (tmx - tmn < 30))
+    diff = np.abs(img - tmpl).sum(2)
+    body = cb & ((diff < 90) | ~tbody | ((lum > 95) & ((lum < 200) | (b - r >= 11))))
+    if light_body:
+        # a sheet redrawn on a paler, near-white body: any neutral light pixel is body
+        body |= (mx - mn <= 24) & (lum > 110) & (b - r >= -8)
+    # Light neutral pixels are cloth only in real patches (a white tee, a cream
+    # top): the thin pale halos the drawing has along every edge are not.
+    light = (mx - mn <= 22) & (lum >= 195) & ~(cb & (b - r >= 11))
+    thick = ndimage.binary_dilation(ndimage.binary_opening(light, structure=np.ones((7, 7))), iterations=3) & light
+    body |= light & ~thick
+    # page white shut in by the arms (between arm and side) where the template
+    # body has no skin either: page, not a white piece
+    m = ~bg & ~body & ~(white & ~tbody)
+    if drop_grey:
+        m &= ~((mx - mn < 26) & (mx > 70) & (mn < 215))
+    m = ndimage.binary_opening(m, structure=np.ones((3, 3)), iterations=1)
+    m = ndimage.binary_closing(m, structure=np.ones((5, 5)), iterations=1)
+    # pale shading inside a white or cream piece (bluish folds) is still cloth:
+    # light holes shut in by cloth are filled; darker ones (a keyhole showing
+    # skin) stay open
+    holes = ndimage.binary_fill_holes(m) & ~m
+    lo = 150 if pale else 190      # white pieces have blue-grey folds
+    m |= holes & (lum >= lo) & ~bg
+    # (and thin pale folds reaching its edge)
+    m |= ndimage.binary_closing(m, structure=np.ones((15, 15))) & ~m & (lum >= lo - 2) & ~bg
+    lab, n = ndimage.label(m)
+    if n:
+        sizes = ndimage.sum(m, lab, range(1, n + 1))
+        thick = ndimage.maximum(ndimage.distance_transform_edt(m), lab, range(1, n + 1))
+        keep = np.where((sizes >= 60) & (thick >= 2.4))[0] + 1
+        m = np.isin(lab, keep)
+    yy = (GY - np.arange(H))[:, None] / PPM
+    if slot != "hat":
+        m &= np.broadcast_to(yy < 1.64, m.shape)
+    else:
+        m &= np.broadcast_to(yy > 1.6, m.shape)
+    if slot == "shoes":
+        m &= np.broadcast_to((yy < 0.2) & (yy > -0.01), m.shape)
+    m[:70] = False
+    m[1272:] = False
+    return m
+
+
+def any_masks(img, bare, it):
+    if it.get("v2"):
+        return masks_v2(img, bare[it["body"] + "_v2"], it["slot"], bool(it.get("drop_grey", False)), bool(it.get("light_body", False)), bool(it.get("pale", False)))
+    return masks(img, bare[it["body"]], it["slot"], bool(it.get("drop_grey", False)))
+
+
 def view_mask(m, view):
     x0 = VIEW_X[view] - 250
     return m[:, x0:x0 + 500]
@@ -132,7 +203,7 @@ def boxes_for(body):
 
 def build(item_id, it, bare):
     img = load(it["sheet"])
-    m = masks(img, bare[it["body"]], it["slot"], bool(it.get("drop_grey", False)))
+    m = any_masks(img, bare, it)
     xs = np.arange(-0.6, 0.6, VOX) + VOX / 2
     ys = np.arange(-0.04, 2.12, VOX) + VOX / 2
     zs = np.arange(-0.4, 0.4, VOX) + VOX / 2
@@ -168,7 +239,8 @@ def build(item_id, it, bare):
     FB = F | Bk
     occ = FB[:, :, None] & Sf.T[None, :, :]          # [x, y, z]
     if not occ.any():
-        raise SystemExit(f"{item_id}: nothing found on the sheet")
+        print(f"{item_id}: nothing found on the sheet")
+        return None
 
     # Bones: the body box a voxel is inside, else the nearest; legs' outside -> hips.
     boxes = boxes_for(it["body"])
@@ -428,6 +500,8 @@ def main():
         if only and item_id not in only:
             continue
         r = build(item_id, it, bare)
+        if r is None:
+            continue
         meta[item_id] = {"hue": r["hue"], "sat": r["sat"], "logo": r["logo"], "slot": it["slot"], "body": it["body"], "hem": r["hem"], "base": r["base"]}
         print(f"{item_id:20s} {r['verts']:6d} verts {r['tris']:6d} tris  hue {r['hue']}")
     json.dump(meta, open(mp, "w"), indent=1)

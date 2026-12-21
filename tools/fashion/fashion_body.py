@@ -255,17 +255,36 @@ def build(item_id, it, bare):
     sex = "f" if it["body"] == "female" else "m"
     slot = it["slot"]
     img = FI.load(it["sheet"])
-    m = FI.masks(img, bare[it["body"]], slot, bool(it.get("drop_grey", False)))
+    v2 = bool(it.get("v2"))
+    m = FI.any_masks(img, bare, it)
+    if "y_min" in it:     # a sheet that also shows another piece below (a tee drawn with shorts)
+        m[int(GY - it["y_min"] * PPM):] = False
+    if "y_max" in it:
+        m[:int(GY - it["y_max"] * PPM)] = False
     md = ndimage.binary_dilation(m, iterations=6)
     bones, V, I, J, W, R = load_body(sex)
     N, FN = smooth_normals(V, I)
-    B = to_box_rest(sex, bones, V, J) if REST else to_box(sex, bones, V, J)
+    if v2:
+        B = V.copy()      # drawn on this very body: a body point is read where it is
+    else:
+        B = to_box_rest(sex, bones, V, J) if REST else to_box(sex, bones, V, J)
     head = bones.index("head")
     off = BIAS.get(slot, 0.01)
+    # how far out the torso's sides read the front/back picture
+    if v2:
+        tsel = np.array([bones[j] in ("hips", "spine", "chest") for j in J[:, 0]])
+        tys = np.arange(0.0, 2.0, 0.02)
+        thw = np.array([np.abs(V[tsel & (np.abs(V[:, 1] - y) < 0.02), 0]).max() if (tsel & (np.abs(V[:, 1] - y) < 0.02)).any() else 0.15 for y in tys])
+
+        def clampw(y):
+            return float(np.interp(y, tys, thw)) * 0.82
+    else:
+        def clampw(y):
+            return box_half(sex, y)[0] * 0.8
 
     # Long garments (dresses, long tops): does the drawing cover the gap between the legs?
     hem_tube = None
-    if slot in ("dress", "top"):
+    if slot in ("dress", "top") or it.get("skirt"):
         ys = np.arange(0.95, 0.2, -0.01)
         low = None
         for y in ys:
@@ -306,8 +325,13 @@ def build(item_id, it, bare):
             continue
         c = B[tri].mean(0)
         n = FN[t]
-        if hem_tube is not None and c[1] < 0.9 and all(bones[o][:2] in ("th", "sh") for o in own):
-            continue      # inside the skirt tube
+        if hem_tube is not None and V[tri, 1].max() < 0.93 and V[tri, 1].min() > hem_tube + 0.02 \
+                and not any(bones[o][:2] in ("ua", "la") for o in own):
+            # inside the skirt tube: no cloth on the legs themselves; under a closed
+            # skirt they are left out in the game too (nothing pokes through)
+            if not it.get("slit"):
+                covered.append(int(t))
+            continue
         if slot in ("top", "dress", "outfit", "bottom", "shoes"):
             # Clothes are read the way they are worn: on the torso, a point is
             # covered when the drawing covers that height a little inside the
@@ -322,7 +346,7 @@ def build(item_id, it, bare):
 
             def cov(q, mk, view=view, tor=tor):
                 if tor:
-                    bx = box_half(sex, q[1])[0] * 0.8
+                    bx = clampw(q[1])
                     qq = np.array([np.clip(q[0], -bx, bx), q[1], q[2]])
                     if view == "front":
                         return hit(mk, "front", qq)
@@ -341,7 +365,7 @@ def build(item_id, it, bare):
                     uv_view = "front" if c[2] < 0 else "back"
                 tpts = []
                 for q in pts:
-                    bx = box_half(sex, q[1])[0] * 0.8
+                    bx = clampw(q[1])
                     tpts.append(np.array([np.clip(q[0], -bx, bx), q[1], q[2]]))
             else:
                 tpts = pts
@@ -355,7 +379,7 @@ def build(item_id, it, bare):
             for piece in clip_face(tri, lambda q: cov(q, md), V, N, B, J, W, off):
                 pp, pn, pb, pw = piece
                 if tor:
-                    pb = [np.array([np.clip(q[0], -box_half(sex, q[1])[0] * 0.8, box_half(sex, q[1])[0] * 0.8), q[1], q[2]]) for q in pb]
+                    pb = [np.array([np.clip(q[0], -clampw(q[1]), clampw(q[1])), q[1], q[2]]) for q in pb]
                 ctr = sum(pb) / 3.0
                 pb = [q if hit(m, uv_view, q) else (inside_pt(m, uv_view, q, pb, ctr)) for q in pb]
                 pb = [q if q is not None else ctr for q in pb]
@@ -406,68 +430,145 @@ def build(item_id, it, bare):
         bw = [(J[v].tolist(), W[v].tolist()) for v in tri]
         add_tri(ps, ns, (view, boxes), bw, solid)
 
-    # Skirt tube from the waist (just above the crotch) to the drawn hem.
+    # Skirt tube from the hips to the drawn hem: at the top it is the body's own
+    # cross-section (so it carries on from the cloth above without a step), at the
+    # hem the drawn width (front picture) and depth (side picture), always clear
+    # of the legs, smooth all round.
     if hem_tube is not None:
         hb, tl, tr = bones.index("hips"), bones.index("th_l"), bones.index("th_r")
-        y_top = 0.93
-        rings = np.linspace(y_top, hem_tube, 6)
-        n_seg = 16
-        P, Nn, Wt, Bx = [], [], [], []
-        # Snug round the real hips at the top, out to the drawn hem width at the bottom,
-        # in a smooth A-line (the drawing's box-body outline is too square to copy).
         not_arm = np.array([bones[j][:2] not in ("ua", "la") for j in J[:, 0]])
-        band = V[(np.abs(V[:, 1] - y_top) < 0.02) & not_arm]
-        top_w = float(np.abs(band[:, 0]).max()) + 0.012 if len(band) else 0.18
-        top_d = float(np.abs(band[:, 2]).max()) + 0.012 if len(band) else 0.13
-        legs = V[(V[:, 1] < y_top) & (V[:, 1] > hem_tube) & not_arm]
-        if len(legs):
-            top_w = max(top_w, float(np.abs(legs[:, 0]).max()) + 0.015)
-            top_d = max(top_d, float(np.abs(legs[:, 2]).max()) + 0.02)
-        hem_w = 0.0
-        for x in np.arange(0.0, 0.45, 0.005):
-            if hit(m, "front", (x, hem_tube + 0.02, 0)) or hit(m, "front", (-x, hem_tube + 0.02, 0)):
-                hem_w = x
-        hem_w = float(np.clip(hem_w * 0.85, top_w + 0.02, top_w + 0.12))
+        BV = V[not_arm]
+        y_top = 0.93
+        n_seg = 32
+        n_ring = 10
+        ang = 2 * np.pi * np.arange(n_seg) / n_seg
+        band = BV[np.abs(BV[:, 1] - y_top) < 0.04]
+        zc_top = float((band[:, 2].max() + band[:, 2].min()) / 2) if len(band) else 0.0
+
+        tri_ok = np.array([not any(bones[J[v][0]][:2] in ("ua", "la") for v in tri) for tri in I])
+        TA, TB, TC = V[I[tri_ok, 0]], V[I[tri_ok, 1]], V[I[tri_ok, 2]]
+
+        def cut(y):
+            # where the body's surface crosses the height y (its outline there)
+            out = []
+            for P0, P1 in ((TA, TB), (TB, TC), (TC, TA)):
+                y0, y1 = P0[:, 1], P1[:, 1]
+                sel = (np.minimum(y0, y1) <= y) & (np.maximum(y0, y1) > y)
+                t_ = (y - y0[sel]) / (y1[sel] - y0[sel])
+                out.append(P0[sel] + (P1[sel] - P0[sel]) * t_[:, None])
+            return np.concatenate(out) if out else np.zeros((0, 3))
+
+        def profile(y, zc):
+            # the body's outline round (0, zc) at height y, per direction: the
+            # convex envelope of its cross-section (both legs together), so the
+            # skirt never dips between the legs and has no teeth
+            pts = cut(y)
+            r = np.zeros(n_seg)
+            if len(pts) < 3:
+                return r
+            q = np.stack([pts[:, 0], pts[:, 2] - zc], 1)
+            try:
+                from scipy.spatial import ConvexHull
+                hv = q[ConvexHull(q).vertices]
+            except Exception:
+                hv = q
+            for i, a_ in enumerate(ang):
+                d_ = np.array([np.cos(a_), np.sin(a_)])
+                # distance along d_ to the hull edge
+                best = 0.0
+                for k in range(len(hv)):
+                    p0, p1 = hv[k], hv[(k + 1) % len(hv)]
+                    e = p1 - p0
+                    den = d_[0] * (-e[1]) - d_[1] * (-e[0])
+                    if abs(den) < 1e-12:
+                        continue
+                    t_ = (p0[0] * (-e[1]) - p0[1] * (-e[0])) / den
+                    u_ = (d_[0] * p0[1] - d_[1] * p0[0]) / den
+                    if t_ > 0 and -1e-9 <= u_ <= 1 + 1e-9:
+                        best = max(best, t_)
+                r[i] = best
+            return r
+
+        def smooth(r, n=2):
+            for _ in range(n):
+                r = 0.25 * np.roll(r, 1) + 0.5 * r + 0.25 * np.roll(r, -1)
+            return r
+
         def drawn_w(y):
             w_ = 0.0
             for x in np.arange(0.0, 0.45, 0.005):
-                if hit(m, "front", (x, y, 0)) or hit(m, "front", (-x, y, 0)):
+                if hit(m, "front", (x, y, 0)) or hit(m, "front", (-x, y, 0)) or hit(m, "back", (x, y, 0)) or hit(m, "back", (-x, y, 0)):
                     w_ = x
             return max(w_, 0.05)
+
+        def drawn_d(y):
+            zs_ = [z for z in np.arange(-0.4, 0.4, 0.005) if hit(m, "side", (0.0, y, z))]
+            if not zs_:
+                return None
+            return (min(zs_) + max(zs_)) / 2, max((max(zs_) - min(zs_)) / 2, 0.05)
+
+        top_r = smooth(profile(y_top, zc_top), 1) + off + 0.004
+        hw_hem = drawn_w(hem_tube + 0.02) * 0.95
+        dd = drawn_d(hem_tube + 0.02)
+        zc_hem, hd_hem = dd if dd else (zc_top, hw_hem * 0.75)
+        hd_hem = float(np.clip(hd_hem * 0.95, 0.08, hw_hem))
+        rings = y_top - (y_top - hem_tube) * (np.arange(n_ring) / (n_ring - 1))
+        P, Nn, Wt, Bx = [], [], [], []
         for r, y in enumerate(rings):
-            t0 = r / (len(rings) - 1)
-            hw = top_w + (hem_w - top_w) * (t0 ** 0.8)
-            hd = top_d + (hem_w - top_w) * 0.7 * (t0 ** 0.8)
-            # read the drawing inside its own outline at this height
-            kx = 0.9 * drawn_w(min(y, rings[0]) if r else y + 0.01) / hw
-            ky = y if r < len(rings) - 1 else y + 0.012
+            t = r / (n_ring - 1)
+            st = t * t * (3 - 2 * t)
+            zc = zc_top + (zc_hem - zc_top) * st
+            ell = 1.0 / np.sqrt((np.cos(ang) / hw_hem) ** 2 + (np.sin(ang) / hd_hem) ** 2)
+            rad = top_r * (1 - st) + ell * st
+            body_r = profile(y, zc) + 0.015
+            rad = smooth(np.maximum(rad, body_r), 2)
+            dw = drawn_w(min(y, y_top - 0.01) if r < n_ring - 1 else y + 0.02)
+            ddy = drawn_d(min(y, y_top - 0.01) if r < n_ring - 1 else y + 0.02)
+            xs_ = np.cos(ang) * rad
+            zs_ = np.sin(ang) * rad
+            kx = 0.93 * dw / max(np.abs(xs_).max(), 1e-3)
+            if ddy:
+                zd_c, zd_h = ddy
+                kz = 0.93 * zd_h / max(np.abs(zs_).max(), 1e-3)
+            else:
+                zd_c, kz = zc, kx
+            ky = y if r < n_ring - 1 else y + 0.012
             row, nrow, wrow, brow = [], [], [], []
-            t = r / (len(rings) - 1)
+            leg = min(0.7, max(0.0, (t - 0.15) * 0.9))
             for i in range(n_seg):
-                a = 2 * np.pi * i / n_seg
-                x, z = np.cos(a), np.sin(a)
-                p = np.array([x * hw, y, z * hd])
+                x, z = xs_[i], zs_[i] + zc
+                p = np.array([x, y, z])
                 row.append(p)
-                nrow.append(np.array([x, 0.2, z * 1.4]) / np.linalg.norm([x, 0.2, z * 1.4]))
-                leg = min(0.7, max(0.0, (t - 0.15) * 0.9))
-                side = -x
+                nn = np.array([np.cos(ang[i]), 0.15, np.sin(ang[i])])
+                nrow.append(nn / np.linalg.norm(nn))
+                side = -np.cos(ang[i])
                 wrow.append(([hb, tl, tr, 0], [1 - leg, leg * (0.5 + 0.5 * side), leg * (0.5 - 0.5 * side), 0.0]))
-                brow.append(np.array([p[0] * kx, ky, p[2] * kx]))
+                brow.append(np.array([x * kx, ky, zd_c + zs_[i] * kz]))
             P.append(row); Nn.append(nrow); Wt.append(wrow); Bx.append(brow)
-        for r in range(len(rings) - 1):
+        for r in range(n_ring - 1):
             for i in range(n_seg):
                 j = (i + 1) % n_seg
                 for q in ((r, i), (r + 1, i), (r + 1, j)), ((r, i), (r + 1, j), (r, j)):
                     pts = [P[a][b] for a, b in q]
                     mid = sum(pts) / 3.0
-                    view = "front" if mid[2] < -0.07 else ("back" if mid[2] > 0.07 else "side")
+                    dz = mid[2] - (zc_top + (zc_hem - zc_top) * 0.5)
+                    view = "front" if dz < -0.06 else ("back" if dz > 0.06 else "side")
                     # outward winding (glTF style, flipped on write)
                     nrm = np.cross(pts[1] - pts[0], pts[2] - pts[0])
                     qq = list(q)
-                    if np.dot(nrm, np.array([mid[0], 0, mid[2]])) < 0:
+                    if np.dot(nrm, np.array([mid[0], 0, dz])) < 0:
                         qq = [qq[0], qq[2], qq[1]]
-                    add_tri([P[a][b] for a, b in qq], [Nn[a][b] for a, b in qq], (view, [Bx[a][b] for a, b in qq]),
-                            [Wt[a][b] for a, b in qq])
+                    bxs = [Bx[a][b] for a, b in qq]
+                    solid_f = True
+                    if it.get("slit") and view == "front":
+                        # a drawn slit (leg showing through the front, cloth on both
+                        # sides of it) stays open; everywhere else the skirt is closed
+                        bc = sum(bxs) / 3.0
+                        hwr = max(abs(P[r][k][0]) for k in range(n_seg))
+                        if abs(mid[0]) < 0.6 * hwr and not hit(m, "front", bc):
+                            solid_f = False
+                    add_tri([P[a][b] for a, b in qq], [Nn[a][b] for a, b in qq], (view, bxs),
+                            [Wt[a][b] for a, b in qq], solid_f)
 
     lo = os.environ.get("BODY", "body.json") != "body.json"
     if not lo:          # the piece itself comes from the full body; the low one only lists its covered faces
@@ -483,6 +584,22 @@ def build(item_id, it, bare):
             f.write(struct.pack(f"<{len(idx)}I", *idx))
     with open(OUT / (f"{item_id}.cov_lo.json" if lo else f"{item_id}.cov.json"), "w") as f:
         json.dump(covered, f)
+    if v2 and slot in ("top", "outfit") and not lo:
+        # Where the top really ends at the middle of the body (bottoms are cut off
+        # just above it in the game so waistbands can't poke through a long top).
+        hem = -1.0
+        y = 1.30
+        while y > 0.3:
+            if any(hit(m, "front", (x, y, 0.0)) for x in (-0.06, 0.0, 0.06)) or any(hit(m, "back", (x, y, 0.0)) for x in (-0.06, 0.0, 0.06)):
+                hem = y
+            elif hem > 0:
+                break
+            y -= 0.01
+        mp = OUT / "meta.json"
+        meta = json.load(open(mp))
+        if item_id in meta:
+            meta[item_id]["hem"] = round(float(hem), 3) if hem > 0 and slot == "top" else -1.0
+            json.dump(meta, open(mp, "w"), indent=1)
     return len(verts), len(idx) // 3, hem_tube
 
 

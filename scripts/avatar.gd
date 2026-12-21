@@ -51,6 +51,21 @@ const UN_ITEMS := [
 	{"id": "m_bracelet", "name": "Beaded Bracelet", "price": 60},
 	{"id": "f_string_bikini", "name": "Teal String Bikini", "price": 140},
 	{"id": "m_swim_briefs", "name": "Navy Swim Briefs", "price": 80},
+	# 2026-12 collection (drawn on the new bodies). Keep new pieces at the end:
+	# what you own is saved by position in this list.
+	{"id": "f_wrap_top", "name": "Rust Halter Wrap Top", "price": 95},
+	{"id": "f_rib_bralette", "name": "Cream Rib Bralette", "price": 70},
+	{"id": "f_denim_jacket", "name": "Cropped Denim Jacket", "price": 150},
+	{"id": "f_satin_set", "name": "Blush Satin Lounge Set", "price": 140},
+	{"id": "f_maxi_skirt", "name": "Embroidered Maxi Skirt", "price": 170},
+	{"id": "f_pleated_skirt", "name": "Navy Pleated Skirt", "price": 90},
+	{"id": "f_sarong", "name": "Emerald Wrap Skirt", "price": 110},
+	{"id": "f_tiered_pants", "name": "Sand Tiered Pants", "price": 120},
+	{"id": "f_bike_shorts", "name": "Charcoal Bike Shorts", "price": 60},
+	{"id": "m_tee", "name": "Charcoal Fitted Tee", "price": 55},
+	{"id": "m_denim_jacket", "name": "Denim Trucker Jacket", "price": 160},
+	{"id": "m_lounge_set", "name": "Charcoal Tee and Shorts Set", "price": 110},
+	{"id": "m_shorts", "name": "Charcoal Drawstring Shorts", "price": 70},
 ]
 const SLOT_NAMES := {"top": "Top", "bottom": "Bottom", "dress": "Dress", "outfit": "Full outfit", "shoes": "Shoes", "hat": "Cap", "neck": "Necklace", "wrist": "Wrist"}
 # What a piece in one slot takes off when you put it on.

@@ -1425,7 +1425,7 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 		box.call("spine", Vector3(0, 0.13, -0.126), Vector3(0.13, 0.28, 0.01), skin)
 		box.call("chest", Vector3(-0.09, 0.27, -0.146), Vector3(0.07, 0.1, 0.01), shirt.lightened(0.15))
 		box.call("chest", Vector3(0.09, 0.27, -0.146), Vector3(0.07, 0.1, 0.01), shirt.lightened(0.15))
-	if pattern > 0 and not bare_chest and not bikini and not (top in [10, 18]):
+	if pattern > 0 and not look.get("_under_un", false) and not bare_chest and not bikini and not (top in [10, 18]):
 		var pc: Color = Color("fafafa") if pattern == 1 else (Color("fff176") if shirt.v < 0.6 else Color("1a237e"))
 		if pattern == 1:
 			for yy in [0.06, 0.14, 0.22]:
@@ -1434,7 +1434,10 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 			var pc2: Color = Color("ff7043") if pc != Color("ff7043") else Color("ffffff")
 			for d in [Vector3(-0.15, 0.24, -0.146), Vector3(0.14, 0.08, -0.146), Vector3(-0.08, 0.04, -0.146), Vector3(0.17, 0.25, -0.146), Vector3(0.0, 0.16, 0.146), Vector3(-0.15, 0.06, 0.146), Vector3(0.14, 0.22, 0.146)]:
 				box.call("chest", d, Vector3(0.05, 0.05, 0.008), pc if int(d.x * 100) % 2 == 0 else pc2)
-	match top:
+	# Under a Needleworks top the body only lends its colour: no hood, collar or
+	# pocket boxes poking out round the drawn piece.
+	var top_details := top if not look.get("_under_un", false) else -1
+	match top_details:
 		1:      # collared shirt with buttons
 			box.call("chest", Vector3(0, 0.3, -0.13), Vector3(0.2, 0.05, 0.06), shirt.lightened(0.2))
 			box.call("chest", Vector3(0, 0.1, -0.142), Vector3(0.02, 0.3, 0.01), shirt.darkened(0.25))

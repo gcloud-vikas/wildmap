@@ -12,3 +12,9 @@ New people (Medium, High, Ultra):
 - Painted clothes sit a few millimetres off the skin like real cloth.
 - Real haircuts on every hairstyle, a hair-coloured scalp under them, caps fitted over the hair.
 - Needleworks pieces rebuilt on the new bodies (new design sheets in docs/fashion/v2).
+
+Untitled Needleworks, new collection (drawn by Vikas on the new bodies):
+- 13 new pieces: Rust Halter Wrap Top, Cream Rib Bralette, Cropped Denim Jacket, Blush Satin Lounge Set, Embroidered Maxi Skirt, Navy Pleated Skirt, Emerald Wrap Skirt, Sand Tiered Pants, Charcoal Bike Shorts; Charcoal Fitted Tee, Denim Trucker Jacket, Charcoal Tee and Shorts Set, Charcoal Drawstring Shorts.
+- All 28 earlier pieces redrawn on the new bodies and rebuilt.
+- Clothes now show their drawn colours (they looked washed out before), skirts and dresses hang as one smooth piece from the hips, shoes show (Needleworks sneakers were invisible on Medium and up), no hood or collar blocks poking out under a drawn top.
+

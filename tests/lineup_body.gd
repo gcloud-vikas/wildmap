@@ -49,6 +49,16 @@ func _process(_d: float) -> void:
 					if gid.begins_with("f_" if lk.get("female", false) else "m_"):
 						want.append([gid, 0])
 				lk["garments"] = want
+			if OS.get_environment("GARMS") != "":
+				# GARMS="f_a,f_b|f_c|..." : one look per person, in cast order
+				var looks := OS.get_environment("GARMS").split("|")
+				if i < looks.size():
+					lk = lk.duplicate()
+					var want2 := []
+					for gid in looks[i].split(","):
+						if gid != "":
+							want2.append([gid, 0])
+					lk["garments"] = want2
 			if OS.get_environment("KID") != "":
 				lk = lk.duplicate()
 				lk["kid"] = true
