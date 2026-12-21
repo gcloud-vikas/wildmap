@@ -49,10 +49,21 @@ func _process(_d: float) -> void:
 					if gid.begins_with("f_" if lk.get("female", false) else "m_"):
 						want.append([gid, 0])
 				lk["garments"] = want
+			if OS.get_environment("KID") != "":
+				lk = lk.duplicate()
+				lk["kid"] = true
+			if OS.get_environment("PREG") != "" and lk.get("female", false):
+				lk = lk.duplicate()
+				lk["pregnant"] = int(OS.get_environment("PREG"))
+			if OS.get_environment("WIDTH") != "":
+				lk = lk.duplicate()
+				lk["width"] = float(OS.get_environment("WIDTH"))
 			if OS.get_environment("ACC") != "":
 				lk = lk.duplicate()
 				lk["acc"] = {"earrings": true, "necklace": true}
 			hm.build(lk)
+			if lk.get("kid", false):
+				hm.scale = Vector3.ONE * 0.62
 			hm.position = Vector3(-3.15 + i * 0.9, 0.8, -1.0)
 			if OS.get_environment("POSE") != "":
 				var ps: Array = OS.get_environment("POSE").split(",")

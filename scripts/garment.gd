@@ -329,8 +329,9 @@ static func cull_for(g: Array) -> PackedInt32Array:
 			continue          # swimwear: the body stays whole under it
 		if not _cov.has(id):
 			var a = null
-			if FileAccess.file_exists("res://fashion/%s.cov.json" % id) and FileAccess.file_exists("res://fashion/%s.b2" % id):
-				a = JSON.parse_string(FileAccess.get_file_as_string("res://fashion/%s.cov.json" % id))
+			var cf := "res://fashion/%s.cov_lo.json" % id if Hum.body_data().get("lo", false) else "res://fashion/%s.cov.json" % id
+			if FileAccess.file_exists(cf) and FileAccess.file_exists("res://fashion/%s.b2" % id):
+				a = JSON.parse_string(FileAccess.get_file_as_string(cf))
 			_cov[id] = a if a is Array else []
 		for t in _cov[id]:
 			set[int(t)] = true

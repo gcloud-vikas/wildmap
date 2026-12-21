@@ -250,6 +250,7 @@ func _update_kids(delta: float) -> void:
 	for i in n:
 		var lk: Dictionary = main.npcs._look("civ", -1, pl.pos)
 		lk["pregnant"] = false
+		lk["kid"] = true
 		lk["facial"] = 0
 		lk["acc"] = {}
 		lk["hat"] = 0
@@ -481,6 +482,7 @@ func _update_families(delta: float) -> void:
 	var plook: Dictionary = main.npcs._look("civ", -1, at)
 	var klook: Dictionary = main.npcs._look("civ", -1, at)
 	klook["pregnant"] = false
+	klook["kid"] = true
 	klook["width"] = 0.9
 	klook["facial"] = 0
 	klook["acc"] = {}

@@ -18,7 +18,7 @@ Output .b2: "WMG2", u32 vertex count, u32 index count, then per vertex
   pos xyz, normal xyz, uv (f32), bones u8 x4, weights f32 x4, then u32 indices.
 Run from the repo root: python3 tools/fashion/fashion_body.py [ids...]
 """
-import json, struct, sys, pathlib
+import json, os, struct, sys, pathlib
 import numpy as np
 from scipy import ndimage
 
@@ -29,7 +29,7 @@ ROOT = FI.ROOT
 OUT = FI.OUT
 PPM, GY, VIEW_X = FI.PPM, FI.GY, FI.VIEW_X
 H = FI.H
-BIAS = {"shoes": 0.004, "bottom": 0.006, "top": 0.011, "dress": 0.011, "outfit": 0.011, "hat": 0.012, "neck": 0.018, "wrist": 0.02}
+BIAS = {"shoes": 0.004, "bottom": 0.006, "top": 0.011, "dress": 0.011, "outfit": 0.011, "hat": 0.032, "neck": 0.018, "wrist": 0.02}
 OUR_POS = {"hips": (0, .95, 0), "spine": (0, 1.03, 0), "chest": (0, 1.29, 0), "head": (0, 1.61, 0),
            "ua_l": (-.3, 1.55, 0), "la_l": (-.3, 1.24, 0), "ua_r": (.3, 1.55, 0), "la_r": (.3, 1.24, 0),
            "th_l": (-.12, .95, 0), "sh_l": (-.12, .49, 0), "ft_l": (-.12, .05, 0),
@@ -50,14 +50,72 @@ def box_half(sex, y):
 
 
 def load_body(sex):
-    d = json.load(open(ROOT / "assets/body/body.json"))
+    d = json.load(open(ROOT / "assets/body" / os.environ.get("BODY", "body.json")))
     b = d[sex]
     V = np.array(b["v"], float).reshape(-1, 3)
     I = np.array(b["i"], int).reshape(-1, 3)
     J = np.array(b["j"], int).reshape(-1, 4)
     W = np.array(b["w"], float).reshape(-1, 4)
     R = np.array(b["r"], int)
+    global REST
+    REST = b.get("rest")
     return d["bones"], V, I, J, W, R
+
+
+REST = None
+PARENT = {"hips": None, "spine": "hips", "chest": "spine", "head": "chest", "ua_l": "chest",
+          "la_l": "ua_l", "ua_r": "chest", "la_r": "ua_r", "th_l": "hips", "sh_l": "th_l",
+          "ft_l": "sh_l", "th_r": "hips", "sh_r": "th_r", "ft_r": "sh_r"}
+OLD_OFF = {"hips": (0, .95, 0), "spine": (0, .08, 0), "chest": (0, .26, 0), "head": (0, .32, 0),
+           "ua_l": (-.3, .26, 0), "la_l": (0, -.31, 0), "ua_r": (.3, .26, 0), "la_r": (0, -.31, 0),
+           "th_l": (-.12, 0, 0), "sh_l": (0, -.46, 0), "ft_l": (0, -.44, 0), "th_r": (.12, 0, 0),
+           "sh_r": (0, -.46, 0), "ft_r": (0, -.44, 0)}
+
+
+def _glob(off):
+    g = {}
+    for b in OLD_OFF:
+        p = PARENT[b]
+        g[b] = np.array(off[b], float) + (g[p] if p else 0)
+    return g
+
+
+def to_box_rest(sex, bones, V, J):
+    """MakeHuman bodies (own skeleton): limbs and head keep their place relative to
+    their bone, moved onto the box people's bone; the torso's heights go back through
+    the game's torso_y (scripts/humanoid.gd) and its widths to the box torso's."""
+    new, old = _glob(REST), _glob(OLD_OFF)
+    head_y = new["head"][1]
+    names = [bones[j] for j in J[:, 0]]
+    B = V.copy()
+    for i, n in enumerate(names):
+        if n not in ("hips", "spine", "chest"):
+            B[i] = old[n] + (V[i] - new[n])
+    head = np.array([n == "head" for n in names])
+    if head.any():
+        # the head: scaled up to the box head (0.28 wide), tops level, like before
+        hv = V[head] - new["head"]
+        up = hv[hv[:, 1] > 0.02]
+        k = 0.28 / max(np.ptp(up[:, 0]), 1e-3)
+        hb = old["head"] + hv * k
+        hb[:, 1] += (old["head"][1] + 0.33) - hb[:, 1].max()
+        B[head] = hb
+    torso = np.array([n in ("hips", "spine", "chest") for n in names])
+    # real y -> box y: inverse of torso_y
+    yb = np.linspace(0.0, 2.2, 2201)
+    ff = np.array([np.interp(y, [a for a, b in F_TORSO_Y], [b for a, b in F_TORSO_Y]) if sex == "f" else y for y in yb])
+    ry = np.where(ff <= 0.95, ff, 0.95 + (ff - 0.95) * (head_y - 0.95) / 0.66)
+    ys = V[:, 1]
+    B[torso, 1] = np.interp(ys[torso], ry, yb)
+    for k in np.unique(np.floor(B[torso, 1] / 0.02)):
+        sel = torso & (np.floor(B[:, 1] / 0.02) == k)
+        hw = np.abs(V[sel, 0]).max()
+        zc = (V[sel, 2].max() + V[sel, 2].min()) / 2
+        hd = np.abs(V[sel, 2] - zc).max()
+        bx, bz = box_half(sex, (k + 0.5) * 0.02)
+        B[sel, 0] = V[sel, 0] * (bx / max(hw, 1e-3))
+        B[sel, 2] = (V[sel, 2] - zc) * (bz / max(hd, 1e-3))
+    return B
 
 
 def smooth_normals(V, I):
@@ -201,7 +259,7 @@ def build(item_id, it, bare):
     md = ndimage.binary_dilation(m, iterations=6)
     bones, V, I, J, W, R = load_body(sex)
     N, FN = smooth_normals(V, I)
-    B = to_box(sex, bones, V, J)
+    B = to_box_rest(sex, bones, V, J) if REST else to_box(sex, bones, V, J)
     head = bones.index("head")
     off = BIAS.get(slot, 0.01)
 
@@ -411,17 +469,19 @@ def build(item_id, it, bare):
                     add_tri([P[a][b] for a, b in qq], [Nn[a][b] for a, b in qq], (view, [Bx[a][b] for a, b in qq]),
                             [Wt[a][b] for a, b in qq])
 
-    with open(OUT / f"{item_id}.b2", "wb") as f:
-        f.write(b"WMG2")
-        f.write(struct.pack("<II", len(verts), len(idx)))
-        for p, n, t, b, w in zip(verts, norms, uvs, bns, wts):
-            f.write(struct.pack("<8f", *p, *n, *t))
-            f.write(struct.pack("<4B", *[int(x) for x in b]))
-            ws = np.array(w, float)
-            ws = ws / max(ws.sum(), 1e-9)
-            f.write(struct.pack("<4f", *ws))
-        f.write(struct.pack(f"<{len(idx)}I", *idx))
-    with open(OUT / f"{item_id}.cov.json", "w") as f:
+    lo = os.environ.get("BODY", "body.json") != "body.json"
+    if not lo:          # the piece itself comes from the full body; the low one only lists its covered faces
+        with open(OUT / f"{item_id}.b2", "wb") as f:
+            f.write(b"WMG2")
+            f.write(struct.pack("<II", len(verts), len(idx)))
+            for p, n, t, b, w in zip(verts, norms, uvs, bns, wts):
+                f.write(struct.pack("<8f", *p, *n, *t))
+                f.write(struct.pack("<4B", *[int(x) for x in b]))
+                ws = np.array(w, float)
+                ws = ws / max(ws.sum(), 1e-9)
+                f.write(struct.pack("<4f", *ws))
+            f.write(struct.pack(f"<{len(idx)}I", *idx))
+    with open(OUT / (f"{item_id}.cov_lo.json" if lo else f"{item_id}.cov.json"), "w") as f:
         json.dump(covered, f)
     return len(verts), len(idx) // 3, hem_tube
 

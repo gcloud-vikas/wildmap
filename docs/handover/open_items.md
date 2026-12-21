@@ -74,6 +74,8 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - Playhouse arcade mini-games as real playable games (right now PLAY just passes the time with a fun result).
 
 ## Waiting on Vikas
+- New Needleworks drawings on the v2 templates (docs/fashion/v2); when they come, import them for the new bodies (the tool maps v2 sheets the same way, check fit).
+- Say "build" for the next version (notes: docs/releases/next.md).
 - MakeHuman sample bodies (sheet sent 2026-12-21): if approved, put them in the game (rig, eyes, hair, painting, clothes).
 
 ## Just finished (2026-12-21 night, not built)

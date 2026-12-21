@@ -11,7 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 src = pathlib.Path(sys.argv[1])
 body = json.load(open(ROOT / "assets/body/body.json"))
 out = {}
-for sex in ("m", "f"):
+for sex in [s for s in ("m", "f", "k") if s in body]:
     b = body[sex]
     V = np.array(b["v"]).reshape(-1, 3)
     J = np.array(b["j"]).reshape(-1, 4)

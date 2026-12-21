@@ -279,6 +279,8 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 						lk["female"] = true
 					elif tok == "xm":
 						lk["female"] = false
+					if tok == "kid":
+						lk["kid"] = true        # the child's body on Medium+
 					cast.append({"look": lk, "female": bool(lk.get("female", false)), "name": "", "id": "", "kid": tok == "kid"})
 				_:
 					cast.append({"look": look_of(tok), "female": is_female(tok), "name": name_of(tok), "id": tok})

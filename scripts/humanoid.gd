@@ -50,21 +50,47 @@ static var _skin_cache := {}
 var _seed := 0.0
 
 
+# Which real body a look uses (Medium+): the man's, the woman's, or the child's.
+static func body_key(look: Dictionary) -> String:
+	if look.get("kid", false):
+		return "k"
+	return "f" if look.get("female", false) else "m"
+
+
+# Bone offsets for a look: Medium+ uses the joints of its real body (each body has
+# its own skeleton in body.json), Low the box people's.
+static func rest_for(look: Dictionary) -> Dictionary:
+	var out := {}
+	var tab: Dictionary = {}
+	if MB.shape > 0:
+		var bd := body_data()
+		tab = bd.get(body_key(look), {}).get("rest", {})
+	for b in BONES:
+		out[b[0]] = tab[b[0]] if tab.has(b[0]) else b[2]
+	return out
+
+
 func build(look: Dictionary) -> void:
 	_seed = randf() * 100.0
+	if look.get("kid", false):
+		# children: never pregnant, never in grown-ups' Needleworks pieces
+		look = look.duplicate()
+		look["pregnant"] = false
+		look.erase("garments")
 	skel = Skeleton3D.new()
 	add_child(skel)
 	var global_rest := {}
+	var rt := rest_for(look)
 	for b in BONES:
 		var i := skel.add_bone(b[0])
 		_idx[b[0]] = i
 		if b[1] != "":
 			skel.set_bone_parent(i, _idx[b[1]])
-		skel.set_bone_rest(i, Transform3D(Basis.IDENTITY, b[2]))
-		skel.set_bone_pose_position(i, b[2])
-		_rest[b[0]] = b[2]
+		skel.set_bone_rest(i, Transform3D(Basis.IDENTITY, rt[b[0]]))
+		skel.set_bone_pose_position(i, rt[b[0]])
+		_rest[b[0]] = rt[b[0]]
 		_cur[b[0]] = Vector3.ZERO
-		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + b[2]
+		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + rt[b[0]]
 
 	var garments: Array = look.get("garments", [])
 	if not garments.is_empty():
@@ -113,6 +139,26 @@ static var _body_data := {}
 # matched to the real one by these points (box y -> real y), so bikini tops, crop
 # tops, necklines and hems land on the right part of her.
 const F_TORSO_Y := [[0.0, 0.0], [1.10, 1.10], [1.345, 1.22], [1.41, 1.30], [1.475, 1.38], [1.60, 1.54], [3.0, 2.94]]
+
+
+const CLOTH_LIFT := 0.006      # how far painted clothes stand off the skin (m)
+
+
+# Where each bone sat on the box people (the looks' boxes are placed for these).
+static func old_rest() -> Dictionary:
+	var g := {}
+	for b in BONES:
+		g[b[0]] = (g[b[1]] if b[1] != "" else Vector3.ZERO) + b[2]
+	return g
+
+
+# A torso height on the box people -> the same place on this real body: her bust
+# table first, then hips (0.95) to head bone scaled to this body's own neck.
+static func torso_y(y: float, sex: String, head_y: float) -> float:
+	var yy := f_torso_y(y) if sex == "f" else y
+	if yy <= 0.95:
+		return yy
+	return 0.95 + (yy - 0.95) * (head_y - 0.95) / 0.66
 
 
 static func f_torso_y(yb: float) -> float:
@@ -248,20 +294,31 @@ func _skirt(mb, at: Vector3, s: Vector3, col: Color) -> void:
 
 static func body_data() -> Dictionary:
 	if _body_data.is_empty():
-		var f := FileAccess.open("res://assets/body/body.json", FileAccess.READ)
+		# Medium: the lighter bodies (half the faces); High and Ultra: the full ones.
+		var lo := MB.detail <= 1 and FileAccess.file_exists("res://assets/body/body_lo.json")
+		var f := FileAccess.open("res://assets/body/body_lo.json" if lo else "res://assets/body/body.json", FileAccess.READ)
 		if f == null:
 			return {}
 		var d = JSON.parse_string(f.get_as_text())
 		if not d is Dictionary:
 			return {}
-		for sex in ["m", "f"]:
+		for sex in ["m", "f", "k"]:
+			if not d.has(sex):
+				continue
 			var src: Dictionary = d[sex]
 			var raw: Array = src.v
 			var vv := PackedVector3Array()
 			for k in range(0, raw.size(), 3):
 				vv.append(Vector3(raw[k], raw[k + 1], raw[k + 2]))
 			_body_data[sex] = {"v": vv, "i": PackedInt32Array(src.i), "j": PackedInt32Array(src.j), "w": PackedFloat32Array(src.w), "r": PackedInt32Array(src.get("r", []))}
+			if src.has("rest"):
+				var rest := {}
+				for bn in src.rest:
+					var a: Array = src.rest[bn]
+					rest[bn] = Vector3(a[0], a[1], a[2])
+				_body_data[sex]["rest"] = rest
 		_body_data["bones"] = d.bones
+		_body_data["lo"] = lo
 		var hf := FileAccess.open("res://assets/body/hair.json", FileAccess.READ)
 		if hf != null:
 			var hd = JSON.parse_string(hf.get_as_text())
@@ -276,12 +333,16 @@ static func body_data() -> Dictionary:
 				_body_data["hair"] = hd
 		# Where the real head's eyes, top and face are (relative to the head bone),
 		# so hats, glasses and beards made for the box head land on it.
-		for sex in ["m", "f"]:
+		for sex in ["m", "f", "k"]:
+			if not _body_data.has(sex):
+				continue
 			var bd: Dictionary = _body_data[sex]
 			var vv: PackedVector3Array = bd.v
 			var ii: PackedInt32Array = bd.i
 			var rg: PackedInt32Array = bd.r
 			var hb: Vector3 = Vector3(0, 1.61, 0)
+			if bd.has("rest"):
+				hb = bd.rest.hips + bd.rest.spine + bd.rest.chest + bd.rest.head
 			var eye := Vector3.ZERO
 			var ne := 0
 			var top := -INF
@@ -422,13 +483,17 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	# the sizes, so they are cached: a new person with known proportions is a recolour.
 	var pal: Array = [skin, Color("f4f1ec"), hair_col, eye_col, skin.lerp(hair_col, 0.35), lips]
 	var hmesh: String = HAIR_MESH[hstyle] if hstyle >= 0 and hstyle < HAIR_MESH.size() else ""
-	if hmesh == "" and sex == "f" and hstyle == 0:
-		hmesh = ""
-	# The body's own hair stays under a styled haircut (those pieces leave the back of
-	# the head open); only a buzz cut leaves it out.
-	var own_hair := hmesh != "buzz" and not bald
-	var buzz := hmesh == "buzz" and not bald
-	var skey_parts: Array = [sex, bald, bare_shoulders, beard, hmesh, _cull]
+	var own_hair := false
+	if not bd.has("rest"):
+		# older body with its own hair: it stays under a styled cut
+		own_hair = hmesh != "buzz" and not bald
+	elif hmesh == "":
+		# the MakeHuman heads are bald: the plain style is a real haircut too
+		hmesh = "F2" if sex == "f" else "M1"
+	# Under every haircut the scalp is hair-coloured (the hair pieces leave the back
+	# of the head open); a buzz cut is only that.
+	var buzz := (hmesh == "buzz" or not own_hair) and not bald
+	var skey_parts: Array = [sex, bald, bare_shoulders, beard, hmesh, _cull, snappedf(_bump, 0.01)]
 	for i in wraps.size():
 		var w: Array = wraps[i]
 		pal.append(w[3])
@@ -454,11 +519,20 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	# The torso (hips, waist, chest) is painted as one: bands by height, whichever of
 	# the three bones owns a face, so where one garment meets another is a straight line.
 	var torso: Array = []
+	var newb := bd.has("rest")          # a body with its own skeleton (MakeHuman)
+	var og := old_rest()
+	var head_y: float = gr["head"].y
 	for b in ["hips", "spine", "chest"]:
 		for w in by_bone.get(b, []):
 			var c: Vector3 = gr[b] + w[1]
 			var sz: Vector3 = w[2]
-			if sex == "f":
+			if newb:
+				var yb: float = og[b].y + w[1].y
+				var lo := torso_y(yb - sz.y * 0.5, sex, head_y)
+				var hi := torso_y(yb + sz.y * 0.5, sex, head_y)
+				c.y = (lo + hi) * 0.5
+				sz = Vector3(sz.x, hi - lo, sz.z)
+			elif sex == "f":
 				var lo := f_torso_y(c.y - sz.y * 0.5)
 				var hi := f_torso_y(c.y + sz.y * 0.5)
 				c.y = (lo + hi) * 0.5
@@ -476,7 +550,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 		for w in by_bone.get(b, []):
 			if absf(w[1].x) < 0.03 and (best == null or w[2].y > best[2].y):
 				best = w
-		var dv: Vector2 = DEF_BOX[sex][k]
+		var dv: Vector2 = DEF_BOX.get(sex, DEF_BOX["m"])[k]
 		var f := Vector3.ONE
 		if best != null and k != "head":
 			f = Vector3(clampf(best[2].x / dv.x, 0.6, 1.8), 1.0, clampf(best[2].z / dv.y, 0.6, 1.8))
@@ -497,6 +571,31 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 			var o: Vector3 = origin[bi]
 			p += wt * (o + (vv[i] - o) * sc[bi])
 		pts[i] = p
+	if _bump > 0.0:
+		# Pregnancy: the belly rounds out in front, low on the tummy, bigger by stage.
+		var cy: float = gr["hips"].y + 0.11 - 0.015 * _bump
+		var fz := 0.0
+		for i in pts.size():
+			if absf(pts[i].x) < 0.05 and absf(pts[i].y - cy) < 0.035:
+				fz = minf(fz, pts[i].z)
+		var dep := 0.06 + 0.10 * _bump
+		var ry := 0.12 + 0.05 * _bump
+		var rx := 0.11 + 0.04 * _bump
+		var hb_i: int = names.find("hips")
+		var sp_i: int = names.find("spine")
+		var ch_i: int = names.find("chest")
+		for i in pts.size():
+			var tw := 0.0
+			for q in 4:
+				var bi: int = jj[i * 4 + q]
+				if bi == hb_i or bi == sp_i or bi == ch_i:
+					tw += ww[i * 4 + q]
+			if tw <= 0.0:
+				continue
+			var p: Vector3 = pts[i]
+			var g := exp(-pow((p.y - cy) / ry, 2.0) - pow(p.x / rx, 2.0))
+			var fr := clampf((fz + 0.11 - p.z) / 0.08, 0.0, 1.0)
+			pts[i] = p + Vector3(0, 0, -dep * g * fr * tw)
 	# Where colours change on each bone (tops and bottoms of its bands).
 	var cuts := {}
 	for bn in by_bone:
@@ -510,6 +609,12 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	for w in by_bone.get("chest", []):
 		if absf(w[1].x) < 0.03 and w[2].y > 0.2:
 			neck_y = gr["chest"].y + w[1].y + w[2].y * 0.5 - 0.07
+	if bd.has("rest"):
+		neck_y = 1.58
+		for w in by_bone.get("chest", []):
+			if absf(w[1].x) < 0.03 and w[2].y > 0.2:
+				neck_y = 1.29 + w[1].y + w[2].y * 0.5 - 0.07
+		neck_y = minf(torso_y(neck_y, "m", gr["head"].y), gr["head"].y - 0.05)
 	cuts["torso"].append(neck_y)
 	# Shoe tops and the like cut the shin's faces too (straight edges).
 	for o in ["_l", "_r"]:
@@ -528,8 +633,8 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	if beard > 0:
 		cuts["head"].append_array([ey - 0.062, ey - 0.075, mouth + 0.008, mouth + 0.03, mouth - 0.005])
 	cuts["head"].append_array([mouth - LIP_LO, mouth + LIP_HI])
-	if hmesh == "buzz":
-		cuts["head"].append_array([ey + 0.05, ey - 0.07])
+	if buzz:
+		cuts["head"].append_array([ey + 0.05, ey - 0.01, ey - 0.07])
 	# Printed details (shirt fronts, ties, zips, strings, pockets) as rectangles on the
 	# front or back of the torso. Chest details are fitted between the waist and the
 	# real neckline (the box chest was taller).
@@ -543,7 +648,11 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 		var y0: float = c.y - sz.y * 0.5
 		var y1: float = c.y + sz.y * 0.5
 		var base: Vector3 = gr[bn]
-		if sex == "f" and bn in ["chest", "spine", "hips"]:
+		if bd.has("rest") and bn in ["chest", "spine", "hips"]:
+			var ob: float = old_rest()[bn].y
+			y0 = torso_y(ob + y0, sex, gr["head"].y) - base.y
+			y1 = torso_y(ob + y1, sex, gr["head"].y) - base.y
+		elif sex == "f" and bn in ["chest", "spine", "hips"]:
 			y0 = f_torso_y(base.y + y0) - base.y
 			y1 = f_torso_y(base.y + y1) - base.y
 		elif bn == "chest":
@@ -665,7 +774,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 					pb = "head" if ctr.y > neck_y else "torso"
 				lin = _paint_at(by_bone, pb, ctr, skin, gr, sex)
 				var hy: float = ctr.y - gr["head"].y
-				if buzz and pb == "head" and ((hy > ey + 0.05 and nrm.y > -0.3) or (hy > ey - 0.07 and nrm.z > 0.35)):
+				if buzz and pb == "head" and ((hy > ey + 0.05 and nrm.y > -0.3) or (hy > ey - 0.07 and nrm.z > 0.35) or (hy > ey - 0.01 and absf(nrm.x) > 0.55 and nrm.z > -0.35)):
 					lin = 2      # buzz cut: hair-coloured scalp
 				if beard > 0 and pb == "head" and nrm.z < 0.25:
 					var fy: float = ctr.y - gr["head"].y
@@ -760,6 +869,21 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 				OS_.append(2)
 				OB.append_array([hi, 0, 0, 0])
 				OW.append_array([1.0, 0.0, 0.0, 0.0])
+	# Clothes are a layer of their own: every clothing-coloured face gets a copy a
+	# few millimetres out along the body, so clothes sit on the skin with a little
+	# thickness at the hems instead of looking painted into it.
+	if bd.has("rest"):
+		var nv0 := OV.size()
+		for t in range(0, nv0 - 2, 3):
+			if OS_[t] < 6 or OS_[t + 1] < 6 or OS_[t + 2] < 6:
+				continue
+			for q in 3:
+				OV.append(OV[t + q] + ON[t + q] * CLOTH_LIFT)
+				ON.append(ON[t + q])
+				OS_.append(OS_[t + q])
+				for k in 4:
+					OB.append(OB[(t + q) * 4 + k])
+					OW.append(OW[(t + q) * 4 + k])
 	# Points of the body by their main bone, for putting details on its surface.
 	var surf: Array = []
 	for i in pts.size():
@@ -926,7 +1050,12 @@ func _wear(id: String, colour: int, w: float, global_rest: Dictionary, clip := 9
 		var q = preload("res://scripts/logo.gd").quad(preload("res://scripts/logo.gd").UN_PATCH, 0.045)
 		var at_p := Vector3(float(lg[0]) * w, float(lg[1]), float(lg[2]))
 		if MB.shape > 0:
-			if id.begins_with("f_") and String(lg[4]) in ["chest", "spine", "hips"]:
+			var bdx: Dictionary = body_data().get("f" if id.begins_with("f_") else "m", {})
+			if bdx.has("rest") and String(lg[4]) in ["chest", "spine", "hips"]:
+				# the plan was made on the box torso: onto this narrower, real one
+				at_p.x *= 0.62
+				at_p.y = torso_y(at_p.y, "f" if id.begins_with("f_") else "m", global_rest["head"].y)
+			elif id.begins_with("f_") and String(lg[4]) in ["chest", "spine", "hips"]:
 				at_p.y = f_torso_y(at_p.y)
 			# (the cloth is drawn its layer bias nearer the eye, so the patch goes that much further out)
 			at_p = _on_cloth(m, at_p, String(lg[3]), float(Garment.BIAS.get(Garment.slot(id), 0.01)) + 0.004)
@@ -938,6 +1067,8 @@ func _wear(id: String, colour: int, w: float, global_rest: Dictionary, clip := 9
 # Medium+: the spot on the cloth's outside nearest to a patch's planned spot
 # (the plan was made for the box body), a hair in front of it.
 static func _on_cloth(m: Mesh, p: Vector3, facing: String, lift := 0.004) -> Vector3:
+	if m == null or m.get_surface_count() == 0:
+		return p
 	var vs: PackedVector3Array = m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	var ax := 2 if facing.ends_with("z") else 0
 	var sgn := -1.0 if facing.begins_with("-") else 1.0
@@ -1011,9 +1142,10 @@ static func _warm_task(key: String, look: Dictionary) -> void:
 	var h = load("res://scripts/humanoid.gd").new()
 	var global_rest := {}
 	var i := 0
+	var rt := rest_for(look)
 	for b in BONES:
 		h._idx[b[0]] = i
-		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + b[2]
+		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + rt[b[0]]
 		i += 1
 	h._build_mesh(look, global_rest, true)
 	var shape = h._last_mb
@@ -1075,9 +1207,10 @@ static func warm(look: Dictionary) -> void:
 	var h = load("res://scripts/humanoid.gd").new()
 	var global_rest := {}
 	var i := 0
+	var rt := rest_for(look)
 	for b in BONES:
 		h._idx[b[0]] = i
-		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + b[2]
+		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + rt[b[0]]
 		i += 1
 	_mesh_cache[key] = h._build_mesh(look, global_rest)
 	_skin_cache[key] = h._last_skin
@@ -1085,6 +1218,7 @@ static func warm(look: Dictionary) -> void:
 
 
 var _cull := PackedInt32Array()     # body faces left out (under Needleworks cloth)
+var _bump := 0.0                    # Medium+: pregnancy stage 0..1 shaping her belly
 
 
 var _last_mb = null      # background build: the finished shape, made into a mesh on the main thread
@@ -1104,7 +1238,7 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 	var w: float = look.get("width", 1.0)
 
 	var mb := MB.new()
-	var sex := "f" if look.get("female", false) else "m"
+	var sex := body_key(look)
 	# Every box on a bone that can carry a tattoo, so a tattoo shows exactly
 	# where the outside of the body is skin (straps, bands, sleeves cover it).
 	var rec: Array = []
@@ -1242,12 +1376,16 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 	var waist := (0.36 if female else (0.4 if toned else 0.44)) * w * j
 	box.call("spine", Vector3(0, 0.13, 0), Vector3(waist, 0.28, 0.25 * j), mid_col)
 	box.call("chest", Vector3(0, 0.15, 0), Vector3(chest_w, 0.32, 0.28 * j), torso_col)
-	if female:
+	if female and not look.get("kid", false):
 		box.call("chest", Vector3(0, 0.12, -0.15), Vector3(chest_w * 0.72, 0.13, 0.06), top_col)
 	# "pregnant": true (= 3) or a stage 1..3 (small, showing, big).
 	var pv = look.get("pregnant", false)
 	var bump: float = (3.0 if pv else 0.0) if pv is bool else float(pv)
-	if female and bump > 0.0 and not (top in [9, 18]):
+	_bump = 0.0
+	if female and bump > 0.0 and MB.shape > 0 and body_data().get("f", {}).has("rest"):
+		# Medium+: her own body takes the shape of the bump (see _body), clothes over it
+		_bump = clampf(bump / 3.0, 0.0, 1.0)
+	elif female and bump > 0.0 and not (top in [9, 18]):
 		# Baby bump, under whatever she's wearing; grows with the stage.
 		var s3 := clampf(bump / 3.0, 0.0, 1.0)
 		var front := -0.125 - 0.085 * s3
