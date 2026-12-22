@@ -21,4 +21,5 @@ Untitled Needleworks, new collection (drawn by Vikas on the new bodies):
 - Tops of the shoulders covered under sleeved tops.
 - 8 Needleworks accessories: Tortoiseshell Cat-Eye Glasses, Crystal Drop Earrings, Crystal Teardrop Pendant, Slate Day Backpack; Black Square Glasses, Silver Hoop Earrings, Silver Cuban Chain, Olive Field Backpack. Glasses are real frames with temples, earrings and backpacks are solid pieces, chains lie on the neck. (Medium and up.)
 - Inners and swimwear on the new bodies are cut by the body's own shape: bikini (cups, band, straps, high-cut briefs), high-waisted bikini, one-piece, men's swim trunks. No more blocky box-shaped swimwear.
+- Needleworks inners: the Blush Satin Lounge Set and the Cream Rib Bralette (with swim bottoms) now count as inners, so you can change into them at a WC and swim in them. The Teal String Bikini is now cut on the body itself: clean triangle cups with coral trim, halter and back strings, side-string bottoms.
 

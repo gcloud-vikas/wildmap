@@ -368,7 +368,7 @@ def build(item_id, it, bare):
     # cloth, which left notches and see-through slits at edges and corners.
     # The texture's cloth area is grown by one voxel so every face is covered.
     grow = int(np.ceil(VOX * PPM)) + 1
-    fine = it.get("v2") and it["slot"] in ("face", "ears", "neck", "wrist", "back")
+    fine = it.get("v2") and (it["slot"] in ("face", "ears", "neck", "wrist", "back") or it.get("drop_grey"))
     if fine:
         grow = 1      # jewellery, frames, straps: thin, and their meshes follow the drawing
     rgba[:, :, 3] = ndimage.binary_dilation(alpha, iterations=grow) * 255

@@ -80,6 +80,9 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - Say "build" for the next version (notes: docs/releases/next.md).
 - MakeHuman sample bodies (sheet sent 2026-12-21): if approved, put them in the game (rig, eyes, hair, painting, clothes).
 
+## Just finished (2026-12-22 noon, not built)
+- Needleworks inners: satin set + rib bralette usable as inners; string bikini painted cleanly on the body. Suite 331/331, un_swim_test PASS.
+
 ## Just finished (2026-12-22 late morning, not built)
 - Inners/swimwear on the new bodies follow the body (bikini, high-waist, one-piece, trunks). Suite 331/331.
 

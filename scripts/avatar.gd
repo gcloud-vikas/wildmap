@@ -387,7 +387,9 @@ const SWIM_BOTTOMS := [5, 8]
 # A saved outfit counts as swimwear when it has a swim piece in it. Women
 # need a swim top (decorum: never topless); men a swim top or swim bottoms.
 # Needleworks swimwear: these count as swimwear and stay on in the water.
-const UN_SWIM := ["f_string_bikini", "m_swim_briefs"]
+# Needleworks inners (the satin set, the rib bralette) count too: you can change
+# into them at a WC like swimwear.
+const UN_SWIM := ["f_string_bikini", "m_swim_briefs", "f_satin_set", "f_rib_bralette"]
 
 
 # The Needleworks swim pieces in an un_wear string ("index:colour,...").
@@ -413,7 +415,10 @@ func is_swim_outfit(o: Dictionary) -> bool:
 	var un := _swim_pieces(String(o.get("un_wear", "")))
 	for p in un:
 		# The bikini is a full set; men's briefs on their own are swimwear too.
-		if p[0] == "f_string_bikini" or (p[0] == "m_swim_briefs" and not is_female()):
+		if p[0] in ["f_string_bikini", "f_satin_set"] or (p[0] == "m_swim_briefs" and not is_female()):
+			return true
+		# the bralette is the top: with swim bottoms under it (never topless, never bottomless)
+		if p[0] == "f_rib_bralette" and bottom in SWIM_BOTTOMS:
 			return true
 	return not is_female() and bottom in SWIM_BOTTOMS and top in SWIM_TOPS + [6, 0]
 

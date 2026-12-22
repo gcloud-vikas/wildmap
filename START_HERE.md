@@ -28,7 +28,8 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 
 ## 2. Where things stand (update this block at the end of every session)
 
-- **Last updated:** 2026-12-22 late morning. Inners/swimwear on the new bodies cut by the body shape (bikini, high-waist, one-piece, trunks). Not built; last APK 0.15.0. Suite 331/331.
+- **Last updated:** 2026-12-22 noon. Needleworks inners (satin set, rib bralette) count as inners; string bikini painted on the body. Not built; last APK 0.15.0. Suite 331/331.
+- Earlier 2026-12-22 late morning. Inners/swimwear on the new bodies cut by the body shape (bikini, high-waist, one-piece, trunks). Not built; last APK 0.15.0. Suite 331/331.
 - Earlier 2026-12-22 morning. Wide trousers keep their cut (leg tubes), all 8 Needleworks accessories in (new slots face/ears/back), so all 49 v2 sheets are in the game. Not built; last APK 0.15.0. Suite 330/331.
 - Earlier 2026-12-22 early. **Needleworks v2 in code, not built:** Vikas's 49 new sheets imported for the MakeHuman bodies (13 new pieces + 28 redraws in the shop; accessories next), skirts/dresses as one smooth piece from the hips, shoes visible again, true drawing colours. Tools: tools/fashion/v2_normalize.py, masks_v2, tests/wear_sheet.gd. Suite 330/331 (auto-drive flaky). Last APK: 0.15.0.
 - Earlier 2026-12-21 late night. **New people in code, not built:** MakeHuman bodies (tools/mh_body.py -> assets/body/body.json 6000 tris for High/Ultra, body_lo.json 3000 for Medium; keys m, f, k = child) with per-body skeletons ("rest"), real belly for pregnancy, raised cloth layer, real haircuts, kids use the child body (look.kid). Needleworks rebuilt for them (b2 + cov + cov_lo). New design templates in docs/fashion/v2 sent to Vikas. Release notes: docs/releases/next.md. Suite 331/331.
