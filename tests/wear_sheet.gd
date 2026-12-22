@@ -50,6 +50,14 @@ func _init() -> void:
 			root.add_child(hm)
 			var lk := {"female": fem, "skin": SKINS[(r * 2 + (3 if fem else 1)) % 6 if OS.get_environment("SKIN") == "" else int(OS.get_environment("SKIN"))],
 				"hair_style": (int(OS.get_environment("HAIR")) if OS.get_environment("HAIR") != "" else (1 if fem else 0)), "hair": Color("2a1a10"), "garments": g}
+			if OS.get_environment("TOP") != "":
+				lk["top"] = int(OS.get_environment("TOP"))     # e.g. 9 = swimwear (inners)
+				lk["shirt"] = Color(OS.get_environment("TOPC")) if OS.get_environment("TOPC") != "" else Color("1e88e5")
+			if OS.get_environment("BOTTOM") != "":
+				lk["bottom"] = int(OS.get_environment("BOTTOM"))
+				lk["pants"] = Color(OS.get_environment("BOTC")) if OS.get_environment("BOTC") != "" else lk.get("shirt", Color("1e88e5"))
+			if OS.get_environment("TOPM") != "" and not fem:
+				lk["top"] = int(OS.get_environment("TOPM"))
 			hm.build(lk)
 			hm.position = Vector3(-1.95 + k * 1.3, -r * row_h - (0.0 if not feet else 0.0), 0)
 			hm.rotation_degrees.y = yaws[k] + 180.0

@@ -80,6 +80,9 @@ counting server. Waiting for Vikas to say start, and which server to use.
 - Say "build" for the next version (notes: docs/releases/next.md).
 - MakeHuman sample bodies (sheet sent 2026-12-21): if approved, put them in the game (rig, eyes, hair, painting, clothes).
 
+## Just finished (2026-12-22 late morning, not built)
+- Inners/swimwear on the new bodies follow the body (bikini, high-waist, one-piece, trunks). Suite 331/331.
+
 ## Just finished (2026-12-22 morning, not built)
 - Palazzo/wide trousers keep their cut; all 8 accessory sheets in the game (glasses, earrings, pendant, chain, backpacks). Every one of the 49 sheets is now in. Suite 330/331 (auto-drive flaky).
 

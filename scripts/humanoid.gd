@@ -472,7 +472,7 @@ static func _on_head(sex: String, c: Vector3, s: Vector3) -> Vector3:
 
 
 # The joined body, stretched to this look's boxes and painted with their colours.
-func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: Color, hair_col: Color, bald: bool, prints: Array = [], bare_shoulders := false, beard := 0, lips := Color("b0414a"), hstyle := 0) -> Array:
+func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: Color, hair_col: Color, bald: bool, prints: Array = [], bare_shoulders := false, beard := 0, lips := Color("b0414a"), hstyle := 0, swim: Dictionary = {}) -> Array:
 	var D := body_data()
 	if D.is_empty():
 		return []
@@ -504,6 +504,17 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 		pal.append(pr[3])
 		print_ids.append(pal.size() - 1)
 		skey_parts.append([pr[0], pr[1].snapped(Vector3.ONE * 0.001), pr[2].snapped(Vector3.ONE * 0.001)])
+	# Inners (swimwear) on the real bodies are cut by the body's own shape, not boxes.
+	var sw_top := -1
+	var sw_bot := -1
+	if not swim.is_empty() and bd.has("rest"):
+		if swim.has("top"):
+			pal.append(swim.top)
+			sw_top = pal.size() - 1
+		if swim.has("bottom"):
+			pal.append(swim.bottom)
+			sw_bot = pal.size() - 1
+		skey_parts.append(["swim", String(swim.get("kind", "")), sw_top >= 0, sw_bot >= 0])
 	var skey := var_to_str(skey_parts).sha256_text()
 	_shape_lock.lock()
 	var hit: Dictionary = _shape_cache.get(skey, {})
@@ -683,6 +694,9 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	var hp_i: int = names.find("hips")
 	var sp_i: int = names.find("spine")
 	var no_cuts: Array = []
+	var sw := {}
+	if sw_top >= 0 or sw_bot >= 0:
+		sw = _swim_fields(pts, String(swim.get("kind", "")), sex, gr, neck_y)
 	var cull := {}
 	for ct in _cull:
 		cull[ct] = true
@@ -730,8 +744,34 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 				if rc[1] <= x0 or rc[0] >= x1 or rc[3] <= lo + oy or rc[2] >= hi + oy:
 					continue
 				mine.append(rc)
+		# Swimwear zone: the torso and thighs take their colour from the inners' cut.
+		var swz := 0      # 0 boxes, 1 top zone, 2 bottom zone
+		if not sw.is_empty() and region == 0 and (bname == "torso" or bname.begins_with("th")):
+			var cyz := (a.y + b2.y + c2.y) / 3.0
+			var below: bool = bname.begins_with("th") or cyz < float(sw.yw)
+			if sw.kind == "one" and sw_top >= 0:
+				swz = 1
+			elif below and sw_bot >= 0:
+				swz = 2
+			elif not below and sw_top >= 0:
+				swz = 1
+			elif sw_bot >= 0 and cyz < float(sw.yw) + 0.06:
+				swz = 2      # just above the waistband: the bottoms' own edge decides
+			if swz > 0:
+				my_cuts = []
+				mine = []
 		var pieces: Array
 		var plain := my_cuts.is_empty() and mine.is_empty()
+		if swz > 0:
+			# test corners, edge middles and the centre: thin straps and bands can
+			# cross a face without touching a corner
+			var probe := [a, b2, c2, (a + b2) * 0.5, (b2 + c2) * 0.5, (c2 + a) * 0.5, (a + b2 + c2) / 3.0]
+			var n_in := 0
+			for q in probe:
+				if _swim_f(sw, q, swz) > 0.0:
+					n_in += 1
+			if n_in > 0 and n_in < probe.size():
+				plain = false
 		if plain:
 			pieces = [[[a, i0], [b2, i1], [c2, i2]]]
 		else:
@@ -745,6 +785,15 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 						wd[jj[vi * 4 + q]] = wt
 				poly.append([pts[vi], wd])
 			pieces = [poly]
+			if swz > 0:
+				# finer faces where the cut runs, then cut along it
+				var fine: Array = _subdiv(poly)
+				var fine2: Array = []
+				for pc in fine:
+					fine2.append_array(_subdiv(pc))
+				pieces = []
+				for pc in fine2:
+					pieces.append_array(_split_fn(pc, func(q: Vector3) -> float: return _swim_f(sw, q, swz)))
 			for cy in my_cuts:
 				var nxt: Array = []
 				for pc in pieces:
@@ -764,7 +813,10 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 				ctr += v[0]
 			ctr /= float(pc.size())
 			var lin: int
-			if region == 1:
+			if swz > 0:
+				var inside := _swim_f(sw, ctr, swz) > 0.0
+				lin = (sw_top if swz == 1 or sw.kind == "one" else sw_bot) if inside else 0
+			elif region == 1:
 				lin = 1      # the iris is a small disc on top (below)
 			elif region == 2:
 				lin = 2
@@ -934,6 +986,121 @@ static func _surface_z(surf: Array, bi: int, at: Vector3, front: bool):
 		if best != null:
 			return best
 	return null
+
+
+# Inners on the real bodies: where the swimwear is, from the body's own shape.
+# kind: "bikini" (cups, band, straps + briefs), "hw" (high-waisted briefs),
+# "one" (one-piece), "" (bottoms only: briefs for her, trunks for him).
+static func _swim_fields(pts: PackedVector3Array, kind: String, sex: String, gr: Dictionary, neck_y: float) -> Dictionary:
+	var hy: float = gr["hips"].y
+	var f := {"kind": kind, "sex": sex, "hy": hy, "neck": neck_y}
+	# The middle of the body front to back at chest height.
+	var zs: Array = []
+	for p in pts:
+		if absf(p.y - (neck_y - 0.2)) < 0.03 and absf(p.x) < 0.12:
+			zs.append(p.z)
+	zs.sort()
+	f["zc"] = (zs[0] + zs[zs.size() - 1]) * 0.5 if zs.size() > 0 else 0.0
+	if sex == "f":
+		# bust points: the most forward point on each side of the chest
+		var ax := 0.0
+		var ay := 0.0
+		for sg in [-1.0, 1.0]:
+			var best := Vector3(0, 0, 1.0)
+			for p in pts:
+				if p.x * sg > 0.04 and absf(p.x) < 0.16 and p.y < neck_y - 0.08 and p.y > neck_y - 0.32 and p.z < best.z:
+					best = p
+			ax += absf(best.x) * 0.5
+			ay += best.y * 0.5
+		f["cx"] = ax
+		f["cy"] = ay
+	# the crotch: the lowest point of the body between the legs
+	var crotch := hy - 0.15
+	var cmin := INF
+	for p in pts:
+		if absf(p.x) < 0.015 and p.y > 0.5 and p.y < hy + 0.1:
+			cmin = minf(cmin, p.y)
+	if cmin < INF:
+		crotch = cmin
+	f["crotch"] = crotch
+	var hw := kind == "hw"
+	if sex == "f":
+		f["yw"] = crotch + (0.215 if hw else 0.14)
+	else:
+		f["yw"] = crotch + 0.245
+	return f
+
+
+static func _swim_f(f: Dictionary, p: Vector3, zone: int) -> float:
+	var ax := absf(p.x)
+	var y := p.y
+	var hy: float = f.hy
+	var bottom := 0.0
+	var cr: float = f.crotch
+	if f.sex == "f":
+		# leg openings rise from the crotch to the hips
+		var yb := cr - 0.008 + 0.9 * maxf(ax - 0.035, 0.0)
+		bottom = minf(float(f.yw) - y, y - yb)
+	else:
+		bottom = minf(float(f.yw) - y, y - (cr - 0.07))      # short swim trunks
+	if zone == 2:
+		return bottom
+	if f.sex != "f":
+		return bottom
+	var cx: float = f.cx
+	var cy: float = f.cy
+	var front: float = float(f.zc) - p.z
+	var cups := minf((1.0 - pow((ax - cx) / 0.072, 2.0) - pow((y - cy) / 0.066, 2.0)) * 0.05, front - 0.004)
+	var gore := minf(minf(0.026 - ax, 0.028 - absf(y - (cy - 0.018))), front)
+	var band := 0.022 - absf(y - (cy - 0.06))
+	var strap := minf(minf(0.012 - absf(ax - cx * 0.96), y - cy), float(f.neck) + 0.03 - y)
+	var top := maxf(maxf(cups, gore), maxf(band, strap))
+	if f.kind == "one":
+		# one-piece: everything from the leg openings up to under the bust, plus the top
+		var yb := cr - 0.008 + 0.9 * maxf(ax - 0.035, 0.0)
+		top = maxf(top, minf(y - yb, cy - 0.04 - y + (0.03 if front > 0.0 else 0.0)))
+	return top
+
+
+# A triangle (corners [pos, {bone: weight}]) into four.
+static func _subdiv(tri: Array) -> Array:
+	if tri.size() != 3:
+		return [tri]
+	var mid := func(p, q) -> Array:
+		var wd := {}
+		for k in p[1]:
+			wd[k] = float(p[1][k]) * 0.5
+		for k in q[1]:
+			wd[k] = float(wd.get(k, 0.0)) + float(q[1][k]) * 0.5
+		return [(p[0] + q[0]) * 0.5, wd]
+	var ab = mid.call(tri[0], tri[1])
+	var bc = mid.call(tri[1], tri[2])
+	var ca = mid.call(tri[2], tri[0])
+	return [[tri[0], ab, ca], [ab, tri[1], bc], [ca, bc, tri[2]], [ab, bc, ca]]
+
+
+# Splits a polygon (corners [pos, {bone: weight}]) where f changes sign: [inside, outside].
+static func _split_fn(poly: Array, f: Callable) -> Array:
+	var ins: Array = []
+	var outs: Array = []
+	for i in poly.size():
+		var p = poly[i]
+		var q = poly[(i + 1) % poly.size()]
+		var fp: float = f.call(p[0])
+		var fq: float = f.call(q[0])
+		var pa := fp > 0.0
+		(ins if pa else outs).append(p)
+		if pa != (fq > 0.0):
+			var u: float = fp / (fp - fq)
+			var wd := {}
+			for k in p[1]:
+				wd[k] = float(p[1][k]) * (1.0 - u)
+			for k in q[1]:
+				wd[k] = float(wd.get(k, 0.0)) + float(q[1][k]) * u
+			var m := [p[0].lerp(q[0], u), wd]
+			ins.append(m)
+			outs.append(m)
+	return [ins, outs]
 
 
 # Same as _split_y, across x.
@@ -1922,7 +2089,18 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 	_last_skin["rec"] = rec
 	_last_skin["skin"] = skin
 	if MB.shape > 0:
-		var surf: Array = _body(mb, sex, wraps, skin, global_rest, eyes, hair, mq, prints, sleeveless or bare_chest, beard_style, lips, hair_style)
+		var swim := {}
+		if sex != "k" and not mq:
+			if female and (bikini or top == 18):
+				swim["top"] = top_col
+				swim["kind"] = "one" if top == 18 else ("hw" if hw_bikini else "bikini")
+			if bottom == 5:
+				swim["bottom"] = pants
+		if not swim.is_empty() and body_data().get(sex, {}).has("rest"):
+			# the inners' own cut replaces the box details (bands, ties) on the torso
+			prints = prints.filter(func(pr): return not (pr[0] in ["chest", "spine", "hips"]))
+			decals = decals.filter(func(dc): return not (dc[0] in ["chest", "spine", "hips"]))
+		var surf: Array = _body(mb, sex, wraps, skin, global_rest, eyes, hair, mq, prints, sleeveless or bare_chest, beard_style, lips, hair_style, swim)
 		_last_skin["surf"] = surf
 		for d in decals:
 			var c: Vector3 = d[1]
