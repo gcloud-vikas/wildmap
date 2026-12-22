@@ -223,3 +223,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-22 10:49) "what about all inners?" -> inners/swimwear on the new bodies cut by the body's shape (bikini, high-waist, one-piece, men's trunks). Not built.
 - (2026-12-22 11:34) "what about un inners? i shared some" -> satin set and rib bralette count as inners (WC change, swimming); string bikini redone cleanly on the body; men's swim briefs checked. Pasties sheet still left out. Not built.
 - (2026-12-22 12:34) dark grey sheet: "the lower can be same" + an inner top for backless/deep-neck tops -> Charcoal Stick-On Set: stick-on cups, no straps or back band, thong-back briefs; (12:47) clasp moved to the cups' lower ends. Not built.
+- (2026-12-22 13:26) "all added? verified nothing is wrong?" -> full cross-check: all 50 pieces in the shop with their files; stick-on sheet band fixed to join the cups; suite 331/331. Not built.
