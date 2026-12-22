@@ -48,6 +48,9 @@ func _process(_d):
 		_check("bralette with trousers is not inners", not A.is_swim_outfit(ob))
 		ob["bottom"] = 5
 		_check("bralette with swim bottoms is inners", A.is_swim_outfit(ob))
+		A._un["wear"] = ""
+		A.un_wear(_idx_of("f_stick_set"))
+		_check("stick-on set counts as inners", A.is_swim_outfit(A.to_save()))
 		A._un["wear"] = keep_w
 		A._apply()
 		var l: Dictionary = A.look_in(o)

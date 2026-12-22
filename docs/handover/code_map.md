@@ -12,7 +12,7 @@ Sound effects, all made in code at start-up (no audio files): gunshots, punches,
 
 Functions: `_ready`, `_mdb`, `next_station`, `scene_music`, `sting`, `_db`, `at`, `ui`, `talk`, `shot`, `ambulance`, `_process`, `_update_siren`, `_update_menu_music`, `_update_radio`, `_loop`, `_update_music`, `_update_ambience`, `_wav`, `_buf`, `_generate_all`, `_exit_tree`, `_generate_music`, `_wav16`, `_shot`, `_punch`, `_horn`, `_siren_wail`, `_hilo`, `_note`, `_ringtone`, `_ringback`, `_notify`, `_engine_loop`, `_rotor`, `_flush`, `_bark`, `_jet`, `_splash`, `_bird`, `_gravel_loop`, `_screech_loop`, `_city_loop`, `_waves_loop`, `_babble`, `_reson`
 
-### scripts/avatar.gd (842 lines)
+### scripts/avatar.gd (843 lines)
 Avatar creator: pick skin, hair, clothes and build. Live preview on the player.
 
 Functions: `un_female`, `un_slot`, `un_owns`, `un_worn`, `un_colour`, `_set_worn`, `un_wear`, `un_take_off`, `un_set_colour`, `_un_clear`, `un_menu`, `_un_item_menu`, `_un_open`, `current_look`, `_base_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `_swim_pieces`, `worn_swim`, `is_swim_outfit`, `look_in`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`, `ink_menu`, `ink_free`, `_free_done`, `_show_pointer`, `_ink_spot`, `_ink_turn`, `_ink_clear_try`, `_ink_open`
@@ -92,10 +92,10 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (2949 lines)
+### scripts/humanoid.gd (3005 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
-Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_split_fn`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
+Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
 
 ### scripts/interiors.gd (1515 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
@@ -621,7 +621,7 @@ Needleworks: "Try it on" puts the piece on you with the preview camera on, and i
 
 ### tests/un_shot.gd (59 lines)
 
-### tests/un_swim_test.gd (71 lines)
+### tests/un_swim_test.gd (74 lines)
 Untitled Needleworks swimwear: the string bikini and the swim briefs are in the store, count as swimwear (wardrobe "Swimwear underneath"), and stay on in the water.
 
 ### tests/vehicle_shots.gd (56 lines)

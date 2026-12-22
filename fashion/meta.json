@@ -494,5 +494,14 @@
   "body": "male",
   "hem": 0.68,
   "base": {}
+ },
+ "f_stick_set": {
+  "hue": 0.626,
+  "sat": 0.25,
+  "logo": null,
+  "slot": "dress",
+  "body": "female",
+  "hem": 0.94,
+  "base": {}
  }
 }

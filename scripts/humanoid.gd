@@ -104,11 +104,32 @@ func build(look: Dictionary) -> void:
 					var col := int(gp[1]) if gp.size() > 1 else 0
 					look["_swim_un"] = ["string", Garment.tint(Color(0.23, 0.72, 0.72), "f_string_bikini", col),
 						Garment.tint(Color(0.91, 0.47, 0.40), "f_string_bikini", col)]
+				elif String(gp[0]) == "f_stick_set":
+					# stick-on cups (no straps, no back band: made for backless and
+					# deep-neck tops) and the charcoal briefs, thong back
+					var col := int(gp[1]) if gp.size() > 1 else 0
+					var main := Garment.tint(Color(0.20, 0.22, 0.28), "f_stick_set", col)
+					look["_swim_un"] = ["stick", main, main.darkened(0.18)]
 				else:
 					keep.append(gp)
 			if keep.size() != garments.size():
 				garments = keep
 				look["_cull"] = Garment.cull_for(garments) if not garments.is_empty() else PackedInt32Array()
+		else:
+			# Low (box bodies): the stick-on set is the plain two-piece in charcoal,
+			# cleaner there than its cloth hull.
+			var keep: Array = []
+			for gp in garments:
+				if String(gp[0]) == "f_stick_set":
+					var col := int(gp[1]) if gp.size() > 1 else 0
+					var main := Garment.tint(Color(0.20, 0.22, 0.28), "f_stick_set", col)
+					look["top"] = 9
+					look["bottom"] = 5
+					look["shirt"] = main
+					look["pants"] = main
+				else:
+					keep.append(gp)
+			garments = keep
 	# The body mesh depends only on the look, so each look is built once and
 	# shared: spawning a person who looks like someone seen before costs almost
 	# nothing (building it was a 2-5 ms hitch on phones' CPUs x6-10).
@@ -1059,7 +1080,7 @@ static func _swim_fields(pts: PackedVector3Array, kind: String, sex: String, gr:
 		crotch = cmin
 	f["crotch"] = crotch
 	var hw := kind == "hw"
-	if kind == "string":
+	if kind == "string" or kind == "stick":
 		f["yw"] = crotch + 0.11
 		return f
 	if sex == "f":
@@ -1075,6 +1096,8 @@ static func _swim_f(f: Dictionary, p: Vector3, zone: int, trim := false) -> floa
 	var hy: float = f.hy
 	if f.kind == "string":
 		return _string_f(f, p, zone, trim)
+	if f.kind == "stick":
+		return _stick_f(f, p, zone, trim)
 	var bottom := 0.0
 	var cr: float = f.crotch
 	if f.sex == "f":
@@ -1150,6 +1173,39 @@ static func _string_f(f: Dictionary, p: Vector3, zone: int, trim: bool) -> float
 	if trim:
 		return maxf(maxf(halter, back), minf(tri, 0.0055 - tri))
 	return maxf(tri, maxf(halter, back))
+
+
+# The Needleworks stick-on set: two full rounded cups over the bust joined by a
+# small clasp at their lower ends (no straps, no back band), and briefs: a full front, a
+# thong back. trim = true: the clasp and a thin edge on the cups.
+static func _stick_f(f: Dictionary, p: Vector3, zone: int, trim: bool) -> float:
+	var ax := absf(p.x)
+	var y := p.y
+	if zone == 2:
+		var cr: float = f.crotch
+		var top := cr + 0.095 - y
+		var leg := y - (cr - 0.006 + 0.95 * maxf(ax - 0.03, 0.0))
+		var front := minf(top, leg)
+		# behind: a waist band, then narrowing to a thin strip down the middle
+		var behind: float = p.z - float(f.zc)
+		var band := minf(top, y - (cr + 0.081))
+		var t := clampf((cr + 0.081 - y) / 0.09, 0.0, 1.0)
+		var strip := minf(lerpf(0.06, 0.006, t) - ax, minf(top, y - cr + 0.02))
+		var back := maxf(band, strip)
+		var v := front if behind < -0.02 else (back if behind > 0.02 else maxf(front, back))
+		if trim:
+			return minf(v, minf(0.006 - top, 1.0)) if v > 0.0 else v
+		return v
+	var cx: float = f.cx
+	var cy: float = f.cy
+	var fr: float = float(f.zc) - p.z
+	var dx := (ax - cx) / 0.068
+	var dy := (y - (cy - 0.004)) / (0.058 if y < cy else 0.064)
+	var cup := minf((1.0 - sqrt(dx * dx + dy * dy)) * 0.06, fr + 0.015)
+	var clasp := minf(0.008 - absf(y - (cy - 0.047)), minf(cx - ax, fr - 0.01))
+	if trim:
+		return maxf(clasp, minf(cup, 0.004 - cup))
+	return maxf(cup, clasp)
 
 
 # Splits a polygon (corners [pos, {bone: weight}]) where f changes sign: [inside, outside].

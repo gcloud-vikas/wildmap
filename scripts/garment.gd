@@ -345,7 +345,7 @@ static func cull_for(g: Array) -> PackedInt32Array:
 	var set := {}
 	for p in g:
 		var id := String(p[0])
-		if "bikini" in id or "swim" in id:
+		if "bikini" in id or "swim" in id or id == "f_stick_set":
 			continue          # swimwear: the body stays whole under it
 		if not _cov.has(id):
 			var a = null

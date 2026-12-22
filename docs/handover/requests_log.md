@@ -222,4 +222,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-22 10:04) "this pant was a plazzo and you made it skinny fit" + "something is behind the neck, a block, was that removed?" + "none of the clothes were missed from the 50 images?" -> wide trousers keep their cut (leg tubes); the neck block was already fixed (his picture was older); the 8 accessory sheets (glasses, earrings, pendant, chunky chain, backpacks) were still missing and are now in the game. Not built.
 - (2026-12-22 10:49) "what about all inners?" -> inners/swimwear on the new bodies cut by the body's shape (bikini, high-waist, one-piece, men's trunks). Not built.
 - (2026-12-22 11:34) "what about un inners? i shared some" -> satin set and rib bralette count as inners (WC change, swimming); string bikini redone cleanly on the body; men's swim briefs checked. Pasties sheet still left out. Not built.
-
+- (2026-12-22 12:34) dark grey sheet: "the lower can be same" + an inner top for backless/deep-neck tops -> Charcoal Stick-On Set: stick-on cups, no straps or back band, thong-back briefs; (12:47) clasp moved to the cups' lower ends. Not built.

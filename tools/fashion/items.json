@@ -302,5 +302,11 @@
   "body": "male",
   "slot": "back",
   "v2": true
+ },
+ "f_stick_set": {
+  "body": "female",
+  "sheet": "f_stick_set",
+  "slot": "dress",
+  "v2": true
  }
 }

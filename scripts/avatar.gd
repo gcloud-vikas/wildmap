@@ -74,6 +74,7 @@ const UN_ITEMS := [
 	{"id": "m_earrings", "name": "Silver Hoop Earrings", "price": 90},
 	{"id": "m_chunky_chain", "name": "Silver Cuban Chain", "price": 180},
 	{"id": "m_backpack", "name": "Olive Field Backpack", "price": 140},
+	{"id": "f_stick_set", "name": "Charcoal Stick-On Set", "price": 110},
 ]
 const SLOT_NAMES := {"top": "Top", "bottom": "Bottom", "dress": "Dress", "outfit": "Full outfit", "shoes": "Shoes", "hat": "Cap", "neck": "Necklace", "wrist": "Wrist",
 	"face": "Glasses", "ears": "Earrings", "back": "Backpack"}
@@ -389,7 +390,7 @@ const SWIM_BOTTOMS := [5, 8]
 # Needleworks swimwear: these count as swimwear and stay on in the water.
 # Needleworks inners (the satin set, the rib bralette) count too: you can change
 # into them at a WC like swimwear.
-const UN_SWIM := ["f_string_bikini", "m_swim_briefs", "f_satin_set", "f_rib_bralette"]
+const UN_SWIM := ["f_string_bikini", "m_swim_briefs", "f_satin_set", "f_rib_bralette", "f_stick_set"]
 
 
 # The Needleworks swim pieces in an un_wear string ("index:colour,...").
@@ -415,7 +416,7 @@ func is_swim_outfit(o: Dictionary) -> bool:
 	var un := _swim_pieces(String(o.get("un_wear", "")))
 	for p in un:
 		# The bikini is a full set; men's briefs on their own are swimwear too.
-		if p[0] in ["f_string_bikini", "f_satin_set"] or (p[0] == "m_swim_briefs" and not is_female()):
+		if p[0] in ["f_string_bikini", "f_satin_set", "f_stick_set"] or (p[0] == "m_swim_briefs" and not is_female()):
 			return true
 		# the bralette is the top: with swim bottoms under it (never topless, never bottomless)
 		if p[0] == "f_rib_bralette" and bottom in SWIM_BOTTOMS:
