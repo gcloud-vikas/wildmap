@@ -17,4 +17,7 @@ Untitled Needleworks, new collection (drawn by Vikas on the new bodies):
 - 13 new pieces: Rust Halter Wrap Top, Cream Rib Bralette, Cropped Denim Jacket, Blush Satin Lounge Set, Embroidered Maxi Skirt, Navy Pleated Skirt, Emerald Wrap Skirt, Sand Tiered Pants, Charcoal Bike Shorts; Charcoal Fitted Tee, Denim Trucker Jacket, Charcoal Tee and Shorts Set, Charcoal Drawstring Shorts.
 - All 28 earlier pieces redrawn on the new bodies and rebuilt.
 - Clothes now show their drawn colours (they looked washed out before), skirts and dresses hang as one smooth piece from the hips, shoes show (Needleworks sneakers were invisible on Medium and up), no hood or collar blocks poking out under a drawn top.
+- Trousers keep their drawn cut: palazzo and wide legs stay wide, each leg hangs as its own piece to the hem (no more skinny-fit wide trousers).
+- Tops of the shoulders covered under sleeved tops.
+- 8 Needleworks accessories: Tortoiseshell Cat-Eye Glasses, Crystal Drop Earrings, Crystal Teardrop Pendant, Slate Day Backpack; Black Square Glasses, Silver Hoop Earrings, Silver Cuban Chain, Olive Field Backpack. Glasses are real frames with temples, earrings and backpacks are solid pieces, chains lie on the neck. (Medium and up.)
 

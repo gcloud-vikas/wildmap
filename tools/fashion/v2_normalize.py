@@ -13,12 +13,12 @@ import sys, pathlib, shutil, json
 import numpy as np
 from PIL import Image
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
-from v2_sheet_measure import measure, masks, refine, PAN
+from v2_sheet_measure import measure, masks, refine, head_fit, PAN
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC, DST, OLD = ROOT / "docs/fashion/designs_v2", ROOT / "docs/fashion/designs", ROOT / "docs/fashion/designs_v1"
 W, H = 1580, 1310
-# head and neck close-ups are done as accessories, not here
+# head and neck close-ups: fitted on the head (top and width), not the whole figure
 CLOSEUPS = {"f_earrings", "f_glasses", "f_pendant", "m_chunky_chain", "m_earrings", "m_glasses"}
 # drawn on a re-rendered body at its own place and scale: searched more widely
 WIDE = {"f_wrap_top"}
@@ -34,10 +34,30 @@ def tmpl(sex):
     return TEMPLATE[sex]
 
 
+def normalize_closeup(item, sex, im, a):
+    ta = np.asarray(Image.open(ROOT / f"docs/fashion/v2/{sex}_template.png").convert("RGB")).astype(int)
+    out = Image.new("RGB", (W, H), (255, 255, 255))
+    for x0, x1 in PAN:
+        t_ = head_fit(ta, x0, x1, max_rows=150)
+        s_ = head_fit(a, x0, x1, max_rows=420)
+        s = t_["w"] / s_["w"]
+        inv = (1 / s, 0, s_["cx"] - t_["cx"] / s, 0, 1 / s, s_["top"] - t_["top"] / s)
+        only = Image.new("RGB", im.size, (255, 255, 255))     # this panel alone
+        only.paste(im.crop((x0, 0, x1, im.size[1])), (x0, 0))
+        part = only.transform((W, H), Image.AFFINE, inv, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
+        tw = x1 - x0
+        tx0 = int(t_["cx"] - tw / 2)
+        out.paste(part.crop((tx0, 0, tx0 + tw, H)), (tx0, 0))
+    return out
+
+
 def normalize(item):
     sex = "female" if item.startswith("f_") else "male"
     im = Image.open(SRC / f"{item}.jpg").convert("RGB")
     a = np.asarray(im).astype(int)
+    if item in CLOSEUPS:
+        normalize_closeup(item, sex, im, a).save(DST / f"{item}.jpg", quality=95)
+        return
     m = measure(a)
     t = tmpl(sex)
     ssil, sgrey = masks(a)
@@ -71,7 +91,7 @@ def normalize(item):
 
 
 if __name__ == "__main__":
-    ids = sys.argv[1:] or sorted(p.stem for p in SRC.glob("*.jpg") if p.stem not in CLOSEUPS)
+    ids = sys.argv[1:] or sorted(p.stem for p in SRC.glob("*.jpg"))
     for i in ids:
         normalize(i)
         print("normalized", i)

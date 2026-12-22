@@ -48,6 +48,8 @@ const GARMENT_COVERS := {
 	"f_satin_set": [], "f_maxi_skirt": ["calf", "ankle"], "f_pleated_skirt": [], "f_sarong": ["calf"],
 	"f_tiered_pants": ["calf", "ankle"], "f_bike_shorts": [], "m_tee": ["ua", "back", "collar"],
 	"m_denim_jacket": ["ua", "fa", "wrist", "back", "collar"], "m_lounge_set": ["ua", "back", "collar"], "m_shorts": [],
+	"f_glasses": [], "f_earrings": [], "f_pendant": [], "f_backpack": ["back"],
+	"m_glasses": [], "m_earrings": [], "m_chunky_chain": [], "m_backpack": ["back"],
 }
 
 static var _mats := {}

@@ -12,7 +12,7 @@ Sound effects, all made in code at start-up (no audio files): gunshots, punches,
 
 Functions: `_ready`, `_mdb`, `next_station`, `scene_music`, `sting`, `_db`, `at`, `ui`, `talk`, `shot`, `ambulance`, `_process`, `_update_siren`, `_update_menu_music`, `_update_radio`, `_loop`, `_update_music`, `_update_ambience`, `_wav`, `_buf`, `_generate_all`, `_exit_tree`, `_generate_music`, `_wav16`, `_shot`, `_punch`, `_horn`, `_siren_wail`, `_hilo`, `_note`, `_ringtone`, `_ringback`, `_notify`, `_engine_loop`, `_rotor`, `_flush`, `_bark`, `_jet`, `_splash`, `_bird`, `_gravel_loop`, `_screech_loop`, `_city_loop`, `_waves_loop`, `_babble`, `_reson`
 
-### scripts/avatar.gd (827 lines)
+### scripts/avatar.gd (837 lines)
 Avatar creator: pick skin, hair, clothes and build. Live preview on the player.
 
 Functions: `un_female`, `un_slot`, `un_owns`, `un_worn`, `un_colour`, `_set_worn`, `un_wear`, `un_take_off`, `un_set_colour`, `_un_clear`, `un_menu`, `_un_item_menu`, `_un_open`, `current_look`, `_base_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `_swim_pieces`, `worn_swim`, `is_swim_outfit`, `look_in`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`, `ink_menu`, `ink_free`, `_free_done`, `_show_pointer`, `_ink_spot`, `_ink_turn`, `_ink_clear_try`, `_ink_open`
@@ -77,7 +77,7 @@ Tiny visual effects: bullet tracers, muzzle flashes, hit puffs.
 
 Functions: `_ready`, `_mat`, `_spawn`, `tracer`, `blood`, `_process`
 
-### scripts/garment.gd (510 lines)
+### scripts/garment.gd (521 lines)
 Untitled Needleworks clothes made from Vikas's drawings (tools/fashion/fashion_import.py makes fashion/<id>.bin + .png). Each piece is one small skinned mesh worn over the body; its texture is the drawing itself, so it looks exactly like the design. Colours: a hue shift (or a colour wash for white/grey/black pieces) in the shader, so the pattern, stitching and shading stay as drawn.
 
 Functions: `meta`, `exists`, `mesh`, `material`, `tint`, `slot`, `clip_for`, `logo`, `base_look`, `cull_for`, `_mesh_b2`, `_group`, `_rest_of`, `_table`, `_body_r`, `_box_r`, `_refit`
@@ -262,7 +262,7 @@ All the stories of Wildmap as data (see docs/story.md): 1. Main story — 8 chap
 
 Functions: `_m`, `all`, `main_story`, `challenge`, `people_stories`, `_partner_arc`, `mini_story`, `trophy_met`
 
-### scripts/tattoo.gd (150 lines)
+### scripts/tattoo.gd (152 lines)
 Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.py), the inks, the places on the body, prices. A look carries "tattoos": {spot id: [design id, ink index]}. Each one is a small picture on the skin that only shows where the skin is bare.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`

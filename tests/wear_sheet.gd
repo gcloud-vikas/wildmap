@@ -49,7 +49,7 @@ func _init() -> void:
 			var hm = Hum.new()
 			root.add_child(hm)
 			var lk := {"female": fem, "skin": SKINS[(r * 2 + (3 if fem else 1)) % 6 if OS.get_environment("SKIN") == "" else int(OS.get_environment("SKIN"))],
-				"hair_style": (1 if fem else 0), "hair": Color("2a1a10"), "garments": g}
+				"hair_style": (int(OS.get_environment("HAIR")) if OS.get_environment("HAIR") != "" else (1 if fem else 0)), "hair": Color("2a1a10"), "garments": g}
 			hm.build(lk)
 			hm.position = Vector3(-1.95 + k * 1.3, -r * row_h - (0.0 if not feet else 0.0), 0)
 			hm.rotation_degrees.y = yaws[k] + 180.0

@@ -228,7 +228,8 @@
   "body": "female",
   "slot": "top",
   "v2": true,
-  "light_body": true
+  "light_body": true,
+  "y_min": 0.93
  },
  "m_denim_jacket": {
   "sheet": "m_denim_jacket",
@@ -252,6 +253,54 @@
   "sheet": "m_tee",
   "body": "male",
   "slot": "top",
+  "v2": true
+ },
+ "f_glasses": {
+  "sheet": "f_glasses",
+  "body": "female",
+  "slot": "face",
+  "v2": true
+ },
+ "m_glasses": {
+  "sheet": "m_glasses",
+  "body": "male",
+  "slot": "face",
+  "v2": true
+ },
+ "f_earrings": {
+  "sheet": "f_earrings",
+  "body": "female",
+  "slot": "ears",
+  "v2": true
+ },
+ "m_earrings": {
+  "sheet": "m_earrings",
+  "body": "male",
+  "slot": "ears",
+  "v2": true
+ },
+ "f_pendant": {
+  "sheet": "f_pendant",
+  "body": "female",
+  "slot": "neck",
+  "v2": true
+ },
+ "m_chunky_chain": {
+  "sheet": "m_chunky_chain",
+  "body": "male",
+  "slot": "neck",
+  "v2": true
+ },
+ "f_backpack": {
+  "sheet": "f_backpack",
+  "body": "female",
+  "slot": "back",
+  "v2": true
+ },
+ "m_backpack": {
+  "sheet": "m_backpack",
+  "body": "male",
+  "slot": "back",
   "v2": true
  }
 }

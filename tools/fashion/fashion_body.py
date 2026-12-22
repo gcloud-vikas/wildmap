@@ -29,7 +29,8 @@ ROOT = FI.ROOT
 OUT = FI.OUT
 PPM, GY, VIEW_X = FI.PPM, FI.GY, FI.VIEW_X
 H = FI.H
-BIAS = {"shoes": 0.004, "bottom": 0.006, "top": 0.011, "dress": 0.011, "outfit": 0.011, "hat": 0.032, "neck": 0.018, "wrist": 0.02}
+BIAS = {"shoes": 0.004, "bottom": 0.006, "top": 0.011, "dress": 0.011, "outfit": 0.011, "hat": 0.032, "neck": 0.018, "wrist": 0.02,
+        "face": 0.006, "ears": 0.0, "back": 0.0}
 OUR_POS = {"hips": (0, .95, 0), "spine": (0, 1.03, 0), "chest": (0, 1.29, 0), "head": (0, 1.61, 0),
            "ua_l": (-.3, 1.55, 0), "la_l": (-.3, 1.24, 0), "ua_r": (.3, 1.55, 0), "la_r": (.3, 1.24, 0),
            "th_l": (-.12, .95, 0), "sh_l": (-.12, .49, 0), "ft_l": (-.12, .05, 0),
@@ -295,6 +296,78 @@ def build(item_id, it, bare):
         if low is not None and low < 0.84:
             hem_tube = low
 
+    # Trousers and shorts drawn on the new bodies: each leg is its own tube from just
+    # below the crotch to the drawn hem, as wide as drawn (front picture) and as deep
+    # (side picture), never tighter than the leg. A palazzo stays a palazzo.
+    leg_tri_ok = np.array([not any(bones[J[v][0]][:2] in ("ua", "la") for v in tri) for tri in I])
+    LA, LB, LC = V[I[leg_tri_ok, 0]], V[I[leg_tri_ok, 1]], V[I[leg_tri_ok, 2]]
+
+    def body_cut(y):
+        out = []
+        for P0, P1 in ((LA, LB), (LB, LC), (LC, LA)):
+            y0, y1 = P0[:, 1], P1[:, 1]
+            sel = (np.minimum(y0, y1) <= y) & (np.maximum(y0, y1) > y)
+            t_ = (y - y0[sel]) / (y1[sel] - y0[sel])
+            out.append(P0[sel] + (P1[sel] - P0[sel]) * t_[:, None])
+        return np.concatenate(out) if out else np.zeros((0, 3))
+
+    def leg_pts(y, sgn):
+        q = body_cut(y)
+        return q[q[:, 0] * sgn > 0.004]
+
+    def cloth_at(x, y):
+        return hit(m, "front", (x, y, 0.0)) or hit(m, "back", (x, y, 0.0))
+
+    leg_tube = None
+    if v2 and slot in ("bottom", "outfit") and hem_tube is None and not it.get("no_leg_tube"):
+        crotch = None
+        for y in np.arange(0.95, 0.45, -0.005):
+            if not cloth_at(0.0, y):
+                crotch = float(y)
+                break
+        if crotch is not None and cloth_at(0.0, crotch + 0.02):
+            hems = {}
+            for sgn in (-1, 1):
+                h = None
+                y = crotch - 0.01
+                while y > 0.0:
+                    lp = leg_pts(y, sgn)
+                    if len(lp) == 0:
+                        break
+                    cx = (lp[:, 0].min() + lp[:, 0].max()) / 2
+                    if any(cloth_at(cx + dx, y) for dx in (-0.03, 0.0, 0.03)):
+                        h = float(y)
+                    else:
+                        break
+                    y -= 0.01
+                hems[sgn] = h
+            if all(h is not None and crotch - h > 0.1 for h in hems.values()):
+                leg_tube = (crotch - 0.01, hems)
+                # close the little gap the drawing leaves at the crotch (front and
+                # back), so no skin shows between the two legs' tops
+                for view_ in ("front", "back"):
+                    for y in np.arange(crotch - 0.05, crotch + 0.006, 0.002):
+                        if hit(m, view_, (-0.07, y, 0.0)) and hit(m, view_, (0.07, y, 0.0)):
+                            for x in np.arange(-0.07, 0.0701, 0.002):
+                                sx, sy = sheet_px(view_, (x, y, 0.0))
+                                ix, iy = int(round(sx)), int(round(sy))
+                                for mm in (m, md):
+                                    mm[iy - 1:iy + 2, ix - 1:ix + 2] = True
+
+    def in_leg_tube(tri):
+        if leg_tube is None:
+            return False
+        names = [bones[J[v][0]] for v in tri]
+        if not all(n_[:2] in ("th", "sh") for n_ in names):
+            return False
+        sides = set(n_[-1] for n_ in names)
+        if len(sides) != 1:
+            return False
+        h = leg_tube[1][-1 if "l" in sides else 1]
+        return V[tri, 1].max() < leg_tube[0] and V[tri, 1].min() > h + 0.02
+
+    # a top with sleeves covers the tops of the shoulders; a halter or strappy one doesn't
+    sleeved = any(hit(m, vw, (sx_ * 0.21, 1.36, 0.0)) for vw in ("front", "back") for sx_ in (-1, 1))
     verts, norms, uvs, bns, wts, idx = [], [], [], [], [], []
     covered = []      # body faces fully under opaque cloth: the game leaves them out
 
@@ -310,10 +383,172 @@ def build(item_id, it, bare):
             uvs.append((u + 2.0 if solid else u, v))     # u + 2: all cloth (no see-through)
         idx.extend([k0, k0 + 2, k0 + 1])     # Godot: clockwise from outside
 
-    for t, tri in enumerate(I):
+    lo = os.environ.get("BODY", "body.json") != "body.json"
+    if slot in ("ears", "back"):
+        # Things that hang off the body (earrings, a backpack) have no body faces
+        # under them: they are made as a solid from the pictures (front or back
+        # picture x side picture, front half from the front, back half from the
+        # back), smoothed, and painted from the picture each face looks at.
+        from skimage.measure import marching_cubes
+        res = 0.003 if slot == "ears" else 0.008
+        if slot == "ears":
+            xr_, yr_, zr_ = (-0.2, 0.2), (1.30, 1.80), (-0.12, 0.14)
+        else:
+            xr_, yr_, zr_ = (-0.34, 0.34), (0.55, 1.70), (-0.30, 0.45)
+        gx = np.arange(xr_[0], xr_[1], res)
+        gy = np.arange(yr_[0], yr_[1], res)
+        gz = np.arange(zr_[0], zr_[1], res)
+        if slot == "back":
+            # the pack's own body only: thin strap arcs over the shoulders would
+            # turn into slabs as wide as the pack
+            m = ndimage.binary_opening(m, structure=np.ones((11, 11)))
+        Fm = np.array([[hit(m, "front", (x, y, 0.0)) for y in gy] for x in gx])
+        Bm = np.array([[hit(m, "back", (x, y, 0.0)) for y in gy] for x in gx])
+        Sm = np.array([[hit(m, "side", (0.0, y, z)) for z in gz] for y in gy])
+        torso = np.array([bones[J[v][0]] in ("hips", "spine", "chest", "head") for v in range(len(V))])
+        zcs = []
+        for y in gy:
+            sel = torso & (np.abs(V[:, 1] - y) < 0.03)
+            zcs.append((V[sel, 2].min() + V[sel, 2].max()) / 2 if sel.any() else 0.0)
+        zcs = np.array(zcs)
+        front_half = gz[None, :] < zcs[:, None]                     # (y, z)
+        if slot == "back":
+            # the pack itself is behind; its front straps are painted on the chest
+            vol = Bm[:, :, None] & (Sm & ~front_half)[None, :, :]
+        else:
+            vol = (Fm[:, :, None] & (Sm & front_half)[None, :, :]) | (Bm[:, :, None] & (Sm & ~front_half)[None, :, :])
+        if slot == "ears":
+            vol &= (np.abs(gx) > 0.05)[:, None, None]
+        volf = ndimage.gaussian_filter(np.pad(vol.astype(float), 2), 0.8)
+        if volf.max() > 0.5:
+            vv, ff, _, _ = marching_cubes(volf, 0.5)
+            pos = np.stack([xr_[0] + (vv[:, 0] - 2) * res, yr_[0] + (vv[:, 1] - 2) * res, zr_[0] + (vv[:, 2] - 2) * res], 1)
+            goal = (1600 if slot == "back" else 500) // (2 if lo else 1)
+            if len(ff) > goal:
+                import fast_simplification
+                pos, ff = fast_simplification.simplify(pos.astype(np.float32), ff.astype(np.int64), 1.0 - goal / len(ff))
+                pos = pos.astype(float)
+            gxv, gyv, gzv = np.gradient(volf)
+
+            def outward(p_):
+                i, j, k = [int(np.clip(round((p_[a] - (xr_, yr_, zr_)[a][0]) / res) + 2, 0, volf.shape[a] - 1)) for a in range(3)]
+                g = -np.array([gxv[i, j, k], gyv[i, j, k], gzv[i, j, k]])
+                nn_ = np.linalg.norm(g)
+                return g / nn_ if nn_ > 1e-9 else np.array([0.0, 0.0, -1.0])
+            vn = np.array([outward(p_) for p_ in pos])
+            hb_ = bones.index("head") if slot == "ears" else bones.index("chest")
+            sp_ = bones.index("spine")
+            for f_ in ff:
+                ps_ = [pos[k] for k in f_]
+                ns_ = [vn[k] for k in f_]
+                nav = sum(ns_)
+                view = "front" if nav[2] < -0.45 * 3 else ("back" if nav[2] > 0.45 * 3 else "side")
+                nrm = np.cross(ps_[1] - ps_[0], ps_[2] - ps_[0])
+                if np.dot(nrm, nav) < 0:
+                    ps_ = [ps_[0], ps_[2], ps_[1]]
+                    ns_ = [ns_[0], ns_[2], ns_[1]]
+                bw_ = []
+                for p_ in ps_:
+                    if slot == "back" and p_[1] < 1.15:
+                        w_ = float(np.clip((1.15 - p_[1]) / 0.25, 0, 1))
+                        bw_.append(([hb_, sp_, 0, 0], [1 - w_, w_, 0.0, 0.0]))
+                    else:
+                        bw_.append(([hb_, 0, 0, 0], [1.0, 0.0, 0.0, 0.0]))
+                add_tri(ps_, ns_, (view, ps_), bw_, True)
+
+    if slot == "face" and v2:
+        # Glasses: the drawn front (rims and bridge) as a thin plate just in front
+        # of the face, where the side picture puts the front of the frame, and the
+        # temples from the side picture along both sides of the head to the ears.
+        hb_ = bones.index("head")
+        r_ = 0.002
+        hd_tri = np.array([all(J[v][0] == hb_ for v in tri) for tri in I])
+        HA, HB, HC = V[I[hd_tri, 0]], V[I[hd_tri, 1]], V[I[hd_tri, 2]]
+
+        def head_cut(y):
+            out = []
+            for P0, P1 in ((HA, HB), (HB, HC), (HC, HA)):
+                y0, y1 = P0[:, 1], P1[:, 1]
+                sel = (np.minimum(y0, y1) <= y) & (np.maximum(y0, y1) > y)
+                t_ = (y - y0[sel]) / (y1[sel] - y0[sel])
+                out.append(P0[sel] + (P1[sel] - P0[sel]) * t_[:, None])
+            return np.concatenate(out) if out else np.zeros((0, 3))
+        # only the frame itself: the biggest drawn part in each picture (stray
+        # specks from the sheet would float round the face)
+        for vw in ("front", "side"):
+            x0_ = VIEW_X[vw] - 250
+            sub = m[:, x0_:x0_ + 500]
+            lab_, n_ = ndimage.label(ndimage.binary_dilation(sub, iterations=2))
+            if n_ > 1:
+                sz_ = ndimage.sum(sub, lab_, range(1, n_ + 1))
+                keep_ = np.isin(lab_, np.where(sz_ >= 0.25 * sz_.max())[0] + 1)
+                m[:, x0_:x0_ + 500] = sub & keep_
+        ys_ = np.arange(1.45, 1.85, r_)
+        zs_all = np.arange(-0.2, 0.15, r_)
+        hw = [(0, [0, 0, 0, 0]), (0, [0, 0, 0, 0])]
+        wt = ([hb_, 0, 0, 0], [1.0, 0.0, 0.0, 0.0])
+        for y in ys_:
+            zs_side = [z for z in zs_all if hit(m, "side", (0.0, y, z))]
+            hc = head_cut(y)
+            if len(hc) == 0:
+                continue
+            face_z = hc[:, 2].min()
+            # the frame front: just in front of the face (never inside it)
+            zf = min(min(zs_side), face_z - 0.004) if zs_side else face_z - 0.012
+            xs_ = np.arange(-0.12, 0.12, r_)
+            on = [hit(m, "front", (x, y, 0.0)) for x in xs_]
+            k = 0
+            while k < len(xs_):
+                if not on[k]:
+                    k += 1
+                    continue
+                k1 = k
+                while k1 + 1 < len(xs_) and on[k1 + 1]:
+                    k1 += 1
+                x0, x1 = xs_[k] - r_ / 2, xs_[k1] + r_ / 2
+                q = [np.array([x0, y, zf]), np.array([x1, y, zf]), np.array([x1, y + r_, zf]), np.array([x0, y + r_, zf])]
+                nn = [np.array([0.0, 0.0, -1.0])] * 3
+                add_tri([q[0], q[2], q[1]], nn, ("front", [q[0], q[2], q[1]]), [wt] * 3, True)
+                add_tri([q[0], q[3], q[2]], nn, ("front", [q[0], q[3], q[2]]), [wt] * 3, True)
+                k = k1 + 1
+            # temples: side-picture pixels behind the frame front, on both sides of the head
+            for z in zs_side:
+                if z < zf + 0.008:
+                    continue
+                near = hc[np.abs(hc[:, 2] - z) < 0.012]
+                if len(near) == 0:
+                    continue
+                xh = np.abs(near[:, 0]).max() + 0.004
+                for sg in (-1, 1):
+                    x = xh * sg
+                    q = [np.array([x, y, z]), np.array([x, y, z + r_]), np.array([x, y + r_, z + r_]), np.array([x, y + r_, z])]
+                    nn = [np.array([float(sg), 0.0, 0.0])] * 3
+                    tri_a, tri_b = [q[0], q[1], q[2]], [q[0], q[2], q[3]]
+                    if sg < 0:
+                        tri_a, tri_b = [q[0], q[2], q[1]], [q[0], q[3], q[2]]
+                    for tq in (tri_a, tri_b):
+                        nrm = np.cross(tq[1] - tq[0], tq[2] - tq[0])
+                        if np.dot(nrm, nn[0]) < 0:
+                            tq = [tq[0], tq[2], tq[1]]
+                        add_tri(tq, nn, ("side", [np.array([0.0, p_[1], p_[2]]) for p_ in tq]), [wt] * 3, True)
+
+    for t, tri in (enumerate(I) if slot not in ("ears",) and not (slot == "face" and v2) else []):
         own = J[tri, 0]
+        if slot == "back":
+            # front straps: chest faces facing forward, see-through between straps
+            if not (FN[t][2] < -0.3 and V[tri, 1].min() > 1.0 and V[tri, 1].max() < 1.5
+                    and all(bones[J[v][0]] in ("spine", "chest") for v in tri)):
+                continue
+            c = B[tri].mean(0)
+            if hit(md, "front", c):
+                add_tri([V[v] + N[v] * 0.014 for v in tri], [N[v] for v in tri], ("front", [B[v] for v in tri]),
+                        [(J[v].tolist(), W[v].tolist()) for v in tri], False)
+            continue
         if slot == "hat":
             if not all(o == head for o in own):
+                continue
+        elif slot == "face":
+            if not all(o == head for o in own) or V[tri, 1].min() < 1.45:
                 continue
         elif (own == head).sum() >= 2 and slot not in ("neck",):
             continue
@@ -332,6 +567,9 @@ def build(item_id, it, bare):
             if not it.get("slit"):
                 covered.append(int(t))
             continue
+        if in_leg_tube(tri):
+            covered.append(int(t))      # inside a trouser leg: the leg tube carries the cloth
+            continue
         if slot in ("top", "dress", "outfit", "bottom", "shoes"):
             # Clothes are read the way they are worn: on the torso, a point is
             # covered when the drawing covers that height a little inside the
@@ -340,11 +578,19 @@ def build(item_id, it, bare):
             # outer edge of the picture. Arms and legs: the front or back picture.
             view = "front" if n[2] < -0.45 else ("back" if n[2] > 0.45 else "side")
             tor = all(bones[J[v][0]] in ("hips", "spine", "chest") for v in tri)
+            shoulder_top = v2 and sleeved and n[1] > 0.3 and V[tri, 1].min() > 1.33 and slot in ("top", "dress", "outfit")
+            if shoulder_top:
+                tor = False     # tops of the shoulders: read where they really are
             arm = any(bones[J[v][0]][:2] in ("ua", "la") for v in tri)
             if arm and (slot in ("bottom", "shoes") or V[tri, 1].min() < 1.0):
                 continue      # hands (and arms hanging by trousers or a skirt) stay bare
 
-            def cov(q, mk, view=view, tor=tor):
+            def cov(q, mk, view=view, tor=tor, st_=shoulder_top):
+                if st_:
+                    # the drawn shoulder line sits a little lower than the body's:
+                    # any picture, at the point or just below it
+                    return any(hit(mk, vw, (q[0], q[1] - dy, q[2])) for vw in ("front", "back", "side")
+                               for dy in (0.0, 0.015, 0.03))
                 if tor:
                     bx = clampw(q[1])
                     qq = np.array([np.clip(q[0], -bx, bx), q[1], q[2]])
@@ -422,7 +668,8 @@ def build(item_id, it, bare):
                     add_tri(pp, pn, (view, pb), pw, True)
                 continue
             snapped = [inside_pt(m, view, q, boxes, c) for q in boxes]
-            if all(q is not None for q in snapped):
+            if all(q is not None for q in snapped) and not (v2 and slot in ("face", "neck", "wrist")):
+                # (v2 jewellery and frames stay see-through between the links and rims)
                 boxes = snapped
                 solid = True
         ps = [V[v] + N[v] * off for v in tri]
@@ -569,6 +816,118 @@ def build(item_id, it, bare):
                             solid_f = False
                     add_tri([P[a][b] for a, b in qq], [Nn[a][b] for a, b in qq], (view, bxs),
                             [Wt[a][b] for a, b in qq], solid_f)
+
+    if leg_tube is not None:
+        y_top, hems = leg_tube
+        n_seg, n_ring = 24, 12
+        ang = 2 * np.pi * np.arange(n_seg) / n_seg
+
+        def hull_r(q, cx, cz):
+            r = np.zeros(n_seg)
+            if len(q) < 3:
+                return r
+            pts = np.stack([q[:, 0] - cx, q[:, 2] - cz], 1)
+            try:
+                from scipy.spatial import ConvexHull
+                hv = pts[ConvexHull(pts).vertices]
+            except Exception:
+                hv = pts
+            for i, a_ in enumerate(ang):
+                d_ = np.array([np.cos(a_), np.sin(a_)])
+                best = 0.0
+                for k in range(len(hv)):
+                    p0, p1 = hv[k], hv[(k + 1) % len(hv)]
+                    e = p1 - p0
+                    den = d_[0] * (-e[1]) - d_[1] * (-e[0])
+                    if abs(den) < 1e-12:
+                        continue
+                    t_ = (p0[0] * (-e[1]) - p0[1] * (-e[0])) / den
+                    u_ = (d_[0] * p0[1] - d_[1] * p0[0]) / den
+                    if t_ > 0 and -1e-9 <= u_ <= 1 + 1e-9:
+                        best = max(best, t_)
+                r[i] = best
+            return r
+
+        def sm(r, n=2):
+            for _ in range(n):
+                r = 0.25 * np.roll(r, 1) + 0.5 * r + 0.25 * np.roll(r, -1)
+            return r
+
+        for sgn in (-1, 1):
+            side = "l" if sgn < 0 else "r"
+            th, sh = bones.index("th_" + side), bones.index("sh_" + side)
+            hem = hems[sgn]
+            ys_ = y_top - (y_top - hem) * (np.arange(n_ring) / (n_ring - 1))
+            P, Nn, Wt, Bx = [], [], [], []
+            for r_i, y in enumerate(ys_):
+                lp = leg_pts(y, sgn)
+                if len(lp) < 3:
+                    lp = leg_pts(y + 0.02, sgn)
+                bcx = (lp[:, 0].min() + lp[:, 0].max()) / 2
+                bcz = (lp[:, 2].min() + lp[:, 2].max()) / 2
+                yy = y if r_i < n_ring - 1 else y + 0.015
+                # drawn leg in the front picture: the cloth run through the leg, this side only
+                xs_ = np.arange(0.0, 0.45, 0.004) * sgn
+                cl = [cloth_at(x, yy) for x in xs_]
+                k0 = int(np.argmin(np.abs(xs_ - bcx)))
+                if not cl[k0]:
+                    near = [k for k in range(len(cl)) if cl[k]]
+                    k0 = min(near, key=lambda k: abs(k - k0)) if near else k0
+                a_, b_ = k0, k0
+                while a_ > 0 and cl[a_ - 1]:
+                    a_ -= 1
+                while b_ < len(cl) - 1 and cl[b_ + 1]:
+                    b_ += 1
+                x0, x1 = sorted((xs_[a_], xs_[b_]))
+                dcx, dhw = (x0 + x1) / 2, max((x1 - x0) / 2, 0.03)
+                zs_ = [z for z in np.arange(-0.35, 0.35, 0.004) if hit(m, "side", (bcx, yy, z))]
+                if zs_:
+                    dcz, dhd = (min(zs_) + max(zs_)) / 2, max((max(zs_) - min(zs_)) / 2, 0.03)
+                else:
+                    dcz, dhd = bcz, dhw
+                body_r = hull_r(lp, bcx, bcz)
+                t = r_i / (n_ring - 1)
+                st = min(1.0, t * 4.0)
+                st = st * st * (3 - 2 * st)
+                cx = bcx + (dcx - bcx) * st
+                cz = bcz + (dcz - bcz) * st
+                ell = 1.0 / np.sqrt((np.cos(ang) / (dhw * 0.97)) ** 2 + (np.sin(ang) / (dhd * 0.97)) ** 2)
+                if r_i == 0:
+                    rad = sm(body_r, 1) + off + 0.004
+                else:
+                    body_c = hull_r(lp, cx, cz)
+                    rad = sm(np.maximum(sm(body_r, 1) * (1 - st) + ell * st, body_c + 0.012), 2)
+                xr = np.cos(ang) * rad + cx
+                zr = np.sin(ang) * rad + cz
+                # never cross into the other leg
+                xr = np.where(xr * sgn < 0.004, 0.004 * sgn, xr)
+                hwr = max((xr.max() - xr.min()) / 2, 1e-3)
+                hdr = max((zr.max() - zr.min()) / 2, 1e-3)
+                rcx, rcz = (xr.max() + xr.min()) / 2, (zr.max() + zr.min()) / 2
+                w_sh = float(np.clip((0.56 - y) / 0.12, 0.0, 1.0))
+                row, nrow, wrow, brow = [], [], [], []
+                for i in range(n_seg):
+                    p_ = np.array([xr[i], y, zr[i]])
+                    row.append(p_)
+                    nn = np.array([np.cos(ang[i]), 0.05, np.sin(ang[i])])
+                    nrow.append(nn / np.linalg.norm(nn))
+                    wrow.append(([th, sh, 0, 0], [1 - w_sh, w_sh, 0.0, 0.0]))
+                    brow.append(np.array([dcx + (xr[i] - rcx) * dhw / hwr * 0.95, yy,
+                                          dcz + (zr[i] - rcz) * dhd / hdr * 0.95]))
+                P.append(row); Nn.append(nrow); Wt.append(wrow); Bx.append(brow)
+            for r_i in range(n_ring - 1):
+                for i in range(n_seg):
+                    j = (i + 1) % n_seg
+                    for q in ((r_i, i), (r_i + 1, i), (r_i + 1, j)), ((r_i, i), (r_i + 1, j), (r_i, j)):
+                        pts = [P[a][b] for a, b in q]
+                        nav = sum(Nn[a][b] for a, b in q)
+                        view = "front" if nav[2] < -0.45 * 3 else ("back" if nav[2] > 0.45 * 3 else "side")
+                        nrm = np.cross(pts[1] - pts[0], pts[2] - pts[0])
+                        qq = list(q)
+                        if np.dot(nrm, nav) < 0:
+                            qq = [qq[0], qq[2], qq[1]]
+                        add_tri([P[a][b] for a, b in qq], [Nn[a][b] for a, b in qq], (view, [Bx[a][b] for a, b in qq]),
+                                [Wt[a][b] for a, b in qq], True)
 
     lo = os.environ.get("BODY", "body.json") != "body.json"
     if not lo:          # the piece itself comes from the full body; the low one only lists its covered faces

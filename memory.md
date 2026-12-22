@@ -982,3 +982,10 @@ Vikas said "include all these" for the 10-point list. Code done:
 - tests/wear_sheet.gd: plain-backdrop turnaround of looks (LOOKS="f:a,b|m:c", CAM, Q, FEET).
 - Low (box bodies) still reads the v2 sheets through the old voxel hull: blocky by design, some tops only partly on the box torso.
 
+## 2026-12-22 morning: palazzo legs, accessories (not built)
+- Vikas: "this pant was a plazzo and you made it skinny fit" -> fashion_body leg tubes: v2 bottoms/outfits whose legs separate below a drawn crotch get one tube per leg from just below the crotch to the drawn hem (front-picture width per leg, side-picture depth, never tighter than the leg, starts at the leg's own cross-section); legs inside are culled; the drawing's crotch gap is bridged. Tube code must run before the .b2 is written.
+- f_wrap_top sheet shows the template's underwear: "y_min": 0.93.
+- Shoulder tops under sleeved v2 tops read any picture a little lower (drawn shoulder line sits lower); only when the top has sleeves (halter/strappy tops untouched).
+- Hood/collar block behind the neck: already gone in code since look._under_un (his picture was from before).
+- Accessories from the 8 remaining sheets. v2_normalize fits head close-ups by head top + width (each panel alone). fashion_import: close-up bare body = median of that body's close-up sheets; jewellery = differs from it and is busy (local contrast), per-picture main parts only, regions per slot; thin textures (no 1-voxel grow). New slots: face (glasses: frame plate in front of the face where the side picture puts it + temples along the head), ears (earrings) and back (backpack) as solids from front/back x side pictures (marching cubes, decimated), backpack front straps painted on the chest. Game: slots face/ears/back in shop (SLOT_NAMES/SLOT_CLEARS), BIAS, base_look turns off the plain glasses/earrings/backpack. All 49 kept sheets are now in the game.
+

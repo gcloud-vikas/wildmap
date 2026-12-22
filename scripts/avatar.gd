@@ -66,11 +66,21 @@ const UN_ITEMS := [
 	{"id": "m_denim_jacket", "name": "Denim Trucker Jacket", "price": 160},
 	{"id": "m_lounge_set", "name": "Charcoal Tee and Shorts Set", "price": 110},
 	{"id": "m_shorts", "name": "Charcoal Drawstring Shorts", "price": 70},
+	{"id": "f_glasses", "name": "Tortoiseshell Cat-Eye Glasses", "price": 85},
+	{"id": "f_earrings", "name": "Crystal Drop Earrings", "price": 120},
+	{"id": "f_pendant", "name": "Crystal Teardrop Pendant", "price": 140},
+	{"id": "f_backpack", "name": "Slate Day Backpack", "price": 130},
+	{"id": "m_glasses", "name": "Black Square Glasses", "price": 80},
+	{"id": "m_earrings", "name": "Silver Hoop Earrings", "price": 90},
+	{"id": "m_chunky_chain", "name": "Silver Cuban Chain", "price": 180},
+	{"id": "m_backpack", "name": "Olive Field Backpack", "price": 140},
 ]
-const SLOT_NAMES := {"top": "Top", "bottom": "Bottom", "dress": "Dress", "outfit": "Full outfit", "shoes": "Shoes", "hat": "Cap", "neck": "Necklace", "wrist": "Wrist"}
+const SLOT_NAMES := {"top": "Top", "bottom": "Bottom", "dress": "Dress", "outfit": "Full outfit", "shoes": "Shoes", "hat": "Cap", "neck": "Necklace", "wrist": "Wrist",
+	"face": "Glasses", "ears": "Earrings", "back": "Backpack"}
 # What a piece in one slot takes off when you put it on.
 const SLOT_CLEARS := {"top": ["top", "dress", "outfit"], "bottom": ["bottom", "dress", "outfit"], "dress": ["top", "bottom", "dress", "outfit"],
-	"outfit": ["top", "bottom", "dress", "outfit", "shoes"], "shoes": ["shoes", "outfit"], "hat": ["hat"], "neck": ["neck"], "wrist": ["wrist"]}
+	"outfit": ["top", "bottom", "dress", "outfit", "shoes"], "shoes": ["shoes", "outfit"], "hat": ["hat"], "neck": ["neck"], "wrist": ["wrist"],
+	"face": ["face"], "ears": ["ears"], "back": ["back"]}
 
 
 func un_female(i: int) -> bool:

@@ -61,6 +61,14 @@ def thicken_strings(a):
     return out
 
 
+CLOSE_BARE = {}
+SEX_OF = {}
+
+
+def _sex_of(tmpl):
+    return SEX_OF.get(int(tmpl.sum() % 1000003), "male")
+
+
 def bare_bodies():
     out = {}
     for g in ("male", "female"):
@@ -70,6 +78,11 @@ def bare_bodies():
         # v2 sheets (MakeHuman bodies, tools/fashion/v2_normalize.py) are drawn on the v2 template
         t = Image.open(ROOT / f"docs/fashion/v2/{g}_template.png").convert("RGB").resize((W, H), Image.LANCZOS)
         out[g + "_v2"] = np.asarray(t).astype(np.int16)
+        SEX_OF[int(out[g + "_v2"].sum() % 1000003)] = g
+        close = [k for k, i in ITEMS.items() if i["body"] == g and i.get("v2") and i["slot"] in ("face", "ears", "neck")
+                 and (ROOT / "docs/fashion/designs_v2" / f"{k}.jpg").exists() and k not in ("f_necklace", "m_chain")]
+        if len(close) >= 3:
+            CLOSE_BARE[int(out[g + "_v2"].sum() % 1000003)] = np.median(np.stack([load(k) for k in close]), axis=0).astype(np.int16)
     return out
 
 
@@ -112,7 +125,7 @@ def masks(img, bare, slot, drop_grey=False):
     if n:
         sizes = ndimage.sum(m, lab, range(1, n + 1))
         thick = ndimage.maximum(ndimage.distance_transform_edt(m), lab, range(1, n + 1))
-        keep = np.where((sizes >= 60) & (thick >= 2.4))[0] + 1
+        keep = np.where((sizes >= (6 if jewel else 60)) & (thick >= (1.0 if jewel else 2.4)))[0] + 1
         m = np.isin(lab, keep)
     yy = (GY - np.arange(H))[:, None] / PPM
     if slot != "hat":
@@ -143,7 +156,17 @@ def masks_v2(img, tmpl, slot, drop_grey=False, light_body=False, pale=False):
     tmn, tmx = tmpl.min(2), tmpl.max(2)
     tbody = ~((tmn > 230) & (tmx - tmn < 30))
     diff = np.abs(img - tmpl).sum(2)
-    body = cb & ((diff < 90) | ~tbody | ((lum > 95) & ((lum < 200) | (b - r >= 11))))
+    if slot in ("face", "ears", "neck") and CLOSE_BARE.get(int(tmpl.sum() % 1000003)) is not None:
+        # head close-ups: the bare body is the median of that body's close-up sheets
+        # (each piece sits somewhere else), so anything that differs is the piece
+        bare_c = CLOSE_BARE[int(tmpl.sum() % 1000003)]
+        dc = np.abs(img - bare_c).sum(2)
+        body = (dc < 55) | (cb & ~tbody & (dc < 90))
+    elif slot == "back":
+        body = cb & tbody & (diff < 60)
+        body |= ndimage.binary_dilation(tbody, iterations=4) & ~ndimage.binary_erosion(tbody, iterations=4) & (diff < 140)
+    else:
+        body = cb & ((diff < 90) | ~tbody | ((lum > 95) & ((lum < 200) | (b - r >= 11))))
     if light_body:
         # a sheet redrawn on a paler, near-white body: any neutral light pixel is body
         body |= (mx - mn <= 24) & (lum > 110) & (b - r >= -8)
@@ -157,29 +180,73 @@ def masks_v2(img, tmpl, slot, drop_grey=False, light_body=False, pale=False):
     m = ~bg & ~body & ~(white & ~tbody)
     if drop_grey:
         m &= ~((mx - mn < 26) & (mx > 70) & (mn < 215))
-    m = ndimage.binary_opening(m, structure=np.ones((3, 3)), iterations=1)
-    m = ndimage.binary_closing(m, structure=np.ones((5, 5)), iterations=1)
+    jewel = slot in ("face", "ears", "neck")
+    if jewel:
+        # jewellery and frames are busy (links, facets, rims); a smooth patch that
+        # merely differs in shading between two sheets is body
+        lf = lum.astype(float)
+        mu = ndimage.uniform_filter(lf, 5)
+        sd = np.sqrt(np.maximum(ndimage.uniform_filter(lf * lf, 5) - mu * mu, 0))
+        m &= ndimage.binary_dilation(sd > 10, iterations=2)
+        m &= ~(grid | ((mn > 222) & (mx - mn < 22)))     # stray grid lines and page, lens glare
+        m = ndimage.binary_closing(m, structure=np.ones((3, 3)), iterations=1)
+    else:
+        m = ndimage.binary_opening(m, structure=np.ones((3, 3)), iterations=1)
+        m = ndimage.binary_closing(m, structure=np.ones((5, 5)), iterations=1)
     # pale shading inside a white or cream piece (bluish folds) is still cloth:
     # light holes shut in by cloth are filled; darker ones (a keyhole showing
     # skin) stay open
-    holes = ndimage.binary_fill_holes(m) & ~m
+    holes = ndimage.binary_fill_holes(m) & ~m & (not jewel)
     lo = 150 if pale else 190      # white pieces have blue-grey folds
     m |= holes & (lum >= lo) & ~bg
     # (and thin pale folds reaching its edge)
-    m |= ndimage.binary_closing(m, structure=np.ones((15, 15))) & ~m & (lum >= lo - 2) & ~bg
+    if not jewel:
+        m |= ndimage.binary_closing(m, structure=np.ones((15, 15))) & ~m & (lum >= lo - 2) & ~bg
     lab, n = ndimage.label(m)
     if n:
         sizes = ndimage.sum(m, lab, range(1, n + 1))
         thick = ndimage.maximum(ndimage.distance_transform_edt(m), lab, range(1, n + 1))
-        keep = np.where((sizes >= 60) & (thick >= 2.4))[0] + 1
+        keep = np.where((sizes >= (6 if jewel else 60)) & (thick >= (1.0 if jewel else 2.4)))[0] + 1
         m = np.isin(lab, keep)
     yy = (GY - np.arange(H))[:, None] / PPM
-    if slot != "hat":
-        m &= np.broadcast_to(yy < 1.64, m.shape)
-    else:
+    if slot == "hat":
         m &= np.broadcast_to(yy > 1.6, m.shape)
+    elif slot == "face":
+        m &= np.broadcast_to((yy > 1.5) & (yy < 1.8), m.shape)
+    elif slot == "ears":
+        m &= np.broadcast_to((yy > 1.35) & (yy < 1.75), m.shape)
+        # only beside the head (front/back) and round the ear (side)
+        xx = np.arange(W)[None, :]
+        near = np.zeros_like(m)
+        for vw in ("front", "back"):
+            d_ = np.abs(xx - VIEW_X[vw]) / PPM
+            near |= np.broadcast_to((d_ > 0.055) & (d_ < 0.16) & (np.abs(xx - VIEW_X[vw]) < 250), m.shape)
+        zz = (xx - VIEW_X["side"]) / PPM
+        near |= np.broadcast_to((zz > -0.05) & (zz < 0.09), m.shape)
+        m &= near
+    elif slot == "neck" and CLOSE_BARE:
+        m &= np.broadcast_to((yy > 1.18) & (yy < (1.50 if _sex_of(tmpl) == "female" else 1.55)), m.shape)
+        # round the neck and down the middle of the chest, not the arm edges
+        xx = np.arange(W)[None, :]
+        keep = np.zeros_like(m)
+        for vw in ("front", "back"):
+            keep |= np.broadcast_to(np.abs(xx - VIEW_X[vw]) < 0.115 * PPM, m.shape)
+        zz = (xx - VIEW_X["side"]) / PPM
+        keep |= np.broadcast_to((zz > -0.2) & (zz < 0.12), m.shape)
+        m &= keep
+    elif slot != "back":
+        m &= np.broadcast_to(yy < 1.64, m.shape)
     if slot == "shoes":
         m &= np.broadcast_to((yy < 0.2) & (yy > -0.01), m.shape)
+    if jewel:
+        # per picture, only the piece itself: its big parts, not loose specks
+        for vw in ("front", "back", "side"):
+            x0_ = VIEW_X[vw] - 250
+            sub = m[:, x0_:x0_ + 500].copy()
+            lab_, n_ = ndimage.label(ndimage.binary_dilation(sub, iterations=3))
+            if n_ > 1:
+                sz_ = ndimage.sum(sub, lab_, range(1, n_ + 1))
+                m[:, x0_:x0_ + 500] = sub & np.isin(lab_, np.where(sz_ >= 0.2 * sz_.max())[0] + 1)
     m[:70] = False
     m[1272:] = False
     return m
@@ -301,11 +368,14 @@ def build(item_id, it, bare):
     # cloth, which left notches and see-through slits at edges and corners.
     # The texture's cloth area is grown by one voxel so every face is covered.
     grow = int(np.ceil(VOX * PPM)) + 1
+    fine = it.get("v2") and it["slot"] in ("face", "ears", "neck", "wrist", "back")
+    if fine:
+        grow = 1      # jewellery, frames, straps: thin, and their meshes follow the drawing
     rgba[:, :, 3] = ndimage.binary_dilation(alpha, iterations=grow) * 255
     # Bleed colour into transparent pixels so filtering never darkens edges.
     # Colours come from a few pixels inside the outline: the drawn edge itself
     # is a light/dark outline that streaked when stretched over edge faces.
-    a2 = ndimage.binary_erosion(alpha, iterations=4)
+    a2 = ndimage.binary_erosion(alpha, iterations=4) if not fine else alpha.copy()
     if not a2.any():
         a2 = alpha.copy()
     idx = ndimage.distance_transform_edt(~a2, return_distances=False, return_indices=True)

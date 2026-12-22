@@ -78,3 +78,28 @@ def refine(sheet_sil, sheet_grey, t_sil, x0, x1, s, cx_s, bot_s, cx_t, bot_t, wi
                 if best is None or sc > best[0]:
                     best = (sc, ss, dx, dy)
     return best
+
+
+def head_fit(a, x0, x1, top_skip=60, max_rows=420):
+    """Head of the figure in one panel: (top row, centre x, width at cheek level,
+    height to the neck) from the silhouette (thin things like earring hooks and
+    glasses temples are opened away first). max_rows: how far down the head can
+    reach at this sheet's scale."""
+    m = fg(a)
+    m[:top_skip] = False
+    sub = ndimage.binary_opening(m[:, x0:x1], structure=np.ones((9, 9)))
+    lab, n = ndimage.label(sub)
+    if n == 0:
+        return None
+    sz = ndimage.sum(sub, lab, range(1, n + 1))
+    sub = np.isin(lab, np.where(sz > 0.05 * sz.max())[0] + 1)
+    rows = np.where(sub.any(1))[0]
+    top = rows.min()
+    w = np.array([np.ptp(np.where(sub[r])[0]) if sub[r].any() else 0 for r in range(top, min(top + max_rows, sub.shape[0]))], float)
+    ws = np.convolve(w, np.ones(7) / 7, mode="same")
+    q = len(ws)
+    k_max = int(np.argmax(ws[:int(q * 0.7)]))
+    k_neck = k_max + int(np.argmin(ws[k_max:int(q * 0.95)]))
+    head = sub[top:top + k_neck]
+    cols = np.where(head.any(0))[0]
+    return dict(top=top, cx=(cols.min() + cols.max()) / 2 + x0, w=float(ws[k_max]), h=float(k_neck))

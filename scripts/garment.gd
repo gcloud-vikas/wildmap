@@ -189,7 +189,8 @@ static func mesh(id: String, w := 1.0) -> ArrayMesh:
 
 
 # Layers, inside to outside, so any combination wears cleanly.
-const BIAS := {"shoes": 0.0, "bottom": 0.004, "top": 0.010, "dress": 0.010, "outfit": 0.010, "hat": 0.012, "neck": 0.02, "wrist": 0.022}
+const BIAS := {"shoes": 0.0, "bottom": 0.004, "top": 0.010, "dress": 0.010, "outfit": 0.010, "hat": 0.012, "neck": 0.02, "wrist": 0.022,
+	"face": 0.006, "ears": 0.0, "back": 0.0}
 
 
 static func material(id: String, colour := 0, clip := 99.0) -> ShaderMaterial:
@@ -318,6 +319,16 @@ static func base_look(look: Dictionary) -> Dictionary:
 				l["shoes"] = tint(Color(sc), String(p[0]), int(p[1]) if p.size() > 1 else 0)
 	if slots.has("hat"):
 		l["hat"] = 0
+	# Needleworks glasses, earrings or a backpack take the place of the plain ones.
+	if slots.has("face"):
+		l["glasses"] = 0
+	if slots.has("ears") or slots.has("back"):
+		var acc: Dictionary = l.get("acc", {}).duplicate()
+		if slots.has("ears"):
+			acc["earrings"] = false
+		if slots.has("back"):
+			acc["backpack"] = false
+		l["acc"] = acc
 	# Medium+: body faces fully under opaque cloth are left out, so skin can never
 	# poke through a sleeve or a trouser leg when the arms and legs move.
 	if MB.shape > 0:
