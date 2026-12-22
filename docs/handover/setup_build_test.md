@@ -82,3 +82,9 @@
 - Maven Central can answer GitHub runners with HTTP 429 (Too Many Requests) and fail the Gradle export (seen 2026-12-17).
   The workflow now caches ~/.gradle between runs, puts Google's Maven Central mirror first (~/.gradle/init.d/mirror.gradle)
   and tries each export up to 3 times, 90 s apart. If it still fails with 429, just run the workflow again later.
+
+### People and scene checks (2026-12-22)
+- Floating parts: `godot --headless --path . -s tests/float_dump.gd` (ONLY=a,b to limit), then `python3 tools/float_audit.py 0.01`.
+- Every scene, two frames each: `xvfb-run -a -s "-screen 0 960x540x24" godot --path . --rendering-driver opengl3 --resolution 960x540 -- --tscript=all_scene_shots [--only=a,b]` -> /tmp/allscenes.
+- Pictures while playing: PLAYSHOTS=/dir on `opening_test` / `mission_play` saves a frame every 2 s.
+

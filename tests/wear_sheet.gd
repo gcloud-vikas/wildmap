@@ -50,6 +50,9 @@ func _init() -> void:
 			root.add_child(hm)
 			var lk := {"female": fem, "skin": SKINS[(r * 2 + (3 if fem else 1)) % 6 if OS.get_environment("SKIN") == "" else int(OS.get_environment("SKIN"))],
 				"hair_style": (int(OS.get_environment("HAIR")) if OS.get_environment("HAIR") != "" else (1 if fem else 0)), "hair": Color("2a1a10"), "garments": g}
+			if OS.get_environment("HAT") != "":
+				lk["hat"] = int(OS.get_environment("HAT"))     # 1 cap .. 5 helmet
+				lk["hat_color"] = Color("c62828")
 			if OS.get_environment("TOP") != "":
 				lk["top"] = int(OS.get_environment("TOP"))     # e.g. 9 = swimwear (inners)
 				lk["shirt"] = Color(OS.get_environment("TOPC")) if OS.get_environment("TOPC") != "" else Color("1e88e5")

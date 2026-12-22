@@ -224,3 +224,5 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-22 11:34) "what about un inners? i shared some" -> satin set and rib bralette count as inners (WC change, swimming); string bikini redone cleanly on the body; men's swim briefs checked. Pasties sheet still left out. Not built.
 - (2026-12-22 12:34) dark grey sheet: "the lower can be same" + an inner top for backless/deep-neck tops -> Charcoal Stick-On Set: stick-on cups, no straps or back band, thong-back briefs; (12:47) clasp moved to the cups' lower ends. Not built.
 - (2026-12-22 13:26) "all added? verified nothing is wrong?" -> full cross-check: all 50 pieces in the shop with their files; stick-on sheet band fixed to join the cups; suite 331/331. Not built.
+- (2026-12-22 13:41-14:18) "recheck all scenes ... any floating blocks near person? ... check deep, each and everything to be perfect" + "play 1 round of game as test" -> full people audit (570 looks, float tool) and every scene recorded and reviewed; hats, hoods, backpacks, stripes, earrings, saree drape fixed on the new bodies; 11 scene cameras/poses fixed; play-through run. Not built.
+

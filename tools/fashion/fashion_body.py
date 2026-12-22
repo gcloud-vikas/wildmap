@@ -929,6 +929,46 @@ def build(item_id, it, bare):
                         add_tri([P[a][b] for a, b in qq], [Nn[a][b] for a, b in qq], (view, [Bx[a][b] for a, b in qq]),
                                 [Wt[a][b] for a, b in qq], True)
 
+    if it.get("slot") in ("ears", "neck", "wrist") and len(idx) >= 3:
+        # jewellery, glasses, packs: drop stray specks (tiny loose pieces away from the piece)
+        V = np.array(verts, float)
+        T = np.array(idx, int).reshape(-1, 3)
+        key = np.round(V / 0.0005).astype(np.int64)
+        _, wl = np.unique(key, axis=0, return_inverse=True)
+        wl = wl.ravel()
+        par = list(range(wl.max() + 1))
+
+        def fnd(a):
+            while par[a] != a:
+                par[a] = par[par[a]]
+                a = par[a]
+            return a
+        for a, b, c in wl[T]:
+            ra, rb, rc = fnd(a), fnd(b), fnd(c)
+            par[rb] = ra
+            par[fnd(rc)] = fnd(ra)
+        roots = np.array([fnd(x) for x in wl[T[:, 0]]])
+        ids, counts = np.unique(roots, return_counts=True)
+        keep = np.ones(len(T), bool)
+        big = [r_ for r_, c_ in zip(ids, counts) if c_ >= 0.25 * counts.max()]
+        from scipy.spatial import cKDTree
+        main_pts = V[T[np.isin(roots, big)].ravel()]
+        tree = cKDTree(main_pts)
+        for r_, c_ in zip(ids, counts):
+            if r_ in big:
+                continue
+            sel = roots == r_
+            pts = V[T[sel].ravel()]
+            ext = np.ptp(pts, axis=0).max()
+            gap = tree.query(pts)[0].min()
+            # small loose bits off on their own (specks), or tiny bits anywhere
+            # (glasses are thin rims and temples: only drop their bits that are both tiny and loose)
+            loose = gap > (0.012 if it.get("slot") == "face" else 0.004)
+            if ext < 0.025 and (loose if it.get("slot") == "face" else (loose or c_ < 0.04 * counts.max())):
+                keep[sel] = False
+        if not keep.all():
+            idx = [int(x) for x in T[keep].ravel()]
+
     lo = os.environ.get("BODY", "body.json") != "body.json"
     if not lo:          # the piece itself comes from the full body; the low one only lists its covered faces
         with open(OUT / f"{item_id}.b2", "wb") as f:

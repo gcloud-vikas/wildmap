@@ -1044,6 +1044,87 @@ static func _surface_z(surf: Array, bi: int, at: Vector3, front: bool):
 	return null
 
 
+# Details made for the box people, put on the real body's surface: a backpack
+# against the back ("z+": one shift for all its parts), side stripes and earrings
+# against the side ("x": stripes in short pieces, so they follow the leg's taper).
+func _snap_details(mb, surf: Array, snaps: Array, gr: Dictionary) -> void:
+	var zshift = null
+	for sn in snaps:
+		var b: String = sn[1]
+		var c: Vector3 = sn[2]
+		var sz: Vector3 = sn[3]
+		var at: Vector3 = gr[b] + c
+		mb.bone = _idx[b]
+		if sn[0] == "z+":
+			if zshift == null:
+				var back := -INF
+				for e in surf:
+					var p: Vector3 = e[1]
+					if absf(p.x - at.x) < sz.x * 0.4 and absf(p.y - at.y) < sz.y * 0.45:
+						back = maxf(back, p.z)
+				zshift = 0.0 if back == -INF else (back + sz.z * 0.5 - 0.006) - at.z
+			at.z += float(zshift)
+			mb.add_rbox(at, sz, sn[4], Basis.IDENTITY, minf(sz.x, minf(sz.y, sz.z)) * 0.3)
+			continue
+		var bi: int = _idx[b]
+		var sg := signf(at.x)
+		var n := maxi(1, int(ceil(sz.y / 0.04)))
+		var h := sz.y / n
+		var sides: Array = []
+		if b == "head":
+			# an earring: hang it from the lobe (the outermost skin point near it)
+			var best := Vector3.ZERO
+			var bx := -1.0
+			for e in surf:
+				if e[0] != bi:
+					continue
+				var p: Vector3 = e[1]
+				if signf(p.x) == sg and absf(p.y - at.y) < 0.035 and absf(p.z - at.z) < 0.035 and absf(p.x) > bx:
+					bx = absf(p.x)
+					best = p
+			if bx > 0.0:
+				mb.add_box(Vector3(sg * (bx + sz.x * 0.5 - 0.004), best.y - sz.y * 0.5 + 0.006, best.z), sz, sn[4])
+			continue
+		for k in n:
+			var y := at.y - sz.y * 0.5 + h * (k + 0.5)
+			var side := -1.0
+			for e in surf:
+				if e[0] != bi and not (b.begins_with("th_") and e[0] == _idx["hips"]):
+					continue
+				var p: Vector3 = e[1]
+				if signf(p.x) == sg and absf(p.y - y) < maxf(h, 0.03) and absf(p.z - at.z) < 0.05:
+					side = maxf(side, absf(p.x))
+			sides.append(side)
+		# a piece that found only inner points (well inside the others) counts as missing
+		var srt: Array = sides.filter(func(v): return v > 0.0)
+		srt.sort()
+		if not srt.is_empty():
+			var med: float = srt[srt.size() / 2]
+			for k in n:
+				if sides[k] > 0.0 and sides[k] < med * 0.8:
+					sides[k] = -1.0
+		# fill pieces with no body points from their neighbours (so the stripe runs on)
+		var any_found := false
+		for v in sides:
+			any_found = any_found or v > 0.0
+		if not any_found:
+			continue
+		for k in n:
+			if sides[k] <= 0.0:
+				var lo := -1.0
+				var hi := -1.0
+				for d in range(1, n):
+					if lo <= 0.0 and k - d >= 0 and sides[k - d] > 0.0:
+						lo = sides[k - d]
+					if hi <= 0.0 and k + d < n and sides[k + d] > 0.0:
+						hi = sides[k + d]
+				sides[k] = (lo + hi) * 0.5 if lo > 0.0 and hi > 0.0 else maxf(lo, hi)
+		for k in n:
+			var y2 := at.y - sz.y * 0.5 + h * (k + 0.5)
+			var pc := Vector3(sg * (float(sides[k]) + sz.x * 0.5 + 0.0015), y2, at.z)
+			mb.add_box(pc, Vector3(sz.x, h + 0.002, sz.z), sn[4])
+
+
 # Inners on the real bodies: where the swimwear is, from the body's own shape.
 # kind: "bikini" (cups, band, straps + briefs), "hw" (high-waisted briefs),
 # "one" (one-piece), "" (bottoms only: briefs for her, trunks for him).
@@ -1542,6 +1623,7 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 	var decals: Array = []      # Medium+: flat details on the front/back, moved onto the body
 	var prints: Array = []      # Medium+: thin front/back details painted onto the body
 	var skip := [false]         # Medium+: the real body brings its own face and hair
+	var snaps: Array = []       # Medium+: details moved onto the real body's surface (packs, side stripes, earrings)
 	var box := func(bname: String, center: Vector3, size: Vector3, col: Color) -> void:
 		if bname in TATTOO_BONES:
 			rec.append([bname, center, size, col])
@@ -1553,7 +1635,38 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 			if skip[0]:
 				return
 			if bname == "head" and not (size.y >= 0.25 and size.z >= 0.25 and size.x <= 0.3) and not (size.y < 0.1 and center.y < 0.06 and size.x < 0.14):
+				# Hats were sized for the big box head: on the real (smaller) head they
+				# are scaled to its width and pulled down over the crown, not left
+				# floating above it.
+				var hat_box: bool = (center.y - size.y * 0.5 > 0.28 or size.x > 0.33) and body_data().get(sex, {}).has("ear_x")
+				if hat_box:
+					var k: float = clampf((2.0 * float(body_data()[sex].ear_x) + 0.045) / 0.30, 0.5, 1.0)
+					var kb: float = (k + 1.0) * 0.5 if size.y <= 0.035 else k      # brims a little wider
+					center.x *= kb
+					size.x *= kb
+					if center.z > -0.1:
+						center.z *= kb
+						size.z *= kb * 1.08
+					else:
+						# a cap's peak: out from the front of the crown, touching it
+						size.z *= k
+						center.z = -0.155 * k * 1.08 - size.z * 0.5 + 0.015
+					var z0: float = center.z
+					center.z = 0.0
+					center = _on_head(sex, center, size)
+					center.z = z0
+					if size.y >= 0.3:
+						# a full helmet: round the whole head, its top just above the head's
+						center.y = float(body_data()[sex].top_y) + 0.025 - size.y * 0.5
+					else:
+						center.y -= 0.05        # over the crown, not perched on it
+					mb.bone = _idx[bname]
+					mb.add_rbox(global_rest[bname] + center, size, col, Basis.IDENTITY, minf(size.x, minf(size.y, size.z)) * 0.3)
+					return
 				center = _on_head(sex, center, size)
+				if absf(center.x) > 0.05 and maxf(size.x, maxf(size.y, size.z)) < 0.06 and center.z > -0.09:
+					snaps.append(["x", bname, center, size, col])    # earrings: on the ear lobe
+					return
 				if center.z < -0.09 and size.z <= 0.08:
 					decals.append([bname, center, size, col])     # beards, glasses: onto the face
 					return
@@ -1562,6 +1675,26 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 					mb.add_rbox(global_rest[bname] + center, size, col, Basis.IDENTITY, minf(size.x, minf(size.y, size.z)) * 0.15)
 				else:
 					mb.add_box(global_rest[bname] + center, size, col)
+				return
+			if bname == "chest" and center.z >= 0.18:
+				snaps.append(["z+", bname, center, size, col])      # a backpack: against the back
+				return
+			if bname.begins_with("th_") and size.x <= 0.015 and absf(center.x) >= 0.08:
+				snaps.append(["x", bname, center, size, col])       # side stripes down the leg
+				return
+			if bname == "chest" and absf(center.x) >= 0.15 and size.x <= 0.08 and size.z >= 0.2 and size.y >= 0.12 and global_rest.has("ua_r"):
+				# a drape over the shoulder (saree): the box people's shoulders sat much
+				# higher above the chest bone; put it at the real shoulder, on its side
+				var ua: String = "ua_r" if center.x > 0.0 else "ua_l"
+				var cy: float = global_rest[ua].y - global_rest["chest"].y - 0.02
+				snaps.append(["x", bname, Vector3(center.x, cy, center.z * 0.7), Vector3(size.x * 0.6, size.y, size.z * 0.72), col])
+				return
+			if bname == "chest" and center.y > 0.3 and center.z >= 0.12 and size.y >= 0.14 and size.z >= 0.08 and global_rest.has("head"):
+				# a hoodie's hood, made for the box neck: on the real body it lies
+				# folded at the nape, touching the back of the neck
+				var hood_y: float = global_rest["head"].y - global_rest["chest"].y - 0.105
+				mb.bone = _idx[bname]
+				mb.add_rbox(global_rest[bname] + Vector3(0, hood_y, 0.072), Vector3(0.19, 0.1, 0.075), col, Basis.IDENTITY, 0.03)
 				return
 			if bname == "chest" and sex == "f" and center.z < -0.1 and absf(center.x) < 0.03 and size.x >= 0.2 and size.z >= 0.04:
 				return      # the bust box: her body has its own shape (bands paint it)
@@ -1660,8 +1793,8 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 	var sleeve_short := top in [0, 6, 7, 9, 12, 13, 14, 15, 18, 19, 20, 21, 22, 24, 25, 27, 28, 29, 32, 33, 34, 35, 36, 37]
 	var sleeveless := top in [6, 9, 14, 15, 18, 19, 20, 21, 22, 25, 29, 32, 33, 35, 36] or (top == 7 and female)
 	var hip_col: Color = pants
-	if top in [10, 16, 18]:
-		hip_col = top_col
+	if top in [8, 10, 16, 18]:
+		hip_col = top_col       # (saree: its wrap covers the hips up to the bare midriff)
 	elif bottom == 5 or (top == 9 and female):
 		hip_col = pants if not (top == 9 and female) or bottom in [6, 8] else top_col
 	if top in [16, 21, 22]:
@@ -2018,7 +2151,7 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 			box.call("head", Vector3(0, 0.43, 0.01), Vector3(0.27, 0.12, 0.27), hat_col.darkened(0.1))
 		5:      # helmet with visor
 			box.call("head", Vector3(0, 0.25, 0.0), Vector3(0.36, 0.36, 0.36), hat_col)
-			box.call("head", Vector3(0, 0.22, -0.18), Vector3(0.3, 0.12, 0.02), Color("263238"))
+			box.call("head", Vector3(0, 0.22, -0.18), Vector3(0.3 if MB.shape == 0 else 0.19, 0.12 if MB.shape == 0 else 0.07, 0.02), Color("263238"))
 	# Eyes: whites and an iris, brows, ears.
 	if not mq and MB.shape == 0:
 		for ex in [-0.07, 0.07]:
@@ -2235,6 +2368,7 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 			decals = decals.filter(func(dc): return not (dc[0] in ["chest", "spine", "hips"]))
 		var surf: Array = _body(mb, sex, wraps, skin, global_rest, eyes, hair, mq, prints, sleeveless or bare_chest, beard_style, lips, hair_style, swim)
 		_last_skin["surf"] = surf
+		_snap_details(mb, surf, snaps, global_rest)
 		for d in decals:
 			var c: Vector3 = d[1]
 			var sz: Vector3 = d[2]

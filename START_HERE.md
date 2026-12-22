@@ -28,7 +28,8 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 
 ## 2. Where things stand (update this block at the end of every session)
 
-- **Last updated:** 2026-12-22 afternoon. New Charcoal Stick-On Set (inners for backless/deep-neck tops). Not built; last APK 0.15.0. Suite 330/331 (auto-drive flaky).
+- **Last updated:** 2026-12-22 late afternoon: deep check of people (float audit over 570 looks) and all scenes; hats/hoods/backpacks/stripes/earrings/saree fixed on the new bodies; 11 scenes fixed. Not built; last APK 0.15.0.
+- Earlier 2026-12-22 afternoon: New Charcoal Stick-On Set (inners for backless/deep-neck tops). Not built; last APK 0.15.0. Suite 330/331 (auto-drive flaky).
 - Earlier 2026-12-22 noon. Needleworks inners (satin set, rib bralette) count as inners; string bikini painted on the body. Not built; last APK 0.15.0. Suite 331/331.
 - Earlier 2026-12-22 late morning. Inners/swimwear on the new bodies cut by the body shape (bikini, high-waist, one-piece, trunks). Not built; last APK 0.15.0. Suite 331/331.
 - Earlier 2026-12-22 morning. Wide trousers keep their cut (leg tubes), all 8 Needleworks accessories in (new slots face/ears/back), so all 49 v2 sheets are in the game. Not built; last APK 0.15.0. Suite 330/331.

@@ -52,7 +52,7 @@ Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1647 lines)
+### scripts/cutscene.gd (1650 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
 Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_door`, `_glass`, `_walls`, `_build_set`
@@ -92,10 +92,10 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (3005 lines)
+### scripts/humanoid.gd (3139 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
-Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
+Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_snap_details`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
 
 ### scripts/interiors.gd (1515 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
@@ -232,7 +232,7 @@ A solid body for scenery people (street couples): you bump into them, and a punc
 
 Functions: `take_damage`
 
-### scripts/scenes_data.gd (888 lines)
+### scripts/scenes_data.gd (887 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
 Functions: `choice_scene`, `scene_for`
@@ -332,6 +332,9 @@ Functions: `fill`
 ### tests/ahead_test.gd (29 lines)
 Marker far away -> its land is built ahead, then teleporting there needs no building.
 
+### tests/all_scene_shots.gd (71 lines)
+Plays every scene in scripts/scenes_data.gd and saves two pictures of each (about a third in and about three quarters in) to /tmp/allscenes, for a visual check of people, clothes and sets. --only=a,b limits the scenes; Q env sets the quality (default 2: Medium).
+
 ### tests/animal_sheet.gd (55 lines)
 Row of every land animal (real models on Medium+), one walking, one standing, with a person for scale.
 
@@ -424,6 +427,9 @@ Renders the scenes from Vikas's bug report: -- --fix-shots
 ### tests/flip_test.gd (49 lines)
 Speed + full steering: does the vehicle stay on its wheels?   -- --flip
 
+### tests/float_dump.gd (113 lines)
+Builds people in every look option (tops, bottoms, hats, hair, accessories, facial hair, Needleworks pieces; men, women, kids, pregnant, wide) and writes their meshes (rest pose) to /tmp/float/<variant>.json for tools/float_audit.py, which finds parts that float away from the body. godot --headless --path . -s tests/float_dump.gd   (Q env: quality, default 2)
+
 ### tests/floors_test.gd (64 lines)
 Two-floor mall: the up escalator carries you to the upper floor, the stairs can be walked, upstairs shops work only upstairs. Wildmap Life too.
 
@@ -503,7 +509,7 @@ Pictures of the minimap in different places (river, forest, coast, city).
 ### tests/mission_check.gd (125 lines)
 Checks every mission step that uses a place: the spot the game will use must be reachable (not inside a building, not in water unless swimming), and vehicles must have room on a road.
 
-### tests/mission_play.gd (186 lines)
+### tests/mission_play.gd (194 lines)
 Plays every mission start to finish the way a player would (teleporting between places to save time): walks/drives to markers, gets in vehicles, picks things up, fights, answers dialogs. Reports any step that never completes. Time-based steps (wait for night, escape the police, survive, races and chases) are skipped forward and listed separately.
 
 ### tests/mission_routes.gd (34 lines)
@@ -526,7 +532,7 @@ Two-instance multiplayer check: run one with  -- --mp-host  and one with -- --mp
 ### tests/nearby_test.gd (135 lines)
 Two "phones" in one process: a fake Nearby plugin per phone, wired together, each with its own SceneMultiplayer. Checks hosting, finding, joining, ids, RPCs both ways, a third phone and leaving. godot --headless --path . -- --tscript=nearby_test
 
-### tests/opening_test.gd (29 lines)
+### tests/opening_test.gd (37 lines)
 New game: the opening runs ferry -> pier (Sam) -> drive -> park lunch, then the game starts with the first job (taxi shift) active and "Welcome" done.
 
 ### tests/party_shot.gd (22 lines)
@@ -630,7 +636,7 @@ Renders bikes and the helicopter: -- --vehicle-shots <dir>
 ### tests/waiting_test.gd (42 lines)
 "Wait for the evening" doesn't hold you: the mission waits on the side, you can play another one, and it comes back by itself when its time comes.
 
-### tests/wear_sheet.gd (94 lines)
+### tests/wear_sheet.gd (97 lines)
 Turnaround of people wearing Needleworks pieces on a plain grey backdrop: front, three-quarter, side, back for each look. No city, no stage. xvfb-run godot --path . --rendering-driver opengl3 -s tests/wear_sheet.gd env LOOKS="f:f_wrap_top,f_jeans|m:m_tee,m_shorts" (one row per look), OUT, Q (quality 0-3), FEET=1 (close-up of the lower legs), SKIN (index 0-5), POSE (walk/run/sit, frame WAIT)
 
 ### tests/where.gd (20 lines)

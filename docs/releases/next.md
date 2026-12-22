@@ -23,3 +23,6 @@ Untitled Needleworks, new collection (drawn by Vikas on the new bodies):
 - Inners and swimwear on the new bodies are cut by the body's own shape: bikini (cups, band, straps, high-cut briefs), high-waisted bikini, one-piece, men's swim trunks. No more blocky box-shaped swimwear.
 - Needleworks inners: the Blush Satin Lounge Set and the Cream Rib Bralette (with swim bottoms) now count as inners, so you can change into them at a WC and swim in them. The Teal String Bikini is now cut on the body itself: clean triangle cups with coral trim, halter and back strings, side-string bottoms.
 - New Needleworks inners: the Charcoal Stick-On Set ($110). Stick-on cups joined by a small clasp at their lower ends, with no straps and no back band, so nothing shows under backless or deep-neck tops. Charcoal briefs with a thong back. Counts as inners (WC change, swimming).
+- People: hats sit on the head (no more floating caps), hoodie hoods at the neck, backpacks against the back, stripes on track pants follow the leg, earrings on the ears, the saree drape on the shoulder.
+- Scenes: better cameras in the cell, mainland visit, bedroom, new dog, moving in, palace, arcade, hospital recovery, birthday and Island Challenge scenes; the road trip sits in the car; Tara sits on a rock on the trail.
+

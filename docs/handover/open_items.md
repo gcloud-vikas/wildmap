@@ -83,6 +83,9 @@ counting server. Waiting for Vikas to say start, and which server to use.
 ## Just finished (2026-12-22 afternoon, not built)
 - Charcoal Stick-On Set (f_stick_set): stick-on cups (clasp at the lower ends, no straps/back band) + thong-back briefs; counts as inners. Suite 330/331 (auto-drive flaky), un_swim_test PASS.
 
+## Just finished (2026-12-22 afternoon, not built)
+- Deep check: every look option audited for floating parts (tests/float_dump.gd + tools/float_audit.py); every scene recorded (tests/all_scene_shots.gd) and reviewed; fixes listed in memory.md.
+
 ## Just finished (2026-12-22 noon, not built)
 - Needleworks inners: satin set + rib bralette usable as inners; string bikini painted cleanly on the body. Suite 331/331, un_swim_test PASS.
 

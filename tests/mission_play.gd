@@ -6,6 +6,8 @@ extends Node
 # races and chases) are skipped forward and listed separately.
 var main
 var f := 0
+var _shot_t := 0
+var _shot_n := 0
 var stuck: Array = []
 var skipped := {}
 var played := 0
@@ -143,6 +145,12 @@ func _play(id: String) -> void:
 
 func _process(_d: float) -> void:
 	f += 1
+	# PLAYSHOTS=dir: a picture every 2 seconds, to look the run over afterwards
+	if OS.get_environment("PLAYSHOTS") != "" and Time.get_ticks_msec() - _shot_t > 2000:
+		_shot_t = Time.get_ticks_msec()
+		DirAccess.make_dir_recursive_absolute(OS.get_environment("PLAYSHOTS"))
+		get_viewport().get_texture().get_image().save_jpg(OS.get_environment("PLAYSHOTS") + "/%05d.jpg" % _shot_n, 0.7)
+		_shot_n += 1
 	if f != 5:
 		return
 	main.story._t = 99999.0

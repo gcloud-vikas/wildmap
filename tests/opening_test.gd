@@ -3,9 +3,17 @@ extends Node
 # the game starts with the first job (taxi shift) active and "Welcome" done.
 var main
 var f := 0
+var _shot_t := 0
+var _shot_n := 0
 var scenes := []
 func _process(_d):
 	f += 1
+	# PLAYSHOTS=dir: a picture every 2 seconds, to look the run over afterwards
+	if OS.get_environment("PLAYSHOTS") != "" and Time.get_ticks_msec() - _shot_t > 2000:
+		_shot_t = Time.get_ticks_msec()
+		DirAccess.make_dir_recursive_absolute(OS.get_environment("PLAYSHOTS"))
+		get_viewport().get_texture().get_image().save_jpg(OS.get_environment("PLAYSHOTS") + "/%05d.jpg" % _shot_n, 0.7)
+		_shot_n += 1
 	if main == null:
 		main = get_tree().current_scene
 		return

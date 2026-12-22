@@ -938,6 +938,9 @@ func _prop(name: String, pos: Vector3) -> void:
 				mb.add_box(Vector3(1.62, 2.8, z), Vector3(0.04, 0.35, 0.35), Color("263238"))
 				mb.add_box(Vector3(-1.62, 2.8, z), Vector3(0.04, 0.35, 0.35), Color("263238"))
 			mb.add_box(Vector3(0, 2.6, 0), Vector3(3.25, 0.25, 26.0), Color("1565c0"))
+		"rock":
+			mb.add_box(Vector3(0, 0.22, 0), Vector3(0.75, 0.44, 0.6), Color("8d8d8a"))
+			mb.add_box(Vector3(0.05, 0.5, -0.02), Vector3(0.5, 0.12, 0.45), Color("9e9e9b"))
 		"fish":
 			mb.add_box(Vector3.ZERO, Vector3(0.18, 0.3, 0.7), Color("90a4ae"))
 			mb.add_box(Vector3(0, 0, 0.4), Vector3(0.05, 0.3, 0.18), Color("78909c"))
