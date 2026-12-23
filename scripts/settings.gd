@@ -39,11 +39,21 @@ static func default_quality() -> int:
 	return 2 if OS.has_feature("pc") and OS.has_feature("template") else 1
 
 
+# "--quality=N" on the command line (picture tools such as the splash render)
+# overrides the saved Graphics setting for that run only.
+static func _quality_arg(q: int) -> int:
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("--quality="):
+			return clampi(int(String(a).substr(10)), 0, 3)
+	return q
+
+
 static func early_shape() -> int:
 	var cf := ConfigFile.new()
 	var q := default_quality()
 	if cf.load(PATH) == OK:
 		q = int(cf.get_value("game", "quality", q))
+	q = _quality_arg(q)
 	MB.detail = clampi(q, 0, 3)
 	return shape_for(q)
 
@@ -51,8 +61,9 @@ static func early_shape() -> int:
 func load_settings() -> void:
 	var cf := ConfigFile.new()
 	if cf.load(PATH) != OK:
+		quality = clampi(_quality_arg(quality), 0, 3)
 		return
-	quality = clampi(int(cf.get_value("game", "quality", quality)), 0, 3)
+	quality = clampi(_quality_arg(int(cf.get_value("game", "quality", quality))), 0, 3)
 	cam_sens = float(cf.get_value("game", "cam_sens", cam_sens))
 	invert_y = bool(cf.get_value("game", "invert_y", invert_y))
 	controls_size = int(cf.get_value("game", "controls_size", controls_size))

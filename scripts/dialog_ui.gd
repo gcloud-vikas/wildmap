@@ -154,6 +154,11 @@ func _input(event: InputEvent) -> void:
 				_dragged = true
 			queue_redraw()
 		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		# Computers: the mouse wheel / touchpad scrolls the list a row at a time.
+		scroll = clampi(scroll + (1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, _max_scroll)
+		queue_redraw()
+		get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE and not big_title:
 		close()
 
@@ -286,7 +291,7 @@ func _draw() -> void:
 		y += rh
 		shown += 1
 	if scroll > 0 or scroll + shown < rows.size():
-		_text(Vector2(px, size.y - 30 * s), "swipe up/down for more", 13, Color(1, 1, 1, 0.45))
+		_text(Vector2(px, size.y - 30 * s), ("scroll or drag for more" if not OS.has_feature("mobile") else "swipe up/down for more"), 13, Color(1, 1, 1, 0.45))
 
 
 func _row_h(r: Dictionary, pw: float) -> float:

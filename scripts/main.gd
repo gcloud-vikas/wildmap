@@ -68,7 +68,36 @@ var _autosave_t := 0.0
 var _spawned_cars: Array = []
 
 
+var _ld = null      # the loading screen while the world is built (players only)
+
+
+func _wants_loading_screen() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("--"):
+			return false      # tests, tools and picture runs start in one go
+	return true
+
+
+# Shows how far along the build is and lets one frame draw (players only).
+func _load_step(p: float, what: String) -> void:
+	if _ld == null:
+		return
+	_ld.step(p, what)
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
 func _ready() -> void:
+	# A real loading screen for players: the world is built in steps with a
+	# frame drawn between them, so the bar moves. Tests and tools build it in
+	# one go as before (no loading screen, nothing waits).
+	if _wants_loading_screen():
+		_ld = preload("res://scripts/loading_screen.gd").new()
+		add_child(_ld)
+		process_mode = Node.PROCESS_MODE_DISABLED      # nothing runs until it's all built
+	await _load_step(0.02, "Building the city")
 	sky = preload("res://scripts/sky_weather.gd").new()
 	sky.main = self
 	add_child(sky)
@@ -87,6 +116,7 @@ func _ready() -> void:
 	add_child(world)
 	world.generate()
 	sky._apply()
+	await _load_step(0.12, "Shaping the island")
 
 	terrain = preload("res://scripts/terrain.gd").new()
 	terrain.name = "Terrain"
@@ -94,6 +124,7 @@ func _ready() -> void:
 	terrain.city_half = world.city_half()
 	add_child(terrain)
 	terrain.setup()
+	await _load_step(0.38, "Parking the cars")
 	water = preload("res://scripts/water.gd").new()
 	add_child(water)
 	collection = preload("res://scripts/collection.gd").new()
@@ -245,6 +276,11 @@ func _ready() -> void:
 	menu.main = self
 	menu.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(menu)
+	if _ld != null:
+		# (built but held still until the loading is done)
+		menu.process_mode = Node.PROCESS_MODE_DISABLED
+		layer.process_mode = Node.PROCESS_MODE_DISABLED
+	await _load_step(0.45, "Opening the shops")
 
 	player.global_position = world.spawn_point
 	cam_rig.set_target(player)
@@ -254,7 +290,9 @@ func _ready() -> void:
 	nav.setup()
 	boards.setup()
 	interiors.setup()
+	await _load_step(0.5, "Moving people in")
 	life.setup()
+	await _load_step(0.82, "Writing the stories")
 	life.add_boards()
 	places.setup()
 	people.setup()
@@ -275,9 +313,17 @@ func _ready() -> void:
 	settings.apply()
 	# Pre-built terrain (made at export time by tools/bake_world): checked against
 	# the generator now that every system has added its flat pads.
+	await _load_step(0.92, "Planting the trees")
 	if not "--no-bake" in OS.get_cmdline_user_args():
 		terrain.load_baked()
+	await _load_step(0.97, "Waking everyone up")
 	npcs.prewarm(player.global_position)
+	if _ld != null:
+		menu.process_mode = Node.PROCESS_MODE_ALWAYS
+		layer.process_mode = Node.PROCESS_MODE_ALWAYS
+		process_mode = Node.PROCESS_MODE_INHERIT
+		_ld.finish()
+		_ld = null
 
 	var args := OS.get_cmdline_user_args()
 	var testing := false

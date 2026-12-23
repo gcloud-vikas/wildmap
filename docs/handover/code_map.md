@@ -67,7 +67,7 @@ Crash diagnostics. Logs to user://logs (file logging is on for phones too), writ
 
 Functions: `_ready`, `_set_flag`, `_notification`, `log_event`, `_process`, `_android_ctx`, `read_exit_reasons`, `_tombstone`, `_decode_tombstone`, `_pb`, `_varint`, `used_mb`, `heartbeat`, `report`, `copy_report`
 
-### scripts/dialog_ui.gd (305 lines)
+### scripts/dialog_ui.gd (310 lines)
 A simple touch dialog: a title, an optional message and a list of buttons. Used by the main menu, pause menu, settings, shops, homes and jobs. open(title, rows, message := "", on_close := Callable()) rows: [{label, sub, call: Callable, enabled := true, value := ""}]
 
 Functions: `_ready`, `_s`, `open`, `close`, `_stop_voice`, `_back_home`, `_wrap`, `refresh`, `_input`, `_visible_rows`, `_process`, `_draw`, `_row_h`, `scroll_to_end`, `_text`
@@ -127,15 +127,20 @@ Night lighting: street lamp heads glow everywhere (one MultiMesh for the whole i
 
 Functions: `setup`, `_process`
 
+### scripts/loading_screen.gd (101 lines)
+The loading screen: the same picture as the boot splash (branding/splash.png, shown whole and centred on the splash colour, like Godot's boot splash), with a real progress bar and what's being built under it. main.gd builds the world step by step and calls step() between the steps, so the bar moves for real.
+
+Functions: `_ready`, `_pic_rect`, `step`, `finish`, `_process`, `_on_draw`
+
 ### scripts/logo.gd (55 lines)
 The real brand logos as flat pictures, so they look exactly like the artwork everywhere in the game (billboards, signs, posters). Never redraw a logo with boxes or text: use these. VI     branding/vi_games_logo.png  white "VI [dice] Games" (tools/branding/vi_logo.py) VI_C   branding/copyright.png      white "(c) VI [dice] Games" (tools/branding/mark.py) UN     branding/un_logo.png        Untitled Needleworks patch + wordmark (Vikas's artwork)
 
 Functions: `material`, `quad`
 
-### scripts/main.gd (879 lines)
+### scripts/main.gd (925 lines)
 Wildmap entry point. Builds the world, player, people, camera, controls, phone, sky and saves, and runs cheats.
 
-Functions: `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `_new_game_profile`, `_new_game_look`, `preview_avatar`, `_hide_between`, `_unhide_between`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`, `_on_back`
+Functions: `_wants_loading_screen`, `_load_step`, `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `_new_game_profile`, `_new_game_look`, `preview_avatar`, `_hide_between`, `_unhide_between`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`, `_on_back`
 
 ### scripts/menu.gd (216 lines)
 Home screen (over a slow camera flight around the city) and the pause menu.
@@ -237,10 +242,10 @@ The scene library: every short "video" besides the hand-built ones in cutscene.g
 
 Functions: `choice_scene`, `scene_for`
 
-### scripts/settings.gd (212 lines)
+### scripts/settings.gd (223 lines)
 Player settings, stored in user://settings.cfg (separate from the two save files).
 
-Functions: `shape_for`, `default_quality`, `early_shape`, `load_settings`, `save_settings`, `apply`, `rows`, `_changed`
+Functions: `shape_for`, `default_quality`, `_quality_arg`, `early_shape`, `load_settings`, `save_settings`, `apply`, `rows`, `_changed`
 
 ### scripts/signs.gd (27 lines)
 Readable 3D name signs (shops, buildings, villages). The text faces +Z of the node, so give it a basis whose Z axis points out from the wall.
@@ -287,10 +292,10 @@ Road traffic: cars, taxis, vans, buses, trucks and bikes driving the city street
 
 Functions: `setup`, `_node`, `_link`, `clear_all`, `_in_city`, `_spawn`, `_dir`, `_right`, `_seg_len`, `_lane_point`, `_corner_r`, `_pick_next`, `_start_turn`, `_bez`, `_advance`, `_place`, `_blocked`, `_physics_process`, `lift_candidate`, `ask_lift`, `_update_lift`, `end_lift`, `_opposite_clear`, `_cleanup_abandoned`, `_drop_rider`, `_check_crash`, `release`, `info_for`, `carjack`
 
-### scripts/tutorial.gd (147 lines)
+### scripts/tutorial.gd (167 lines)
 First-time tutorial: a short card at the top of the screen, one tip at a time, that moves on by itself when you've done the thing (walk, look, run and jump, get in a car, drive, open the phone, missions, the map, money). Skippable; can be replayed from Settings. Done state is kept in story.flags.
 
-Functions: `_ready`, `active`, `start`, `finish`, `note`, `_enter`, `_process`
+Functions: `_text`, `_ready`, `active`, `start`, `finish`, `note`, `_enter`, `_process`
 
 ### scripts/vix.gd (33 lines)
 Vix, Wildmap's money (VI6 Games). The coin: gold with six pips set in a V (the V and the six of the VI6 Games die). Drawn, not a font glyph, so it shows the same on every phone and computer. Amounts in text are written "250 vix".
@@ -613,8 +618,8 @@ Stress test: travel all over the island, drive, fight, day and night, for a few 
 
 ### tests/spawn_cost.gd (58 lines)
 
-### tests/splash_scene.gd (62 lines)
-Stages a bright street scene and renders it for the splash screen background.
+### tests/splash_scene.gd (66 lines)
+Stages a bright street scene and renders it for the splash screen background. Render with today's look: --splash-scene --quality=2 at 1920x1080 (rendered), then tools/branding/make2.py composes branding/splash.png from /tmp/splash_bg.png.
 
 ### tests/store_check.gd (42 lines)
 Needleworks store: shopkeeper and mannequins facing, close-ups of the clothes.

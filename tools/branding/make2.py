@@ -130,32 +130,24 @@ def make_splash(logo, out):
     lw = 1080
     lg = logo.resize((lw, int(lw * logo.height / logo.width)), Image.NEAREST)
     bg.alpha_composite(lg, (50, 40))
-    # Darken the bottom a little so the loading bar and copyright stay readable.
+    # Darken the bottom a little so the loading bar (drawn live by the game,
+    # scripts/loading_screen.gd) and the copyright stay readable. No bar is
+    # painted here: a painted bar never moves.
     shade = Image.new("RGBA", bg.size, (0, 0, 0, 0))
     sd = ImageDraw.Draw(shade)
     for y in range(760, 1080):
         sd.line([(0, y), (1920, y)], fill=(5, 10, 20, int(150 * (y - 760) / 320)))
     bg.alpha_composite(shade)
-    d = ImageDraw.Draw(bg)
-    font = ImageFont.truetype("/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf", 40)
-    tw = d.textlength("LOADING...", font=font)
-    d.text(((1920 - tw) / 2 + 3, 843), "LOADING...", font=font, fill=(27, 35, 64))
-    d.text(((1920 - tw) / 2, 840), "LOADING...", font=font, fill=(255, 255, 255))
-    x0, y0, x1, y1 = 610, 900, 1310, 944
-    d.rectangle([x0 - 6, y0 - 6, x1 + 6, y1 + 6], fill=(27, 35, 64))
-    d.rectangle([x0, y0, x1, y1], fill=(60, 70, 90))
-    seg = 22
-    for k in range(int((x1 - x0) / seg * 0.65)):
-        d.rectangle([x0 + 4 + k * seg, y0 + 5, x0 + k * seg + seg - 2, y1 - 5], fill=(110, 220, 90))
-        d.rectangle([x0 + 4 + k * seg, y0 + 5, x0 + k * seg + seg - 2, y0 + 12], fill=(170, 245, 140))
     mark = Image.open("copyright.png").convert("RGBA")
     mw = 380
     mark = mark.resize((mw, int(mw * mark.height / mark.width)), Image.LANCZOS)
     bg.alpha_composite(mark, ((1920 - mw) // 2, 1000))
     bg.convert("RGB").save(out + ".png")
 
+import sys
 for pal in ["rainbow"]:
     logo = make_logo(pal, "OPEN WORLD  ·  CITY LIFE", f"logo_{pal}")
-    make_icon(pal, f"icon_{pal}")
+    if "--splash-only" not in sys.argv:
+        make_icon(pal, f"icon_{pal}")
     make_splash(logo, f"splash_{pal}")
 print("ok")

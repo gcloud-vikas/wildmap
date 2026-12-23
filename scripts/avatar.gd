@@ -596,7 +596,7 @@ func _show(title: String) -> void:
 			_idx = _start_idx.duplicate()
 			_apply()
 			main.dialog.close()})
-	d.open(title, rows, "Tap a row to change it.", func(): main.preview_avatar(false))
+	d.open(title, rows, "Tap a row to change it." if OS.has_feature("mobile") else "Click a row to change it.", func(): main.preview_avatar(false))
 	main.preview_avatar(true)
 
 

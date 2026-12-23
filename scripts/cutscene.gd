@@ -133,7 +133,7 @@ func _ui() -> void:
 	_caption.add_theme_constant_override("outline_size", 8)
 	_layer.add_child(_caption)
 	var skip := Label.new()
-	skip.text = "tap to skip"
+	skip.text = "tap to skip" if OS.has_feature("mobile") else "click to skip"
 	skip.modulate = Color(1, 1, 1, 0.5)
 	skip.position = Vector2(vs.x - 150, vs.y * 0.92)
 	skip.add_theme_font_size_override("font_size", int(vs.y * 0.025))

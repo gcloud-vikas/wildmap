@@ -27,6 +27,26 @@ const STEPS := [
 	["money", "Money: part-time jobs (Jobs app), missions and selling. Spend it in shops and on homes. Have fun!"],
 ]
 
+# The same steps told for a computer (keyboard and mouse).
+const STEPS_PC := {
+	"walk": "Walk with W A S D (or the arrow keys). Walk a few steps.",
+	"look": "Hold the left mouse button and drag to look around.",
+	"jump": "Press SPACE to jump. Hold SHIFT while moving to sprint.",
+	"car": "Walk up to a car and press E to get in.",
+	"drive": "Drive! W and S for gas and brake, A and D to steer. Get some speed up.",
+	"exit": "Press E again to get out of the car.",
+	"phone": "Press P (or TAB) to open your phone. Everything is an app.",
+	"missions": "Click the Missions app: new story missions arrive by message and call.",
+	"map": "Open the Map app and click anywhere to set a destination (the wheel zooms). Follow the GPS line.",
+}
+
+
+# What step i says on this device.
+func _text(i: int) -> String:
+	if not OS.has_feature("mobile") and STEPS_PC.has(STEPS[i][0]):
+		return STEPS_PC[STEPS[i][0]]
+	return STEPS[i][1]
+
 
 func _ready() -> void:
 	layer = 20
@@ -98,7 +118,7 @@ func _enter() -> void:
 		_start_pos = main.player.global_position
 		_yaw0 = main.cam_rig.yaw
 	_count.text = "TUTORIAL  %d / %d" % [step + 1, STEPS.size()]
-	_label.text = STEPS[step][1]
+	_label.text = _text(step)
 	_panel.visible = true
 
 
@@ -124,7 +144,7 @@ func _process(delta: float) -> void:
 			ok = p.is_driving()
 			if not ok and _t > 4.0 and not _seen.has("hint"):
 				_seen["hint"] = true
-				_label.text = STEPS[step][1] + " (Parked cars are by the park. Or wave at traffic for a lift.)"
+				_label.text = _text(step) + " (Parked cars are by the park. Or wave at traffic for a lift.)"
 		"drive":
 			ok = p.is_driving() and absf(p.vehicle.linear_velocity.length()) > 8.0
 		"exit":

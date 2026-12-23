@@ -33,9 +33,9 @@ func show_home() -> void:
 			show_home()})
 	rows.append({"label": "New game", "sub": "Create your character and start fresh", "call": _confirm_new})
 	rows.append({"label": "Load saved game", "sub": "Main save or backup", "call": _load_menu})
-	rows.append({"label": "Switch player", "sub": "Player %d of %d on this phone  ·  each has their own game" % [saves.slot, saves.SLOTS], "call": _players})
+	rows.append({"label": "Switch player", "sub": "Player %d of %d on this %s  ·  each has their own game" % [saves.slot, saves.SLOTS, "phone" if OS.has_feature("mobile") else "computer"], "call": _players})
 	rows.append({"label": "Settings", "call": func(): _settings(show_home)})
-	rows.append({"label": "Invite a friend", "sub": "Play together: phones close by, or on the same Wi-Fi", "call": _invite})
+	rows.append({"label": "Invite a friend", "sub": "Play together: phones close by, or on the same Wi-Fi" if OS.has_feature("mobile") else "Play together on the same Wi-Fi", "call": _invite})
 	rows.append({"label": "My collection", "sub": "%d / %d rare vehicles found" % [main.collection.found.size(), main.collection.RARE.size()], "call": _collection})
 	rows.append({"label": "About", "call": _about})
 	d.open("WILDMAP", rows, "", Callable())
@@ -69,7 +69,7 @@ func _players() -> void:
 	var d = main.dialog
 	d.big_title = false
 	d.transparent = false
-	d.open("Players on this phone", rows, "Each player has their own character, money, homes, friends and story.")
+	d.open("Players on this phone" if OS.has_feature("mobile") else "Players on this computer", rows, "Each player has their own character, money, homes, friends and story.")
 
 
 func _describe(info: Dictionary) -> String:

@@ -213,7 +213,7 @@ func open() -> void:
 		var m: Dictionary = list[i]
 		rows.append({"label": String(m.get("name", "")), "sub": "%d steps · reward %d vix%s" % [(m.blocks as Array).size(), int(m.get("reward", 0)), " · played" if S.is_done(mission_id(i)) else ""], "call": func(): _mission_menu(ii)})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
-	main.dialog.open("Mission Maker", rows, "Build missions from the game's own blocks: its places, people, vehicles, fights and scenes. Nothing new can be added. Saved on this phone only.")
+	main.dialog.open("Mission Maker", rows, "Build missions from the game's own blocks: its places, people, vehicles, fights and scenes. Nothing new can be added. Saved on this %s only." % ("phone" if OS.has_feature("mobile") else "computer"))
 
 
 func _mission_menu(i: int) -> void:

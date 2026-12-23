@@ -106,4 +106,6 @@
 - Desktop keys in touch_ui.gd; first-run quality on an exported desktop game is High (settings.default_quality).
 - Not yet run in CI: the first run will be the first desktop export.
 - Run the check scripts headless (`godot --headless --path . -- --tscript=NAME`): rendered in the sandbox they crawl at 1-2 fps. indoor_view_test needs pictures: run it rendered at 480x270.
+- Splash picture: `xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --resolution 1920x1080 -- --splash-scene --quality=2` (writes /tmp/splash_bg.png), then in a scratch folder with branding/copyright.png: `python3 tools/branding/make2.py --splash-only`; resize splash_rainbow.png to 1600x900 as branding/splash.png. The loading bar is drawn live (scripts/loading_screen.gd), never painted into the picture.
+- Computer builds locally (like CI): export templates from the Godot 4.5.1 .tpz into ~/.local/share/godot/export_templates/4.5.1.stable; in a copy of the project: `--tscript=bake_world` with `--no-bake`, then `--export-release "Linux" / "Windows Desktop" / "macOS"`. Play the Linux build under Xvfb; python-xlib (pip) can send clicks, keys, drags and wheel.
 

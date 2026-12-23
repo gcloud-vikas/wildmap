@@ -1,4 +1,6 @@
 # Stages a bright street scene and renders it for the splash screen background.
+# Render with today's look: --splash-scene --quality=2 at 1920x1080 (rendered),
+# then tools/branding/make2.py composes branding/splash.png from /tmp/splash_bg.png.
 extends Node
 
 const CAR = preload("res://scripts/car.gd")
@@ -44,6 +46,8 @@ func _process(_d: float) -> void:
 				if i == 3:
 					n.human.hold("dance1")
 		10:
+			# Out in the open on the pavement (not behind the street lamp).
+			p.global_position = b + Vector3(-4.6, 0.3, 6.2)
 			p.facing = -1.1
 			p.human.rotation.y = p.facing
 			p.emote("wave")

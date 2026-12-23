@@ -75,7 +75,7 @@ func _draw() -> void:
 		_center(_title, sz.y * 0.12, int(26 * s), Color(1, 1, 1, 0.5))
 	else:
 		_center("THE END", sz.y * 0.5, fs, Color.WHITE)
-	_center("tap to skip", sz.y * 0.95, int(16 * s), Color(1, 1, 1, 0.4))
+	_center("tap to skip" if OS.has_feature("mobile") else "click to skip", sz.y * 0.95, int(16 * s), Color(1, 1, 1, 0.4))
 
 
 func _center(text: String, y: float, fs: int, col: Color) -> void:

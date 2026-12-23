@@ -6,7 +6,8 @@ Last updated 2026-12-23 (late night).
 - Developer console: settings.gd dev_console now defaults Off and the switch is in hidden studio tools (phone Developer options title, 10 taps). Check dev_console.gd ENABLED_DEFAULT before public release.
 
 ## Waiting
-- **Next build (after 0.15.0): waiting for Vikas's "build".** Everything since 0.15.0 is in code and pushed (docs/releases/next.md): new bodies + Needleworks v2, inners, Stick-On Set, scene and people fixes, cuddle scene, desktop CI (Windows/Linux/macOS), the 2026-12-23 perfection pass. Then he tests on the phone and the desktop zips from the CI release.
+- **0.16.0 (1600) set up 2026-12-23: Vikas runs Actions -> Build Wildmap (android_desktop), then tests on his phone and laptop.** Release notes docs/releases/v0.16.0.md.
+- (Before:) **Next build (after 0.15.0): waiting for Vikas's "build".** Everything since 0.15.0 is in code and pushed (docs/releases/next.md): new bodies + Needleworks v2, inners, Stick-On Set, scene and people fixes, cuddle scene, desktop CI (Windows/Linux/macOS), the 2026-12-23 perfection pass. Then he tests on the phone and the desktop zips from the CI release.
 - **Just finished (2026-12-23 late night):** every check script run and passing; faults fixed (mission spots under road surfaces, Ink Studio bare skin on Medium+, auto drive lane + braking, scene framings). Ready to ask Vikas for "build".
 - **Earlier (2026-12-23 evening):** money is Vix (coin, all prices, Sam's line on arrival).
 - **Earlier (2026-12-23 evening):** sitting poses (legs in the ground) fixed and measured; seats 0.45 m.
