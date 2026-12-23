@@ -92,10 +92,10 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (3474 lines)
+### scripts/humanoid.gd (3623 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
-Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_hat_shell`, `_hat_fill`, `_hat_r`, `_hat_dir`, `_hat_band`, `_hat_crown`, `_hat_sheet`, `_real_hat`, `_hat_crown_band`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_snap_details`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
+Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_hat_shell`, `_hat_fill`, `_hat_r`, `_hat_dir`, `_hat_band`, `_hat_crown`, `_hat_sheet`, `_real_hat`, `_hat_crown_band`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_snap_details`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_bary`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
 
 ### scripts/interiors.gd (1518 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.

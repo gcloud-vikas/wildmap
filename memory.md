@@ -1076,3 +1076,13 @@ Vikas said "include all these" for the 10-point list. Code done:
 - Laptop test (sandbox, exported like CI: bake_world then --export-release Linux / Windows Desktop / macOS: all three export, the Linux build was run and played with mouse and keys): splash -> live bar -> menu -> new game -> character -> intro -> walking with WASD. Fixed for computers on the way: the mouse wheel didn't scroll dialog lists (dialog_ui.gd), wording "phone" -> "computer" (menu players/invite, Mission Maker), "Click a row", "scroll or drag for more", "click to skip" (cutscene, movie), tutorial gives the keyboard and mouse controls (tutorial.gd STEPS_PC).
 - Suite 331/331.
 
+## 2026-12-24 00:xx: "why face is so horrifing" (creator screenshot) - faces rebuilt (not built yet)
+- Causes found on the real (MakeHuman) heads:
+  1. The head's skin-coloured box wrap was treated as cloth (paint id >= 6), so the face got the raised cloth copy: a skin "mask" floating a few mm in front of the face (torn slivers, hid everything drawn on the face). Fix: _body maps any wrap whose colour equals the skin to id 0 (skin); the skey includes that flag. Also stops bare arms/shoulders getting a lifted copy.
+  2. Lips were placed ey - 0.093 (on the chin). Measured on each body: mouth line is 0.076 (m), 0.069 (f), 0.083 (k) below the eyes (humanoid MOUTH_BELOW). Lips now an oval round that line (LIP_HI 0.009, LIP_LO 0.010, half-width 0.025); natural lip colour is the skin a little rosier/darker (no fixed maroon).
+  3. Flat shading on the dense face gave dark spikes: head skin faces now use smooth vertex normals (welded by position; split pieces interpolate by barycentric _bary).
+  4. The decimated body's eyelids close over the eyeballs: eyes are now drawn on the face surface (white almond, iris in eye colour clipped by the lids, a shine, lash line in hair colour) as flat layers just in front of the skin's front-most point (found by ray against the eye-area skin triangles, both windings). Mesh eyeball faces (region 1) are skin. Eyebrows in hair colour (fuller for men, finer and arched for women), two-sided.
+  - GDScript gotcha (again): a lambda gets its own copy of a PackedArray: collect in a plain Array (eye_tris) and append after.
+- Build time per new person about the same. Suite 331/331.
+- Release notes: v0.16.0.md has the face line; v0.16.1.md is the same notes under 0.16.1 in case Vikas already ran 0.16.0 (then run the workflow with version name 0.16.1).
+

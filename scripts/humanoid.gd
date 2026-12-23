@@ -222,9 +222,12 @@ static func f_torso_y(yb: float) -> float:
 # body's own hair, "buzz" = hair-coloured scalp only.
 const HAIR_MESH := ["", "F2", "buzz", "F4", "F4", "M3", "buzz", "F1", "F1", "M1",
 	"M3", "F2", "F2", "F2", "F3", "M2", "M4", "F2", "M1"]
-const LIP_LO := 0.011
-const LIP_HI := 0.004
-const LIP_W := 0.03
+const LIP_LO := 0.010      # lower lip, below the line where the lips meet
+const LIP_HI := 0.009      # upper lip, above it
+const LIP_W := 0.025       # half the mouth's width
+# Where the lips meet, below the eyes, measured on each body's own face
+# (MakeHuman man, woman, child): the old fixed 0.093 put the lips on the chin.
+const MOUTH_BELOW := {"m": 0.076, "f": 0.069, "k": 0.083}
 const UP_OF := {"th": "torso", "sh": "th", "ft": "sh", "la": "ua"}
 const DOWN_OF := {"th": "sh", "sh": "ft"}
 const DEF_BOX := {
@@ -812,9 +815,16 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	var skey_parts: Array = [sex, bald, bare_shoulders, beard, hmesh, _cull, snappedf(_bump, 0.01)]
 	for i in wraps.size():
 		var w: Array = wraps[i]
-		pal.append(w[3])
-		w.append(pal.size() - 1)
-		skey_parts.append([w[0], w[1].snapped(Vector3.ONE * 0.001), w[2].snapped(Vector3.ONE * 0.001)])
+		# A skin-coloured box (the box head, hands, bare arms) is skin, not cloth:
+		# as cloth it got the raised cloth copy, a "mask" floating in front of
+		# the face that looked torn and hid the eyes and lips under it.
+		var is_skin: bool = (w[3] as Color).is_equal_approx(skin)
+		if is_skin:
+			w.append(0)
+		else:
+			pal.append(w[3])
+			w.append(pal.size() - 1)
+		skey_parts.append([w[0], w[1].snapped(Vector3.ONE * 0.001), w[2].snapped(Vector3.ONE * 0.001), is_skin])
 	var print_ids: Array = []
 	for pr in prints:
 		pal.append(pr[3])
@@ -960,7 +970,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	cuts["head"] = [neck_y - gr["head"].y]
 	# Facial hair, painted on the real face (heights from its eyes).
 	var ey: float = bd.get("eye_y", 0.1)
-	var mouth: float = ey - 0.093
+	var mouth: float = ey - float(MOUTH_BELOW.get(sex, 0.076))
 	if beard > 0:
 		cuts["head"].append_array([ey - 0.062, ey - 0.075, mouth + 0.008, mouth + 0.03, mouth - 0.005])
 	cuts["head"].append_array([mouth - LIP_LO, mouth + LIP_HI])
@@ -1020,6 +1030,24 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 	var cull := {}
 	for ct in _cull:
 		cull[ct] = true
+	# Smooth shading for the face: its many small, steep triangles each caught
+	# the light their own way when flat-shaded (dark spikes round the eyes,
+	# nose and mouth: a torn look). Vertex normals, welded by position.
+	var head_i: int = names.find("head")
+	var VN := PackedVector3Array()
+	VN.resize(pts.size())
+	var acc := {}
+	for t in range(0, ii.size(), 3):
+		var fa := pts[ii[t]]
+		var fb := pts[ii[t + 2]]
+		var fc := pts[ii[t + 1]]
+		var fn := (fb - fa).cross(fc - fa) * -1.0
+		for q in 3:
+			var kq := Vector3i((pts[ii[t + q]] * 4000.0).round())
+			acc[kq] = (acc.get(kq, Vector3.ZERO) as Vector3) + fn
+	for i in pts.size():
+		var sn: Vector3 = acc.get(Vector3i((pts[i] * 4000.0).round()), Vector3.ZERO)
+		VN[i] = sn.normalized() if sn.length_squared() > 1e-16 else Vector3.UP
 	for t in range(0, ii.size(), 3):
 		var region: int = rg[t / 3] if rg.size() > t / 3 else 0
 		if region == 2 and not own_hair:
@@ -1159,7 +1187,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 				if inside and sw_trim >= 0 and _swim_f(sw, ctr, swz, true) > 0.0:
 					lin = sw_trim
 			elif region == 1:
-				lin = 1      # the iris is a small disc on top (below)
+				lin = 0      # the mesh eyeball, under the lids: skin (the eye is drawn on top, below)
 			elif region == 2:
 				lin = 2
 			else:
@@ -1192,16 +1220,19 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 								lin = 2
 				if pb == "head" and nrm.z < -0.3:
 					var ly: float = ctr.y - gr["head"].y
-					if ly > mouth - LIP_LO and ly < mouth + LIP_HI and absf(ctr.x) < LIP_W:
+					# lips: an oval round the line where they meet, not a bar
+					var lh: float = LIP_HI if ly > mouth else LIP_LO
+					if pow(ctr.x / LIP_W, 2.0) + pow((ly - mouth) / lh, 2.0) < 1.0:
 						lin = 5      # lips
 				for rc in mine:
 					if ctr.x > rc[0] and ctr.x < rc[1] and ctr.y > rc[2] and ctr.y < rc[3]:
 						lin = rc[5]
+			var smooth: bool = region == 0 and own == head_i and lin != 2
 			if plain:
 				for v in pc:
 					var vi: int = v[1]
 					OV.append(v[0])
-					ON.append(nrm)
+					ON.append(VN[vi] if smooth else nrm)
 					OS_.append(lin)
 					for q in 4:
 						OB.append(jj[vi * 4 + q])
@@ -1210,7 +1241,11 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 			for k in range(1, pc.size() - 1):
 				for v in [pc[0], pc[k], pc[k + 1]]:
 					OV.append(v[0])
-					ON.append(nrm)
+					if smooth:
+						var bw := _bary(v[0], a, b2, c2)
+						ON.append((VN[i0] * bw.x + VN[i1] * bw.y + VN[i2] * bw.z).normalized())
+					else:
+						ON.append(nrm)
 					OS_.append(lin)
 					var wd: Dictionary = v[1]
 					var keys := wd.keys()
@@ -1225,21 +1260,115 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 						else:
 							OB.append(0)
 							OW.append(0.0)
-	# Irises: a small dark disc on the front of each eye.
+	# Eyes, drawn on the face: the simplified body's eyelids close over its
+	# eyeballs, so the eye is a white almond on the skin with a coloured iris, a
+	# small shine and a dark lash line along the top, each following the face's
+	# own curve (a hair's breadth out from the skin).
 	var hi: int = names.find("head")
+	# Skin triangles round the eyes, to find the face's real surface there (the
+	# mesh's points are too far apart to just take the nearest one).
+	var eye_skin: Array = []
+	for t in range(0, ii.size(), 3):
+		if rg.size() > t / 3 and rg[t / 3] != 0:
+			continue
+		var ta := pts[ii[t]]
+		var tb := pts[ii[t + 1]]
+		var tc := pts[ii[t + 2]]
+		var cc := (ta + tb + tc) / 3.0
+		if cc.z < 0.0 and (Vector2(cc.x - eye_l.x, cc.y - eye_l.y).length() < 0.035 or Vector2(cc.x - eye_r.x, cc.y - eye_r.y).length() < 0.035):
+			eye_skin.append([ta, tb, tc])
+	var skin_z := func(x: float, y: float, fallback: float) -> float:
+		var zb := INF
+		var from := Vector3(x, y, -1.0)
+		for tr in eye_skin:
+			var rh = Geometry3D.ray_intersects_triangle(from, Vector3(0, 0, 1), tr[0], tr[1], tr[2])
+			if rh == null:      # (it only counts a triangle seen from its front)
+				rh = Geometry3D.ray_intersects_triangle(from, Vector3(0, 0, 1), tr[0], tr[2], tr[1])
+			if rh != null:
+				zb = minf(zb, (rh as Vector3).z)
+		return zb if zb < INF else fallback
+	# (collected in a plain Array: a lambda gets its own copy of packed arrays)
+	var eye_tris: Array = []
+	var emit := func(p0: Vector3, p1: Vector3, p2: Vector3, col: int) -> void:
+		eye_tris.append([p0, p1, p2, col])
+	var ew := 0.0135 if sex != "k" else 0.0125
+	var eh := 0.0052 if sex != "k" else 0.0058
 	for ec in [eye_l, eye_r]:
-		var c0: Vector3 = ec + Vector3(0, 0, -0.0015)
-		for k in 10:
-			var a0 := TAU * k / 10.0
-			var a1 := TAU * (k + 1) / 10.0
-			var p0 := c0 + Vector3(cos(a0), sin(a0), 0) * 0.0115
-			var p1 := c0 + Vector3(cos(a1), sin(a1), 0) * 0.0115
-			for v in [c0, p0, p1]:
-				OV.append(v)
-				ON.append(Vector3(0, 0, -1))
-				OS_.append(3)
-				OB.append_array([hi, 0, 0, 0])
-				OW.append_array([1.0, 0.0, 0.0, 0.0])
+		var side: float = signf(ec.x)
+		var cz: float = skin_z.call(ec.x, ec.y, ec.z)
+		var n := 16
+		var rim: Array = []
+		var zf: float = cz
+		for k in n:
+			var an := TAU * k / n
+			var sy := sin(an)
+			# almond: rounder on top, flatter below, outer corner a touch higher
+			var x: float = ec.x + cos(an) * ew
+			var y: float = ec.y + sy * eh * (1.0 if sy > 0.0 else 0.75) + (cos(an) * side) * 0.0012
+			rim.append(Vector2(x, y))
+			zf = minf(zf, skin_z.call(x, y, cz))
+		# Flat layers just in front of the skin's front-most point there: white,
+		# then the iris, the shine and the lash line on top of it.
+		var zw := zf - 0.0007
+		var cen := Vector3(ec.x, ec.y, zw)
+		for k in n:
+			var r0: Vector2 = rim[k]
+			var r1: Vector2 = rim[(k + 1) % n]
+			emit.call(cen, Vector3(r0.x, r0.y, zw), Vector3(r1.x, r1.y, zw), 1)      # white
+		var ir := 0.0047 if sex != "k" else 0.0052
+		var ic := Vector3(ec.x, ec.y - 0.0007, zw - 0.0006)      # a little under the upper lid
+		for k in 14:
+			var a0 := TAU * k / 14.0
+			var a1 := TAU * (k + 1) / 14.0
+			# clipped to the almond's height so the iris sits inside the lids
+			var q0 := ic + Vector3(cos(a0) * ir, clampf(sin(a0) * ir, -eh * 0.62, eh * 0.78), 0)
+			var q1 := ic + Vector3(cos(a1) * ir, clampf(sin(a1) * ir, -eh * 0.62, eh * 0.78), 0)
+			emit.call(ic, q0, q1, 3)                                  # iris
+		var sh := ic + Vector3(0.0017 * side * -1.0 + 0.0, 0.0017, -0.0005)
+		for k in 6:
+			var a0 := TAU * k / 6.0
+			var a1 := TAU * (k + 1) / 6.0
+			emit.call(sh, sh + Vector3(cos(a0), sin(a0), 0) * 0.0011, sh + Vector3(cos(a1), sin(a1), 0) * 0.0011, 1)   # shine
+		# lash line along the upper lid (hair colour), thicker at the outer corner
+		var zl := zw - 0.0012
+		for k in range(0, n / 2):
+			var r0: Vector2 = rim[k]
+			var r1: Vector2 = rim[k + 1]
+			var t0 := 0.0009 + 0.0010 * clampf((r0.x - ec.x) * side / ew, 0.0, 1.0)
+			var t1 := 0.0009 + 0.0010 * clampf((r1.x - ec.x) * side / ew, 0.0, 1.0)
+			var b0 := Vector3(r0.x, r0.y - 0.0003, zl)
+			var b1 := Vector3(r1.x, r1.y - 0.0003, zl)
+			emit.call(b0, b0 + Vector3(0, t0, 0), b1 + Vector3(0, t1, 0), 2)
+			emit.call(b0, b1 + Vector3(0, t1, 0), b1, 2)
+	# Eyebrows (hair colour) above each eye, following the brow's own curve:
+	# fuller and straighter for men, finer and more arched for women.
+	var bt := 0.0046 if sex == "m" else (0.0030 if sex == "f" else 0.0034)
+	var arch := 0.0020 if sex == "m" else 0.0036
+	for ec in [eye_l, eye_r]:
+		var side: float = signf(ec.x)
+		var pts_b: Array = []
+		for k in 9:
+			var u := k / 8.0                           # 0 inner end .. 1 outer end
+			var x: float = ec.x + side * (-ew * 0.95 + u * ew * 2.05)
+			var y: float = ec.y + eh + 0.0062 + sin(u * PI * 0.85) * arch - u * 0.0008
+			var th: float = bt * (1.0 - 0.45 * u)       # thinning towards the tail
+			var zb: float = skin_z.call(x, y + th * 0.5, ec.z) - 0.0009
+			pts_b.append([Vector3(x, y, zb), Vector3(x, y + th, zb)])
+		for k in 8:
+			var a0: Array = pts_b[k]
+			var a1: Array = pts_b[k + 1]
+			# (two-sided: the strip runs the other way on the other eye)
+			emit.call(a0[0], a0[1], a1[1], 2)
+			emit.call(a0[0], a1[1], a1[0], 2)
+			emit.call(a0[0], a1[1], a0[1], 2)
+			emit.call(a0[0], a1[0], a1[1], 2)
+	for et in eye_tris:
+		for v in [et[0], et[1], et[2]]:      # (wound to face forward, out of the face)
+			OV.append(v)
+			ON.append(Vector3(0, 0.15, -1).normalized())
+			OS_.append(int(et[3]))
+			OB.append_array([hi, 0, 0, 0])
+			OW.append_array([1.0, 0.0, 0.0, 0.0])
 	# A styled haircut: its own mesh on the head (the body's hair is left out).
 	if not bald and hmesh != "" and hmesh != "buzz" and D.has("hair") and D.hair[sex].has(hmesh):
 		var hm: Dictionary = D.hair[sex][hmesh]
@@ -1639,6 +1768,24 @@ static func _split_y(poly: Array, y: float) -> Array:
 # Colour of the body at a point owned by a bone. Past the top of a limb's bands the
 # colour comes from the bone above (the top of the thigh wears the shorts, not bare
 # skin); below the hips' bands from the thigh on that side.
+# Barycentric weights of p in the triangle a, b, c.
+static func _bary(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var v0 := b - a
+	var v1 := c - a
+	var v2 := p - a
+	var d00 := v0.dot(v0)
+	var d01 := v0.dot(v1)
+	var d11 := v1.dot(v1)
+	var d20 := v2.dot(v0)
+	var d21 := v2.dot(v1)
+	var den := d00 * d11 - d01 * d01
+	if absf(den) < 1e-14:
+		return Vector3(1, 0, 0)
+	var v := (d11 * d20 - d01 * d21) / den
+	var w := (d00 * d21 - d01 * d20) / den
+	return Vector3(1.0 - v - w, v, w)
+
+
 static func _paint_at(by_bone: Dictionary, bname: String, at: Vector3, skin: Color, gr: Dictionary, sex := "m") -> int:
 	var list: Array = by_bone.get(bname, [])
 	var loc: Vector3 = at - gr[bname]
@@ -2061,7 +2208,9 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 	var glasses: int = look.get("glasses", 0)      # 0 none, 1 sunglasses, 2 glasses
 	var shoe: int = look.get("shoe", 0)            # 0 sneakers, 1 boots, 2 sandals, 3 heels, 4 formal
 	var acc: Dictionary = look.get("acc", {})      # earrings, necklace, watch, backpack, scarf, gloves, tattoo
-	var lips: Color = look.get("lips", Color("b0414a") if female else Color("8a4a3a"))
+	# Natural lips: the skin's own colour, a little rosier and darker (a fixed
+	# maroon looked like a gash on light skin and vanished on dark skin).
+	var lips: Color = look.get("lips", skin.lerp(Color("c4545c") if female else Color("a85a52"), 0.42 if female else 0.3).darkened(0.12))
 	var eyes: Color = look.get("eyes", Color("1a1a1a"))
 	var puffy := top in [11]
 	var hw_bikini := top == 30
