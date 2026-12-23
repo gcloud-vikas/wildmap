@@ -10,6 +10,9 @@
   proceed until he says.
 - **No APK build, export, signing or delivery until Vikas says so.** He said "do not build app until i say" and
   "no new build yet" (2026-12-15/16). Code, tests, commits and pushes carry on as normal.
+- **Errors are fixed, never reported as "known" (Vikas, 2026-12-23):** any bug, glitch or flaky test found is fixed in
+  the same pass without asking ("you ask me only when new change to be done, not for error fixing, you have free
+  hand"). Ask him only about new features or changes to how the game should be. Building still waits for "build".
 - When he does say build:
   - bump the version (`major*10000 + minor*100 + patch` = versionCode);
   - export, sign with **his** key (alias `wildmap`) and send him the APK;
