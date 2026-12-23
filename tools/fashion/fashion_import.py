@@ -134,6 +134,32 @@ def masks(img, bare, slot, drop_grey=False):
         m &= np.broadcast_to(yy > 1.6, m.shape)
     m[:70] = False
     m[1272:] = False
+    if pale:
+        # keep the white piece's own folds (filled above) but only inside its own
+        # outline as the ordinary rule sees it: not light arm edges beside it
+        m0 = masks_v2(img, tmpl, slot, drop_grey, light_body, False)
+        region = ndimage.binary_fill_holes(ndimage.binary_closing(m0, structure=np.ones((31, 31))))
+        m &= region
+        # its grey-shaded side panels can read as body on one side only (next to a
+        # label, say): the front and back are symmetric, so each half also takes
+        # the mirror of the other half's outline
+        for vw in ("front", "back"):
+            c = VIEW_X[vw]
+            sub = m[:, c - 240:c + 241]
+            m[:, c - 240:c + 241] = sub | (sub[:, ::-1] & ~bg[:, c - 240:c + 241])
+            # then out to its drawn outline: the grey side panels up to the dark
+            # line that separates the piece from the arm
+            for y_ in range(H):
+                xs_ = np.nonzero(m[y_, c - 240:c + 241])[0]
+                if len(xs_) < 2:
+                    continue
+                for x_start, step in ((c - 240 + xs_[0], -1), (c - 240 + xs_[-1], 1)):
+                    x_ = x_start + step
+                    for _ in range(28):
+                        if bg[y_, x_] or lum[y_, x_] < 105 or (tbody[y_, x_] and diff[y_, x_] < 30):
+                            break
+                        m[y_, x_] = True
+                        x_ += step
     return m
 
 
@@ -165,6 +191,10 @@ def masks_v2(img, tmpl, slot, drop_grey=False, light_body=False, pale=False):
     elif slot == "back":
         body = cb & tbody & (diff < 60)
         body |= ndimage.binary_dilation(tbody, iterations=4) & ~ndimage.binary_erosion(tbody, iterations=4) & (diff < 140)
+    elif pale:
+        # a white piece: its blue-grey folds are much lighter than the grey body
+        # drawn under them, so only what matches the bare template there is body
+        body = cb & ((diff < 70) | ~tbody)
     else:
         body = cb & ((diff < 90) | ~tbody | ((lum > 95) & ((lum < 200) | (b - r >= 11))))
     if light_body:
@@ -199,9 +229,13 @@ def masks_v2(img, tmpl, slot, drop_grey=False, light_body=False, pale=False):
     holes = ndimage.binary_fill_holes(m) & ~m & (not jewel)
     lo = 150 if pale else 190      # white pieces have blue-grey folds
     m |= holes & (lum >= lo) & ~bg
+    if pale:
+        # a white piece's folds are lighter than the body: what it shuts in is
+        # cloth, except bare body seen through an opening (a V neck)
+        m |= holes & ~bg & ~(cb & tbody & (diff < 45))
     # (and thin pale folds reaching its edge)
     if not jewel:
-        m |= ndimage.binary_closing(m, structure=np.ones((15, 15))) & ~m & (lum >= lo - 2) & ~bg
+        m |= ndimage.binary_closing(m, structure=np.ones((15, 15))) & ~m & (lum >= lo - 2) & ~bg & ~(pale & cb & tbody & (diff < 45))
     lab, n = ndimage.label(m)
     if n:
         sizes = ndimage.sum(m, lab, range(1, n + 1))
@@ -249,6 +283,32 @@ def masks_v2(img, tmpl, slot, drop_grey=False, light_body=False, pale=False):
                 m[:, x0_:x0_ + 500] = sub & np.isin(lab_, np.where(sz_ >= 0.2 * sz_.max())[0] + 1)
     m[:70] = False
     m[1272:] = False
+    if pale:
+        # keep the white piece's own folds (filled above) but only inside its own
+        # outline as the ordinary rule sees it: not light arm edges beside it
+        m0 = masks_v2(img, tmpl, slot, drop_grey, light_body, False)
+        region = ndimage.binary_fill_holes(ndimage.binary_closing(m0, structure=np.ones((31, 31))))
+        m &= region
+        # its grey-shaded side panels can read as body on one side only (next to a
+        # label, say): the front and back are symmetric, so each half also takes
+        # the mirror of the other half's outline
+        for vw in ("front", "back"):
+            c = VIEW_X[vw]
+            sub = m[:, c - 240:c + 241]
+            m[:, c - 240:c + 241] = sub | (sub[:, ::-1] & ~bg[:, c - 240:c + 241])
+            # then out to its drawn outline: the grey side panels up to the dark
+            # line that separates the piece from the arm
+            for y_ in range(H):
+                xs_ = np.nonzero(m[y_, c - 240:c + 241])[0]
+                if len(xs_) < 2:
+                    continue
+                for x_start, step in ((c - 240 + xs_[0], -1), (c - 240 + xs_[-1], 1)):
+                    x_ = x_start + step
+                    for _ in range(28):
+                        if bg[y_, x_] or lum[y_, x_] < 105 or (tbody[y_, x_] and diff[y_, x_] < 30):
+                            break
+                        m[y_, x_] = True
+                        x_ += step
     return m
 
 
@@ -371,6 +431,8 @@ def build(item_id, it, bare):
     fine = it.get("v2") and (it["slot"] in ("face", "ears", "neck", "wrist", "back") or it.get("drop_grey"))
     if fine:
         grow = 1      # jewellery, frames, straps: thin, and their meshes follow the drawing
+    elif it.get("pale"):
+        grow *= 2     # white pieces: their light edges must never be cut into slits
     rgba[:, :, 3] = ndimage.binary_dilation(alpha, iterations=grow) * 255
     # Bleed colour into transparent pixels so filtering never darkens edges.
     # Colours come from a few pixels inside the outline: the drawn edge itself

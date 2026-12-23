@@ -132,7 +132,10 @@
   "body": "male",
   "slot": "top",
   "v2": true,
-  "pale": true
+  "pale": true,
+  "side_back": true,
+  "side_clamp": 0.6,
+  "front_turn": 0.2
  },
  "m_hoodie": {
   "sheet": "m_hoodie",

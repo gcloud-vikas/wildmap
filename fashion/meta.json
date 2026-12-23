@@ -15,7 +15,10 @@
   "slot": "top",
   "body": "male",
   "hem": 0.98,
-  "base": {}
+  "base": {
+   "top": 6,
+   "top_col": "d3d5d9"
+  }
  },
  "f_kurti": {
   "hue": 0.059,
@@ -28,11 +31,11 @@
  },
  "f_crop_shirt": {
   "hue": -1.0,
-  "sat": 0.061,
+  "sat": 0.064,
   "logo": null,
   "slot": "top",
   "body": "female",
-  "hem": 1.16,
+  "hem": 1.15,
   "base": {}
  },
  "f_cap": {

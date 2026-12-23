@@ -279,6 +279,9 @@ def build(item_id, it, bare):
 
         def clampw(y):
             return float(np.interp(y, tys, thw)) * 0.82
+
+        def clampw_side(y):
+            return float(np.interp(y, tys, thw)) * float(it.get("side_clamp", 0.82))
     else:
         def clampw(y):
             return box_half(sex, y)[0] * 0.8
@@ -576,7 +579,8 @@ def build(item_id, it, bare):
             # body's outline (front or back by the way it faces), so the sides of
             # the body follow the hem, neckline and straps instead of the ragged
             # outer edge of the picture. Arms and legs: the front or back picture.
-            view = "front" if n[2] < -0.45 else ("back" if n[2] > 0.45 else "side")
+            fz = float(it.get("front_turn", 0.45))     # (a label at the front's edge: keep the front picture further round)
+            view = "front" if n[2] < -fz else ("back" if n[2] > 0.45 else "side")
             tor = all(bones[J[v][0]] in ("hips", "spine", "chest") for v in tri)
             shoulder_top = v2 and sleeved and n[1] > 0.3 and V[tri, 1].min() > 1.33 and slot in ("top", "dress", "outfit")
             if shoulder_top:
@@ -598,6 +602,8 @@ def build(item_id, it, bare):
                         return hit(mk, "front", qq)
                     if view == "back":
                         return hit(mk, "back", qq)
+                    if it.get("side_back"):
+                        return hit(mk, "back", qq)
                     return hit(mk, "front", qq) or hit(mk, "back", qq)
                 if view == "side":
                     return hit(mk, "front", q) or hit(mk, "back", q) or hit(mk, "side", q)
@@ -607,11 +613,15 @@ def build(item_id, it, bare):
             if tor:
                 # the torso's sides read the front or back picture just inside its
                 # edge (the side picture rarely matches the front one there)
+                cw = clampw
                 if uv_view == "side":
-                    uv_view = "front" if c[2] < 0 else "back"
+                    # (side_back: a front with a label or print at its edge: the
+                    # plain back picture dresses both sides)
+                    uv_view = "back" if it.get("side_back") or c[2] >= 0 else "front"
+                    cw = clampw_side
                 tpts = []
                 for q in pts:
-                    bx = clampw(q[1])
+                    bx = cw(q[1])
                     tpts.append(np.array([np.clip(q[0], -bx, bx), q[1], q[2]]))
             else:
                 tpts = pts

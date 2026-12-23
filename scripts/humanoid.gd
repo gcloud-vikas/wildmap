@@ -70,6 +70,11 @@ static func rest_for(look: Dictionary) -> Dictionary:
 	return out
 
 
+# Low quality: Needleworks accessories shown as the box people's own.
+const LOW_ACC := {"f_glasses": "glasses", "m_glasses": "glasses", "f_earrings": "earrings", "m_earrings": "earrings",
+	"f_pendant": "necklace", "m_chunky_chain": "necklace", "f_backpack": "backpack", "m_backpack": "backpack"}
+
+
 func build(look: Dictionary) -> void:
 	_seed = randf() * 100.0
 	if look.get("kid", false):
@@ -127,6 +132,16 @@ func build(look: Dictionary) -> void:
 					look["bottom"] = 5
 					look["shirt"] = main
 					look["pants"] = main
+				elif String(gp[0]) in LOW_ACC:
+					# Needleworks accessories as the box people's own (their cloth hulls
+					# are too small to show)
+					var what: String = LOW_ACC[String(gp[0])]
+					if what == "glasses":
+						look["glasses"] = 2
+					else:
+						var acc2: Dictionary = look.get("acc", {}).duplicate()
+						acc2[what] = true
+						look["acc"] = acc2
 				else:
 					keep.append(gp)
 			garments = keep
