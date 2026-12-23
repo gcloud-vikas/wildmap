@@ -160,8 +160,18 @@ func _input(event: InputEvent) -> void:
 				_pressed["phone"] = Time.get_ticks_msec()
 			KEY_CTRL:
 				_pressed["attack"] = Time.get_ticks_msec()
-			KEY_F5:
-				_pressed["save"] = Time.get_ticks_msec()
+			KEY_F5, KEY_M:
+				_pressed["save"] = Time.get_ticks_msec()     # (the MENU button)
+			KEY_TAB:
+				_pressed["phone"] = Time.get_ticks_msec()
+			KEY_H:
+				_pressed["horn"] = Time.get_ticks_msec()
+			KEY_R:
+				_pressed["radio"] = Time.get_ticks_msec()
+			KEY_F11:
+				# desktop: full screen on / off
+				var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 func _release(index: int) -> void:
@@ -216,6 +226,14 @@ func is_held(id: String) -> bool:
 			return Input.is_physical_key_pressed(KEY_SPACE)
 		"attack":
 			return Input.is_physical_key_pressed(KEY_CTRL)
+		"brake":
+			return Input.is_physical_key_pressed(KEY_B) or (player != null and player.is_driving() and Input.is_physical_key_pressed(KEY_SPACE))
+		"gas":
+			return player != null and player.is_driving() and (Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))
+		"left":
+			return player != null and player.is_driving() and (Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT))
+		"right":
+			return player != null and player.is_driving() and (Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT))
 	return false
 
 

@@ -84,8 +84,10 @@ organisation, do Part A again there.)
      - It must be **bigger** than the last one, or phones won't install it as an update.
      - If you leave it empty, it uses the version written in the project.
    - **What to build:** choose
-     - `android` → APK + AAB (normal choice)
-     - `all` → APK + AAB + IPA
+     - `android_desktop` → APK + AAB + Windows, Linux and macOS games (normal choice)
+     - `android` → APK + AAB only
+     - `desktop` → Windows, Linux and macOS games only
+     - `all` → everything above + IPA
      - `ios` → IPA only
    - **Also publish a GitHub release:** leave it ticked. This puts the files on a download page.
 5. Click the green **Run workflow** button.
@@ -104,7 +106,16 @@ organisation, do Part A again there.)
    - `Wildmap-0.13.0.apk`: the Android phone game
    - `Wildmap.apk`: the same game with a fixed name (see below)
    - `Wildmap-0.13.0.aab`: for the Google Play Store
+   - `Wildmap-0.13.0-Windows.zip`, `Wildmap-0.13.0-Linux.zip`, `Wildmap-0.13.0-macOS.zip`: the computer games
+     (plus the same with fixed names: `Wildmap-Windows.zip`, `Wildmap-Linux.zip`, `Wildmap-macOS.zip`)
    - `Wildmap-0.13.0-unsigned.ipa` or `Wildmap-0.13.0.ipa`: iPhone (only if you chose `all` or `ios`)
+
+**Playing on a computer.** Unzip and start `Wildmap.exe` (Windows) or `Wildmap.x86_64` (Linux); on a Mac, unzip
+and the first time right-click **Wildmap** → **Open** (it isn't signed with an Apple developer account, so macOS
+asks once). Windows may show "Windows protected your PC" for the same reason: **More info** → **Run anyway**.
+Keys: W A S D or arrows to walk/drive, mouse drag to look, Shift run, Space jump (brake when driving), Ctrl punch,
+E or F enter/use, C sit, Q weapon, Tab or P phone, M or F5 menu, H horn, R radio, B brake, F11 full screen.
+The on-screen buttons also work with the mouse.
 4. Tap a file to download it.
 
 **A link that always gives the newest game.** Copy your repo's address from the browser and add

@@ -13,6 +13,11 @@ s = re.sub(r'version/name="[^"]*"', f'version/name="{name}"', s)
 s = re.sub(r"version/code=\d+", f"version/code={code}", s)
 s = re.sub(r'application/short_version="[^"]*"', f'application/short_version="{name}"', s)
 s = re.sub(r'application/version="[^"]*"', f'application/version="{code}"', s)
+# Windows wants four numbers: 0.15.0 -> 0.15.0.0
+nums = (re.findall(r"\d+", name) + ["0", "0", "0", "0"])[:4]
+win = ".".join(nums)
+s = re.sub(r'application/file_version="[^"]*"', f'application/file_version="{win}"', s)
+s = re.sub(r'application/product_version="[^"]*"', f'application/product_version="{win}"', s)
 if len(sys.argv) > 3 and sys.argv[3]:
     s = re.sub(r'application/app_store_team_id="[^"]*"', f'application/app_store_team_id="{sys.argv[3]}"', s)
 open(p, "w").write(s)

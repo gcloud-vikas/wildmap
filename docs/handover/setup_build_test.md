@@ -88,3 +88,11 @@
 - Every scene, two frames each: `xvfb-run -a -s "-screen 0 960x540x24" godot --path . --rendering-driver opengl3 --resolution 960x540 -- --tscript=all_scene_shots [--only=a,b]` -> /tmp/allscenes.
 - Pictures while playing: PLAYSHOTS=/dir on `opening_test` / `mission_play` saves a frame every 2 s.
 
+### Desktop (2026-12-23)
+- Presets "Windows Desktop", "Linux", "macOS" in export_presets.cfg (PCK embedded; macOS universal, ad-hoc signed, not notarised).
+- project.godot: S3TC/BPTC texture import on (desktop needs it; the APK still uses ETC2/ASTC only).
+- CI (build.yml): new `desktop` job on ubuntu (Godot desktop templates), zips per platform; tag pushes now build Android + desktop; the Run-workflow default is `android_desktop`; the release takes all files. Desktop log: branch `ci-logs-desktop`.
+- tools/ci/set_version.py also sets the Windows four-number version.
+- Desktop keys in touch_ui.gd; first-run quality on an exported desktop game is High (settings.default_quality).
+- Not yet run in CI: the first run will be the first desktop export.
+

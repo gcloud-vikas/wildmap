@@ -2,13 +2,17 @@
 #
 # Two ways to run it:
 #   1. Push a version tag, e.g.  git tag v0.8.0 && git push origin v0.8.0
-#      -> builds the Android APK + AAB and publishes release "Wildmap 0.8.0".
+#      -> builds the Android APK + AAB and the desktop games (Windows, Linux,
+#      macOS) and publishes release "Wildmap 0.8.0" with all of them.
 #   2. Actions tab -> "Build Wildmap" -> "Run workflow" (choose platforms; tick
 #      "publish release" to publish).
 #
 # Every release has the versioned APK plus "Wildmap.apk", so this link always
 # downloads the newest build (good for sharing with friends):
 #   https://github.com/<owner>/<repo>/releases/latest/download/Wildmap.apk
+# and the same for the desktop games: Wildmap-Windows.zip, Wildmap-Linux.zip,
+# Wildmap-macOS.zip (macOS: unsigned by Apple, so the first time: right-click the
+# app -> Open).
 #
 # Repository secrets (Settings -> Secrets and variables -> Actions):
 #   WILDMAP_KEYSTORE_BASE64    base64 of wildmap-signing-key.keystore   (required for Android)
@@ -36,8 +40,8 @@ on:
       platforms:
         description: "What to build"
         type: choice
-        options: [android, all, ios]
-        default: android
+        options: [android_desktop, android, desktop, all, ios]
+        default: android_desktop
       publish_release:
         description: "Also publish a GitHub release with the files"
         type: boolean
@@ -59,7 +63,7 @@ jobs:
       - id: v
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            V="${GITHUB_REF_NAME#v}"; P=android; PUB=true
+            V="${GITHUB_REF_NAME#v}"; P=android_desktop; PUB=true
           else
             V="${{ inputs.version_name }}"; P="${{ inputs.platforms }}"; PUB="${{ inputs.publish_release }}"
           fi
@@ -73,7 +77,7 @@ jobs:
 
   android:
     needs: meta
-    if: needs.meta.outputs.platforms == 'all' || needs.meta.outputs.platforms == 'android'
+    if: needs.meta.outputs.platforms == 'all' || needs.meta.outputs.platforms == 'android' || needs.meta.outputs.platforms == 'android_desktop'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -231,7 +235,7 @@ jobs:
             build/*.aab
           if-no-files-found: error
 
-      # The export log goes to the "ci-logs-build" branch (android.log), so a failed
+      # The export log goes to the "ci-logs-build" branch (android.log; the desktop one to "ci-logs-desktop"), so a failed
       # build can be read without the GitHub website.
       - name: Publish the build log
         if: always()
@@ -245,6 +249,82 @@ jobs:
           git add android.log
           git -c user.name=wildmap-ci -c user.email=wildmap-ci@users.noreply.github.com commit -qm "android build log ${GITHUB_SHA::7}"
           git push -f origin ci-logs-build-new:ci-logs-build
+
+  desktop:
+    needs: meta
+    if: needs.meta.outputs.platforms == 'all' || needs.meta.outputs.platforms == 'desktop' || needs.meta.outputs.platforms == 'android_desktop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-linux-desktop-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot + desktop export templates
+        run: |
+          mkdir -p ~/godot
+          if [ ! -f ~/godot/godot ]; then
+            curl -sSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip"
+            unzip -q /tmp/godot.zip -d ~/godot
+            mv ~/godot/Godot_v${GODOT_TAG}_linux.x86_64 ~/godot/godot
+          fi
+          T=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          if [ ! -f "$T/windows_release_x86_64.exe" ] || [ ! -f "$T/macos.zip" ]; then
+            curl -sSL -o /tmp/tpl.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+            mkdir -p "$T"
+            unzip -q -o -j /tmp/tpl.tpz "templates/windows_*" "templates/linux_*" "templates/macos.zip" "templates/version.txt" -d "$T"
+          fi
+          ~/godot/godot --version
+
+      - name: Set version
+        run: python3 tools/ci/set_version.py "${{ needs.meta.outputs.version }}" auto
+
+      - name: Import project
+        run: ~/godot/godot --headless --path . --import || true
+
+      - name: Pre-build the island terrain (world/terrain.bin)
+        run: timeout 900 ~/godot/godot --headless --path . -- --no-bake --tscript=bake_world
+
+      - name: Export Windows, Linux and macOS
+        run: |
+          set -o pipefail
+          V="${{ needs.meta.outputs.version }}"
+          mkdir -p build/windows build/linux build/macos dist
+          G=~/godot/godot
+          $G --headless --path . --export-release "Windows Desktop" build/windows/Wildmap.exe 2>&1 | tee -a "$RUNNER_TEMP/desktop.log"
+          $G --headless --path . --export-release "Linux" build/linux/Wildmap.x86_64 2>&1 | tee -a "$RUNNER_TEMP/desktop.log"
+          $G --headless --path . --export-release "macOS" build/macos/Wildmap.zip 2>&1 | tee -a "$RUNNER_TEMP/desktop.log"
+          test -f build/windows/Wildmap.exe && test -f build/linux/Wildmap.x86_64 && test -f build/macos/Wildmap.zip
+          chmod +x build/linux/Wildmap.x86_64
+          (cd build/windows && zip -qr "../../dist/Wildmap-$V-Windows.zip" .)
+          (cd build/linux && zip -qr "../../dist/Wildmap-$V-Linux.zip" .)
+          cp build/macos/Wildmap.zip "dist/Wildmap-$V-macOS.zip"
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wildmap-desktop-${{ needs.meta.outputs.version }}
+          path: dist/*.zip
+          if-no-files-found: error
+
+      - name: Publish the build log
+        if: always()
+        continue-on-error: true      # a log problem must never fail the build
+        run: |
+          (echo "result for ${GITHUB_SHA} (${{ needs.meta.outputs.version }}): ${{ job.status }}"; cat "$RUNNER_TEMP/desktop.log" 2>/dev/null; ls -la dist 2>/dev/null) > /tmp/desktop.log
+          git reset -q --hard           # the build edited export_presets.cfg; drop that first
+          git switch --orphan ci-logs-desktop-new
+          git rm -rf . -q || true
+          cp /tmp/desktop.log desktop.log
+          git add desktop.log
+          git -c user.name=wildmap-ci -c user.email=wildmap-ci@users.noreply.github.com commit -qm "desktop build log ${GITHUB_SHA::7}"
+          git push -f origin ci-logs-desktop-new:ci-logs-desktop
 
   ios:
     needs: meta
@@ -335,8 +415,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [meta, android, ios]
-    if: always() && needs.meta.outputs.publish == 'true' && needs.android.result != 'failure' && needs.ios.result != 'failure' && (needs.android.result == 'success' || needs.ios.result == 'success')
+    needs: [meta, android, desktop, ios]
+    if: always() && needs.meta.outputs.publish == 'true' && needs.android.result != 'failure' && needs.desktop.result != 'failure' && needs.ios.result != 'failure' && (needs.android.result == 'success' || needs.desktop.result == 'success' || needs.ios.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -353,6 +433,9 @@ jobs:
         run: |
           # A fixed name too, so .../releases/latest/download/Wildmap.apk always works.
           if [ -f "dist/Wildmap-$V.apk" ]; then cp "dist/Wildmap-$V.apk" dist/Wildmap.apk; fi
+          for p in Windows Linux macOS; do
+            if [ -f "dist/Wildmap-$V-$p.zip" ]; then cp "dist/Wildmap-$V-$p.zip" "dist/Wildmap-$p.zip"; fi
+          done
           ls -la dist
           NOTES="docs/releases/v$V.md"
           if [ -f "$NOTES" ]; then NARG=(--notes-file "$NOTES"); else NARG=(--notes "Wildmap $V, built by GitHub Actions run ${{ github.run_number }}."); fi

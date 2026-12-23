@@ -25,4 +25,4 @@ Untitled Needleworks, new collection (drawn by Vikas on the new bodies):
 - New Needleworks inners: the Charcoal Stick-On Set ($110). Stick-on cups joined by a small clasp at their lower ends, with no straps and no back band, so nothing shows under backless or deep-neck tops. Charcoal briefs with a thong back. Counts as inners (WC change, swimming).
 - People: hats sit on the head (no more floating caps), hoodie hoods at the neck, backpacks against the back, stripes on track pants follow the leg, earrings on the ears, the saree drape on the shoulder.
 - Scenes: better cameras in the cell, mainland visit, bedroom, new dog, moving in, palace, arcade, hospital recovery, birthday and Island Challenge scenes; the road trip sits in the car; Tara sits on a rock on the trail.
-
+- New: Wildmap on computers: Windows, Linux and Mac downloads next to the Android one, with full keyboard and mouse controls.

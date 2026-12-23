@@ -9,7 +9,7 @@ const QUALITY := ["Low", "Medium", "High", "Ultra"]
 const SIZES := ["Small", "Medium", "Large"]
 
 var main
-var quality := 1
+var quality := default_quality()
 var cam_sens := 1.0
 var invert_y := false
 var controls_size := 1
@@ -33,9 +33,15 @@ static func shape_for(q: int) -> int:
 	return [0, 1, 1, 2][clampi(q, 0, 3)]
 
 
+# First run: phones start on Medium, computers on High (exported desktop games
+# only: runs from the editor and the tests stay on Medium).
+static func default_quality() -> int:
+	return 2 if OS.has_feature("pc") and OS.has_feature("template") else 1
+
+
 static func early_shape() -> int:
 	var cf := ConfigFile.new()
-	var q := 1
+	var q := default_quality()
 	if cf.load(PATH) == OK:
 		q = int(cf.get_value("game", "quality", q))
 	MB.detail = clampi(q, 0, 3)

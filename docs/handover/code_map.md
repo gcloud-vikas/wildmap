@@ -237,10 +237,10 @@ The scene library: every short "video" besides the hand-built ones in cutscene.g
 
 Functions: `choice_scene`, `scene_for`
 
-### scripts/settings.gd (206 lines)
+### scripts/settings.gd (212 lines)
 Player settings, stored in user://settings.cfg (separate from the two save files).
 
-Functions: `shape_for`, `early_shape`, `load_settings`, `save_settings`, `apply`, `rows`, `_changed`
+Functions: `shape_for`, `default_quality`, `early_shape`, `load_settings`, `save_settings`, `apply`, `rows`, `_changed`
 
 ### scripts/signs.gd (27 lines)
 Readable 3D name signs (shops, buildings, villages). The text faces +Z of the node, so give it a basis whose Z axis points out from the wall.
@@ -277,7 +277,7 @@ A small on-screen box for typing a line of text (the phone's keyboard pops up on
 
 Functions: `_ready`, `ask`, `_ok`
 
-### scripts/touch_ui.gd (557 lines)
+### scripts/touch_ui.gd (575 lines)
 On-screen touch controls, drawn in code (no image files). Left side:  floating joystick (move / steer + throttle in a car) Right side: drag to look around Buttons:    ATTACK, JUMP (BRAKE in car), RUN, context (ENTER/EXIT/EAT), SIT, PHONE, SAVE; tap the weapon box to switch weapons Keyboard also works for testing on a PC:
 
 Functions: `_ready`, `_s`, `_set_btn`, `_layout`, `_hit_btn`, `_joy_radius`, `_weapon_rect`, `_input`, `_release`, `release_all`, `get_move`, `is_held`, `consume`, `press`, `take_cam_delta`, `toast`, `_draw_hud`, `_draw_minimap`, `_paint_minimap`, `_star`, `_process`, `_draw`
