@@ -52,7 +52,7 @@ Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1867 lines)
+### scripts/cutscene.gd (1890 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
 Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_soft_sheet`, `_legs`, `_chair`, `_stool`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_door`, `_glass`, `_walls`, `_build_set`
@@ -92,7 +92,7 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (3443 lines)
+### scripts/humanoid.gd (3453 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
 Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_hat_shell`, `_hat_fill`, `_hat_r`, `_hat_dir`, `_hat_band`, `_hat_crown`, `_hat_sheet`, `_real_hat`, `_hat_crown_band`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_snap_details`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
@@ -596,6 +596,9 @@ Renders a few views to PNG for a visual check. Run with a display: godot --path 
 
 ### tests/shore_exit_test.gd (143 lines)
 Swim to the bank and walk out, at many river and coast spots around the island. Fails where the player does not get onto dry land, or flips between back into the water once out (swim / walk / climb ping-pong).
+
+### tests/sit_probe.gd (109 lines)
+Sitting poses against the ground and the seat, measured on the skinned real bodies (every vertex moved by its bones on the CPU): xvfb-run -a godot --path . --rendering-driver opengl3 -s tests/sit_probe.gd sit_ground / kneel: nothing below the ground (y 0). sit_bench (as scenes place it: feet level + 0.48 + SIT): feet not below the floor, the seat of the trousers on the 0.45-0.48 m seat (not floating).
 
 ### tests/soak.gd (48 lines)
 Stress test: travel all over the island, drive, fight, day and night, for a few minutes, printing memory as it goes. Run: godot --path . -- --soak [minutes]

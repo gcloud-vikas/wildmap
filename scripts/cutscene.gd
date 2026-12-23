@@ -362,6 +362,7 @@ func _legs(c: Vector3, s: Vector3, col: Color) -> void:
 # A chair facing -z: seat, four legs and a back rest behind (at +z).
 func _chair(c: Vector3, col: Color) -> void:
 	var sz := Vector3(0.45, 0.05, 0.45)
+	c.y = 0.45 - sz.y * 0.5       # seat top at 0.45 m
 	_box(c, sz, col)
 	_legs(c, sz, col.darkened(0.12))
 	_box(Vector3(c.x, c.y + 0.25, c.z + 0.2), Vector3(0.45, 0.45, 0.04), col)
@@ -369,6 +370,7 @@ func _chair(c: Vector3, col: Color) -> void:
 
 # A stool or chair seat with a solid base under it.
 func _stool(c: Vector3, s: Vector3, col: Color) -> void:
+	c.y = 0.45 - s.y * 0.5        # seat top at 0.45 m, where sitting people sit
 	_box(c, s, col)
 	var h: float = c.y - s.y * 0.5
 	_box(Vector3(c.x, h * 0.5, c.z), Vector3(s.x * 0.35, h, s.z * 0.35), col.darkened(0.25))
@@ -1067,8 +1069,8 @@ func _prop(name: String, pos: Vector3) -> void:
 			mb.add_box(Vector3(0, 0.05, 2.0), Vector3(1.6, 0.06, 1.2), Color("e3f2fd"))
 		"stool":
 			# A round stool to sit on (seat top at 0.47 m).
-			mb.add_cyl(Vector3(0, 0.42, 0), 0.21, 0.05, Color("5d4037"), 12)
-			mb.add_cyl(Vector3(0, 0.02, 0), 0.04, 0.4, Color("3e2723"), 8)
+			mb.add_cyl(Vector3(0, 0.40, 0), 0.21, 0.05, Color("5d4037"), 12)
+			mb.add_cyl(Vector3(0, 0.02, 0), 0.04, 0.38, Color("3e2723"), 8)
 			mb.add_cyl(Vector3(0, 0.0, 0), 0.17, 0.03, Color("3e2723"), 12)
 		"rock":
 			# A boulder to sit on: one big rounded stone and a smaller one.
@@ -1443,7 +1445,7 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(0, 0.45, -2.1), Vector3(2.4, 0.9, 0.7), Color("1565c0"))
 			_stool(Vector3(0, 0.45, -2.75), Vector3(0.45, 0.06, 0.45), Color("263238"))
 			_screen(Vector3(0, 1.7, -4.3), Vector2(4.0, 1.6), 1.0, 8.0)
-			_box(Vector3(0, 0.25, 2.2), Vector3(2.6, 0.5, 1.0), Color("6d4c41"))
+			_box(Vector3(0, 0.225, 2.2), Vector3(2.6, 0.45, 1.0), Color("6d4c41"))
 			_main_light = _light(Vector3(0, 2.6, -1.2), Color("ffffff"), 1.6, 8.0)
 		"lighthouse":
 			_sea(-4.0)
@@ -1480,9 +1482,11 @@ func _build_set(set_name: String, time: String) -> void:
 			# An open-top car: floor, doors up to the elbows, bonnet and boot,
 			# wheels, the dashboard with a steering wheel, the windscreen.
 			var cc := Color("ffb300")
-			_box(Vector3(0, 0.32, 0), Vector3(1.9, 0.26, 4.2), cc)
+			# the cabin floor is low (feet rest on it); the body sides come down to it
+			_box(Vector3(0, 0.1, 0), Vector3(1.9, 0.1, 4.2), Color("37474f"))
 			for sx in [-0.9, 0.9]:
-				_box(Vector3(sx, 0.7, 0.05), Vector3(0.1, 0.5, 2.1), cc)
+				_box(Vector3(sx, 0.55, 0.05), Vector3(0.1, 0.8, 2.1), cc)
+			_box(Vector3(0, 0.32, -0.95), Vector3(1.7, 0.34, 0.1), cc)
 			_box(Vector3(0, 0.66, -1.55), Vector3(1.9, 0.42, 1.1), cc)
 			_box(Vector3(0, 0.66, 1.6), Vector3(1.9, 0.42, 1.0), cc)
 			_box(Vector3(0, 0.88, -1.0), Vector3(1.7, 0.06, 0.12), Color("212121"))
@@ -1495,7 +1499,8 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(0.42, 0.88, -0.86), Vector3(0.04, 0.04, 0.16), Color("37474f"))
 			_box(Vector3(0, 1.1, -1.0), Vector3(1.5, 0.4, 0.04), Color("b3e5fc"), Basis(Vector3.RIGHT, -0.25))
 			for x in [-0.42, 0.42]:
-				_box(Vector3(x, 0.55, 0.15), Vector3(0.55, 0.12, 0.55), Color("4e342e"))
+				_box(Vector3(x, 0.52, 0.15), Vector3(0.55, 0.12, 0.55), Color("4e342e"))
+				_box(Vector3(x, 0.3, 0.2), Vector3(0.5, 0.36, 0.45), Color("3e2723"))   # seat base
 				_box(Vector3(x, 0.9, 0.45), Vector3(0.55, 0.6, 0.1), Color("4e342e"))
 		"fair":
 			_ground(Color("8bc34a"), 60.0)
@@ -1511,7 +1516,7 @@ func _build_set(set_name: String, time: String) -> void:
 			var gc := Color("e91e63")
 			_box(Vector3(0, 6.95, -0.6), Vector3(1.5, 0.1, 1.1), gc)
 			_box(Vector3(0, 7.22, -0.75), Vector3(1.3, 0.4, 0.35), gc.darkened(0.2))
-			_box(Vector3(0, 7.44, -0.72), Vector3(1.3, 0.06, 0.45), Color("fafafa"))
+			_box(Vector3(0, 7.42, -0.72), Vector3(1.3, 0.06, 0.45), Color("fafafa"))
 			_box(Vector3(0, 7.75, -1.0), Vector3(1.3, 0.6, 0.06), gc)
 			for gx in [-0.74, 0.74]:
 				_box(Vector3(gx, 7.25, -0.6), Vector3(0.05, 0.5, 1.1), gc)
@@ -1572,6 +1577,24 @@ func _build_set(set_name: String, time: String) -> void:
 				_box(Vector3(tx + 5.0, 9.0, -24.0), Vector3(1.4, 18.0, 1.4), Color("c62828"))
 				_box(Vector3(tx + 2.5, 15.0, -24.0), Vector3(6.4, 1.0, 1.0), Color("c62828"))
 			_box(Vector3(0, 5.0, -24.0), Vector3(90, 0.8, 7.0), Color("9e9e9e"))
+			# The deck stands on piers and hangs from cables between the towers.
+			for px2 in [-40.0, -30.0, -22.0, 28.0, 36.0, 44.0]:
+				_box(Vector3(px2, 2.3, -24.0), Vector3(1.6, 4.6, 1.6), Color("8d8d8d"))
+			var cab := func(x0: float, y0: float, x1: float, y1: float, sag: float) -> void:
+				var n := 14
+				for k in n:
+					var ta := float(k) / n
+					var tb := float(k + 1) / n
+					var pa := Vector3(lerpf(x0, x1, ta), lerpf(y0, y1, ta) - sag * 4.0 * ta * (1.0 - ta), -24.0)
+					var pb := Vector3(lerpf(x0, x1, tb), lerpf(y0, y1, tb) - sag * 4.0 * tb * (1.0 - tb), -24.0)
+					var mid := (pa + pb) * 0.5
+					var d := pb - pa
+					_box(mid, Vector3(d.length() + 0.05, 0.18, 0.18), Color("b71c1c"), Basis(Vector3.BACK, atan2(d.y, d.x)))
+					if k > 0 and pa.y > 6.0:
+						_box(Vector3(pa.x, (pa.y + 5.4) * 0.5, -24.0), Vector3(0.06, pa.y - 5.4, 0.06), Color("9e9e9e"))
+			cab.call(-11.5, 18.0, 18.5, 18.0, 11.5)
+			cab.call(-45.0, 5.6, -11.5, 18.0, 2.0)
+			cab.call(18.5, 18.0, 45.0, 5.6, 2.0)
 			var rr := RandomNumberGenerator.new()
 			rr.seed = 21
 			for i in 9:
@@ -1599,7 +1622,7 @@ func _build_set(set_name: String, time: String) -> void:
 			_main_light = _light(Vector3(0, 3.9, 3.0), Color("ffe0b2"), 0.6, 10.0)
 		"sofa":
 			_walls(Vector3(9, 3.0, 9), Color("efe6d8"), Color("b08968"))
-			_box(Vector3(0, 0.25, 1.5), Vector3(2.8, 0.5, 1.0), Color("1e88e5"))
+			_box(Vector3(0, 0.23, 1.5), Vector3(2.8, 0.46, 1.0), Color("1e88e5"))
 			_box(Vector3(0, 0.7, 2.0), Vector3(2.8, 0.6, 0.25), Color("1565c0"))
 			_box(Vector3(0, 0.3, -2.6), Vector3(2.0, 0.6, 0.6), Color("4e342e"))
 			_box(Vector3(0, 1.35, -2.85), Vector3(2.0, 1.15, 0.08), Color("111111"))
@@ -1634,8 +1657,8 @@ func _build_set(set_name: String, time: String) -> void:
 			_walls(Vector3(4, 3.0, 4), Color("9e9e9e"), Color("757575"))
 			for x in range(-9, 10, 2):
 				_box(Vector3(x * 0.18, 1.5, 0.9), Vector3(0.05, 3.0, 0.05), Color("424242"))
-			_box(Vector3(0, 0.45, -1.2), Vector3(2.0, 0.06, 0.5), Color("616161"))
-			_legs(Vector3(0, 0.45, -1.2), Vector3(2.0, 0.06, 0.5), Color("424242"))
+			_box(Vector3(0, 0.42, -1.2), Vector3(2.0, 0.06, 0.5), Color("616161"))
+			_legs(Vector3(0, 0.42, -1.2), Vector3(2.0, 0.06, 0.5), Color("424242"))
 			_main_light = _light(Vector3(0, 2.6, 1.6), Color("e0e0e0"), 0.6, 6.0)
 		"wedding":
 			_ground(Color("7cb342"), 60.0)

@@ -2855,10 +2855,13 @@ func _target_pose() -> Array:
 			p["sh_r"] = Vector3(-0.9, 0, 0)
 			p["spine"] = Vector3(-0.35, 0, 0)
 		"sit_bench":
+			off.y = -0.03 if MB.shape > 0 else 0.0   # on a 0.45 m seat, feet on the floor (tests/sit_probe.gd)
 			p["th_l"] = Vector3(1.57, 0, -0.06)
 			p["th_r"] = Vector3(1.57, 0, 0.06)
-			p["sh_l"] = Vector3(-1.5, 0, 0)
-			p["sh_r"] = Vector3(-1.5, 0, 0)
+			p["sh_l"] = Vector3(-1.42, 0, 0)
+			p["sh_r"] = Vector3(-1.42, 0, 0)
+			p["ft_l"] = Vector3(0.12, 0, 0)        # feet resting on the floor
+			p["ft_r"] = Vector3(0.12, 0, 0)
 			p["ua_l"] = Vector3(0.3, 0, -0.05)
 			p["ua_r"] = Vector3(0.3, 0, 0.05)
 			p["la_l"] = Vector3(0.9, 0, 0)
@@ -2867,26 +2870,33 @@ func _target_pose() -> Array:
 			p["head"] = Vector3(sin(t * 0.3) * 0.1, sin(t * 0.25 + _seed) * 0.5, 0)
 		"kneel":
 			# On one knee (a proposal).
-			off.y = -0.42
+			off.y = -0.42 + (0.027 if MB.shape == 0 else 0.0)
 			p["th_l"] = Vector3(1.5, 0, -0.08)
 			p["sh_l"] = Vector3(-1.5, 0, 0)
 			p["ft_l"] = Vector3(0.0, 0, 0)
 			p["th_r"] = Vector3(-0.15, 0, 0.08)
-			p["sh_r"] = Vector3(-1.4, 0, 0)
-			p["ft_r"] = Vector3(-0.2, 0, 0)
+			p["sh_r"] = Vector3(-1.6, 0, 0)       # the back shin along the ground
+			p["ft_r"] = Vector3(-0.6, 0, 0)        # toes tucked on the ground (measured: tests/sit_probe.gd)
 			p["spine"] = Vector3(0.05, 0, 0)
 			p["head"] = Vector3(-0.2, 0, 0)
 		"sit_ground":
-			off.y = -0.8
-			p["th_l"] = Vector3(1.35, 0, -0.15)
-			p["th_r"] = Vector3(1.35, 0, 0.15)
-			p["sh_l"] = Vector3(-0.9, 0, 0)
-			p["sh_r"] = Vector3(-0.9, 0, 0)
-			p["ft_l"] = Vector3(-0.4, 0, 0)
-			p["ft_r"] = Vector3(-0.4, 0, 0)
-			p["ua_l"] = Vector3(-0.5, 0, -0.25)
-			p["ua_r"] = Vector3(-0.5, 0, 0.25)
-			p["spine"] = Vector3(0.2, 0, 0)
+			# Sitting on the ground: seat on the ground (hip joint 12 cm up), left knee
+			# raised with that foot flat on the ground, right leg out along the ground,
+			# hands resting on the knee and the lap. Every part stays above the ground:
+			# left knee at about 0.43 m, its ankle about 8 cm up; the right leg lies
+			# at hip height. (The old pose sank the shins into the ground.)
+			off.y = -0.83 + (0.02 if MB.shape == 0 else 0.0)
+			p["th_l"] = Vector3(2.25, 0, -0.1)
+			p["sh_l"] = Vector3(-1.6, 0, 0)
+			p["ft_l"] = Vector3(-0.6, 0, 0)
+			p["th_r"] = Vector3(1.6, 0, 0.12)
+			p["sh_r"] = Vector3(-0.06, 0, 0)
+			p["ft_r"] = Vector3(-0.15, 0, 0)
+			p["ua_l"] = Vector3(0.75, 0, -0.1)
+			p["la_l"] = Vector3(0.7, 0, 0)
+			p["ua_r"] = Vector3(0.35, 0, 0.15)
+			p["la_r"] = Vector3(0.8, 0, 0)
+			p["spine"] = Vector3(0.08, 0, 0)
 			p["head"] = Vector3(-0.1, sin(t * 0.25 + _seed) * 0.5, 0)
 		"swim":
 			# Front crawl; the owner tilts the whole body flat on the water.

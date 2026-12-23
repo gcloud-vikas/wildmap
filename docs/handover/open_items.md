@@ -7,7 +7,8 @@ Last updated 2026-12-23 (evening).
 
 ## Waiting
 - **Next build (after 0.15.0): waiting for Vikas's "build".** Everything since 0.15.0 is in code and pushed (docs/releases/next.md): new bodies + Needleworks v2, inners, Stick-On Set, scene and people fixes, cuddle scene, desktop CI (Windows/Linux/macOS), the 2026-12-23 perfection pass. Then he tests on the phone and the desktop zips from the CI release.
-- **Just finished (2026-12-23 late afternoon):** Vikas's picture review (seats, hats, delivery sheet, box props) and boarding a boat from the water. See memory.md.
+- **Just finished (2026-12-23 evening):** sitting poses (legs in the ground) fixed and measured; seats 0.45 m.
+- **Earlier (2026-12-23 late afternoon):** Vikas's picture review (seats, hats, delivery sheet, box props) and boarding a boat from the water. See memory.md.
 - **Earlier (2026-12-23):** all 149 scenes checked in motion and ~45 fixed; full story playthrough; auto drive from a wrong-way start; floating furniture in scene sets. See memory.md.
 - **0.14.3 (1403) bumped 2026-12-18 on Vikas's "build": he runs the workflow (Actions -> Build Wildmap -> Run workflow). Then wait for his feedback. Contents:** calls, Needleworks store, opening, arrows, walls, Playhouse kids/lamp/scenes, mission money (pay/buy_home, Earned/Spent), waiting missions, gender words, couples, roads, indoor life, public WCs, animal legs. Ask nothing; when he says build, bump + release notes, he runs the workflow.
 - **Voices silent on his phone:** Android's text-to-speech engine never starts there ("Text to Speech not initialized"). His side: phone Settings -> General management -> Text-to-speech -> pick an engine (Google/Samsung) and download English voice data.

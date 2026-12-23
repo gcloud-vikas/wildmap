@@ -33,3 +33,4 @@ Untitled Needleworks, new collection (drawn by Vikas on the new bodies):
 - Hats are real hats now: caps with a curved peak, beanies with a folded cuff, wide sun hats, cowboy hats and helmets, each shaped to the head and hair under it. People take them off indoors in story scenes.
 - Story scenes: nobody sits on thin air any more (real chairs, benches and stools; the Ferris wheel ride is an open car at the top of the wheel); a soft sheet in the birth scene; proper campfires, tents, rocks, ball-pit balls and an open-top car.
 - Men's tops have a clean neckline at the back of the neck.
+- People sitting on the ground, kneeling or sitting on benches and chairs: legs and feet stay on top of the ground and floor, never inside it.

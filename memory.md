@@ -1031,3 +1031,8 @@ Vikas said "include all these" for the 10-point list. Code done:
 - Hair-coloured scalp: back hairline is a clean line (no jagged faces down the nape).
 - Men's Needleworks tops: a plain back neckline (items.json "back_neck": 0.22; fashion_body drops back-facing cloth above chest+0.22 within the neck's width), no cloth spikes up the back of the neck. Rebuilt: m_henley, m_knit_vest, m_hoodie, m_polo, m_camp_shirt, m_tuxedo, m_denim_jacket, m_lounge_set, m_tee (b2, cov, cov_lo).
 - Suite 331/331 (one run 330/331 with the known "parks at the marker" hand-over flake), boat_climb PASS, un_swim PASS.
+
+## 2026-12-23 evening: "all the sit, legs went inside the ground" (not built)
+- Measured on the skinned real bodies (new tests/sit_probe.gd: every vertex moved by its bones; SHAPE=0 for Low): the old ground-sitting pose had the shins ~35 cm under the ground (thighs pointing down, shins further down). New sit_ground: seat on the ground, left knee raised with that foot flat, right leg out along the ground, hands on knee and lap. Kneel: the back leg's shin and toes now rest on the ground (it went 14 cm under). Bench sitting: 3 cm lower so the seat of the trousers is on a 0.45 m seat and the feet rest on the floor (they hovered 5 cm). Low gets its own small offsets. sit_probe: PASS for man, woman, boy, girl on Medium+ and Low.
+- Seats made 0.45 m high to match: cutscene _stool/_chair, stool prop, cell bench, newsroom and home sofas, ferris bench, car seats; the open car's cabin floor is low so feet rest on it.
+- Riverbank set: the big red bridge deck stands on piers and hangs from main cables with hangers (it was a slab in the air).
