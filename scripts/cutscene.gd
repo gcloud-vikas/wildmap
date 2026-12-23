@@ -273,6 +273,24 @@ func _box(c: Vector3, s: Vector3, col: Color, basis := Basis.IDENTITY) -> void:
 	_mb.add_box(c, s, col, basis)
 
 
+# Four legs under a raised slab (a table or a bench) so nothing floats.
+func _legs(c: Vector3, s: Vector3, col: Color) -> void:
+	var h: float = c.y - s.y * 0.5
+	if h <= 0.02:
+		return
+	var w := minf(0.06, minf(s.x, s.z) * 0.2)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			_box(Vector3(c.x + sx * (s.x * 0.5 - w), h * 0.5, c.z + sz * (s.z * 0.5 - w)), Vector3(w, h, w), col)
+
+
+# A stool or chair seat with a solid base under it.
+func _stool(c: Vector3, s: Vector3, col: Color) -> void:
+	_box(c, s, col)
+	var h: float = c.y - s.y * 0.5
+	_box(Vector3(c.x, h * 0.5, c.z), Vector3(s.x * 0.35, h, s.z * 0.35), col.darkened(0.25))
+
+
 func _light(p: Vector3, col: Color, energy: float, rng: float) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.position = p
@@ -352,8 +370,9 @@ func _stage() -> void:
 			_box(Vector3(-0.7, 0.96, -1.9), Vector3(0.5, 0.04, 0.35), Color("a5d6a7"))
 			_box(Vector3(-0.7, 1.0, -1.95), Vector3(0.12, 0.08, 0.12), Color("e53935"))
 			_box(Vector3(1.6, 0.75, 1.8), Vector3(1.4, 0.06, 0.9), Color("6d4c41"))
+			_legs(Vector3(1.6, 0.75, 1.8), Vector3(1.4, 0.06, 0.9), Color("5d4037"))
 			for z in [1.15, 2.45]:
-				_box(Vector3(1.6, 0.45, z), Vector3(0.45, 0.06, 0.45), Color("4e342e"))
+				_stool(Vector3(1.6, 0.45, z), Vector3(0.45, 0.06, 0.45), Color("4e342e"))
 			_box(Vector3(1.4, 0.81, 1.8), Vector3(0.3, 0.04, 0.3), Color("fff8e1"))
 			_box(Vector3(1.8, 0.81, 1.8), Vector3(0.3, 0.04, 0.3), Color("fff8e1"))
 			_end_room()
@@ -426,7 +445,7 @@ func _stage() -> void:
 			_box(Vector3(0, 0.75, 0), Vector3(1.6, 0.06, 1.1), Color("fafafa") if fancy else Color("6d4c41"))
 			_box(Vector3(0, 0.37, 0), Vector3(0.2, 0.74, 0.2), Color("3e2723"))
 			for c in [[Vector3(-1.1, 0, 0), PI * 0.5], [Vector3(1.1, 0, 0), -PI * 0.5], [Vector3(0, 0, -0.85), 0.0], [Vector3(0, 0, 0.85), PI]]:
-				_box(c[0] + Vector3(0, 0.45, 0), Vector3(0.45, 0.06, 0.45), Color("4e342e"))
+				_stool(c[0] + Vector3(0, 0.45, 0), Vector3(0.45, 0.06, 0.45), Color("4e342e"))
 			for pl in [Vector3(-0.5, 0.8, 0), Vector3(0.5, 0.8, 0), Vector3(0, 0.8, -0.35), Vector3(0, 0.8, 0.35)]:
 				_box(pl, Vector3(0.26, 0.03, 0.26), Color("eeeeee"))
 			if fancy:
@@ -769,6 +788,14 @@ func _beat(who: int, act: String, arg) -> void:
 			if not _props.is_empty():
 				var tw := create_tween()
 				tw.tween_property(_props[0], "position", arg, 0.6)
+		"prop_drive":
+			# Drive the first prop (a boat) to arg, facing where it goes.
+			if not _props.is_empty():
+				var pr: Node3D = _props[0]
+				var d: Vector3 = arg - pr.position
+				pr.rotation.y = atan2(-d.x, -d.z)
+				var twd := create_tween()
+				twd.tween_property(pr, "position", arg, 5.0).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		"prop_hide":
 			if not _props.is_empty():
 				_props[0].visible = false
@@ -938,6 +965,15 @@ func _prop(name: String, pos: Vector3) -> void:
 				mb.add_box(Vector3(1.62, 2.8, z), Vector3(0.04, 0.35, 0.35), Color("263238"))
 				mb.add_box(Vector3(-1.62, 2.8, z), Vector3(0.04, 0.35, 0.35), Color("263238"))
 			mb.add_box(Vector3(0, 2.6, 0), Vector3(3.25, 0.25, 26.0), Color("1565c0"))
+		"speedboat":
+			# A small speedboat with the boss at the wheel (pointing along -z).
+			mb.add_box(Vector3(0, 0.25, 0), Vector3(1.3, 0.5, 3.4), Color("fafafa"))
+			mb.add_box(Vector3(0, 0.25, -1.9), Vector3(0.8, 0.45, 0.5), Color("fafafa"))
+			mb.add_box(Vector3(0, 0.52, 0.2), Vector3(1.32, 0.06, 3.0), Color("c62828"))
+			mb.add_box(Vector3(0, 0.8, -0.5), Vector3(1.1, 0.4, 0.06), Color("90caf9"), Basis(Vector3.RIGHT, 0.4))
+			mb.add_box(Vector3(0, 0.85, 0.2), Vector3(0.4, 0.6, 0.3), Color("212121"))
+			mb.add_box(Vector3(0, 1.3, 0.2), Vector3(0.24, 0.26, 0.24), Color("5d4037"))
+			mb.add_box(Vector3(0, 0.05, 2.0), Vector3(1.6, 0.06, 1.2), Color("e3f2fd"))
 		"rock":
 			mb.add_box(Vector3(0, 0.22, 0), Vector3(0.75, 0.44, 0.6), Color("8d8d8a"))
 			mb.add_box(Vector3(0.05, 0.5, -0.02), Vector3(0.5, 0.12, 0.45), Color("9e9e9b"))
@@ -1248,19 +1284,37 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(0, 0.75, -3.2), Vector3(1.8, 1.5, 0.5), Color("757575"))
 			_fire(Vector3(0, 0.1, -2.9))
 			_box(Vector3(0, 0.7, 0.6), Vector3(1.2, 0.06, 0.8), Color("6d4c41"))
+			_legs(Vector3(0, 0.7, 0.6), Vector3(1.2, 0.06, 0.8), Color("5d4037"))
 			for x in [-0.8, 0.8]:
-				_box(Vector3(x, 0.45, 0.6), Vector3(0.45, 0.06, 0.45), Color("4e342e"))
+				_stool(Vector3(x, 0.45, 0.6), Vector3(0.45, 0.06, 0.45), Color("4e342e"))
 			_main_light = _light(Vector3(0, 2.4, 1.0), Color("ffcc80"), 0.6, 7.0)
 		"observatory":
 			_walls(Vector3(8, 3.6, 8), Color("37474f"), Color("455a64"), false)
 			_box(Vector3(0, 0.9, -0.5), Vector3(0.25, 1.8, 0.25), Color("616161"))
 			_box(Vector3(0, 1.9, -1.2), Vector3(0.35, 0.35, 2.0), Color("eceff1"), Basis(Vector3.RIGHT, -0.6))
+			# The peak beyond the open roof, and the sky through it: a few stars and the
+			# light on the summit (seen in "starview" and "stargazing").
+			_box(Vector3(0, 10.0, -42.0), Vector3(30.0, 20.0, 4.0), Color("1c2430"), Basis(Vector3.FORWARD, 0.78))
+			var gm := MB.new()
+			var rs := RandomNumberGenerator.new()
+			rs.seed = 7
+			for i in 46:
+				var sp := Vector3(rs.randf_range(-16, 16), rs.randf_range(14, 26), rs.randf_range(-30, -4))
+				var sz := rs.randf_range(0.08, 0.18)
+				gm.add_box(sp, Vector3(sz, sz, sz), Color("fffde7"))
+			gm.add_box(Vector3(-3.6, 27.9, -39.8), Vector3(0.6, 0.6, 0.6), Color("ff5252"))
+			var gmat := MB.vc_material()
+			gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			var gmi := MeshInstance3D.new()
+			gmi.mesh = gm.build(gmat)
+			add_child(gmi)
 			_main_light = _light(Vector3(2.5, 2.0, 2.5), Color("ff8a65"), 0.5, 6.0)
 		"office":
 			_walls(Vector3(8, 3.0, 7), Color("cfd8dc"), Color("607d8b"))
 			_box(Vector3(0, 0.75, 0.4), Vector3(2.4, 0.06, 1.4), Color("455a64"))
+			_legs(Vector3(0, 0.75, 0.4), Vector3(2.4, 0.06, 1.4), Color("37474f"))
 			for p in [Vector3(-1.0, 0.45, 0.6), Vector3(1.0, 0.45, 0.6), Vector3(0, 0.45, 1.4)]:
-				_box(p, Vector3(0.45, 0.06, 0.45), Color("263238"))
+				_stool(p, Vector3(0.45, 0.06, 0.45), Color("263238"))
 			_box(Vector3(0, 1.6, -3.38), Vector3(3.0, 1.6, 0.05), Color("f5f5f5"))
 			_box(Vector3(0, 1.6, -3.35), Vector3(2.6, 1.2, 0.02), Color("a5d6a7"))
 			_main_light = _light(Vector3(0, 2.7, 0), Color("ffffff"), 1.4, 9.0)
@@ -1279,6 +1333,7 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(-5.0, 10.4, -2.0), Vector3(1.4, 1.0, 1.4), Color("fff59d"))
 			_light(Vector3(-5.0, 10.4, -2.0), Color("fff59d"), 2.0, 20.0)
 			_box(Vector3(2.0, 0.25, 1.4), Vector3(1.6, 0.08, 0.5), Color("6d4c41"))
+			_legs(Vector3(2.0, 0.25, 1.4), Vector3(1.6, 0.08, 0.5), Color("5d4037"))
 		"stage":
 			_ground(Color("7cb342"), 60.0)
 			_box(Vector3(0, 0.4, -1.0), Vector3(6.0, 0.8, 2.6), Color("455a64"))
@@ -1409,6 +1464,9 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(-2.6, 0.15, -2.4), Vector3(1.6, 0.3, 2.0), Color("90caf9"))
 			_box(Vector3(2.8, 0.25, -2.8), Vector3(0.6, 0.5, 0.6), Color("c8a165"))
 			_box(Vector3(0, 0.72, 0), Vector3(1.4, 0.06, 0.9), Color("6d4c41"))
+			for lx in [-0.64, 0.64]:
+				for lz in [-0.39, 0.39]:
+					_box(Vector3(lx, 0.345, lz), Vector3(0.06, 0.69, 0.06), Color("5d4037"))   # table legs
 			_main_light = _light(Vector3(0, 2.6, 0), Color("fff3e0"), 0.7 if night else 1.4, 9.0)
 		"hospital":
 			_walls(Vector3(6, 3.0, 6), Color("e3f2fd"), Color("cfd8dc"))
@@ -1427,6 +1485,7 @@ func _build_set(set_name: String, time: String) -> void:
 			for x in range(-9, 10, 2):
 				_box(Vector3(x * 0.18, 1.5, 0.9), Vector3(0.05, 3.0, 0.05), Color("424242"))
 			_box(Vector3(0, 0.45, -1.2), Vector3(2.0, 0.06, 0.5), Color("616161"))
+			_legs(Vector3(0, 0.45, -1.2), Vector3(2.0, 0.06, 0.5), Color("424242"))
 			_main_light = _light(Vector3(0, 2.6, 1.6), Color("e0e0e0"), 0.6, 6.0)
 		"wedding":
 			_ground(Color("7cb342"), 60.0)
@@ -1512,6 +1571,8 @@ func _build_set(set_name: String, time: String) -> void:
 			_main_light = _light(Vector3(0, 2.8, 2.0), Color("ffe0b2"), 1.0, 9.0)
 			for t in [Vector3(-2, 0, 1.5), Vector3(1.5, 0, 2.0)]:
 				_box(t + Vector3(0, 0.75, 0), Vector3(1.0, 0.06, 1.0), Color("6d4c41"))
+				_box(t + Vector3(0, 0.36, 0), Vector3(0.1, 0.72, 0.1), Color("3e2723"))   # pedestal
+				_box(t + Vector3(0, 0.02, 0), Vector3(0.5, 0.04, 0.5), Color("3e2723"))   # foot
 		"playhouse":
 			# Inside the VI6 Games Playhouse: arcade (left back), trampolines
 			# (middle back), ball pit (right), mini golf (front).
@@ -1547,6 +1608,7 @@ func _build_set(set_name: String, time: String) -> void:
 		"games":
 			_walls(Vector3(8, 3.0, 8), Color("efe6d8"), Color("a1887f"))
 			_box(Vector3(0, 0.45, 0), Vector3(1.6, 0.06, 1.6), Color("6d4c41"))
+			_legs(Vector3(0, 0.45, 0), Vector3(1.6, 0.06, 1.6), Color("5d4037"))
 			_box(Vector3(0, 0.49, 0), Vector3(0.8, 0.02, 0.8), Color("fff8e1"))
 			for i in 6:
 				_box(Vector3(-0.3 + (i % 3) * 0.3, 0.52, -0.2 + int(i / 3) * 0.4), Vector3(0.08, 0.06, 0.08), [Color("e53935"), Color("1e88e5"), Color("43a047")][i % 3])
@@ -1559,10 +1621,14 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(0, 2.0, -4.88), Vector3(10.0, 2.4, 0.05), Color("b3e5fc"))
 			for i in 3:
 				var tx := -4.0 + i * 1.6
-				_box(Vector3(tx, 0.3, -3.2), Vector3(0.8, 0.12, 1.8), Color("212121"))
+				_box(Vector3(tx, 0.18, -3.2), Vector3(0.8, 0.36, 1.8), Color("212121"))   # treadmill deck, on the floor
 				_box(Vector3(tx, 1.0, -4.0), Vector3(0.7, 0.9, 0.1), Color("424242"))
-			_box(Vector3(3.0, 0.35, -2.5), Vector3(0.5, 0.1, 1.4), Color("212121"))
+				for px in [-0.32, 0.32]:
+					_box(Vector3(tx + px, 0.78, -3.98), Vector3(0.05, 0.84, 0.05), Color("424242"))   # console posts
+			_box(Vector3(3.0, 0.2, -2.5), Vector3(0.5, 0.4, 1.4), Color("212121"))   # weight bench
 			_box(Vector3(3.0, 1.2, -2.5), Vector3(1.8, 0.05, 0.05), Color("9e9e9e"))
+			for px in [2.45, 3.55]:
+				_box(Vector3(px, 0.6, -2.5), Vector3(0.06, 1.2, 0.06), Color("616161"))   # bar rack uprights
 			for x in [2.15, 3.85]:
 				_box(Vector3(x, 1.2, -2.5), Vector3(0.12, 0.45, 0.45), Color("212121"))
 			for i in 6:
@@ -1587,6 +1653,7 @@ func _build_set(set_name: String, time: String) -> void:
 			_main_light = _light(Vector3(2.5, 2.2, 2.2), Color("e3ecf5"), 1.6, 9.0)
 			_light(Vector3(-4.0, 4.0, 0.0), Color("ffe0a0"), 1.2, 14.0)
 			_box(Vector3(2.5, 0.45, 2.8), Vector3(2.4, 0.08, 0.4), Color("546e7a"))
+			_legs(Vector3(2.5, 0.45, 2.8), Vector3(2.4, 0.08, 0.4), Color("37474f"))
 			_rain = CPUParticles3D.new()
 			_rain.amount = 700
 			_rain.lifetime = 0.8

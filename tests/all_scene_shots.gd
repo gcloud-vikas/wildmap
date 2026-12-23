@@ -61,6 +61,13 @@ func _process(_d: float) -> void:
 			ki += 1
 			return
 		var fr: float = cs._t / maxf(cs._len, 0.01)
+		if OS.get_environment("MOTION") != "":
+			# MOTION=1: a frame every tenth of the scene (to see it move)
+			var k := int(fr * 10.0)
+			if k >= st - 1 and k < 10:
+				get_viewport().get_texture().get_image().save_jpg("/tmp/allscenes/%s_%02d.jpg" % [kinds[ki], k], 0.75)
+				st = k + 2
+			return
 		if st == 1 and fr > 0.33:
 			get_viewport().get_texture().get_image().save_png("/tmp/allscenes/%s_a.png" % kinds[ki])
 			st = 2

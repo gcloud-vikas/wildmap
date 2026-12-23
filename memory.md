@@ -1004,3 +1004,18 @@ Vikas said "include all these" for the 10-point list. Code done:
 - 2026-12-23: "cuddle" (love scene, from the home bed "Cuddle up"): checked again: both lie side by side with heads on the pillow (the earlier version rolled them off the bed). Moved them closer together and added a close side shot at the pillow so it reads clearly.
 - 2026-12-23: cuddle ("love") scene: they now turn half onto their sides facing each other (roll 40, new hold "cuddle_a"/"cuddle_b" in humanoid.gd: arms in along the body, head turned to the other), heads together on the pillow; bedroom-set duvet thicker (0.22) so no arm shows through; wide shot raised so both heads show.
 - 2026-12-23: Vikas: "setup that too in ci cd pipeline so let's release in all places" -> desktop (Windows/Linux/macOS) export presets + CI `desktop` job + release wiring (tag push and the default Run-workflow choice build Android + desktop); keyboard keys completed (Tab phone, M menu, H horn, R radio, B brake, Space brakes while driving, F11 full screen); desktop first-run quality High. No build/export done (not asked); first desktop export happens on the next CI run.
+
+## 2026-12-23 evening: "do not leave anything, i want the perfection" (not built)
+- Every library scene (149) recorded in motion (tests/all_scene_shots.gd MOTION=1: 10 frames per scene, /tmp/allscenes/<scene>_NN.jpg) and reviewed; about 45 scenes fixed:
+  - cameras pulled out of crowds / away from people's backs or arms: arrival, baby_birth, baby_shop, beach_party, birthday, ceremony, crown, endings (disgraced, fortune, guardian, legend), first_night, gift, ghost_story, godparent, hospital, mainland_visit, moving_in, podium, proposal, rb_bump, recovery, road_trip, stargazing, starview, yoga_class; crowd member moved aside in cobra_rising / wolf_pack.
+  - walking paths: baby_shop (Meena stopped walking into the table), keys and moving_in (walk round the table), rohan_walks (leaves away from the camera, not into it).
+  - arrival: Sam no longer lifted 0.5 m into the camera on the hug.
+  - shot_down: Rohan stops cheering when Alex is hit; Priya kneels beside Alex (not on him).
+  - cove_raid: the boss now leaves in a speedboat (new "speedboat" prop + "prop_drive" beat), not walking on the sea.
+  - observatory set: stars, a dark summit and the red light on the peak ("That's no star").
+- Seated people no longer jump into the air on "cheer"/dance: overlay body offsets add to the pose offset (humanoid.gd) instead of replacing the sitting height (seen in park_lunch, ph_ballpit, wk_games).
+- Floating furniture in scene sets now stands: new cutscene helpers _legs (4 legs under a slab) and _stool (seat with a base): flat coffee table, pub tables (pedestal), cook/cabin/office tables and stools, dinner_date chairs, lighthouse bench, cell bench, games table, bus-stop bench; gym treadmill decks, console posts, weight bench and bar rack.
+- Auto drive (player autopilot): when the route is behind and the car is slow it does a three-point turn (reverse with the wheels the other way) instead of a wide circle; when stuck it backs up longer on each try and swings the other way. tests/autodrive_probe.gd (FINE=1 prints every frame between 5.5 and 8 s). The suite's auto-drive check message now says auto/driving/move.
+- Swim objective reached in a vehicle: toast "Hop out and swim the last bit!" (once). mission_play steps out of the vehicle before a swim step (harness).
+- Full story playthrough ch2 to the end (mission_play, PLAYSHOTS frames): 212 missions played; only stops: c1_4 needs $1,200 (the harness does no jobs: by design) and the boat swim (harness drove in; fixed in the harness).
+- Knit vest label checked on the turnaround: clean.

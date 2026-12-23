@@ -2802,7 +2802,7 @@ func _target_pose() -> Array:
 				p["sh_l"] = Vector3(-0.35 - absf(d) * 0.2, 0, 0)
 				p["sh_r"] = Vector3(-0.35 - absf(d) * 0.2, 0, 0)
 				p["head"] = Vector3(0, d * 0.3, 0)
-				off = Vector3(d * 0.06, -0.06 + absf(d) * 0.04, 0)
+				off += Vector3(d * 0.06, -0.06 + absf(d) * 0.04, 0)
 			"dance2":
 				var d := sin(overlay_t * 8.0)
 				var step := sin(overlay_t * 4.0)
@@ -2816,7 +2816,7 @@ func _target_pose() -> Array:
 				p["sh_r"] = Vector3(-maxf(0.0, -step) * 1.2, 0, 0)
 				p["head"] = Vector3(d * 0.15, 0, 0)
 				p["spine"] = Vector3(-0.1, step * 0.2, 0)
-				off.y = absf(d) * 0.05
+				off.y += absf(d) * 0.05
 			"hug":
 				p["ua_l"] = Vector3(1.35, 0, 0.55)
 				p["ua_r"] = Vector3(1.35, 0, -0.55)
@@ -2863,14 +2863,14 @@ func _target_pose() -> Array:
 				p["la_r"] = Vector3(1.1, 0, 0)
 				p["spine"] = Vector3(0, 0, sw * 0.08)
 				p["hips"] = Vector3(0, sw * 0.25, 0)
-				off.x = sw * 0.05
+				off.x += sw * 0.05
 			"cheer":
 				var c2 := absf(sin(overlay_t * 7.0))
 				p["ua_l"] = Vector3(0.2, 0, -2.8)
 				p["ua_r"] = Vector3(0.2, 0, 2.8)
 				p["la_l"] = Vector3(0, 0, -0.3)
 				p["la_r"] = Vector3(0, 0, 0.3)
-				off.y = c2 * 0.12
+				off.y += c2 * 0.12
 			"high_five":
 				p["ua_r"] = Vector3(2.4 + 0.3 * ext, 0, 0.1)
 				p["la_r"] = Vector3(0.2, 0, 0)

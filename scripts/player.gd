@@ -147,6 +147,8 @@ const ACTION_IDS := ["action", "action2", "action3"]
 var passenger := false        # riding in someone else's car (a lift)
 var auto := false             # auto drive along the GPS route (cheat)
 var _auto_stuck := 0.0
+var _auto_turn := 0.0
+var _auto_tries := 0
 var _auto_back := 0.0
 
 
@@ -1029,15 +1031,31 @@ func _autopilot() -> Vector2:
 	# (braking about 5 m/s² from far enough out), and pull over to the right.
 	want = minf(want, sqrt(2.0 * 3.0 * maxf(left_m - 14.0, 0.0)) + 1.0)
 	var thr := clampf((want - spd) * 0.25, -1.0, 1.0)
+	# The route is behind us and we're slow (e.g. parked facing the wrong way):
+	# a three-point turn, reversing with the wheels the other way, instead of a
+	# wide forward circle that can run into walls and kerbs.
+	if absf(ang) > 2.0 and spd < 5.0 and _auto_back <= 0.0:
+		_auto_turn += get_physics_process_delta_time()
+		if _auto_turn < 2.5:
+			return Vector2(-signf(ang), -0.8 if spd > -4.0 else 0.0)
+		if _auto_turn > 4.5:
+			_auto_turn = 0.0
+	else:
+		_auto_turn = 0.0
 	# Stuck against something: back up and turn, then try again.
+	# Each new try backs up a little longer and swings the other way, so the car
+	# doesn't drive back into the same post again and again.
 	if _auto_back > 0.0:
 		_auto_back -= get_physics_process_delta_time()
-		return Vector2(-steer, -1.0)
+		return Vector2(-steer if _auto_tries % 2 == 1 else (1.0 if steer >= 0.0 else -1.0), -1.0)
+	if spd > 8.0:
+		_auto_tries = 0
 	if thr > 0.5 and absf(spd) < 0.6:
 		_auto_stuck += get_physics_process_delta_time()
-		if _auto_stuck > 2.0:
+		if _auto_stuck > 1.5:
 			_auto_stuck = 0.0
-			_auto_back = 1.6
+			_auto_tries += 1
+			_auto_back = 1.2 + 0.6 * mini(_auto_tries, 4)
 	else:
 		_auto_stuck = 0.0
 	return Vector2(steer, thr)

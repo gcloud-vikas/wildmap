@@ -87,6 +87,9 @@ func _play(id: String) -> void:
 						if hm != null:
 							hm.global_position = main.player.global_position + Vector3(1.5, 0, 0)
 					else:
+						if k == "swim" and main.player.is_driving():
+							main.player._exit_vehicle()      # a swim is done on foot, like a player would
+							await _w(0.5)
 						await _to(S._st.p)
 						if k == "swim":
 							main.ui.test_held["run"] = true

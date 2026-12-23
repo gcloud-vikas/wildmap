@@ -228,3 +228,4 @@ For the detail of what was built in each version, see the `memory.md` change log
 - (2026-12-23 09:51) "in cuddle ... heads are opposite and only foot touches" -> love scene re-checked: heads together on the pillow; closer together; close side shot added. Not built.
 - (2026-12-23 09:57) "they stayed straight rather than kiss" -> cuddle scene: turned to face each other, heads together, arms under the duvet. Not built.
 - (2026-12-23 11:00) "setup that too in ci cd pipeline so let's release in all places" -> desktop presets, CI desktop job, release with Windows/Linux/macOS zips, desktop keys. Nothing built.
+- (2026-12-23 17:xx) "do not leave anything, i want the perfection" -> every scene checked in motion and ~45 fixed (cameras, walking paths, seated jumps, floating furniture, cove_raid speedboat, observatory sky), whole story played by the test, auto drive made reliable from a wrong-way start. Suite 331/331 twice. Not built: waiting for "build".

@@ -1265,7 +1265,10 @@ func _physics_process(delta: float) -> void:
 			if kind == "drive" and not p.is_driving():
 				ok = false
 			if kind == "swim" and not p.is_swimming():
-				ok = ok and false
+				if ok and p.is_driving() and not _st.get("hop_hint", false):
+					_st.hop_hint = true
+					main.ui.toast("Hop out and swim the last bit!")
+				ok = false
 			if kind == "deliver":
 				ok = _vehicle != null and is_instance_valid(_vehicle) and _vehicle.global_position.distance_to(target) < 12.0 and p.is_driving()
 				if _vehicle == null or not is_instance_valid(_vehicle):

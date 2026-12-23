@@ -26,3 +26,6 @@ Untitled Needleworks, new collection (drawn by Vikas on the new bodies):
 - People: hats sit on the head (no more floating caps), hoodie hoods at the neck, backpacks against the back, stripes on track pants follow the leg, earrings on the ears, the saree drape on the shoulder.
 - Scenes: better cameras in the cell, mainland visit, bedroom, new dog, moving in, palace, arcade, hospital recovery, birthday and Island Challenge scenes; the road trip sits in the car; Tara sits on a rock on the trail.
 - New: Wildmap on computers: Windows, Linux and Mac downloads next to the Android one, with full keyboard and mouse controls.
+- Every story scene checked frame by frame: cameras no longer sit inside crowds or behind someone's back, nobody walks through tables, seated people don't jump into the air when they cheer, tables, benches and gym machines stand on legs, the boss escapes the cove in a speedboat, the observatory shows the stars and the light on the peak.
+- Auto drive no longer gets stuck when your car starts facing the wrong way: it turns round with a three-point turn and backs off obstacles properly.
+- Swim missions: arriving by boat tells you to hop out and swim the last bit.

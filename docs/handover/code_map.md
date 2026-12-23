@@ -52,10 +52,10 @@ Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1650 lines)
+### scripts/cutscene.gd (1717 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
-Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_door`, `_glass`, `_walls`, `_build_set`
+Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_legs`, `_stool`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_door`, `_glass`, `_walls`, `_build_set`
 
 ### scripts/dev_console.gd (218 lines)
 Developer console (like a browser's console), on while Wildmap is in testing. Every engine and script error and warning is caught as it happens, with the file, line and the script call stack, shown on screen, saved on the phone (so it survives a crash) and added to problem reports. - A small red/amber counter in the top corner when something went wrong; tap it (or Settings -> Developer console) to open the console.
@@ -92,7 +92,7 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (3152 lines)
+### scripts/humanoid.gd (3167 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
 Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_snap_details`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
@@ -212,7 +212,7 @@ Special places around the island: discovery, name signs, hidden stashes, guards 
 
 Functions: `setup`, `_fix`, `places`, `info`, `reset`, `to_save`, `from_save`, `count_found`, `count_total`, `map_markers`, `_near_point`, `context_label`, `activate`, `_sleep_menu`, `sleep_until_morning`, `_open_stash`, `_process`, `_update_guards`
 
-### scripts/player.gd (1123 lines)
+### scripts/player.gd (1141 lines)
 The player: walk, run, jump, climb, mantle, sit, drive, fight, shoot, eat, emote and dance. Uses the shared skinned humanoid body.
 
 Functions: `_ready`, `rebuild_body`, `facing_dir`, `is_driving`, `is_sitting`, `is_dead`, `cheat`, `_ray`, `_ray_forward`, `nearest_vehicle`, `nearest_kiosk`, `context_actions`, `context_label`, `_take_action`, `board_lift`, `leave_lift`, `set_auto`, `_find_ledge`, `heading`, `take_damage`, `heal`, `_die`, `revive_at`, `give_weapon`, `next_weapon`, `eat_meal`, `emote`, `_vehicle_gone`, `_physics_process`, `respawn`, `_aim_target`, `_do_attack`, `_do_normal`, `is_swimming`, `change_swimwear`, `_swim_look`, `_update_swimwear`, `_start_swim`, `_do_swim`, `_try_step`, `_ground_below`, `_climbable`, `_start_climb`, `_do_climb`, `_start_mantle`, `_do_mantle`, `_start_sit`, `_do_sit`, `_try_enter_vehicle`, `_do_drive`, `_autopilot`, `_exit_vehicle`, `_animate`
@@ -232,7 +232,7 @@ A solid body for scenery people (street couples): you bump into them, and a punc
 
 Functions: `take_damage`
 
-### scripts/scenes_data.gd (887 lines)
+### scripts/scenes_data.gd (888 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
 Functions: `choice_scene`, `scene_for`
@@ -252,7 +252,7 @@ Day/night cycle and weather. One in-game hour = one real minute.
 
 Functions: `setup`, `set_hour`, `set_weather`, `is_night`, `_process`, `_apply`, `_build_clouds`, `_move_clouds`
 
-### scripts/story.gd (1890 lines)
+### scripts/story.gd (1893 lines)
 The story engine. Missions are data (scripts/story_data.gd): a list of steps run one after another. Missions arrive as phone messages from the people of the island once they unlock (after earlier missions, a number of in-game days and enough reputation), and start from the Missions app or by talking to the person. Also runs dates, random mini stories and the Island Challenge (choices, alternate endings), and trophies.
 
 Functions: `note`, `setup`, `to_save`, `from_save`, `reset`, `on_new_game`, `_first_job`, `play_intro`, `anchor`, `_in_city`, `blocked_at`, `nearest_road`, `_ground_y`, `vehicle_spot`, `_needs_snap`, `foot_spot`, `_shore`, `where_text`, `is_done`, `available`, `offers`, `offers_from`, `busy_with`, `debug_menu`, `cheat_complete`, `start`, `fail`, `cancel`, `_mission_flags`, `_scene_who`, `_complete`, `_cleanup`, `_step`, `_next`, `_in_hours`, `_park`, `_resume`, `_check_waiting`, `_track_money`, `cost_of`, `_home`, `_try_pay`, `_jump`, `_say`, `_mark`, `_begin_step`, `_physics_process`, `context_label`, `activate`, `status_text`, `_make_vehicle`, `_make_rival`, `_make_item`, `_path_len`, `_along`, `_place_mover`, `_run_race`, `_drive_target`, `_send_offers`, `date_menu`, `_start_date`, `_partner_invites`, `_skipped_invite`, `invite`, `_mini_stories`, `unlock_outfit`, `_bump`, `give_trophy`, `_check_trophies`, `_process`
@@ -332,7 +332,7 @@ Functions: `fill`
 ### tests/ahead_test.gd (29 lines)
 Marker far away -> its land is built ahead, then teleporting there needs no building.
 
-### tests/all_scene_shots.gd (71 lines)
+### tests/all_scene_shots.gd (78 lines)
 Plays every scene in scripts/scenes_data.gd and saves two pictures of each (about a third in and about three quarters in) to /tmp/allscenes, for a visual check of people, clothes and sets. --only=a,b limits the scenes; Q env sets the quality (default 2: Medium).
 
 ### tests/animal_sheet.gd (55 lines)
@@ -344,8 +344,11 @@ Option rows have < > arrows: tapping < steps back. The character creator has "Ba
 ### tests/audio_pad_test.gd (32 lines)
 Every made-in-code sound must have sample data past the last sample Godot reads (looping: index loop_end is read; one-shot: index len-1). Without it Godot 4.5.1 read past the buffer and Android crashed the game (0.13/0.14).
 
-### tests/auto_test.gd (1897 lines)
+### tests/auto_test.gd (1899 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
+
+### tests/autodrive_probe.gd (44 lines)
+Auto drive check on its own (the suite's flaky one): logs the distance left each second for 14 s. Run a few times: godot --headless --path . -- --tscript=autodrive_probe
 
 ### tests/back_test.gd (43 lines)
 
@@ -509,7 +512,7 @@ Pictures of the minimap in different places (river, forest, coast, city).
 ### tests/mission_check.gd (125 lines)
 Checks every mission step that uses a place: the spot the game will use must be reachable (not inside a building, not in water unless swimming), and vehicles must have room on a road.
 
-### tests/mission_play.gd (194 lines)
+### tests/mission_play.gd (197 lines)
 Plays every mission start to finish the way a player would (teleporting between places to save time): walks/drives to markers, gets in vehicles, picks things up, fights, answers dialogs. Reports any step that never completes. Time-based steps (wait for night, escape the police, survive, races and chases) are skipped forward and listed separately.
 
 ### tests/mission_routes.gd (34 lines)

@@ -32,6 +32,9 @@ func _process(_d: float) -> void:
 		last = 0
 		print("AUTOPROBE start d=%d pos=%s" % [d0, p.global_position])
 		return
+	if last >= 0 and t > 5.5 and t < 8.0 and OS.get_environment("FINE") != "":
+		var vv = p.vehicle
+		print("AUTOFINE t=%.2f st=%d veh=%s vpos=%s vvel=%s ppos=%s" % [t, p.state, vv != null and is_instance_valid(vv), vv.global_position.round() if vv != null and is_instance_valid(vv) else "-", vv.linear_velocity.round() if vv != null and is_instance_valid(vv) else "-", p.global_position.round()])
 	if last >= 0 and int(t) > last:
 		last = int(t)
 		var v: Vector3 = p.vehicle.linear_velocity if p.vehicle != null else Vector3.ZERO

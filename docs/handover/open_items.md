@@ -1,11 +1,13 @@
 # Open items and next steps (keep this current)
 
-Last updated 2026-12-17 (evening).
+Last updated 2026-12-23 (evening).
 
 ## Before a public release
 - Developer console: settings.gd dev_console now defaults Off and the switch is in hidden studio tools (phone Developer options title, 10 taps). Check dev_console.gd ENABLED_DEFAULT before public release.
 
 ## Waiting
+- **Next build (after 0.15.0): waiting for Vikas's "build".** Everything since 0.15.0 is in code and pushed (docs/releases/next.md): new bodies + Needleworks v2, inners, Stick-On Set, scene and people fixes, cuddle scene, desktop CI (Windows/Linux/macOS), the 2026-12-23 perfection pass. Then he tests on the phone and the desktop zips from the CI release.
+- **Just finished (2026-12-23 evening):** all 149 scenes checked in motion and ~45 fixed; full story playthrough; auto drive from a wrong-way start; floating furniture in scene sets. See memory.md.
 - **0.14.3 (1403) bumped 2026-12-18 on Vikas's "build": he runs the workflow (Actions -> Build Wildmap -> Run workflow). Then wait for his feedback. Contents:** calls, Needleworks store, opening, arrows, walls, Playhouse kids/lamp/scenes, mission money (pay/buy_home, Earned/Spent), waiting missions, gender words, couples, roads, indoor life, public WCs, animal legs. Ask nothing; when he says build, bump + release notes, he runs the workflow.
 - **Voices silent on his phone:** Android's text-to-speech engine never starts there ("Text to Speech not initialized"). His side: phone Settings -> General management -> Text-to-speech -> pick an engine (Google/Samsung) and download English voice data.
 - **CRASH: fixed in 0.14.2 (no crash in his 0.14.2 report).** Was: 0.14.1's tombstone, symbolised with Godot's 4.5.1 debug symbols, showed AudioStreamPlaybackWAV::decode_samples reading past a looping sound. Fix: audio.gd pads every sound. Bumped to 0.14.2 (1402) + release notes with his ok; he runs the workflow, then confirm with his next report. See memory.md 2026-12-17 (sound crash).
@@ -22,6 +24,7 @@ Last updated 2026-12-17 (evening).
 - Nearby rooms need a real two-phone test (next GitHub build). Sandbox-built APKs have Wi-Fi rooms only.
 
 ## Small known things
+- 2026-12-23: "auto drive follows the route" failed when the car started facing away (it circled into a kerb and stayed stuck). Autopilot now does a three-point turn and escalating back-ups; suite 331/331 twice since. Watch it.
 - Suite test "auto drive brakes and parks at the marker" is flaky (fails about 1 run in 3 in the sandbox, "drv false": the player isn't in the car when the check runs); passes on rerun. Look into the test's car hand-over timing.
 - The taxi test ("passenger gets in") failed once and passed on re-run. Watch it.
 - "auto drive brakes and parks at the marker" failed once (2026-12-16 night), passed on re-run. Watch it.

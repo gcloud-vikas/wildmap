@@ -1383,7 +1383,7 @@ func _physics_process(delta: float) -> void:
 				var d1: float = main.nav.distance_left()
 				# (a car parked facing away from the route first turns round: give it
 				# time for that, then it must have made real progress)
-				_check("auto drive follows the route", p.auto and d1 < float(_target.d0) - 45.0, "%d -> %d" % [_target.d0, d1])
+				_check("auto drive follows the route", p.auto and d1 < float(_target.d0) - 45.0, "%d -> %d auto=%s driving=%s move=%s" % [_target.d0, d1, p.auto, p.is_driving(), ui.get_move()])
 				ui.test_move = Vector2(0, -1)
 			if at(13.4):
 				_check("touching the controls takes over", not p.auto)
