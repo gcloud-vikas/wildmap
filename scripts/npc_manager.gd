@@ -333,7 +333,7 @@ func on_npc_killed(npc, killer) -> void:
 	if npc.has_meta("bounty"):
 		if killer == player:
 			main.money += int(npc.get_meta("bounty"))
-			main.ui.toast("Thief stopped! Reward +$%d" % npc.get_meta("bounty"))
+			main.ui.toast("Thief stopped! Reward +%d vix" % npc.get_meta("bounty"))
 		return
 	if killer == player:
 		if npc.kind == "civ":
@@ -638,7 +638,7 @@ func start_event(kind: String) -> void:
 				var c = spawn("cop", q, -1, "fist")
 				c.attack(th)
 			_event = {"type": "thief", "thief": th, "t": 0.0}
-			main.ui.toast("Stop, thief! Catch him for a $300 reward")
+			main.ui.toast("Stop, thief! Catch him for a 300 vix reward")
 		"gangfight":
 			if world.GANGS.size() < 2:
 				return
@@ -678,7 +678,7 @@ func _check_event() -> void:
 			elif alive_foes == 0:
 				main.money += 150
 				main.life.reputation += 2
-				main.ui.toast("\"Thank you!\" +$150, reputation up")
+				main.ui.toast("\"Thank you!\" +150 vix, reputation up")
 				v.start_wander(Vector2i.ZERO)
 				_event = {}
 			elif _event.t > 90.0:
@@ -699,7 +699,7 @@ func _update_pickups(delta: float) -> void:
 		if player.state != player.DEAD and mi.global_position.distance_to(player.global_position + Vector3.UP * 0.4) < 1.4:
 			if pk[1] == "cash":
 				main.money += int(pk[2])
-				main.ui.toast("+$%d" % pk[2])
+				main.ui.toast("+%d vix" % pk[2])
 			else:
 				player.give_weapon(pk[1], int(pk[2]))
 				main.ui.toast("Picked up %s" % W.DATA[pk[1]].name)

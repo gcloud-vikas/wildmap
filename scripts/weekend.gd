@@ -114,7 +114,7 @@ func offer(who: String) -> void:
 		if p[2] == "home" and main.life.owned_homes().is_empty():
 			continue
 		var pp: Array = p
-		rows.append({"label": pp[1], "sub": ("$%d" % pp[7]) if pp[7] > 0 else "Free", "call": func(): accept(who, pp)})
+		rows.append({"label": pp[1], "sub": ("%d vix" % pp[7]) if pp[7] > 0 else "Free", "call": func(): accept(who, pp)})
 	rows.append({"label": "Never mind", "call": func(): main.dialog.close()})
 	main.dialog.open(P.name_of(who), rows, "\"Ooh, yes! What do you fancy?\"")
 

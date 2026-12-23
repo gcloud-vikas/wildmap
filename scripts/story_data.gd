@@ -30,12 +30,12 @@ static func main_story() -> Array:
 	# ---------------------------------------------------------- Chapter 1: Fresh off the ferry (city)
 	L.append(_m("c1_1", "Welcome to Wildmap", "sam", [], 0, "Hey {name}! It's Sam, your cousin. Welcome to the island! Come find me at the café.", [
 		["goto", "cafe", "Meet Sam at the café"],
-		["talk", "sam", "There you are! Look at you, fresh off the ferry with one bag and $100. Typical."],
+		["talk", "sam", "There you are! Look at you, fresh off the ferry with one bag and 100 vix. Typical."],
 		["talk", "sam", "Don't worry, I'll show you how things work here. Rule one: eat. Rule two: never trust a Red Cobra."],
 		["note", "ate", "Eat something — a food stall (orange F on the map) or the café"],
 		["talk", "sam", "Better? Save my number. If you need anything, call me. The PHONE has a map."],
 	], 50, 1))
-	L.append(_m("c1_2", "Dress the Part", "sam", ["c1_3"], 0, "First pay day! But you can't drive people around in ferry clothes, {name}. Threads Clothing, by the park. I'll add $80.", [
+	L.append(_m("c1_2", "Dress the Part", "sam", ["c1_3"], 0, "First pay day! But you can't drive people around in ferry clothes, {name}. Threads Clothing, by the park. I'll add 80 vix.", [
 		["money", 80],
 		["goto", "clothes", "Go to Threads Clothing"],
 		["talk", "sam", "Pick something that says 'I live here now'. Tap BUY at the counter inside."],
@@ -743,8 +743,8 @@ static func people_stories() -> Array:
 	# Relatives
 	L.append(_m("sam_1", "Sam's Dream", "sam", ["c1_8"], 6, "Can I tell you a secret? I want to open my own café.", [
 		["goto", "cafe", "Meet Sam at the café"],
-		["talk", "sam", "I've been saving for years. I just need $2,000 more for the equipment."],
-		["choice", "Help Sam?", [["Give Sam $2,000", "sam_paid", 2000], ["Help Sam earn it with deliveries", "sam_work"]]],
+		["talk", "sam", "I've been saving for years. I just need 2,000 vix more for the equipment."],
+		["choice", "Help Sam?", [["Give Sam 2,000 vix", "sam_paid", 2000], ["Help Sam earn it with deliveries", "sam_work"]]],
 		["if", "sam_paid", "paid"],
 		["car", "van", "cafe+8,0"],
 		["getin", "Take the delivery van"],
@@ -1030,7 +1030,7 @@ const TROPHIES := {
 	"married": ["Happily Ever After", "Get married", 3000, ""],
 	"friends_5": ["Popular", "Have 5 close friends", 800, ""],
 	"dates_10": ["Romantic", "Go on 10 dates", 1000, ""],
-	"rich": ["Rich", "Have $100,000", 0, ""],
+	"rich": ["Rich", "Have 100,000 vix", 0, ""],
 	"rep_100": ["Respected", "Reach 100 reputation", 1000, ""],
 	"jobs_25": ["Hard Worker", "Do 25 jobs", 1000, ""],
 	"trek_done": ["Summit", "Finish the mountain trek", 300, ""],

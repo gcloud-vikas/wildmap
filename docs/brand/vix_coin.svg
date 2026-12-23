@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <!-- Vix, Wildmap's money (VI6 Games): a gold coin with six pips set in a V. Same layout as scripts/vix.gd. -->
+  <circle cx="80" cy="80" r="76" fill="#b7791f"/>
+  <circle cx="80" cy="80" r="68.4" fill="#f2b82e"/>
+  <circle cx="80" cy="80" r="60.8" fill="none" stroke="#fbe08a" stroke-width="3"/>
+  <g fill="#7a4a0c">
+    <circle cx="46.6" cy="49.6" r="8.7"/><circle cx="56.4" cy="80" r="8.7"/><circle cx="66.3" cy="110.4" r="8.7"/>
+    <circle cx="113.4" cy="49.6" r="8.7"/><circle cx="103.6" cy="80" r="8.7"/><circle cx="93.7" cy="110.4" r="8.7"/>
+  </g>
+</svg>

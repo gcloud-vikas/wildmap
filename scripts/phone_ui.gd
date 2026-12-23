@@ -2,6 +2,7 @@
 # Swipe left/right between home pages, tap apps, swipe down (or tap PHONE) to close.
 # The game slows right down while the phone is open.
 extends Control
+const Vix := preload("res://scripts/vix.gd")
 
 var main
 var open := false
@@ -37,7 +38,7 @@ const HOME := [
 		{"id": "map", "label": "Map", "color": Color("00897b"), "icon": "Mp"},
 		{"id": "emotes", "label": "Moves", "color": Color("8e24aa"), "icon": "Mv"},
 		{"id": "garage", "label": "Garage", "color": Color("f9a825"), "icon": "Ga"},
-		{"id": "jobs", "label": "Jobs", "color": Color("6d4c41"), "icon": "$"},
+		{"id": "jobs", "label": "Jobs", "color": Color("6d4c41"), "icon": "J"},
 		{"id": "settings", "label": "Settings", "color": Color("607d8b"), "icon": "St"},
 		{"id": "missions", "label": "Missions", "color": Color("6a1b9a"), "icon": "★"},
 	],
@@ -87,7 +88,7 @@ const FOLDERS := {
 	"Player": [
 		{"id": "god", "label": "God Mode", "kind": "toggle", "icon": "G"},
 		{"id": "heal", "label": "Health+", "kind": "once", "icon": "H"},
-		{"id": "money", "label": "+$10K", "kind": "once", "icon": "$"},
+		{"id": "money", "label": "+10K vix", "kind": "once", "icon": "V"},
 		{"id": "super_jump", "label": "Super Jump", "kind": "toggle", "icon": "SJ"},
 		{"id": "fast_run", "label": "Fast Run", "kind": "toggle", "icon": "FR"},
 	],
@@ -451,7 +452,7 @@ func _trophies() -> void:
 		var got: bool = main.story.trophies.has(id)
 		if got:
 			n += 1
-		rows.append({"label": ("🏆 " if got else "· ") + t[0], "sub": t[1], "value": "$%d" % t[2] if t[2] > 0 else "", "enabled": got})
+		rows.append({"label": ("🏆 " if got else "· ") + t[0], "sub": t[1], "value": "%d vix" % t[2] if t[2] > 0 else "", "enabled": got})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open("Trophies  %d / %d" % [n, D.TROPHIES.size()], rows, "")
 
@@ -620,7 +621,11 @@ func _draw() -> void:
 	# Status bar
 	var hour: float = main.sky.hour if main.sky else 12.0
 	_text_at(Vector2(sc.position.x + 12 * s, r.position.y + 30 * s), "%02d:%02d" % [int(hour), int(fmod(hour, 1.0) * 60.0)], 16, Color.WHITE)
-	_text_at(Vector2(sc.end.x - 70 * s, r.position.y + 30 * s), "$%d" % main.money, 16, Color("7cff8a"))
+	var mt := Vix.amount(main.money)
+	var mfs := int(16 * s)
+	var mtw: float = _font.get_string_size(mt, HORIZONTAL_ALIGNMENT_LEFT, -1, mfs).x
+	_text_at(Vector2(sc.end.x - 12 * s - mtw, r.position.y + 30 * s), mt, 16, Color("7cff8a"))
+	Vix.draw_coin(self, Vector2(sc.end.x - 24 * s - mtw, r.position.y + 25 * s), 8.5 * s)
 	# Nav buttons
 	var nav_y := r.end.y - 36 * s
 	var back_r := Rect2(Vector2(r.position.x + r.size.x * 0.2 - 30 * s, nav_y - 20 * s), Vector2(60, 40) * s)

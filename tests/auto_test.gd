@@ -302,7 +302,7 @@ func _physics_process(delta: float) -> void:
 				p.health = 50.0
 				main.money = 100
 			if at(0.8):
-				_check("context button offers food at a stall", p.context_label() == "EAT $5", p.context_label())
+				_check("context button offers food at a stall", p.context_label() == "EAT 5 VIX", p.context_label())
 				ui.press("action")
 			if at(3.0):
 				_check("eating restores health and costs $5", p.health > 80.0 and main.money == 95, "hp %.0f, $%d" % [p.health, main.money])
@@ -949,7 +949,7 @@ func _physics_process(delta: float) -> void:
 				var camp = main.places.info("camp1")
 				main.teleport(camp.fire + Vector3(0.8, 0.5, 0))
 			if at(8.0):
-				_check("campfire offers COOK", p.context_label() == "COOK $3", p.context_label())
+				_check("campfire offers COOK", p.context_label() == "COOK 3 VIX", p.context_label())
 				var v = main.terrain.villages[0]
 				main.teleport(Vector3(v.pos.x, main.terrain.height(v.pos.x, v.pos.y) + 1.0, v.pos.y))
 			if at(14.0):
@@ -1348,7 +1348,7 @@ func _physics_process(delta: float) -> void:
 				_check("list stays where you were", main.dialog.scroll == 9, str(main.dialog.scroll))
 				main.dialog.close()
 				# Long text wraps.
-				var lines: PackedStringArray = main.dialog._wrap("There you are! Look at you, fresh off the ferry with one bag and $100. Typical. And a lot more words to make it long.", 300.0, 17)
+				var lines: PackedStringArray = main.dialog._wrap("There you are! Look at you, fresh off the ferry with one bag and 100 vix. Typical. And a lot more words to make it long.", 300.0, 17)
 				_check("long messages wrap", lines.size() >= 3, str(lines.size()))
 				# Passenger seat is inside the car.
 				var cv = main.story._make_vehicle("convertible", main.world.spawn_point + Vector3(6, 1, 6))

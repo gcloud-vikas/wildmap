@@ -590,8 +590,8 @@ func _ride_choose(nm: String, dest: Vector3) -> void:
 	var cab_min := int(ceil(km * 1000.0 / 14.0 / 60.0 * 60.0))       # game minutes at ~50 km/h
 	var bus_min := int(cab_min * 1.7) + 10
 	main.dialog.open("Rides · " + nm, [
-		{"label": "Cab", "value": "$%d" % cab, "sub": "Arrives in a minute  ·  about %d min ride" % cab_min, "enabled": main.money >= cab, "call": func(): _book("cab", nm, dest, cab, cab_min)},
-		{"label": "Bus", "value": "$%d" % bus, "sub": "Next bus soon  ·  about %d min, a few stops" % bus_min, "enabled": main.money >= bus, "call": func(): _book("bus", nm, dest, bus, bus_min)},
+		{"label": "Cab", "value": "%d vix" % cab, "sub": "Arrives in a minute  ·  about %d min ride" % cab_min, "enabled": main.money >= cab, "call": func(): _book("cab", nm, dest, cab, cab_min)},
+		{"label": "Bus", "value": "%d vix" % bus, "sub": "Next bus soon  ·  about %d min, a few stops" % bus_min, "enabled": main.money >= bus, "call": func(): _book("bus", nm, dest, bus, bus_min)},
 		{"label": "Back", "call": rides_open},
 	], "%.1f km to %s" % [km, nm])
 
@@ -604,7 +604,7 @@ func _book(kind: String, nm: String, dest: Vector3, fare: int, minutes: int) -> 
 	main.money -= fare
 	_ride = {"kind": kind, "name": nm, "dest": dest, "min": minutes}
 	main.nav.set_destination(dest)
-	main.ui.toast(("Cab booked: arriving in a moment" if kind == "cab" else "Bus booked: it stops for you shortly") + "  ($%d)" % fare)
+	main.ui.toast(("Cab booked: arriving in a moment" if kind == "cab" else "Bus booked: it stops for you shortly") + "  (%d vix)" % fare)
 	get_tree().create_timer(4.0).timeout.connect(_ride_arrives)
 
 

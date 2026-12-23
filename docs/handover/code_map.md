@@ -202,7 +202,7 @@ The phone's everyday side: phone calls you can answer and talk through, message 
 
 Functions: `reset`, `to_save`, `from_save`, `wall_color`, `tone_pitch`, `_process`, `_remind`, `add_plan`, `events_on`, `calendar_open`, `day_name`, `is_weekend`, `health_open`, `run_speed_bonus`, `snap`, `_snap`, `photo_tex`, `messages_open`, `thread_open`, `incoming_call`, `_show_call`, `_ring_loop`, `_answer`, `_decline`, `set_airplane`, `call_out`, `chat_calls`, `_ride_places`, `rides_open`, `_ride_choose`, `_book`, `_ride_arrives`, `_ride_go`
 
-### scripts/phone_ui.gd (1144 lines)
+### scripts/phone_ui.gd (1149 lines)
 In-game touchscreen smartphone. Every cheat is an app. Swipe left/right between home pages, tap apps, swipe down (or tap PHONE) to close. The game slows right down while the phone is open.
 
 Functions: `home_pages`, `_ready`, `_s`, `show_phone`, `hide_phone`, `_apply_time_scale`, `phone_rect`, `_screen_rect`, `_input`, `_gesture`, `tap`, `open_app`, `_contacts`, `_contact`, `_messages`, `_missions`, `_replay_list`, `_trophies`, `_memories`, `run_cheat`, `_text`, `_settings_row`, `_dev_row`, `_tap_studio`, `_toggle_cheat_apps`, `_tap_build`, `back`, `_process`, `_draw`, `_title`, `_draw_grid`, `_draw_list`, `_set_span`, `_clamp_center`, `_draw_zoom_map`, `_draw_map`, `_button`, `_draw_markers`, `_draw_nav`, `_draw_island`, `_draw_garage`, `_round_rect`, `_round_rect_outline`, `_text_at`, `_draw_gallery`, `_draw_photo`, `settings_menu`
@@ -277,7 +277,7 @@ A small on-screen box for typing a line of text (the phone's keyboard pops up on
 
 Functions: `_ready`, `ask`, `_ok`
 
-### scripts/touch_ui.gd (575 lines)
+### scripts/touch_ui.gd (580 lines)
 On-screen touch controls, drawn in code (no image files). Left side:  floating joystick (move / steer + throttle in a car) Right side: drag to look around Buttons:    ATTACK, JUMP (BRAKE in car), RUN, context (ENTER/EXIT/EAT), SIT, PHONE, SAVE; tap the weapon box to switch weapons Keyboard also works for testing on a PC:
 
 Functions: `_ready`, `_s`, `_set_btn`, `_layout`, `_hit_btn`, `_joy_radius`, `_weapon_rect`, `_input`, `_release`, `release_all`, `get_move`, `is_held`, `consume`, `press`, `take_cam_delta`, `toast`, `_draw_hud`, `_draw_minimap`, `_paint_minimap`, `_star`, `_process`, `_draw`
@@ -291,6 +291,11 @@ Functions: `setup`, `_node`, `_link`, `clear_all`, `_in_city`, `_spawn`, `_dir`,
 First-time tutorial: a short card at the top of the screen, one tip at a time, that moves on by itself when you've done the thing (walk, look, run and jump, get in a car, drive, open the phone, missions, the map, money). Skippable; can be replayed from Settings. Done state is kept in story.flags.
 
 Functions: `_ready`, `active`, `start`, `finish`, `note`, `_enter`, `_process`
+
+### scripts/vix.gd (33 lines)
+Vix, Wildmap's money (VI6 Games). The coin: gold with six pips set in a V (the V and the six of the VI6 Games die). Drawn, not a font glyph, so it shows the same on every phone and computer. Amounts in text are written "250 vix".
+
+Functions: `draw_coin`, `amount`
 
 ### scripts/voice.gd (85 lines)
 Characters speak their lines with the phone's own text-to-speech (works offline). Each person gets a steady voice: pitch and speed from who they are.
@@ -641,6 +646,9 @@ Untitled Needleworks swimwear: the string bikini and the swim briefs are in the 
 
 ### tests/vehicle_shots.gd (56 lines)
 Renders bikes and the helicopter: -- --vehicle-shots <dir>
+
+### tests/vix_shot.gd (22 lines)
+Screenshot of the money on screen and in the phone (the Vix coin): xvfb-run -a godot --path . --rendering-driver opengl3 -- --tscript=vix_shot
 
 ### tests/waiting_test.gd (42 lines)
 "Wait for the evening" doesn't hold you: the mission waits on the side, you can play another one, and it comes back by itself when its time comes.

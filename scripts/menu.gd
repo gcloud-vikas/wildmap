@@ -74,7 +74,7 @@ func _players() -> void:
 
 func _describe(info: Dictionary) -> String:
 	var t := Time.get_datetime_string_from_unix_time(int(info.get("saved_at", 0)), true)
-	return "%s  ·  $%d  ·  played %d min" % [t.substr(0, 16), int(info.get("money", 0)), int(float(info.get("play_time", 0)) / 60.0)]
+	return "%s  ·  %d vix  ·  played %d min" % [t.substr(0, 16), int(info.get("money", 0)), int(float(info.get("play_time", 0)) / 60.0)]
 
 
 func _load(path: String) -> void:

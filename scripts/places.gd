@@ -153,7 +153,7 @@ func context_label() -> String:
 			if _near_point(pl.tent, 2.6):
 				return "SLEEP"
 			if _near_point(pl.fire, 2.6):
-				return "COOK $3"
+				return "COOK 3 VIX"
 		elif not opened.has(pl.id) and _near_point(pl.stash, 2.0):
 			return "OPEN"
 	return ""
@@ -171,7 +171,7 @@ func activate() -> bool:
 				if main.money < 3:
 					main.ui.toast("Not enough money")
 				else:
-					main.money += 2          # eat_meal takes $5; a campfire meal costs $3
+					main.money += 2          # eat_meal takes 5 vix; a campfire meal costs 3
 					main.player.eat_meal()
 					main.ui.toast("Cooked a meal on the fire")
 				return true
@@ -201,7 +201,7 @@ func sleep_until_morning() -> void:
 func _open_stash(pl: Dictionary) -> void:
 	var loot: Array = LOOT.get(pl.kind, [500, "", 0, false, false])
 	opened[pl.id] = true
-	var msg := "Found +$%d" % loot[0]
+	var msg := "Found +%d vix" % loot[0]
 	main.money += int(loot[0])
 	if loot[1] != "":
 		main.player.give_weapon(loot[1], int(loot[2]))

@@ -876,7 +876,7 @@ func _laptop_menu() -> void:
 		var target: int = i
 		var price: int = LEVELS[i].price
 		var have := lv >= i
-		rows.append({"label": "%s furniture" % LEVELS[i].name, "value": "Owned" if have else "$%d" % price,
+		rows.append({"label": "%s furniture" % LEVELS[i].name, "value": "Owned" if have else "%d vix" % price,
 			"enabled": not have and lv == i - 1 and main.money >= price, "call": func():
 				main.money -= price
 				main.life.furniture[id] = target
@@ -885,7 +885,7 @@ func _laptop_menu() -> void:
 				enter("home", place.pos, place.face, {"id": id, "name": place.get("name", "")})
 				main.save_now(false)})
 	if not main.people.dog:
-		rows.append({"label": "Adopt a dog", "value": "$200", "sub": "A best friend who follows you everywhere", "enabled": main.money >= 200, "call": func():
+		rows.append({"label": "Adopt a dog", "value": "200 vix", "sub": "A best friend who follows you everywhere", "enabled": main.money >= 200, "call": func():
 			main.money -= 200
 			main.people.dog = true
 			main.people.remember("Adopted a dog")
@@ -932,7 +932,7 @@ func _hospital_menu() -> void:
 	var p = main.player
 	var price := 50 if main.money >= 50 else 0
 	main.dialog.open("Doctor", [
-		{"label": "Get treated", "value": "$%d" % price if price > 0 else "Free", "sub": "Back to full health", "enabled": p.health < 100.0, "call": func():
+		{"label": "Get treated", "value": "%d vix" % price if price > 0 else "Free", "sub": "Back to full health", "enabled": p.health < 100.0, "call": func():
 			main.money -= price
 			p.health = 100.0
 			main.dialog.close()
@@ -1012,7 +1012,7 @@ func _juice_menu() -> void:
 	var rows: Array = []
 	for it in [["Green smoothie", 4, "Energy +25"], ["Mango lassi", 4, "Energy +25"], ["Protein shake", 6, "Energy +35"]]:
 		var item: Array = it
-		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
+		rows.append({"label": item[0], "value": "%d vix" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
 			main.money -= int(item[1])
 			main.dialog.close()
 			main.life.energy = minf(100.0, main.life.energy + (35.0 if int(item[1]) == 6 else 25.0))
@@ -1130,7 +1130,7 @@ func _cafe_menu() -> void:
 	var rows: Array = []
 	for it in [["Coffee", 3, "Energy +30"], ["Sandwich", 6, "A quick meal"], ["Cake", 5, "Sweet treat"]]:
 		var item: Array = it
-		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
+		rows.append({"label": item[0], "value": "%d vix" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
 			main.money -= int(item[1])
 			main.dialog.close()
 			main.life.on_drink()
@@ -1140,7 +1140,7 @@ func _cafe_menu() -> void:
 			else:
 				main.money += 5
 				main.player.eat_meal()})
-	rows.append({"label": "Meal to take away", "value": "$5", "sub": "Goes in your fridge at home", "enabled": main.money >= 5, "call": func():
+	rows.append({"label": "Meal to take away", "value": "5 vix", "sub": "Goes in your fridge at home", "enabled": main.money >= 5, "call": func():
 		main.money -= 5
 		main.life.fridge += 1
 		main.ui.toast("Meal packed for your fridge")})
@@ -1186,7 +1186,7 @@ func _pub_menu() -> void:
 	var rows: Array = []
 	for it in [["Soda", 3, "Energy +10"], ["Fresh juice", 4, "Energy +15"], ["Burger & fries", 9, "A meal"]]:
 		var item: Array = it
-		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
+		rows.append({"label": item[0], "value": "%d vix" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
 			main.money -= int(item[1])
 			main.dialog.close()
 			main.life.on_drink()
@@ -1459,7 +1459,7 @@ func _gift_menu() -> void:
 	var rows: Array = []
 	for g in main.people.GIFTS:
 		var gg: Array = g
-		rows.append({"label": gg[1], "value": "$%d" % gg[2], "sub": "You have %d" % int(main.people.gifts.get(gg[0], 0)), "enabled": main.money >= int(gg[2]), "call": func():
+		rows.append({"label": gg[1], "value": "%d vix" % gg[2], "sub": "You have %d" % int(main.people.gifts.get(gg[0], 0)), "enabled": main.money >= int(gg[2]), "call": func():
 			main.money -= int(gg[2])
 			main.people.gifts[gg[0]] = int(main.people.gifts.get(gg[0], 0)) + 1
 			main.ui.toast("Bought %s" % String(gg[1]).to_lower())
@@ -1470,15 +1470,15 @@ func _gift_menu() -> void:
 
 func _grocery_menu() -> void:
 	main.dialog.open("FreshMart", [
-		{"label": "Meal pack x3", "value": "$12", "sub": "Kept in your fridge at home", "enabled": main.money >= 12, "call": func():
+		{"label": "Meal pack x3", "value": "12 vix", "sub": "Kept in your fridge at home", "enabled": main.money >= 12, "call": func():
 			main.money -= 12
 			main.life.fridge += 3
 			main.ui.toast("3 meals added to your fridge")},
-		{"label": "Meal pack x6", "value": "$22", "sub": "Kept in your fridge at home", "enabled": main.money >= 22, "call": func():
+		{"label": "Meal pack x6", "value": "22 vix", "sub": "Kept in your fridge at home", "enabled": main.money >= 22, "call": func():
 			main.money -= 22
 			main.life.fridge += 6
 			main.ui.toast("6 meals added to your fridge")},
-		{"label": "Energy drink", "value": "$4", "sub": "Energy +40 now", "enabled": main.money >= 4, "call": func():
+		{"label": "Energy drink", "value": "4 vix", "sub": "Energy +40 now", "enabled": main.money >= 4, "call": func():
 			main.money -= 4
 			main.life.energy = minf(100.0, main.life.energy + 40.0)
 			main.ui.toast("Buzzing!")},
@@ -1488,11 +1488,11 @@ func _grocery_menu() -> void:
 
 func _food_court() -> void:
 	main.dialog.open("Food Court", [
-		{"label": "Burger meal", "value": "$8", "enabled": main.money >= 8, "call": func():
+		{"label": "Burger meal", "value": "8 vix", "enabled": main.money >= 8, "call": func():
 			main.money -= 3
 			main.dialog.close()
 			main.player.eat_meal()},
-		{"label": "Noodles", "value": "$7", "enabled": main.money >= 7, "call": func():
+		{"label": "Noodles", "value": "7 vix", "enabled": main.money >= 7, "call": func():
 			main.money -= 2
 			main.dialog.close()
 			main.player.eat_meal()},
@@ -1504,7 +1504,7 @@ func _cinema_menu() -> void:
 	var rows: Array = []
 	for m in MOVIES:
 		var mv: Array = m
-		rows.append({"label": mv[0], "sub": mv[1], "value": "$12", "enabled": main.money >= 12, "call": func():
+		rows.append({"label": mv[0], "sub": mv[1], "value": "12 vix", "enabled": main.money >= 12, "call": func():
 			main.money -= 12
 			main.dialog.close()
 			# You watch it in the cinema hall itself (a scene in the hall).

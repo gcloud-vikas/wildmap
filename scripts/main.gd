@@ -672,7 +672,7 @@ func player_died() -> void:
 		life.hunger = maxf(life.hunger, 60.0)
 		people.scene("cell", "", [])
 		cam_rig.set_target(player)
-		ui.toast("Busted! A night in the cell  -$%d" % (fee + fine))
+		ui.toast("Busted! A night in the cell  -%d vix" % (fee + fine))
 		return
 	player.revive_at(world.hospital_point)
 	# The hospital fed you: no waking up starving.
@@ -681,7 +681,7 @@ func player_died() -> void:
 	audio.ambulance()
 	people.scene("hospital", "", [])
 	cam_rig.set_target(player)
-	ui.toast("You woke up at the hospital  -$%d" % fee)
+	ui.toast("You woke up at the hospital  -%d vix" % fee)
 
 
 func on_chunk_built(_k: Vector2i, _node: Node3D, _col: bool) -> void:

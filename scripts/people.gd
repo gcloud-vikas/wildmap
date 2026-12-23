@@ -1153,7 +1153,7 @@ func _new_day() -> void:
 	for b in [["biz_garage", "Marco's garage", 400], ["biz_cafe", "Sam's café", 300], ["biz_club", "your club", 500]]:
 		if F.get(b[0], false):
 			main.money += int(b[2])
-			main.ui.toast("Income from %s: +$%d" % [b[1], b[2]])
+			main.ui.toast("Income from %s: +%d vix" % [b[1], b[2]])
 	var pid := partner_id()
 	var doy := _doy()
 	for id in rel:

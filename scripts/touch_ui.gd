@@ -7,6 +7,7 @@
 #   WASD/arrows move, Shift run, Space jump/brake, Ctrl/left-click attack,
 #   E enter/exit/eat, C sit, Q weapon, P phone, F5 save.
 extends Control
+const Vix := preload("res://scripts/vix.gd")
 
 const WD = preload("res://scripts/weapons.gd")
 
@@ -274,10 +275,14 @@ func _draw_hud(s: float) -> void:
 		draw_rect(Rect2(x, y + 18 * s, bw, 8 * s), Color(0, 0, 0, 0.45))
 		draw_rect(Rect2(x, y + 18 * s, bw * player.armor / 100.0, 8 * s), Color("42a5f5"))
 	var fs := int(26 * s)
-	draw_string(_font, Vector2(x, y + 60 * s), "$%d" % main.money, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("7cff8a"))
+	# Money: the Vix coin, then the amount
+	Vix.draw_coin(self, Vector2(x + 17 * s, y + 51 * s), 19.0 * s)
+	var mtxt := Vix.amount(main.money)
+	draw_string(_font, Vector2(x + 42 * s, y + 60 * s), mtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("7cff8a"))
+	var mw: float = _font.get_string_size(mtxt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var wanted: int = main.npcs.wanted if main.npcs else 0
 	for i in 5:
-		var c := Vector2(x + 140 * s + i * 22 * s, y + 52 * s)
+		var c := Vector2(maxf(x + 140 * s, x + 42 * s + mw + 20 * s) + i * 22 * s, y + 52 * s)
 		_star(c, 9.0 * s, Color("ffd54f") if i < wanted else Color(1, 1, 1, 0.18))
 	var r := _weapon_rect()
 	draw_rect(r, Color(0, 0, 0, 0.4))

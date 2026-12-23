@@ -140,9 +140,9 @@ func actions() -> Array:
 	if airport != null and _near(airport.get("checkin"), 3.5):
 		out.append(["CHECK-IN", _checkin])
 	if _busker != null and is_instance_valid(_busker) and _near(_busker.global_position, 3.0):
-		out.append(["TIP $2", _tip_busker])
+		out.append(["TIP 2 VIX", _tip_busker])
 	if _vendor != null and is_instance_valid(_vendor) and _near(_vendor.global_position, 3.0):
-		out.append(["HOT DOG $4", _buy_hotdog])
+		out.append(["HOT DOG 4 VIX", _buy_hotdog])
 	if school != null and _near(school.get("gate"), 3.5):
 		out.append(["SCHOOL", _school_menu])
 	if playhouse != null and _near(playhouse.get("door"), 3.5):
@@ -187,13 +187,13 @@ func _school_menu() -> void:
 	var day: int = (main.game_day - 1) % 7
 	var open: bool = day < 5 and main.sky.hour >= 8.0 and main.sky.hour < 15.0
 	main.dialog.open("Wildmap School", [
-		{"label": "Help at the school fair", "sub": "Weekends: run a stall for an hour (+$40, +reputation)", "enabled": day >= 5 and main.sky.hour > 9.0 and main.sky.hour < 17.0, "call": func():
+		{"label": "Help at the school fair", "sub": "Weekends: run a stall for an hour (+40 vix, +reputation)", "enabled": day >= 5 and main.sky.hour > 9.0 and main.sky.hour < 17.0, "call": func():
 			main.dialog.close()
 			main.interiors.fade(func():
 				main.money += 40
 				main.life.reputation += 2
 				main.sky.set_hour(main.sky.hour + 1.0)
-				main.ui.toast("The kids loved your stall! +$40"), 1.4)},
+				main.ui.toast("The kids loved your stall! +40 vix"), 1.4)},
 		{"label": "OK", "call": func(): main.dialog.close()},
 	], ("Classes are on. The playground is busy at break time." if open else "Classes run Monday to Friday, 8:00 to 15:00."))
 
@@ -203,7 +203,7 @@ func _play_menu() -> void:
 	# Each game plays its own short scene (you playing it), then the result.
 	for it in [["Dice Dash arcade", 5, "Roll, dash, high score!", "ph_arcade", "New high score on Dice Dash: %d!"], ["Trampolines", 8, "Bounce for half an hour", "ph_trampoline", "Boing! Your legs are jelly."], ["Ball pit dive", 3, "Yes, adults too", "ph_ballpit", "Diving into a sea of balls. Pure joy."], ["Mini golf", 6, "Nine crazy holes", "ph_golf", "Hole in one on the windmill hole!"]]:
 		var item: Array = it
-		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
+		rows.append({"label": item[0], "value": "%d vix" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
 			main.money -= int(item[1])
 			main.dialog.close()
 			main.people.scene(item[3], "", [], func():
@@ -338,7 +338,7 @@ func _snack_menu() -> void:
 	var rows: Array = []
 	for it in [["Ice cream", 4, "Cold and sweet", false], ["Coconut water", 3, "Energy +15", true], ["Fries & fish", 8, "A beach meal", false], ["Rent a sunbed", 6, "Relax an hour: energy back", false]]:
 		var item: Array = it
-		rows.append({"label": item[0], "value": "$%d" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
+		rows.append({"label": item[0], "value": "%d vix" % item[1], "sub": item[2], "enabled": main.money >= int(item[1]), "call": func():
 			main.money -= int(item[1])
 			main.dialog.close()
 			var nm: String = item[0]
@@ -368,7 +368,7 @@ func _boat_menu() -> void:
 	var rows: Array = []
 	for b in [["jetski", "Jet ski", 40, "Fast and splashy, 1 rider"], ["speedboat", "Speedboat", 80, "Room for friends"]]:
 		var bb: Array = b
-		rows.append({"label": bb[1], "value": "$%d" % bb[2], "sub": bb[3], "enabled": main.money >= int(bb[2]), "call": func():
+		rows.append({"label": bb[1], "value": "%d vix" % bb[2], "sub": bb[3], "enabled": main.money >= int(bb[2]), "call": func():
 			main.money -= int(bb[2])
 			main.dialog.close()
 			launch(bb[0])})

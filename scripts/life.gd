@@ -343,7 +343,7 @@ func actions() -> Array:
 	var h = _near(homes, "door")
 	if h != null:
 		var hh: Dictionary = h
-		out.append(["HOME" if hh.owned else "BUY $%s" % _short(hh.price), func():
+		out.append(["HOME" if hh.owned else "BUY %s VIX" % _short(hh.price), func():
 			if hh.owned:
 				main.interiors.enter("home", hh.door, hh.front, {"id": hh.id, "name": hh.name})
 			else:
@@ -364,7 +364,7 @@ func actions() -> Array:
 	if main.party.context_label() != "":
 		out.append(["DANCE", func(): main.party.activate()])
 	if _near(food, "") != null:
-		out.append(["EAT $5", func(): main.player.eat_meal()])
+		out.append(["EAT 5 VIX", func(): main.player.eat_meal()])
 	if _near(toilets, "", 2.6) != null:
 		out.append(["RESTROOM", func(): wc_menu("hut")])
 	var pl: String = main.places.context_label()
@@ -385,7 +385,7 @@ func context_label() -> String:
 		return fish
 	var h = _near(homes, "door")
 	if h != null:
-		return "HOME" if h.owned else "BUY $%s" % _short(h.price)
+		return "HOME" if h.owned else "BUY %s VIX" % _short(h.price)
 	var s = _near(shops, "door")
 	if s != null:
 		return {"cafe": "CAFE", "mall": "MALL", "pub": "PUB"}.get(s.type, "SHOP")
@@ -399,7 +399,7 @@ func context_label() -> String:
 	if main.party.context_label() != "":
 		return "DANCE"
 	if _near(food, "") != null:
-		return "EAT $5"
+		return "EAT 5 VIX"
 	return main.places.context_label()
 
 
@@ -453,7 +453,7 @@ func _activate_old() -> bool:
 
 func _buy_menu(h: Dictionary) -> void:
 	main.dialog.open(h.name, [
-		{"label": "Buy for $%d" % h.price, "enabled": main.money >= h.price, "color": Color("2e7d32"), "call": func():
+		{"label": "Buy for %d vix" % h.price, "enabled": main.money >= h.price, "color": Color("2e7d32"), "call": func():
 			main.money -= h.price
 			h.owned = true
 			_update_sign(h)
@@ -462,7 +462,7 @@ func _buy_menu(h: Dictionary) -> void:
 			main.save_now(false)
 			main.people.scene("keys", "", [[1, "Here are your keys. %s is all yours." % h.name], [0, "My own place!"]])},
 		{"label": "Not now", "call": func(): main.dialog.close()},
-	], "Your own place: sleep here, change outfits, save.\nYou have $%d." % main.money)
+	], "Your own place: sleep here, change outfits, save.\nYou have %d vix." % main.money)
 
 
 func _home_menu(h: Dictionary) -> void:
@@ -495,17 +495,17 @@ func _gun_shop(s: Dictionary) -> void:
 			price = maxi(60, int(price / 5))
 		elif have:
 			continue
-		rows.append({"label": label, "value": "$%d" % price, "enabled": main.money >= price, "call": func():
+		rows.append({"label": label, "value": "%d vix" % price, "enabled": main.money >= price, "call": func():
 			main.money -= price
 			p.give_weapon(id, int(W.DATA[id].get("pickup", 0)))
 			main.ui.toast("Bought %s" % W.DATA[id].name)
 			_gun_shop(s)})
-	rows.append({"label": "Body armour", "value": "$250", "enabled": main.money >= 250 and p.armor < 100.0, "call": func():
+	rows.append({"label": "Body armour", "value": "250 vix", "enabled": main.money >= 250 and p.armor < 100.0, "call": func():
 		main.money -= 250
 		p.armor = 100.0
 		main.ui.toast("Armour on")
 		_gun_shop(s)})
-	main.dialog.open(s.name, rows, "You have $%d." % main.money)
+	main.dialog.open(s.name, rows, "You have %d vix." % main.money)
 
 
 # ---------------------------------------------------------------- signs + needs
@@ -514,7 +514,7 @@ func _update_sign(h: Dictionary) -> void:
 	if h.owned:
 		main.boards.set_text("home_" + h.id, "MY HOME", Color("2e7d32"))
 	else:
-		main.boards.set_text("home_" + h.id, "FOR SALE $%s" % _commas(h.price), Color("e65100"))
+		main.boards.set_text("home_" + h.id, "FOR SALE %s VIX" % _commas(h.price), Color("e65100"))
 
 
 # Everything the map should mark: [position, letter, colour, kind].
@@ -737,14 +737,14 @@ const GYM_FEE := 250
 # Yoga studio (Wildmap Life, upstairs): a class calms you and gives energy.
 func spa_menu() -> void:
 	main.dialog.open("Serene Spa", [
-		{"label": "Full body oil massage", "value": "$40", "sub": "An hour on the table: energy +50", "enabled": main.money >= 40, "call": func():
+		{"label": "Full body oil massage", "value": "40 vix", "sub": "An hour on the table: energy +50", "enabled": main.money >= 40, "call": func():
 			main.money -= 40
 			main.dialog.close()
 			main.people.scene("spa_massage", "", [], func():
 				energy = minf(100.0, energy + 50.0)
 				main.sky.set_hour(fmod(main.sky.hour + 1.0, 24.0))
 				main.ui.toast("Relaxed from head to toe. Energy +50"))},
-		{"label": "Head and shoulder massage", "value": "$20", "sub": "Twenty minutes in the chair: energy +20", "enabled": main.money >= 20, "call": func():
+		{"label": "Head and shoulder massage", "value": "20 vix", "sub": "Twenty minutes in the chair: energy +20", "enabled": main.money >= 20, "call": func():
 			main.money -= 20
 			main.dialog.close()
 			main.people.scene("spa_shoulders", "", [], func():
@@ -756,7 +756,7 @@ func spa_menu() -> void:
 
 func yoga_menu() -> void:
 	main.dialog.open("Yoga Studio", [
-		{"label": "Yoga class", "value": "$10", "sub": "An hour of stretching and calm: energy +30", "enabled": main.money >= 10, "call": func():
+		{"label": "Yoga class", "value": "10 vix", "sub": "An hour of stretching and calm: energy +30", "enabled": main.money >= 10, "call": func():
 			main.money -= 10
 			main.dialog.close()
 			main.people.scene("yoga_class", "", [], func():
@@ -771,13 +771,13 @@ func yoga_menu() -> void:
 func gym_menu() -> void:
 	var rows: Array = []
 	if not gym_member:
-		rows.append({"label": "Join Iron Gym", "value": "$%d" % GYM_FEE, "sub": "Lifetime membership: workouts, classes, showers", "enabled": main.money >= GYM_FEE, "call": func():
+		rows.append({"label": "Join Iron Gym", "value": "%d vix" % GYM_FEE, "sub": "Lifetime membership: workouts, classes, showers", "enabled": main.money >= GYM_FEE, "call": func():
 			main.money -= GYM_FEE
 			gym_member = true
 			main.people.remember("Joined Iron Gym")
 			main.ui.toast("Welcome to Iron Gym! Classes Tuesday and Thursday at 18:00")
 			gym_menu()})
-		rows.append({"label": "Day pass workout", "value": "$15", "enabled": main.money >= 15, "call": func():
+		rows.append({"label": "Day pass workout", "value": "15 vix", "enabled": main.money >= 15, "call": func():
 			main.money -= 15
 			_workout("solo")})
 	else:
@@ -905,7 +905,7 @@ func _fish() -> void:
 				main.money += int(f[1])
 				if randf() < 0.3:
 					fridge += 1
-				main.ui.toast("Caught a %s! +$%d" % [f[0], f[1]])
+				main.ui.toast("Caught a %s! +%d vix" % [f[0], f[1]])
 				if f[1] >= 160:
 					main.people.scene("big_catch", "", [[1, "Pull! PULL!"], [-1, "A swordfish! The biggest catch the pier has seen."]])
 			if main.story != null:

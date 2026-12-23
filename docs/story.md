@@ -12,7 +12,7 @@ body / Men / Women / Everyone) — `avatar.interested_in()`, `avatar.can_date(fe
 are written with tokens and filled by `scripts/words.gd` ({name} {he} {him} {his} {sibling}
 {child} {grandchild} {title} {guy} {partner}).
 
-Money in missions: anything a mission buys (home, ski jacket, jewellery, ring, wedding outfit, business share, Sam's café $2,000) is paid by you; such missions are only offered once you can afford them (the giver texts how much to save), and "Mission complete" shows Earned and Spent.
+Money in missions: anything a mission buys (home, ski jacket, jewellery, ring, wedding outfit, business share, Sam's café 2,000 vix) is paid by you; such missions are only offered once you can afford them (the giver texts how much to save), and "Mission complete" shows Earned and Spent.
 Waiting: a "wait for evening/night" step parks the mission (Missions app shows it with ⏳); you can play others meanwhile; it resumes by itself when its time comes and you're free. Only one mission is played at a time.
 
 Pacing: chapters unlock after some in-game days and enough reputation, so normal life happens
@@ -24,7 +24,7 @@ in between. Mission calls arrive at real times of day; some missions are night-o
 
 | # | Chapter | Where | Missions | Outline |
 |---|---------|-------|----------|---------|
-| 1 | Fresh off the ferry | City | 8 | You arrive with $100 and a phone. The opening film (mainland, Sam's call, ferry) runs on: Sam meets you at the pier, drives you into town, you eat together in the park and he hands you the taxi keys, so the game starts with your first job (c1_3 First Shift) in hand and c1_1 done. Then clothes from your first pay (c1_2), Marco's driving work (c1_5), the island tour (c1_6), Sam in trouble (c1_7), and once you've saved $1,200 your own City Loft, bought in the mission (c1_4), then Settling In (c1_8). |
+| 1 | Fresh off the ferry | City | 8 | You arrive with 100 vix and a phone. The opening film (mainland, Sam's call, ferry) runs on: Sam meets you at the pier, drives you into town, you eat together in the park and he hands you the taxi keys, so the game starts with your first job (c1_3 First Shift) in hand and c1_1 done. Then clothes from your first pay (c1_2), Marco's driving work (c1_5), the island tour (c1_6), Sam in trouble (c1_7), and once you've saved 1,200 vix your own City Loft, bought in the mission (c1_4), then Settling In (c1_8). |
 | 2 | Garage days | City | 9 | Marco's crew: deliveries, getaway driving, night street races against rival racer Dex; the rare-car hunt begins. |
 | 3 | Turf war | City | 10 | Red Cobras vs Blue Wolves both pull you in; a betrayal; you choose Cobras, Wolves or neither — each choice has its own last 3 missions. |
 | 4 | Coastline | South coast, ports | 9 | Detective Asha recruits you against smugglers: Smugglers' Cove, Harbor Point, shipwreck dive, pier chase, lighthouse ambush. |

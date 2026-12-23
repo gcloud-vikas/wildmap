@@ -739,9 +739,9 @@ func _complete() -> void:
 		main.money += int(r.money)
 	_money_seen = main.money
 	if got > 0:
-		parts.append("Earned +$%d" % got)
+		parts.append("Earned +%d vix" % got)
 	if _spent > 0:
-		parts.append("Spent -$%d" % _spent)
+		parts.append("Spent -%d vix" % _spent)
 	if r.has("rep"):
 		main.life.reputation += int(r.rep)
 		parts.append("reputation +%d" % int(r.rep))
@@ -914,16 +914,16 @@ func _try_pay() -> void:
 		_next()
 		return
 	if main.money < amount:
-		objective = "You need $%d for %s (you have $%d). Earn it with jobs." % [amount, what, main.money]
+		objective = "You need %d vix for %s (you have %d vix). Earn it with jobs." % [amount, what, main.money]
 		return
 	_st["paid"] = true
 	main.money -= amount
 	if h != null:
 		h.owned = true
 		main.life._update_sign(h)
-		main.ui.toast("You bought %s!  -$%d" % [what, amount])
+		main.ui.toast("You bought %s!  -%d vix" % [what, amount])
 	else:
-		main.ui.toast("%s  -$%d" % [what, amount])
+		main.ui.toast("%s  -%d vix" % [what, amount])
 	_next()
 
 
@@ -1145,12 +1145,12 @@ func _begin_step() -> void:
 			for opt in s[2]:
 				var o: Array = opt
 				var cost: int = int(o[2]) if o.size() > 2 else 0
-				rows.append({"label": _say(o[0]), "sub": ("You have $%d" % main.money) if cost > 0 else "", "enabled": main.money >= cost, "call": func():
+				rows.append({"label": _say(o[0]), "sub": ("You have %d vix" % main.money) if cost > 0 else "", "enabled": main.money >= cost, "call": func():
 					flags[o[1]] = true
 					_run_flags[o[1]] = true
 					if cost > 0:
 						main.money -= cost
-						main.ui.toast("-$%d" % cost)
+						main.ui.toast("-%d vix" % cost)
 					main.dialog.close()
 					_next()})
 			main.dialog.open(missions[active].title, rows, _say(s[1]))
@@ -1171,7 +1171,7 @@ func _begin_step() -> void:
 			_next()
 		"money":
 			main.money += int(s[1])
-			main.ui.toast(("+$%d" if int(s[1]) >= 0 else "-$%d") % absi(int(s[1])))
+			main.ui.toast(("+%d vix" if int(s[1]) >= 0 else "-%d vix") % absi(int(s[1])))
 			_next()
 		"pay", "buy_home":
 			# You pay for it now (["pay", amount, "what"] / ["buy_home", id]).
@@ -1600,7 +1600,7 @@ func _send_offers() -> void:
 			var gw: String = m.get("giver", "")
 			if gw != "":
 				main.people.know(gw, true)
-				main.people.message(gw, "%s: you'll need $%d for this one. Save up (jobs, missions) and I'll call you." % [m.title, cost_of(id)], "notify")
+				main.people.message(gw, "%s: you'll need %d vix for this one. Save up (jobs, missions) and I'll call you." % [m.title, cost_of(id)], "notify")
 		if available(id):
 			var who: String = m.get("giver", "")
 			# A real call needs a free screen. Busy (the "Mission complete" box,
@@ -1874,7 +1874,7 @@ func give_trophy(id: String) -> void:
 	main.money += int(t[2])
 	if t.size() > 3 and t[3] != "":
 		unlock_outfit(t[3])
-	main.ui.toast("🏆 Trophy: %s  +$%d" % [t[0], int(t[2])])
+	main.ui.toast("🏆 Trophy: %s  +%d vix" % [t[0], int(t[2])])
 
 
 func _check_trophies() -> void:

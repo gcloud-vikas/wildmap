@@ -211,7 +211,7 @@ func open() -> void:
 	for i in list.size():
 		var ii := i
 		var m: Dictionary = list[i]
-		rows.append({"label": String(m.get("name", "")), "sub": "%d steps · reward $%d%s" % [(m.blocks as Array).size(), int(m.get("reward", 0)), " · played" if S.is_done(mission_id(i)) else ""], "call": func(): _mission_menu(ii)})
+		rows.append({"label": String(m.get("name", "")), "sub": "%d steps · reward %d vix%s" % [(m.blocks as Array).size(), int(m.get("reward", 0)), " · played" if S.is_done(mission_id(i)) else ""], "call": func(): _mission_menu(ii)})
 	rows.append({"label": "Close", "call": func(): main.dialog.close()})
 	main.dialog.open("Mission Maker", rows, "Build missions from the game's own blocks: its places, people, vehicles, fights and scenes. Nothing new can be added. Saved on this phone only.")
 
@@ -249,7 +249,7 @@ func _editor() -> void:
 			if t.strip_edges() != "":
 				_draft.name = t.strip_edges().left(40)
 			_editor(), false, 40)})
-	rows.append({"label": "Reward", "value": "$%d" % int(_draft.reward), "call": func():
+	rows.append({"label": "Reward", "value": "%d vix" % int(_draft.reward), "call": func():
 		_draft.reward = mini(int(_draft.reward) + 50, 2000)
 		_editor(),
 		"prev": func():

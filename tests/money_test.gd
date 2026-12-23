@@ -50,7 +50,7 @@ func _process(_d):
 	if f == 14:
 		var msg: String = main.dialog.message if main.dialog.get("message") != null else ""
 		print("MONEY result box: ", main.dialog.title, " | ", msg.replace("\n", " | "))
-		_check("result shows earned and spent", msg.contains("Earned +$100") and msg.contains("Spent -$1200"))
+		_check("result shows earned and spent", msg.contains("Earned +100 vix") and msg.contains("Spent -1200 vix"))
 		_check("reward paid on top (%d, trophies may add more)" % main.money, main.money >= 400)
 		main.dialog.close()
 		# Sam's café: the $2,000 option needs $2,000

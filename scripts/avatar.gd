@@ -175,7 +175,7 @@ func un_menu(in_store: bool, back: Callable = Callable()) -> void:
 			continue
 		var ii := i
 		rows.append({"label": UN_ITEMS[i].name,
-			"value": "Wearing" if worn.has(i) else ("Owned" if has else "$%d" % UN_ITEMS[i].price),
+			"value": "Wearing" if worn.has(i) else ("Owned" if has else "%d vix" % UN_ITEMS[i].price),
 			"sub": "%s · %s" % [SLOT_NAMES.get(un_slot(i), ""), Garment.COLOURS[un_colour(i)][0]],
 			"call": func(): _un_item_menu(ii, in_store, back)})
 	if rows.is_empty():
@@ -198,7 +198,7 @@ func _un_item_menu(i: int, in_store: bool, back: Callable) -> void:
 	var wearing := un_worn().any(func(p): return p[0] == i)
 	var rows: Array = []
 	if not has:
-		rows.append({"label": "Buy", "value": "$%d" % it.price, "color": Color("00695c"), "call": func():
+		rows.append({"label": "Buy", "value": "%d vix" % it.price, "color": Color("00695c"), "call": func():
 			if main.money < int(it.price):
 				main.ui.toast("Not enough money")
 				return
@@ -590,7 +590,7 @@ func _show(title: String) -> void:
 			main.dialog.close()
 			main.preview_avatar(false)
 			b.call()})
-	rows.append({"label": "Done" if _price == 0 else "Pay  $%d" % _price, "color": Color("2e7d32"), "call": _finish})
+	rows.append({"label": "Done" if _price == 0 else "Pay  %d vix" % _price, "color": Color("2e7d32"), "call": _finish})
 	if _price > 0:
 		rows.append({"label": "Cancel", "call": func():
 			_idx = _start_idx.duplicate()
@@ -606,7 +606,7 @@ func _finish() -> void:
 			main.ui.toast("Not enough money")
 			return
 		main.money -= _price
-		main.ui.toast(("New hairstyle" if _mode == "hair" else "New outfit") + "  -$%d" % _price)
+		main.ui.toast(("New hairstyle" if _mode == "hair" else "New outfit") + "  -%d vix" % _price)
 		if main.story != null:
 			main.story.note("bought_clothes" if _mode == "clothes" else "new_hair")
 		if _mode == "clothes" and main.life.has_method("store_outfit"):
@@ -629,7 +629,7 @@ func ink_menu() -> void:
 	for sp in Tattoo.SPOTS:
 		var sid: String = sp[0]
 		var has: bool = tattoos.has(sid)
-		var sub := ("%s, %s ink" % [Tattoo.design_name(tattoos[sid][0]), Tattoo.INKS[int(tattoos[sid][1])][0]]) if has else "From $%d" % int(sp[5])
+		var sub := ("%s, %s ink" % [Tattoo.design_name(tattoos[sid][0]), Tattoo.INKS[int(tattoos[sid][1])][0]]) if has else "From %d vix" % int(sp[5])
 		if not bare.get(sp[3], false):
 			sub += " · under your clothes right now"
 		rows.append({"label": sp[1], "value": "✓" if has else "", "sub": sub, "call": func(): _ink_spot(sid)})
@@ -638,12 +638,12 @@ func ink_menu() -> void:
 		if String(k).begins_with("x"):
 			var kk: String = k
 			var td: Array = tattoos[k]
-			rows.append({"label": "Your %s" % Tattoo.design_name(String(td[0])), "value": "✓", "sub": "%s ink · placed by you · laser removal $%d" % [Tattoo.INKS[int(td[1])][0], Tattoo.REMOVE_PRICE], "enabled": main.money >= Tattoo.REMOVE_PRICE, "call": func():
+			rows.append({"label": "Your %s" % Tattoo.design_name(String(td[0])), "value": "✓", "sub": "%s ink · placed by you · laser removal %d vix" % [Tattoo.INKS[int(td[1])][0], Tattoo.REMOVE_PRICE], "enabled": main.money >= Tattoo.REMOVE_PRICE, "call": func():
 				main.money -= Tattoo.REMOVE_PRICE
 				tattoos.erase(kk)
 				_apply()
 				main.save_now(false)
-				main.ui.toast("Tattoo removed  -$%d" % Tattoo.REMOVE_PRICE)
+				main.ui.toast("Tattoo removed  -%d vix" % Tattoo.REMOVE_PRICE)
 				ink_menu()})
 	rows.append({"label": "Turn around", "sub": "See your back", "call": func():
 		_ink_turn()
@@ -700,7 +700,7 @@ func ink_free(price: int, back: Callable) -> void:
 	rows.append({"label": "Turn the tattoo", "value": "%d°" % int(_fr.rot), "call": func(): step.call("rot", 15, 0, 360, true), "prev": func(): step.call("rot", -15, 0, 360, true)})
 	rows.append({"label": "Size", "value": String(sz[0]), "call": func(): step.call("size", 1, 0, FREE_SIZES.size() - 1), "prev": func(): step.call("size", -1, 0, FREE_SIZES.size() - 1)})
 	if not data.is_empty():
-		rows.append({"label": "Get it here" if cost > 0 else "Put it here", "value": ("$%d" % cost) if cost > 0 else "", "color": Color("2e7d32"), "enabled": main.money >= cost, "call": func():
+		rows.append({"label": "Get it here" if cost > 0 else "Put it here", "value": ("%d vix" % cost) if cost > 0 else "", "color": Color("2e7d32"), "enabled": main.money >= cost, "call": func():
 			main.money -= cost
 			var n := 1
 			while tattoos.has("x%d" % n):
@@ -710,12 +710,12 @@ func ink_free(price: int, back: Callable) -> void:
 			_apply()
 			if cost > 0:
 				main.save_now(false)
-				main.ui.toast("New tattoo: %s!  -$%d" % [Tattoo.design_name(String(data[0])), cost])
+				main.ui.toast("New tattoo: %s!  -%d vix" % [Tattoo.design_name(String(data[0])), cost])
 			_free_done(back)})
 	else:
 		rows.append({"label": "Point at your skin", "sub": "Move the pointer or turn: it's off your body or on top of you", "enabled": false})
 	if tattoos.size() > 0:
-		rows.append({"label": "Remove the last one", "value": ("$%d" % Tattoo.REMOVE_PRICE) if price != 0 else "", "sub": "Laser removal" if price != 0 else "", "enabled": price == 0 or main.money >= Tattoo.REMOVE_PRICE, "call": func():
+		rows.append({"label": "Remove the last one", "value": ("%d vix" % Tattoo.REMOVE_PRICE) if price != 0 else "", "sub": "Laser removal" if price != 0 else "", "enabled": price == 0 or main.money >= Tattoo.REMOVE_PRICE, "call": func():
 			var keys := tattoos.keys()
 			tattoos.erase(keys[keys.size() - 1])
 			if price != 0:
@@ -786,22 +786,22 @@ func _ink_spot(sid: String) -> void:
 			_ink_spot(sid)})
 	var price: int = int(sp[5])
 	if not same:
-		rows.append({"label": "Get this tattoo", "value": "$%d" % price, "color": Color("2e7d32"), "enabled": main.money >= price, "call": func():
+		rows.append({"label": "Get this tattoo", "value": "%d vix" % price, "color": Color("2e7d32"), "enabled": main.money >= price, "call": func():
 			main.money -= price
 			tattoos[sid] = [String(cur[0]), ink]
 			_ink_try.erase(sid)
 			_apply()
 			main.save_now(false)
-			main.ui.toast("New tattoo: %s on your %s!  -$%d" % [Tattoo.design_name(String(cur[0])), String(sp[1]).to_lower(), price])
+			main.ui.toast("New tattoo: %s on your %s!  -%d vix" % [Tattoo.design_name(String(cur[0])), String(sp[1]).to_lower(), price])
 			ink_menu()})
 	if tattoos.has(sid):
-		rows.append({"label": "Laser removal", "value": "$%d" % Tattoo.REMOVE_PRICE, "enabled": main.money >= Tattoo.REMOVE_PRICE, "call": func():
+		rows.append({"label": "Laser removal", "value": "%d vix" % Tattoo.REMOVE_PRICE, "enabled": main.money >= Tattoo.REMOVE_PRICE, "call": func():
 			main.money -= Tattoo.REMOVE_PRICE
 			tattoos.erase(sid)
 			_ink_try.erase(sid)
 			_apply()
 			main.save_now(false)
-			main.ui.toast("Tattoo removed  -$%d" % Tattoo.REMOVE_PRICE)
+			main.ui.toast("Tattoo removed  -%d vix" % Tattoo.REMOVE_PRICE)
 			ink_menu()})
 	rows.append({"label": "Turn around", "sub": "See your back", "call": func():
 		_ink_turn()

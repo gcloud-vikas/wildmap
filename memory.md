@@ -1036,3 +1036,10 @@ Vikas said "include all these" for the 10-point list. Code done:
 - Measured on the skinned real bodies (new tests/sit_probe.gd: every vertex moved by its bones; SHAPE=0 for Low): the old ground-sitting pose had the shins ~35 cm under the ground (thighs pointing down, shins further down). New sit_ground: seat on the ground, left knee raised with that foot flat, right leg out along the ground, hands on knee and lap. Kneel: the back leg's shin and toes now rest on the ground (it went 14 cm under). Bench sitting: 3 cm lower so the seat of the trousers is on a 0.45 m seat and the feet rest on the floor (they hovered 5 cm). Low gets its own small offsets. sit_probe: PASS for man, woman, boy, girl on Medium+ and Low.
 - Seats made 0.45 m high to match: cutscene _stool/_chair, stool prop, cell bench, newsroom and home sofas, ferris bench, car seats; the open car's cabin floor is low so feet rest on it.
 - Riverbank set: the big red bridge deck stands on piers and hangs from main cables with hangers (it was a slab in the air).
+
+## 2026-12-23 evening: the island's own money, Vix (not built)
+- Vikas: "can we have a currency new? not dollars, something from VI" -> options shown; he chose the name Vix with the coin "a V of six pips" (option C), "not inspired from any real currency", "aligned center". LOCKED: money is Vix, written "250 vix" (labels in capitals "5 VIX"); no $ anywhere in the game.
+- The coin: gold, six dark pips in a V, centred (scripts/vix.gd draw_coin; docs/brand/vix_coin.svg). Drawn, not a font glyph (the game font has no safe symbol on every phone). Shown before the money on screen (HUD) and in the phone's status bar, amounts with thousands commas (Vix.amount).
+- Every price, reward and line converted ($%d -> %d vix, $40 -> 40 vix); docs/story.md too. Phone Jobs app icon "J".
+- Vikas: in the first scene Sam says the island has its own money -> arrival scene: Sam: "One thing first: your mainland money is no good here. The island runs on vix, so you'll need to start earning."
+- tests/vix_shot.gd saves /tmp/vix_hud.png and /tmp/vix_phone.png. Suite 331/331, money_test PASS.

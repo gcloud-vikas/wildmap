@@ -209,7 +209,7 @@ func status_text() -> String:
 		t = "  ·  %d:%02d" % [int(timer) / 60, int(timer) % 60]
 	match active:
 		"taxi":
-			return ("Taxi: pick up the passenger" if step == 0 else "Taxi: drive to the destination") + ("  ·  earned $%d" % earned)
+			return ("Taxi: pick up the passenger" if step == 0 else "Taxi: drive to the destination") + ("  ·  earned %d vix" % earned)
 		"delivery":
 			return ("Delivery: collect the parcel" if step == 0 else "Delivery: deliver it") + t
 		"farm":
@@ -289,7 +289,7 @@ func _reach() -> void:
 				main.money += fare
 				earned += fare
 				done_count += 1
-				main.ui.toast("Fare paid  +$%d" % fare)
+				main.ui.toast("Fare paid  +%d vix" % fare)
 				_next_fare()
 				return
 		"delivery":
@@ -302,7 +302,7 @@ func _reach() -> void:
 				main.money += pay
 				done_count += 1
 				stop("")
-				main.ui.toast("Delivered!  +$%d" % pay)
+				main.ui.toast("Delivered!  +%d vix" % pay)
 				return
 		"farm":
 			_spawn_items("bale", pp, 8, 70.0)
@@ -391,7 +391,7 @@ func _finish() -> void:
 			main.money += 150
 			main.player.heal(40.0)
 			main.life.on_ate()
-			main.ui.toast("Farm work done  +$150 and a hot meal")
+			main.ui.toast("Farm work done  +150 vix and a hot meal")
 		"beach":
 			main.life.reputation += 10
 			main.ui.toast("Beach is clean!  +10 reputation")

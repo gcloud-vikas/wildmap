@@ -55,7 +55,7 @@ const SCENES := {
 		"actors": [[0, Vector3(0, 0.5, 3.0), 0, "walk", ""], [1, Vector3(0.6, 0.5, -1.0), 180, "idle", "wave"]],
 		"shots": [[0.0, Vector3(4, 3.0, 6), Vector3(3, 2.6, 4.5), Vector3(0, 1.2, 1)], [0.5, Vector3(2.9, 1.9, -3.0), Vector3(2.6, 1.85, -2.7), Vector3(0.4, 1.3, -0.2)]],
 		"beats": [[0.0, 0, "move_to", Vector3(0, 0.5, 0.0)], [0.6, 1, "hold", "hug"], [0.6, 0, "hold", "hug"], [0.6, 1, "move", Vector3(-0.2, 0, 0.6)]],
-		"lines": [[-1, "The ferry docks at Wildmap Island."], [1, "There you are! Welcome to the island!"], [1, "Come on, car's this way. Throw your bag in the back."]]},
+		"lines": [[-1, "The ferry docks at Wildmap Island."], [1, "There you are! Welcome to the island!"], [1, "One thing first: your mainland money is no good here. The island runs on vix, so you'll need to start earning."], [1, "Come on, car's this way. Throw your bag in the back."]]},
 	# The opening, after the ferry: Sam drives you into town, you eat in the
 	# park, and Sam hands you your first job (you came here to work).
 	"pickup_drive": {"set": "car", "time": "day", "cast": ["you", "sam"],

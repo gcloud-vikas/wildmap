@@ -34,3 +34,4 @@ Untitled Needleworks, new collection (drawn by Vikas on the new bodies):
 - Story scenes: nobody sits on thin air any more (real chairs, benches and stools; the Ferris wheel ride is an open car at the top of the wheel); a soft sheet in the birth scene; proper campfires, tents, rocks, ball-pit balls and an open-top car.
 - Men's tops have a clean neckline at the back of the neck.
 - People sitting on the ground, kneeling or sitting on benches and chairs: legs and feet stay on top of the ground and floor, never inside it.
+- New: the island has its own money, Vix, with its own coin (six pips in a V). Sam tells you on arrival that your mainland money is no good here.

@@ -481,7 +481,7 @@ func ask_lift(c: Dictionary) -> void:
 	if roll < 0.35:
 		fee = 10 + _rng.randi() % 3 * 5
 		if main.money < fee:
-			main.ui.toast("\"$%d for petrol, mate.\" You don't have it." % fee)
+			main.ui.toast("\"%d vix for petrol, mate.\" You don't have it." % fee)
 			return
 		main.money -= fee
 	c["lift"] = true
@@ -491,7 +491,7 @@ func ask_lift(c: Dictionary) -> void:
 	c.speed = 0.0
 	c.nxt = -1
 	main.player.board_lift(c.node)
-	main.ui.toast("Hop in!" + (" (-$%d for petrol)" % fee if fee > 0 else ""))
+	main.ui.toast("Hop in!" + (" (-%d vix for petrol)" % fee if fee > 0 else ""))
 
 
 # Returns true while the car should wait (not used now: it drives off at once).
