@@ -1053,3 +1053,7 @@ Vikas said "include all these" for the 10-point list. Code done:
 - Low graphics hats: stepped boxes instead of one box each (cap: band + top + button + peak; beanie: cuff + body + rounded top; sun hat: brim, band, crown, top; cowboy: brim with raised sides, band, crown, dented top; helmet: rounded top), every crown as wide as the hair so no hair pokes through.
 - Flaky suite test "auto drive brakes and parks at the marker" (about 1 run in 3, drv false): the test got in with _try_enter_vehicle() (nearest car), which could pick another car or none; it now gets into its own car (_try_enter_vehicle_at(_car)).
 - Also: suite test "pedestrians walk the city" failed once with 7 of 8 people out at exactly 3 s; it now waits up to 8 s for them. Suite after both test fixes: 331/331 (and 330/331 once on the pedestrians count before its fix).
+
+## 2026-12-23 night: "so now perfect?" -> the hem left over from the kids' hat check (not built)
+- Found while checking kids' hats and not fixed then: everyday tops on the real bodies (most of all kids') had trouser-coloured spikes up into the hem at the sides. Cause: faces the thigh bones own above the hip joint were painted by their centre with no cut along the torso bands. humanoid.gd: such faces (cy above the thigh joint) are painted and cut as torso. Also smooths the swimwear briefs' waistband at the hips. Before/after renders: grown-ups unchanged (22 px), girl unchanged, swimwear waistband cleaner. Suite 331/331.
+

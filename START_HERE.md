@@ -28,7 +28,8 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 
 ## 2. Where things stand (update this block at the end of every session)
 
-- **Last updated:** 2026-12-23 night: every known issue fixed (light line on the back of men's tops, home sofa and nap blanket, Low hats in steps, kids' hats checked, flaky auto-drive test, full story playthrough 212/0 stuck). Suite 331/331. Not built; last APK 0.15.0.
+- **Last updated:** 2026-12-23 night (later): kids' and everyday tops have a straight hem at the sides (no spikes), swimwear waistband smoother. Suite 331/331. Not built; last APK 0.15.0.
+- Earlier 2026-12-23 night: every known issue fixed (light line on the back of men's tops, home sofa and nap blanket, Low hats in steps, kids' hats checked, flaky auto-drive test, full story playthrough 212/0 stuck). Suite 331/331. Not built; last APK 0.15.0.
 - Earlier 2026-12-23 evening: the island's money is Vix (coin: six pips in a V, on screen and phone; every price in vix; Sam explains it on arrival). Suite 331/331. Not built; last APK 0.15.0.
 - Earlier 2026-12-23 evening: sitting/kneeling poses fixed on the real bodies (legs no longer in the ground; tests/sit_probe.gd PASS), seats 0.45 m, riverbank bridge on piers and cables. Suite 331/331. Not built; last APK 0.15.0.
 - Earlier 2026-12-23 late afternoon: Vikas's review fixes: CLIMB IN to boats from the water, real hats (from the head shape), soft delivery sheet, everyone seated on a real seat, campfire/tent/balls/rocks/car shaped, hats off indoors, clean back necklines on men's tops. Suite 331/331, boat_climb + un_swim PASS. Not built; last APK 0.15.0.

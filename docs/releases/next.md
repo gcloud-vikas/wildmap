@@ -38,4 +38,4 @@ Untitled Needleworks, new collection (drawn by Vikas on the new bodies):
 - No more thin light line across the upper back of men's tops, and small gaps in clothes are closed.
 - Home: the sofa is the right depth (legs hang in front of it), and a napping partner's blanket lies on the bed.
 - Low graphics: hats have proper shapes (cap with peak and button, cuffed beanie, sun hat, cowboy hat with curled brim, rounded helmet) and no hair pokes through.
-
+- Tops end in a straight hem at the sides (no jagged spikes, most of all on kids), and swimwear waistbands are smoother at the hips.

@@ -1045,6 +1045,11 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 		elif own == ch_i and cy3 > neck_y:
 			own = hb_i
 		var bname: String = "torso" if (own == hp_i or own == sp_i or own == ch_i) else names[own]
+		# Faces the thigh owns above its own joint are the hips: painted with the
+		# torso's bands (and cut along them), so a top's hem is one straight line,
+		# with no trouser-coloured spikes up into it at the sides.
+		if region == 0 and bname.begins_with("th") and cy3 > gr[bname].y:
+			bname = "torso"
 		var oy: float = gr[bname].y
 		var lo := minf(a.y, minf(b2.y, c2.y)) - oy
 		var hi := maxf(a.y, maxf(b2.y, c2.y)) - oy
