@@ -273,6 +273,81 @@ func _box(c: Vector3, s: Vector3, col: Color, basis := Basis.IDENTITY) -> void:
 	_mb.add_box(c, s, col, basis)
 
 
+# A soft cloth sheet over the bed (the birth scene): from her waist up over her
+# raised knees, then hanging down at the foot end and over both sides of the
+# mattress, with gentle folds and smooth shading (both sides drawn).
+func _soft_sheet(mb, col: Color) -> void:
+	# The sheet's centre line from the waist to the floor end, as (z, y).
+	var path := [Vector2(0.78, 0.71), Vector2(0.45, 0.86), Vector2(0.05, 1.05), Vector2(-0.3, 0.98), Vector2(-0.47, 0.88), Vector2(-0.52, 0.62), Vector2(-0.53, 0.4)]
+	var nu := 28
+	var nv := 30
+	var P: Array = []
+	for i in nu + 1:
+		var u := lerpf(-1.0, 1.0, float(i) / nu)
+		var row: Array = []
+		for j in nv + 1:
+			var t := float(j) / nv * (path.size() - 1)
+			var k := mini(int(t), path.size() - 2)
+			var f := t - k
+			var a: Vector2 = path[maxi(k - 1, 0)]
+			var b: Vector2 = path[k]
+			var c: Vector2 = path[k + 1]
+			var d: Vector2 = path[mini(k + 2, path.size() - 1)]
+			var q: Vector2 = 0.5 * ((2.0 * b) + (-a + c) * f + (2.0 * a - 5.0 * b + 4.0 * c - d) * f * f + (-a + 3.0 * b - 3.0 * c + d) * f * f * f)
+			var x := u * 0.56
+			var lift := maxf(q.y - 0.63, 0.0)
+			var y := 0.63 + lift * pow(maxf(1.0 - u * u, 0.0), 0.55)
+			if q.y < 0.63:
+				y = q.y         # the part hanging at the foot end
+			# over the sides of the mattress it falls straight down
+			var au := absf(u)
+			if au > 0.86:
+				var s := (au - 0.86) / 0.14
+				x = signf(u) * (0.56 + 0.04 * s)
+				y = minf(y, 0.63) - 0.22 * s
+			# soft folds, more where the cloth hangs
+			var fold := 0.010 + 0.012 * clampf((0.9 - y) * 3.0, 0.0, 1.0)
+			x += fold * 0.6 * sin(float(j) * 0.9 + u * 3.0)
+			y += fold * sin(u * 17.0 + float(j) * 0.35)
+			row.append(Vector3(x, y, q.x))
+		P.append(row)
+	var N: Array = []
+	for i in nu + 1:
+		var nrow: Array = []
+		for j in nv + 1:
+			var du: Vector3 = P[mini(i + 1, nu)][j] - P[maxi(i - 1, 0)][j]
+			var dv: Vector3 = P[i][mini(j + 1, nv)] - P[i][maxi(j - 1, 0)]
+			nrow.append(du.cross(dv).normalized())
+		N.append(nrow)
+	var lin := col.srgb_to_linear()
+	var lin_in := col.darkened(0.15).srgb_to_linear()
+	for i in nu:
+		for j in nv:
+			for tri in [[[i, j], [i + 1, j], [i + 1, j + 1]], [[i, j], [i + 1, j + 1], [i, j + 1]]]:
+				# outside, then inside (normals flipped, a few mm under)
+				for side in 2:
+					var sg := 1.0 if side == 0 else -1.0
+					var pts: Array = []
+					var ns: Array = []
+					for ij in tri:
+						var n: Vector3 = N[ij[0]][ij[1]] * sg
+						ns.append(n)
+						pts.append(P[ij[0]][ij[1]] + (Vector3.ZERO if side == 0 else n * 0.004))
+					var avg: Vector3 = ns[0] + ns[1] + ns[2]
+					# Godot front faces: clockwise seen from the side the normal points to
+					if (pts[1] - pts[0]).cross(pts[2] - pts[0]).dot(avg) > 0.0:
+						var tp = pts[1]
+						pts[1] = pts[2]
+						pts[2] = tp
+						var tn = ns[1]
+						ns[1] = ns[2]
+						ns[2] = tn
+					for q in 3:
+						mb.verts.append(pts[q])
+						mb.norms.append(ns[q])
+						mb.cols.append(lin if side == 0 else lin_in)
+
+
 # Four legs under a raised slab (a table or a bench) so nothing floats.
 func _legs(c: Vector3, s: Vector3, col: Color) -> void:
 	var h: float = c.y - s.y * 0.5
@@ -282,6 +357,14 @@ func _legs(c: Vector3, s: Vector3, col: Color) -> void:
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
 			_box(Vector3(c.x + sx * (s.x * 0.5 - w), h * 0.5, c.z + sz * (s.z * 0.5 - w)), Vector3(w, h, w), col)
+
+
+# A chair facing -z: seat, four legs and a back rest behind (at +z).
+func _chair(c: Vector3, col: Color) -> void:
+	var sz := Vector3(0.45, 0.05, 0.45)
+	_box(c, sz, col)
+	_legs(c, sz, col.darkened(0.12))
+	_box(Vector3(c.x, c.y + 0.25, c.z + 0.2), Vector3(0.45, 0.45, 0.04), col)
 
 
 # A stool or chair seat with a solid base under it.
@@ -599,6 +682,9 @@ func _sun_setup(time: String) -> void:
 			_sun.visible = false
 
 
+const HATS_OFF_SETS := ["airport", "bedroom", "cabin", "cell", "cinema", "flat", "games", "gym", "hospital", "newsroom", "office", "plane", "restroom", "sofa", "spa", "washroom", "yoga"]
+
+
 # cast tokens are resolved by people.scene(); here cast[i] is ready to use.
 func _generic() -> void:
 	var sp := _spec
@@ -669,6 +755,13 @@ func _generic() -> void:
 				if key == "bandaged":
 					lp["bandage"] = true
 				_cast[i] = {"look": lp, "female": _cast[i].female, "name": _cast[i].name, "id": _cast[i].get("id", "")}
+	# Indoors (homes, hospital, office, plane...) people take their hats off.
+	if String(sp.set) in HATS_OFF_SETS:
+		for i in _cast.size():
+			if int(_cast[i].look.get("hat", 0)) != 0:
+				var lh: Dictionary = _cast[i].look.duplicate()
+				lh["hat"] = 0
+				_cast[i] = {"look": lh, "female": _cast[i].female, "name": _cast[i].name, "id": _cast[i].get("id", "")}
 	# Per-scene clothing changes, e.g. top lifted for a scan.
 	var lo: Dictionary = sp.get("look_over", {})
 	for ci in lo:
@@ -915,9 +1008,7 @@ func _prop(name: String, pos: Vector3) -> void:
 		"birth_set":
 			# A sheet draped over her raised knees (nothing shown), a side table with
 			# a basin and towels, and a little warming cot.
-			mb.add_box(Vector3(0, 1.0, 0.25), Vector3(1.0, 0.05, 0.5), Color("b3e5fc"), Basis(Vector3.RIGHT, -0.5))
-			mb.add_box(Vector3(0, 0.98, -0.15), Vector3(1.0, 0.05, 0.45), Color("b3e5fc"), Basis(Vector3.RIGHT, 0.55))
-			mb.add_box(Vector3(0, 0.82, -0.42), Vector3(1.0, 0.4, 0.04), Color("b3e5fc"))
+			_soft_sheet(mb, Color("b3e5fc"))
 			mb.add_box(Vector3(1.35, 0.45, -0.35), Vector3(0.6, 0.9, 0.5), Color("eceff1"))
 			mb.add_box(Vector3(1.35, 0.94, -0.25), Vector3(0.36, 0.08, 0.26), Color("90caf9"))
 			mb.add_box(Vector3(1.2, 0.93, -0.5), Vector3(0.2, 0.05, 0.16), Color("ffffff"))
@@ -974,9 +1065,15 @@ func _prop(name: String, pos: Vector3) -> void:
 			mb.add_box(Vector3(0, 0.85, 0.2), Vector3(0.4, 0.6, 0.3), Color("212121"))
 			mb.add_box(Vector3(0, 1.3, 0.2), Vector3(0.24, 0.26, 0.24), Color("5d4037"))
 			mb.add_box(Vector3(0, 0.05, 2.0), Vector3(1.6, 0.06, 1.2), Color("e3f2fd"))
+		"stool":
+			# A round stool to sit on (seat top at 0.47 m).
+			mb.add_cyl(Vector3(0, 0.42, 0), 0.21, 0.05, Color("5d4037"), 12)
+			mb.add_cyl(Vector3(0, 0.02, 0), 0.04, 0.4, Color("3e2723"), 8)
+			mb.add_cyl(Vector3(0, 0.0, 0), 0.17, 0.03, Color("3e2723"), 12)
 		"rock":
-			mb.add_box(Vector3(0, 0.22, 0), Vector3(0.75, 0.44, 0.6), Color("8d8d8a"))
-			mb.add_box(Vector3(0.05, 0.5, -0.02), Vector3(0.5, 0.12, 0.45), Color("9e9e9b"))
+			# A boulder to sit on: one big rounded stone and a smaller one.
+			mb.add_blob(Vector3(0, 0.24, 0), Vector3(0.4, 0.26, 0.33), Color("8d8d8a"), Basis.IDENTITY, 0.18, 4)
+			mb.add_blob(Vector3(0.36, 0.1, 0.18), Vector3(0.16, 0.11, 0.14), Color("7d7d7a"), Basis.IDENTITY, 0.2, 9)
 		"fish":
 			mb.add_box(Vector3.ZERO, Vector3(0.18, 0.3, 0.7), Color("90a4ae"))
 			mb.add_box(Vector3(0, 0, 0.4), Vector3(0.05, 0.3, 0.18), Color("78909c"))
@@ -1045,11 +1142,25 @@ func _sea(y := -0.6) -> void:
 
 
 func _fire(p: Vector3) -> void:
-	_box(p + Vector3(0, 0.08, 0), Vector3(0.9, 0.12, 0.12), Color("4e342e"), Basis(Vector3.UP, 0.6))
-	_box(p + Vector3(0, 0.08, 0), Vector3(0.9, 0.12, 0.12), Color("4e342e"), Basis(Vector3.UP, -0.6))
+	# Logs laid in a little tepee round the fire, a ring of stones, and the
+	# flames as tapering tongues (bright yellow inside, orange and red outside).
+	for k in 4:
+		var ang := PI * k / 4.0
+		var dir := Vector3(cos(ang), 0, sin(ang))
+		_mb.add_cyl(p + dir * -0.42 + Vector3(0, 0.05 + 0.03 * (k % 2), 0), 0.05, 0.84, Color("5d4037") if k % 2 == 0 else Color("4e342e"), 6, Basis(Vector3.UP, -ang) * Basis(Vector3.BACK, -PI * 0.5))
+	for k in 10:
+		var ang2 := TAU * k / 10.0
+		_mb.add_blob(p + Vector3(cos(ang2) * 0.42, 0.05, sin(ang2) * 0.42), Vector3(0.09, 0.06, 0.08), Color("757575"), Basis.IDENTITY, 0.2, k)
 	var fm := MB.new()
-	fm.add_box(Vector3(0, 0.4, 0), Vector3(0.4, 0.55, 0.4), Color("ff9800"))
-	fm.add_box(Vector3(0, 0.6, 0), Vector3(0.22, 0.6, 0.22), Color("ffeb3b"), Basis(Vector3.UP, 0.7))
+	var rf := RandomNumberGenerator.new()
+	rf.seed = 3
+	for k in 7:
+		var a2 := TAU * k / 7.0
+		var rr := rf.randf_range(0.05, 0.16)
+		fm.add_cone(Vector3(cos(a2) * rr, 0.06, sin(a2) * rr), 0.09, rf.randf_range(0.35, 0.55), Color("ff5722") if k % 2 == 0 else Color("ff9800"), 6)
+	fm.add_cone(Vector3(0, 0.06, 0), 0.13, 0.75, Color("ffb300"), 7)
+	fm.add_cone(Vector3(0, 0.06, 0), 0.07, 0.5, Color("fff176"), 6)
+	fm.add_blob(Vector3(0, 0.08, 0), Vector3(0.2, 0.05, 0.2), Color("ff6f00"))
 	var mat := MB.vc_material()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var mi := MeshInstance3D.new()
@@ -1278,7 +1389,16 @@ func _build_set(set_name: String, time: String) -> void:
 				else:
 					_box(Vector3(cos(a) * d, 1.4, sin(a) * d), Vector3(0.4, 2.8, 0.4), Color("4e342e"))
 					_box(Vector3(cos(a) * d, 3.6, sin(a) * d), Vector3(2.2, 2.4, 2.2), Color("1b5e20"))
-			_box(Vector3(-2.4, 0.6, -2.0), Vector3(1.6, 1.2, 1.8), Color("ff7043"), Basis(Vector3.UP, 0.4))
+			# a ridge tent: two sloping sides to the ground and triangular ends
+			var tb := Basis(Vector3.UP, 0.4)
+			var tc := Vector3(-2.4, 0.0, -2.0)
+			_mb.add_roof(tc, Vector3(1.8, 1.25, 2.0), Color("ff7043"), tb, 0.0)
+			for ez in [-1.0, 1.0]:
+				var e0: Vector3 = tc + tb * Vector3(-0.9, 0.0, ez)
+				var e1: Vector3 = tc + tb * Vector3(0.9, 0.0, ez)
+				var e2: Vector3 = tc + tb * Vector3(0.0, 1.25, ez)
+				_mb.add_tri(e0, e1, e2, Color("f4511e") if ez > 0 else Color("e64a19"), tc + Vector3.UP * 0.4)
+				_mb.add_tri(e0, e2, e1, Color("bf360c"), tc + tb * Vector3(0, 0.4, ez * 3.0))
 		"cabin":
 			_walls(Vector3(7, 3.0, 7), Color("8d6e63"), Color("5d4037"))
 			_box(Vector3(0, 0.75, -3.2), Vector3(1.8, 1.5, 0.5), Color("757575"))
@@ -1321,6 +1441,7 @@ func _build_set(set_name: String, time: String) -> void:
 		"newsroom":
 			_walls(Vector3(9, 3.0, 9), Color("263238"), Color("37474f"))
 			_box(Vector3(0, 0.45, -2.1), Vector3(2.4, 0.9, 0.7), Color("1565c0"))
+			_stool(Vector3(0, 0.45, -2.75), Vector3(0.45, 0.06, 0.45), Color("263238"))
 			_screen(Vector3(0, 1.7, -4.3), Vector2(4.0, 1.6), 1.0, 8.0)
 			_box(Vector3(0, 0.25, 2.2), Vector3(2.6, 0.5, 1.0), Color("6d4c41"))
 			_main_light = _light(Vector3(0, 2.6, -1.2), Color("ffffff"), 1.6, 8.0)
@@ -1352,13 +1473,27 @@ func _build_set(set_name: String, time: String) -> void:
 				var hh := r4.randf_range(4.0, 12.0)
 				_box(Vector3(cos(a2) * dd, -hh * 0.6, sin(a2) * dd), Vector3(10, hh, 10), Color("b0bec5") if hh > 9 else Color("78909c"))
 			for i in 6:
-				_box(Vector3(r4.randf_range(-3, 3), 0.15, r4.randf_range(-3, 3)), Vector3(0.6, 0.3, 0.5), Color("757575"))
+				_mb.add_blob(Vector3(r4.randf_range(-3, 3), 0.12, r4.randf_range(-3, 3)), Vector3(0.32, 0.17, 0.27), Color("757575"), Basis(Vector3.UP, r4.randf() * 3.0), 0.2, i)
 		"car":
 			_ground(Color("6b8f47"), 80.0)
 			_box(Vector3(0, 0.01, 0), Vector3(7.0, 0.02, 80.0), Color("424242"))
-			_box(Vector3(0, 0.45, 0), Vector3(1.9, 0.5, 4.2), Color("ffb300"))
+			# An open-top car: floor, doors up to the elbows, bonnet and boot,
+			# wheels, the dashboard with a steering wheel, the windscreen.
+			var cc := Color("ffb300")
+			_box(Vector3(0, 0.32, 0), Vector3(1.9, 0.26, 4.2), cc)
+			for sx in [-0.9, 0.9]:
+				_box(Vector3(sx, 0.7, 0.05), Vector3(0.1, 0.5, 2.1), cc)
+			_box(Vector3(0, 0.66, -1.55), Vector3(1.9, 0.42, 1.1), cc)
+			_box(Vector3(0, 0.66, 1.6), Vector3(1.9, 0.42, 1.0), cc)
+			_box(Vector3(0, 0.88, -1.0), Vector3(1.7, 0.06, 0.12), Color("212121"))
+			for wx in [-0.95, 0.95]:
+				for wz in [-1.35, 1.35]:
+					_mb.add_cyl(Vector3(wx - 0.11, 0.33, wz), 0.33, 0.22, Color("212121"), 10, Basis(Vector3.BACK, -PI * 0.5))
+					_mb.add_cyl(Vector3(wx - 0.115, 0.33, wz), 0.16, 0.23, Color("bdbdbd"), 8, Basis(Vector3.BACK, -PI * 0.5))
 			_box(Vector3(0, 0.75, -0.9), Vector3(1.7, 0.4, 0.15), Color("212121"))
-			_box(Vector3(0, 1.0, -1.0), Vector3(1.5, 0.35, 0.05), Color("b3e5fc"))
+			_mb.add_cyl(Vector3(0.42, 0.95, -0.78), 0.16, 0.03, Color("37474f"), 10, Basis(Vector3.RIGHT, -1.1))
+			_box(Vector3(0.42, 0.88, -0.86), Vector3(0.04, 0.04, 0.16), Color("37474f"))
+			_box(Vector3(0, 1.1, -1.0), Vector3(1.5, 0.4, 0.04), Color("b3e5fc"), Basis(Vector3.RIGHT, -0.25))
 			for x in [-0.42, 0.42]:
 				_box(Vector3(x, 0.55, 0.15), Vector3(0.55, 0.12, 0.55), Color("4e342e"))
 				_box(Vector3(x, 0.9, 0.45), Vector3(0.55, 0.6, 0.1), Color("4e342e"))
@@ -1368,8 +1503,23 @@ func _build_set(set_name: String, time: String) -> void:
 				var a3 := TAU * i / 12.0
 				_box(Vector3(cos(a3) * 4.0, 4.5 + sin(a3) * 4.0, -0.6), Vector3(0.12, 0.12, 0.12), Color("eeeeee"))
 				_box(Vector3(cos(a3) * 2.0, 4.5 + sin(a3) * 2.0, -0.6), Vector3(0.08, 4.0, 0.08), Color("e0e0e0"), Basis(Vector3.BACK, a3 + PI * 0.5))
+				if i == 3:
+					continue        # the top car is the open one you ride in (below)
 				_box(Vector3(cos(a3) * 4.0, 4.0 + sin(a3) * 4.0, -0.6), Vector3(0.9, 0.6, 0.9), Color.from_hsv(i / 12.0, 0.7, 0.9))
-			_box(Vector3(0, 3.5, -0.3), Vector3(1.4, 0.5, 1.0), Color("e91e63"))
+			# The open car at the top, hanging from the rim: floor, a bench with a
+			# back, low sides, a safety bar and a little roof on four posts.
+			var gc := Color("e91e63")
+			_box(Vector3(0, 6.95, -0.6), Vector3(1.5, 0.1, 1.1), gc)
+			_box(Vector3(0, 7.22, -0.75), Vector3(1.3, 0.4, 0.35), gc.darkened(0.2))
+			_box(Vector3(0, 7.44, -0.72), Vector3(1.3, 0.06, 0.45), Color("fafafa"))
+			_box(Vector3(0, 7.75, -1.0), Vector3(1.3, 0.6, 0.06), gc)
+			for gx in [-0.74, 0.74]:
+				_box(Vector3(gx, 7.25, -0.6), Vector3(0.05, 0.5, 1.1), gc)
+			_box(Vector3(0, 7.5, -0.1), Vector3(1.5, 0.05, 0.05), Color("bdbdbd"))
+			for gx in [-0.72, 0.72]:
+				for gz in [-1.12, -0.08]:
+					_box(Vector3(gx, 7.75, gz), Vector3(0.04, 1.5, 0.04), Color("bdbdbd"))
+			_box(Vector3(0, 8.52, -0.6), Vector3(1.6, 0.06, 1.2), gc.lightened(0.2))
 			_box(Vector3(-1.5, 2.2, -0.6), Vector3(0.2, 4.6, 0.2), Color("bdbdbd"), Basis(Vector3.BACK, -0.35))
 			_box(Vector3(1.5, 2.2, -0.6), Vector3(0.2, 4.6, 0.2), Color("bdbdbd"), Basis(Vector3.BACK, 0.35))
 			for i in 4:
@@ -1498,7 +1648,7 @@ func _build_set(set_name: String, time: String) -> void:
 				_box(Vector3(-1.1 + i * 0.25, 2.7 + sin(i) * 0.1, -1.75), Vector3(0.18, 0.18, 0.18), Color("f48fb1") if i % 2 == 0 else Color("ffffff"))
 			for z in [1.6, 2.8]:
 				for x in [-1.6, -0.6, 0.6, 1.6]:
-					_box(Vector3(x, 0.45, z), Vector3(0.45, 0.06, 0.45), Color("fafafa"))
+					_chair(Vector3(x, 0.45, z), Color("fafafa"))
 		"beach", "beach_court":
 			# Sand, the sea in front, palms; a volleyball net for the court.
 			_sea(-0.3)
@@ -1595,7 +1745,7 @@ func _build_set(set_name: String, time: String) -> void:
 			var rb := RandomNumberGenerator.new()
 			rb.seed = 66
 			for k in 140:
-				_box(Vector3(rb.randf_range(4.35, 7.65), rb.randf_range(0.08, 0.45), rb.randf_range(-5.15, -1.85)), Vector3(0.18, 0.18, 0.18), [Color("ef5350"), Color("ffca28"), Color("66bb6a"), Color("29b6f6"), Color("ec407a")][k % 5])
+				_mb.add_blob(Vector3(rb.randf_range(4.35, 7.65), rb.randf_range(0.1, 0.45), rb.randf_range(-5.15, -1.85)), Vector3(0.09, 0.09, 0.09), [Color("ef5350"), Color("ffca28"), Color("66bb6a"), Color("29b6f6"), Color("ec407a")][k % 5])
 			_box(Vector3(-1.0, 0.015, 3.5), Vector3(9.0, 0.03, 1.6), Color("43a047"))
 			_box(Vector3(-1.0, 0.06, 2.65), Vector3(9.0, 0.12, 0.1), Color("ffffff"))
 			_box(Vector3(-1.0, 0.06, 4.35), Vector3(9.0, 0.12, 0.1), Color("ffffff"))

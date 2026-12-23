@@ -52,10 +52,10 @@ Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1717 lines)
+### scripts/cutscene.gd (1867 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
-Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_legs`, `_stool`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_door`, `_glass`, `_walls`, `_build_set`
+Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_soft_sheet`, `_legs`, `_chair`, `_stool`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_door`, `_glass`, `_walls`, `_build_set`
 
 ### scripts/dev_console.gd (218 lines)
 Developer console (like a browser's console), on while Wildmap is in testing. Every engine and script error and warning is caught as it happens, with the file, line and the script call stack, shown on screen, saved on the phone (so it survives a crash) and added to problem reports. - A small red/amber counter in the top corner when something went wrong; tap it (or Settings -> Developer console) to open the console.
@@ -92,10 +92,10 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (3167 lines)
+### scripts/humanoid.gd (3443 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
-Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_snap_details`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
+Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_hat_shell`, `_hat_fill`, `_hat_r`, `_hat_dir`, `_hat_band`, `_hat_crown`, `_hat_sheet`, `_real_hat`, `_hat_crown_band`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_snap_details`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
 
 ### scripts/interiors.gd (1515 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
@@ -212,10 +212,10 @@ Special places around the island: discovery, name signs, hidden stashes, guards 
 
 Functions: `setup`, `_fix`, `places`, `info`, `reset`, `to_save`, `from_save`, `count_found`, `count_total`, `map_markers`, `_near_point`, `context_label`, `activate`, `_sleep_menu`, `sleep_until_morning`, `_open_stash`, `_process`, `_update_guards`
 
-### scripts/player.gd (1141 lines)
+### scripts/player.gd (1175 lines)
 The player: walk, run, jump, climb, mantle, sit, drive, fight, shoot, eat, emote and dance. Uses the shared skinned humanoid body.
 
-Functions: `_ready`, `rebuild_body`, `facing_dir`, `is_driving`, `is_sitting`, `is_dead`, `cheat`, `_ray`, `_ray_forward`, `nearest_vehicle`, `nearest_kiosk`, `context_actions`, `context_label`, `_take_action`, `board_lift`, `leave_lift`, `set_auto`, `_find_ledge`, `heading`, `take_damage`, `heal`, `_die`, `revive_at`, `give_weapon`, `next_weapon`, `eat_meal`, `emote`, `_vehicle_gone`, `_physics_process`, `respawn`, `_aim_target`, `_do_attack`, `_do_normal`, `is_swimming`, `change_swimwear`, `_swim_look`, `_update_swimwear`, `_start_swim`, `_do_swim`, `_try_step`, `_ground_below`, `_climbable`, `_start_climb`, `_do_climb`, `_start_mantle`, `_do_mantle`, `_start_sit`, `_do_sit`, `_try_enter_vehicle`, `_do_drive`, `_autopilot`, `_exit_vehicle`, `_animate`
+Functions: `_ready`, `rebuild_body`, `facing_dir`, `is_driving`, `is_sitting`, `is_dead`, `cheat`, `_ray`, `_ray_forward`, `nearest_vehicle`, `nearest_boat`, `_climb_into_boat`, `nearest_kiosk`, `context_actions`, `context_label`, `_take_action`, `board_lift`, `leave_lift`, `set_auto`, `_find_ledge`, `heading`, `take_damage`, `heal`, `_die`, `revive_at`, `give_weapon`, `next_weapon`, `eat_meal`, `emote`, `_vehicle_gone`, `_physics_process`, `respawn`, `_aim_target`, `_do_attack`, `_do_normal`, `is_swimming`, `change_swimwear`, `_swim_look`, `_update_swimwear`, `_start_swim`, `_do_swim`, `_try_step`, `_ground_below`, `_climbable`, `_start_climb`, `_do_climb`, `_start_mantle`, `_do_mantle`, `_start_sit`, `_do_sit`, `_try_enter_vehicle`, `_try_enter_vehicle_at`, `_do_drive`, `_autopilot`, `_exit_vehicle`, `_animate`
 
 ### scripts/profile.gd (101 lines)
 Your profile: name, country and an in-game phone number (country calling code + 10 digits). In-game only; never touches the real phone's contacts.
@@ -232,7 +232,7 @@ A solid body for scenery people (street couples): you bump into them, and a punc
 
 Functions: `take_damage`
 
-### scripts/scenes_data.gd (888 lines)
+### scripts/scenes_data.gd (890 lines)
 The scene library: every short "video" besides the hand-built ones in cutscene.gd. Each scene names a set (built by cutscene.gd), a time of day, who is in it, where they stand, camera shots, things that happen (beats) and the lines. See docs/scenes.md for where each one plays.  cast tokens: "you", "partner", a person id (sam, marco...), "x" (a random
 
 Functions: `choice_scene`, `scene_for`
@@ -367,6 +367,9 @@ Same walk through town on any version: frame times, triangles, draw calls, memor
 
 ### tests/bike_shot.gd (40 lines)
 The motorbikes in a row (street, dirt, super, street from behind). env AT="x,y,z" moves the camera.
+
+### tests/boat_climb_test.gd (53 lines)
+Swimming next to a free jet ski / speedboat: a CLIMB IN button puts you at the wheel; getting out in open water drops you back into a swim. godot --headless --path . -- --tscript=boat_climb_test
 
 ### tests/body_boxes.gd (29 lines)
 Dumps the bare body's boxes (rest pose) for tools/fashion_import.py.

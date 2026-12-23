@@ -561,6 +561,9 @@ def build(item_id, it, bare):
             continue      # a chain lies on the neck and chest, never the chin
         if R[t] == 2 and slot != "hat":
             continue
+        if "back_neck" in it and REST and FN[t][2] > 0.15 and np.abs(V[tri, 0]).max() < 0.085 and \
+                V[tri, 1].max() > _glob(REST)["chest"][1] + it["back_neck"]:
+            continue      # a plain back neckline: no cloth spikes up the back of the neck
         c = B[tri].mean(0)
         n = FN[t]
         if hem_tube is not None and V[tri, 1].max() < 0.93 and V[tri, 1].min() > hem_tube + 0.02 \

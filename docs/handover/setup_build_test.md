@@ -87,6 +87,8 @@
 - Floating parts: `godot --headless --path . -s tests/float_dump.gd` (ONLY=a,b to limit), then `python3 tools/float_audit.py 0.01`.
 - Every scene, two frames each: `xvfb-run -a -s "-screen 0 960x540x24" godot --path . --rendering-driver opengl3 --resolution 960x540 -- --tscript=all_scene_shots [--only=a,b]` -> /tmp/allscenes.
   - In motion: add `MOTION=1` (10 frames per scene as /tmp/allscenes/<scene>_NN.jpg; use 640x360 to keep it quick; ~1 h for all 149).
+- Boarding a boat from the water: `godot --headless --path . -- --tscript=boat_climb_test` (prints BOAT: PASS).
+- Needleworks back neckline: items.json "back_neck" (metres above the chest bone) drops back-facing cloth above that height within the neck's width (fashion_body.py); rebuild the item for body.json and BODY=body_lo.json.
 - Auto drive on its own: `godot --headless --path . -- --tscript=autodrive_probe` (YAW=radians to start the car facing another way; FINE=1 prints every frame between 5.5 and 8 s). Run several times: it is timing-sensitive under CPU load.
 - Whole story: `PLAYSHOTS=/dir xvfb-run ... -- --tscript=mission_play` (frame every 2 s; prints MISSION STUCK lines and a MISSION PLAY summary). c1_4 always stops (needs $1,200; the harness does no jobs).
 - Pictures while playing: PLAYSHOTS=/dir on `opening_test` / `mission_play` saves a frame every 2 s.

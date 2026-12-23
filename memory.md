@@ -1019,3 +1019,15 @@ Vikas said "include all these" for the 10-point list. Code done:
 - Swim objective reached in a vehicle: toast "Hop out and swim the last bit!" (once). mission_play steps out of the vehicle before a swim step (harness).
 - Full story playthrough ch2 to the end (mission_play, PLAYSHOTS frames): 212 missions played; only stops: c1_4 needs $1,200 (the harness does no jobs: by design) and the boat swim (harness drove in; fixed in the harness).
 - Knit vest label checked on the turnaround: clean.
+
+## 2026-12-23 late afternoon: Vikas's review of the scene pictures + boarding a boat (not built)
+- Vikas: "sitting in the air, cap is same as box on the head, why the delivery blanket on her is too rigid?, etc" and "if i'm in the water (swimming) and i want to climb inside the boat, how?"
+- Boats: swimming within 3.5 m of a free jet ski or speedboat shows a CLIMB IN button (player.nearest_boat / _climb_into_boat; _try_enter_vehicle_at). Getting out in open water drops you back into a swim. tests/boat_climb_test.gd (BOAT: PASS).
+- Hats on Medium+ are real shapes made from the head they sit on (humanoid._hat_shell: head + haircut radius measured in 32 x 16 directions from the middle of the head, cached per sex/haircut; _real_hat): cap (snug crown, seam button, curved peak), beanie (dome + folded cuff), sun hat (low crown, wide drooping brim, band), cowboy (tall crown, oval brim curled at the sides, band), helmet (thick shell to ears and nape, open face; the old goggle slab is gone). Low keeps the box hats.
+- Scenes indoors take hats off (cutscene HATS_OFF_SETS: homes, hospital, office, plane, spa...).
+- Birth scene: the stiff board "sheet" is a soft cloth (cutscene._soft_sheet: smooth-shaded draped surface over her raised knees, hanging at the foot end and over the mattress sides, gentle folds, both sides drawn).
+- Sitting in the air fixed: every "sit" needs a seat 0.45 m above the actor's position. Wedding/best man chairs are real chairs (_chair: seat, legs, back) and the middle guest moved onto one; cell: sits on the bench; ferris: the couple ride an open car at the TOP of the wheel (floor, bench with back, sides, safety bar, roof on posts) instead of sitting on top of a box at the hub; newsroom presenter, spa_shoulders and the pub (rohan_walks) get a stool (new "stool" prop).
+- Box shapes replaced: campfire (logs, stone ring, flame tongues), ball-pit balls round, campfire tent a ridge tent, the trail rock and summit stones rounded, the drive scenes' car an open-top car (doors, bonnet, boot, wheels, steering wheel, sloped windscreen).
+- Hair-coloured scalp: back hairline is a clean line (no jagged faces down the nape).
+- Men's Needleworks tops: a plain back neckline (items.json "back_neck": 0.22; fashion_body drops back-facing cloth above chest+0.22 within the neck's width), no cloth spikes up the back of the neck. Rebuilt: m_henley, m_knit_vest, m_hoodie, m_polo, m_camp_shirt, m_tuxedo, m_denim_jacket, m_lounge_set, m_tee (b2, cov, cov_lo).
+- Suite 331/331 (one run 330/331 with the known "parks at the marker" hand-over flake), boat_climb PASS, un_swim PASS.

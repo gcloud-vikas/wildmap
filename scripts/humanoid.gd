@@ -501,6 +501,272 @@ static func _tri_owners(bd: Dictionary) -> PackedInt32Array:
 	return out
 
 
+# ---- Real hats (Medium+) -------------------------------------------------
+# A hat is made from the head it sits on: the head (and its haircut) measured in
+# every direction from the middle of the head, and the hat drawn as a shell a
+# little outside that, cut at a band line (low at the back, at the brow in
+# front), with its own peak or brim. No boxes.
+const HAT_NA := 32                      # directions round the head
+const HAT_EL0 := -60.0                  # lowest elevation measured (degrees)
+const HAT_EL_STEP := 10.0
+const HAT_NE := 16                      # -60 .. 90 degrees
+static var _hat_shells := {}
+
+
+# Centre of the head (relative to the head bone) and its radius by direction.
+static func _hat_shell(sex: String, hmesh: String) -> Dictionary:
+	var key := sex + "/" + hmesh
+	if _hat_shells.has(key):
+		return _hat_shells[key]
+	var D := body_data()
+	var bd: Dictionary = D[sex]
+	var hb: Vector3 = bd.rest.hips + bd.rest.spine + bd.rest.chest + bd.rest.head
+	var vv: PackedVector3Array = bd.v
+	var jj: PackedInt32Array = bd.j
+	var pts := PackedVector3Array()
+	var zmin := INF
+	var zmax := -INF
+	for k in vv.size():
+		if jj[k * 4] == 3:
+			var q: Vector3 = vv[k] - hb
+			pts.append(q)
+			if q.y > float(bd.eye_y) - 0.02:
+				zmin = minf(zmin, q.z)
+				zmax = maxf(zmax, q.z)
+	var nh := pts.size()
+	if hmesh != "" and hmesh != "buzz" and D.has("hair") and D.hair[sex].has(hmesh):
+		for v in D.hair[sex][hmesh].v:
+			pts.append(v - hb)
+	var c := Vector3(0, float(bd.eye_y) + 0.02, (zmin + zmax) * 0.5)
+	var rh := PackedFloat32Array()       # head skin only
+	var ra := PackedFloat32Array()       # head + hair
+	rh.resize(HAT_NA * HAT_NE)
+	ra.resize(HAT_NA * HAT_NE)
+	for i in pts.size():
+		var q: Vector3 = pts[i] - c
+		var r := q.length()
+		if r < 0.02 or r > 0.3:
+			continue
+		var el := rad_to_deg(asin(clampf(q.y / r, -1.0, 1.0)))
+		if el < HAT_EL0:
+			continue
+		var az := atan2(q.x, -q.z)
+		var ia := int(round(az / TAU * HAT_NA)) % HAT_NA
+		if ia < 0:
+			ia += HAT_NA
+		var ie := clampi(int(round((el - HAT_EL0) / HAT_EL_STEP)), 0, HAT_NE - 1)
+		var b := ie * HAT_NA + ia
+		if i < nh:
+			rh[b] = maxf(rh[b], r)
+		ra[b] = maxf(ra[b], r)
+	rh = _hat_fill(rh)
+	ra = _hat_fill(ra)
+	# Hair can puff a hat out, but only so far (a big bun stays under a big hat).
+	for k in ra.size():
+		ra[k] = clampf(ra[k], rh[k], rh[k] + 0.04)
+	var out := {"c": c, "r": ra, "rh": rh}
+	_hat_shells[key] = out
+	return out
+
+
+static func _hat_fill(arr: PackedFloat32Array) -> PackedFloat32Array:
+	# fill gaps from the neighbours, then smooth (never pulling inside the head)
+	for _pass in 6:
+		var nw: PackedFloat32Array = arr.duplicate()
+		for ie in HAT_NE:
+			for ia in HAT_NA:
+				if arr[ie * HAT_NA + ia] > 0.0:
+					continue
+				var sm := 0.0
+				var n := 0
+				for d in [[0, 1], [0, -1], [1, 0], [-1, 0]]:
+					var je: int = ie + d[0]
+					if je < 0 or je >= HAT_NE:
+						continue
+					var v: float = arr[je * HAT_NA + (ia + d[1] + HAT_NA) % HAT_NA]
+					if v > 0.0:
+						sm += v
+						n += 1
+				if n > 0:
+					nw[ie * HAT_NA + ia] = sm / n
+		for k in arr.size():
+			arr[k] = nw[k]
+	var sm2: PackedFloat32Array = arr.duplicate()
+	for ie in HAT_NE:
+		for ia in HAT_NA:
+			var t := 0.0
+			var n2 := 0
+			for de in [-1, 0, 1]:
+				var je: int = clampi(ie + de, 0, HAT_NE - 1)
+				for da in [-1, 0, 1]:
+					t += arr[je * HAT_NA + (ia + da + HAT_NA) % HAT_NA]
+					n2 += 1
+			sm2[ie * HAT_NA + ia] = maxf(t / n2, arr[ie * HAT_NA + ia] * 0.97)
+	for k in arr.size():
+		arr[k] = sm2[k]
+	return arr
+
+
+static func _hat_r(sh: Dictionary, az: float, el: float) -> float:
+	var r: PackedFloat32Array = sh.r
+	var fa := fposmod(az / TAU * HAT_NA, HAT_NA)
+	var fe := clampf((el - HAT_EL0) / HAT_EL_STEP, 0.0, HAT_NE - 1.001)
+	var a0 := int(fa) % HAT_NA
+	var a1 := (a0 + 1) % HAT_NA
+	var e0 := int(fe)
+	var e1 := mini(e0 + 1, HAT_NE - 1)
+	var ta := fa - floorf(fa)
+	var te := fe - float(e0)
+	var top := lerpf(r[e1 * HAT_NA + a0], r[e1 * HAT_NA + a1], ta)
+	var bot := lerpf(r[e0 * HAT_NA + a0], r[e0 * HAT_NA + a1], ta)
+	return lerpf(bot, top, te)
+
+
+static func _hat_dir(az: float, el_deg: float) -> Vector3:
+	var e := deg_to_rad(el_deg)
+	return Vector3(sin(az) * cos(e), sin(e), -cos(az) * cos(e))
+
+
+# Elevation of the band at this direction: h_front above the head's middle in
+# front, h_back at the back (heights in metres).
+static func _hat_band(sh: Dictionary, az: float, h_front: float, h_back: float) -> float:
+	var h := lerpf(h_front, h_back, (1.0 - cos(az)) * 0.5)
+	var el := 0.0
+	for _i in 3:
+		var r := _hat_r(sh, az, el)
+		el = rad_to_deg(asin(clampf(h / maxf(r, 0.03), -0.95, 0.95)))
+	return el
+
+
+# A crown: the shell from the band up to the top. extra(az, el) adds to the
+# offset (a taller cowboy crown). Returns the band ring.
+static func _hat_crown(mb, base: Vector3, sh: Dictionary, h_front: float, h_back: float, off: float, col: Color, tall := 0.0, rows := 9) -> Array:
+	var c: Vector3 = base + sh.c
+	var grid: Array = []
+	for ia in HAT_NA + 1:
+		var az := TAU * float(ia % HAT_NA) / HAT_NA
+		var e0 := _hat_band(sh, az, h_front, h_back)
+		var col_pts: Array = []
+		for k in rows + 1:
+			var t := float(k) / rows
+			var el := lerpf(e0, 88.0, t)
+			var o := off + tall * pow(maxf(sin(deg_to_rad(el)), 0.0), 3.0)
+			col_pts.append(c + _hat_dir(az, el) * (_hat_r(sh, az, el) + o))
+		grid.append(col_pts)
+	var top := c + Vector3.UP * (_hat_r(sh, 0.0, 90.0) + off + tall)
+	for ia in HAT_NA:
+		for k in rows:
+			var a: Vector3 = grid[ia][k]
+			var b: Vector3 = grid[ia + 1][k]
+			var d: Vector3 = grid[ia][k + 1]
+			var e: Vector3 = grid[ia + 1][k + 1]
+			mb.add_tri(a, b, e, col, c)
+			mb.add_tri(a, e, d, col, c)
+		mb.add_tri(grid[ia][rows], grid[ia + 1][rows], top, col, c)
+	var ring: Array = []
+	for ia in HAT_NA + 1:
+		ring.append(grid[ia][0])
+	return ring
+
+
+# A two-sided flat piece between an inner and an outer ring (brims, peaks).
+static func _hat_sheet(mb, inner: Array, outer: Array, col: Color, under: Color, th := 0.006) -> void:
+	for i in inner.size() - 1:
+		var a: Vector3 = inner[i]
+		var b: Vector3 = inner[i + 1]
+		var d: Vector3 = outer[i]
+		var e: Vector3 = outer[i + 1]
+		var up := Vector3.UP * th * 0.5
+		mb.add_tri(a + up, b + up, e + up, col, (a + e) * 0.5 - Vector3.UP)
+		mb.add_tri(a + up, e + up, d + up, col, (a + e) * 0.5 - Vector3.UP)
+		mb.add_tri(a - up, b - up, e - up, under, (a + e) * 0.5 + Vector3.UP)
+		mb.add_tri(a - up, e - up, d - up, under, (a + e) * 0.5 + Vector3.UP)
+	# the rim of the outer edge
+	for i in outer.size() - 1:
+		var p: Vector3 = outer[i]
+		var q: Vector3 = outer[i + 1]
+		var up2 := Vector3.UP * th * 0.5
+		var mid: Vector3 = (inner[i] + inner[i + 1]) * 0.5
+		mb.add_tri(p + up2, q + up2, q - up2, under, mid)
+		mb.add_tri(p + up2, q - up2, p - up2, under, mid)
+
+
+# Draws hat kind (1 cap, 2 beanie, 3 sun hat, 4 cowboy, 5 helmet) on the real
+# head. base = the head bone's rest position. mb.bone must be the head bone.
+static func _real_hat(mb, sex: String, hmesh: String, base: Vector3, kind: int, col: Color) -> void:
+	var sh := _hat_shell(sex, hmesh)
+	var c: Vector3 = base + sh.c
+	match kind:
+		1:      # baseball cap: a snug crown with a seam button and a curved peak
+			var ring := _hat_crown(mb, base, sh, 0.03, -0.012, 0.01, col)
+			var inner: Array = []
+			var outer: Array = []
+			var n := 13
+			for k in n:
+				var az := deg_to_rad(lerpf(-62.0, 62.0, float(k) / (n - 1)))
+				var p: Vector3 = c + _hat_dir(az, _hat_band(sh, az, 0.03, -0.012)) * (_hat_r(sh, az, _hat_band(sh, az, 0.03, -0.012)) + 0.01)
+				var u := az / deg_to_rad(62.0)
+				var ln := 0.078 * sqrt(maxf(1.0 - u * u, 0.0)) + 0.004
+				var out_dir := Vector3(sin(az), 0, -cos(az))
+				inner.append(p)
+				outer.append(p + out_dir * ln + Vector3.DOWN * (0.012 + 0.01 * (1.0 - u * u)))
+			_hat_sheet(mb, inner, outer, col, col.darkened(0.25), 0.007)
+			var tp: Vector3 = c + Vector3.UP * (_hat_r(sh, 0.0, 90.0) + 0.012)
+			mb.add_blob(tp, Vector3(0.009, 0.005, 0.009), col.darkened(0.1))
+		2:      # beanie: a knit dome with a folded cuff
+			_hat_crown(mb, base, sh, 0.035, -0.035, 0.012, col, 0.012)
+			_hat_crown_band(mb, base, sh, 0.035, -0.035, 0.034, 0.02, col.darkened(0.15))
+		3:      # sun hat: a low round crown, a wide soft brim
+			var ring3 := _hat_crown(mb, base, sh, 0.04, 0.0, 0.012, col, 0.006)
+			var outer3: Array = []
+			for i in ring3.size():
+				var az3 := TAU * float(i % HAT_NA) / HAT_NA
+				var p3: Vector3 = ring3[i]
+				var flat := Vector3(p3.x - c.x, 0, p3.z - c.z)
+				outer3.append(c + flat.normalized() * 0.24 + Vector3(0, p3.y - c.y - 0.035, 0))
+			_hat_sheet(mb, ring3, outer3, col, col.darkened(0.12), 0.006)
+			_hat_crown_band(mb, base, sh, 0.04, 0.0, 0.016, 0.016, col.darkened(0.3))
+		4:      # cowboy hat: a tall crown, an oval brim curled up at the sides
+			var ring4 := _hat_crown(mb, base, sh, 0.045, 0.01, 0.014, col.darkened(0.1), 0.05)
+			var outer4: Array = []
+			for i in ring4.size():
+				var az4 := TAU * float(i % HAT_NA) / HAT_NA
+				var p4: Vector3 = ring4[i]
+				var dd := Vector3(sin(az4), 0, -cos(az4))
+				var rr := Vector2(0.24 * dd.x, 0.2 * dd.z).length()
+				var curl := 0.055 * pow(absf(sin(az4)), 3.0)
+				outer4.append(Vector3(c.x, p4.y, c.z) + dd * rr + Vector3(0, curl - 0.01, 0))
+			_hat_sheet(mb, ring4, outer4, col, col.darkened(0.2), 0.007)
+			_hat_crown_band(mb, base, sh, 0.045, 0.01, 0.014, 0.022, col.darkened(0.45))
+		5:      # helmet: a thick round shell down to the ears and nape, open face
+			_hat_crown(mb, base, sh, 0.035, -0.085, 0.028, col, 0.0, 10)
+			_hat_crown_band(mb, base, sh, 0.035, -0.085, 0.012, 0.03, col.darkened(0.3))
+
+
+# A band round the crown just above its bottom edge (hat band, beanie cuff,
+# helmet rim): height up the shell, sitting `off` out from the head.
+static func _hat_crown_band(mb, base: Vector3, sh: Dictionary, h_front: float, h_back: float, height: float, off: float, col: Color) -> void:
+	var c: Vector3 = base + sh.c
+	for ia in HAT_NA:
+		var az0 := TAU * float(ia) / HAT_NA
+		var az1 := TAU * float(ia + 1) / HAT_NA
+		var e0 := _hat_band(sh, az0, h_front, h_back)
+		var e1 := _hat_band(sh, az1, h_front, h_back)
+		var f0 := _hat_band(sh, az0, h_front + height, h_back + height)
+		var f1 := _hat_band(sh, az1, h_front + height, h_back + height)
+		var a: Vector3 = c + _hat_dir(az0, e0) * (_hat_r(sh, az0, e0) + off)
+		var b: Vector3 = c + _hat_dir(az1, e1) * (_hat_r(sh, az1, e1) + off)
+		var d: Vector3 = c + _hat_dir(az0, f0) * (_hat_r(sh, az0, f0) + off)
+		var e: Vector3 = c + _hat_dir(az1, f1) * (_hat_r(sh, az1, f1) + off)
+		mb.add_tri(a, b, e, col, c)
+		mb.add_tri(a, e, d, col, c)
+		# its lower edge, so the band has thickness from below
+		var a2: Vector3 = c + _hat_dir(az0, e0) * (_hat_r(sh, az0, e0) + 0.004)
+		var b2: Vector3 = c + _hat_dir(az1, e1) * (_hat_r(sh, az1, e1) + 0.004)
+		mb.add_tri(a2, b2, b, col.darkened(0.2), c + Vector3.UP * 0.2)
+		mb.add_tri(a2, b, a, col.darkened(0.2), c + Vector3.UP * 0.2)
+
+
 # Medium+: moves a detail made for the box head onto the real head.
 static func _on_head(sex: String, c: Vector3, s: Vector3) -> Vector3:
 	var D := body_data()
@@ -699,7 +965,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 		cuts["head"].append_array([ey - 0.062, ey - 0.075, mouth + 0.008, mouth + 0.03, mouth - 0.005])
 	cuts["head"].append_array([mouth - LIP_LO, mouth + LIP_HI])
 	if buzz:
-		cuts["head"].append_array([ey + 0.05, ey - 0.01, ey - 0.07])
+		cuts["head"].append_array([ey + 0.05, ey - 0.01, ey - 0.065])
 	# Printed details (shirt fronts, ties, zips, strings, pockets) as rectangles on the
 	# front or back of the torso. Chest details are fitted between the waist and the
 	# real neckline (the box chest was taller).
@@ -897,7 +1163,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 					pb = "head" if ctr.y > neck_y else "torso"
 				lin = _paint_at(by_bone, pb, ctr, skin, gr, sex)
 				var hy: float = ctr.y - gr["head"].y
-				if buzz and pb == "head" and ((hy > ey + 0.05 and nrm.y > -0.3) or (hy > ey - 0.07 and nrm.z > 0.35) or (hy > ey - 0.01 and absf(nrm.x) > 0.55 and nrm.z > -0.35)):
+				if buzz and pb == "head" and ((hy > ey + 0.05 and nrm.y > -0.3) or (hy > ey - 0.065 and ctr.z - gr["head"].z > 0.015 and nrm.z > 0.05) or (hy > ey - 0.01 and absf(nrm.x) > 0.55 and nrm.z > -0.35)):
 					lin = 2      # buzz cut: hair-coloured scalp
 				if beard > 0 and pb == "head" and nrm.z < 0.25:
 					var fy: float = ctr.y - gr["head"].y
@@ -2151,6 +2417,16 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 			for k2 in 3:
 				box.call("head", Vector3(-0.09 + k2 * 0.09, 0.25, 0.165), Vector3(0.06, 0.06, 0.04), hc)
 	skip[0] = false
+	if hat > 0 and MB.shape > 0 and body_data().has(sex) and body_data()[sex].has("rest"):
+		# Medium+: a real hat shaped from this head (and haircut), not boxes.
+		var hm_name: String = HAIR_MESH[hair_style] if hair_style >= 0 and hair_style < HAIR_MESH.size() else ""
+		if hm_name == "":
+			hm_name = "F2" if sex == "f" else "M1"
+		if mq:
+			hm_name = ""
+		mb.bone = _idx["head"]
+		_real_hat(mb, sex, hm_name, global_rest["head"], hat, hat_col)
+		hat = -hat
 	match hat:
 		1:      # cap with a peak
 			box.call("head", Vector3(0, 0.37, 0.01), Vector3(0.31, 0.08, 0.31), hat_col)

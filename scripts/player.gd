@@ -133,6 +133,31 @@ func nearest_vehicle(max_d := 4.0):
 	return best
 
 
+# The nearest free boat (jet ski or speedboat) within max_d metres.
+func nearest_boat(max_d := 3.5):
+	var best = null
+	var bd := max_d
+	for c in get_tree().get_nodes_in_group("vehicles"):
+		if c.driver != null or not (c.get("vtype") in ["jetski", "speedboat"]):
+			continue
+		var d: float = c.global_position.distance_to(global_position)
+		if d < bd:
+			bd = d
+			best = c
+	return best
+
+
+# From the water into a boat: out of the swim, dripping, and at the wheel.
+func _climb_into_boat(bt) -> void:
+	if bt == null or not is_instance_valid(bt) or bt.driver != null:
+		return
+	human.clear()
+	if _try_enter_vehicle_at(bt):
+		var au = get_tree().get_first_node_in_group("audio")
+		if au != null:
+			au.at("splash", global_position, 0.0)
+
+
 func nearest_kiosk(max_d := 2.6):
 	if world == null:
 		return null
@@ -161,6 +186,12 @@ func context_actions() -> Array:
 		out.append(["EXIT", _exit_vehicle])
 		if cheat("autodrive") and main.nav.destination != null and not (vehicle.vtype in ["heli", "jetski", "speedboat"]):
 			out.append(["STOP AUTO" if auto else "AUTO", func(): set_auto(not auto)])
+		return out
+	# Swimming next to a free jet ski or speedboat: climb aboard from the water.
+	if state == SWIM and main != null:
+		var bt = nearest_boat(3.5)
+		if bt != null:
+			out.append(["CLIMB IN", func(): _climb_into_boat(bt)])
 		return out
 	if state != NORMAL or main == null:
 		return out
@@ -904,7 +935,10 @@ func _do_sit(_delta: float) -> void:
 # ---------------------------------------------------------------- vehicles
 
 func _try_enter_vehicle() -> bool:
-	var car = nearest_vehicle()
+	return _try_enter_vehicle_at(nearest_vehicle())
+
+
+func _try_enter_vehicle_at(car) -> bool:
 	if car == null:
 		return false
 	if "ai" in car and car.ai:

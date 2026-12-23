@@ -125,7 +125,8 @@
   "sheet": "m_henley",
   "body": "male",
   "slot": "top",
-  "v2": true
+  "v2": true,
+  "back_neck": 0.22
  },
  "m_knit_vest": {
   "sheet": "m_knit_vest",
@@ -135,31 +136,36 @@
   "pale": true,
   "side_back": true,
   "side_clamp": 0.6,
-  "front_turn": 0.2
+  "front_turn": 0.2,
+  "back_neck": 0.22
  },
  "m_hoodie": {
   "sheet": "m_hoodie",
   "body": "male",
   "slot": "top",
-  "v2": true
+  "v2": true,
+  "back_neck": 0.22
  },
  "m_polo": {
   "sheet": "m_polo",
   "body": "male",
   "slot": "top",
-  "v2": true
+  "v2": true,
+  "back_neck": 0.22
  },
  "m_camp_shirt": {
   "sheet": "m_camp_shirt",
   "body": "male",
   "slot": "top",
-  "v2": true
+  "v2": true,
+  "back_neck": 0.22
  },
  "m_tuxedo": {
   "sheet": "m_tuxedo",
   "body": "male",
   "slot": "outfit",
-  "v2": true
+  "v2": true,
+  "back_neck": 0.22
  },
  "f_string_bikini": {
   "sheet": "f_string_bikini",
@@ -238,13 +244,15 @@
   "sheet": "m_denim_jacket",
   "body": "male",
   "slot": "top",
-  "v2": true
+  "v2": true,
+  "back_neck": 0.22
  },
  "m_lounge_set": {
   "sheet": "m_lounge_set",
   "body": "male",
   "slot": "outfit",
-  "v2": true
+  "v2": true,
+  "back_neck": 0.22
  },
  "m_shorts": {
   "sheet": "m_shorts",
@@ -256,7 +264,8 @@
   "sheet": "m_tee",
   "body": "male",
   "slot": "top",
-  "v2": true
+  "v2": true,
+  "back_neck": 0.22
  },
  "f_glasses": {
   "sheet": "f_glasses",
