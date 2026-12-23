@@ -1169,7 +1169,7 @@ func _build_set(set_name: String, time: String) -> void:
 			_box(Vector3(0, 0.62, 1.4), Vector3(1.94, 0.08, 2.0), Color("f48fb1"))
 			_box(Vector3(0, 0.68, 2.45), Vector3(1.6, 0.12, 0.4), Color("ffffff"))
 			_box(Vector3(0, 0.9, 2.75), Vector3(2.1, 1.2, 0.1), Color("4e342e"))
-			_box(Vector3(0, 0.95, 1.05), Vector3(1.9, 0.14, 1.3), Color("ec407a"))
+			_box(Vector3(0, 0.96, 1.1), Vector3(1.9, 0.22, 1.4), Color("ec407a"))      # the blanket (thick: a duvet)
 			_box(Vector3(1.4, 0.3, 2.5), Vector3(0.5, 0.6, 0.5), Color("6d4c41"))
 			_main_light = _light(Vector3(0, 2.6, 0), Color("fff3e0"), 0.8, 8.0)
 			var lamp := _light(Vector3(1.4, 0.9, 2.4), Color("ffcc80"), 1.2, 5.0)

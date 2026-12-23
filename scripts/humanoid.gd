@@ -2816,6 +2816,19 @@ func _target_pose() -> Array:
 				p["la_r"] = Vector3(0.6, 0.8, 0)
 				p["spine"] = Vector3(-0.12 * ext, 0, 0)
 				p["head"] = Vector3(-0.15 - 0.15 * ext, 0, 0.25)
+			"cuddle_a", "cuddle_b":
+				# lying half on the side, facing each other: arms close along the body
+				# (under the blanket), head turned to the other (a: to their right, b: left)
+				var hs := -1.0 if overlay == "cuddle_a" else 1.0
+				p["ua_l"] = Vector3(0.0, 0, 0.3)
+				p["ua_r"] = Vector3(0.0, 0, -0.3)
+				p["la_l"] = Vector3(0.2, 0, 0)
+				p["la_r"] = Vector3(0.2, 0, 0)
+				p["head"] = Vector3(0.05, 0.55 * hs, 0)
+				p["th_l"] = Vector3(0.25, 0, 0)
+				p["th_r"] = Vector3(0.3, 0, 0)
+				p["sh_l"] = Vector3(-0.35, 0, 0)
+				p["sh_r"] = Vector3(-0.4, 0, 0)
 			"hold_hand":
 				p["ua_r"] = Vector3(0.35, 0, 0.35)
 				p["la_r"] = Vector3(0.25, 0, 0)
