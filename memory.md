@@ -1007,7 +1007,7 @@ Vikas said "include all these" for the 10-point list. Code done:
 
 ## 2026-12-23 evening: "do not leave anything, i want the perfection" (not built)
 - Every library scene (149) recorded in motion (tests/all_scene_shots.gd MOTION=1: 10 frames per scene, /tmp/allscenes/<scene>_NN.jpg) and reviewed; about 45 scenes fixed:
-  - cameras pulled out of crowds / away from people's backs or arms: arrival, baby_birth, baby_shop, beach_party, birthday, ceremony, crown, endings (disgraced, fortune, guardian, legend), first_night, gift, ghost_story, godparent, hospital, mainland_visit, moving_in, podium, proposal, rb_bump, recovery, road_trip, stargazing, starview, yoga_class; crowd member moved aside in cobra_rising / wolf_pack.
+  - cameras pulled out of crowds / away from people's backs or arms: arrival, gym_run, baby_birth, baby_shop, beach_party, birthday, ceremony, crown, endings (disgraced, fortune, guardian, legend), first_night, gift, ghost_story, godparent, hospital, mainland_visit, moving_in, podium, proposal, rb_bump, recovery, road_trip, stargazing, starview, yoga_class; crowd member moved aside in cobra_rising / wolf_pack.
   - walking paths: baby_shop (Meena stopped walking into the table), keys and moving_in (walk round the table), rohan_walks (leaves away from the camera, not into it).
   - arrival: Sam no longer lifted 0.5 m into the camera on the hug.
   - shot_down: Rohan stops cheering when Alex is hit; Priya kneels beside Alex (not on him).

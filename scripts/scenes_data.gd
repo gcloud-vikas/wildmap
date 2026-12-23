@@ -402,7 +402,7 @@ const SCENES := {
 		"lines": [[1, "Come on! Two more!"], [0, "Ugh... done!"], [-1, "Sweat, sore arms, and a little stronger."]]},
 	"gym_run": {"set": "gym", "time": "indoor", "cast": ["you", "xf"],
 		"actors": [[0, Vector3(-4.0, 0.36, -3.2), 0, "walk", ""], [1, Vector3(-2.4, 0.36, -3.2), 0, "walk", ""]],
-		"shots": [[0.0, Vector3(-1.0, 1.6, -0.2), Vector3(-1.4, 1.55, -0.6), Vector3(-3.2, 1.1, -3.2)], [0.5, Vector3(-5.6, 1.4, -1.4), Vector3(-5.4, 1.4, -1.6), Vector3(-3.2, 1.0, -3.4)]],
+		"shots": [[0.0, Vector3(-1.0, 1.6, -0.2), Vector3(-1.4, 1.55, -0.6), Vector3(-3.2, 1.1, -3.2)], [0.5, Vector3(-5.8, 2.1, -0.4), Vector3(-5.6, 2.0, -0.6), Vector3(-3.2, 1.1, -3.3)]],
 		"lines": [[-1, "Five kilometres on the treadmill."], [1, "Same time tomorrow?"], [0, "If my legs still work."]]},
 	"gym_class": {"set": "gym", "time": "indoor", "cast": ["you", "xf", "xm", "x", "xf"],
 		"actors": [[1, Vector3(0, 0, -1.0), 180, "idle", "dance1"], [0, Vector3(-1.0, 0, 2.0), 0, "idle", "dance1"], [2, Vector3(1.0, 0, 2.0), 0, "idle", "dance1"], [3, Vector3(-2.0, 0, 2.0), 0, "idle", "dance2"], [4, Vector3(2.0, 0, 2.0), 0, "idle", "dance1"]],
