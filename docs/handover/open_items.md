@@ -28,7 +28,7 @@ Last updated 2026-12-23 (evening).
 
 ## Small known things
 - 2026-12-23: "auto drive follows the route" failed when the car started facing away (it circled into a kerb and stayed stuck). Autopilot now does a three-point turn and escalating back-ups; suite 331/331 twice since. Watch it.
-- 2026-12-23 night: "auto drive brakes and parks at the marker" (flaky, drv false) fixed: the test now gets into its own car. Watch it.
+- 2026-12-23 night: "auto drive brakes and parks at the marker" (flaky, drv false) fixed: the test now gets into its own car. "pedestrians walk the city" (7 of 8 at 3 s) now waits up to 8 s. Watch both.
 - The taxi test ("passenger gets in") failed once and passed on re-run. Watch it.
 - "auto drive brakes and parks at the marker" failed once (2026-12-16 night), passed on re-run. Watch it.
 

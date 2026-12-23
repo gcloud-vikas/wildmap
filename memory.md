@@ -1052,4 +1052,4 @@ Vikas said "include all these" for the 10-point list. Code done:
 - Kids' hats: rendered on the child body (wear_sheet LOOKS "k:" boy / "kf:" girl, HAT=cols shows hats 1-4 across, HAT0=1 for 2-5): all fit the head.
 - Low graphics hats: stepped boxes instead of one box each (cap: band + top + button + peak; beanie: cuff + body + rounded top; sun hat: brim, band, crown, top; cowboy: brim with raised sides, band, crown, dented top; helmet: rounded top), every crown as wide as the hair so no hair pokes through.
 - Flaky suite test "auto drive brakes and parks at the marker" (about 1 run in 3, drv false): the test got in with _try_enter_vehicle() (nearest car), which could pick another car or none; it now gets into its own car (_try_enter_vehicle_at(_car)).
-
+- Also: suite test "pedestrians walk the city" failed once with 7 of 8 people out at exactly 3 s; it now waits up to 8 s for them. Suite after both test fixes: 331/331 (and 330/331 once on the pedestrians count before its fix).

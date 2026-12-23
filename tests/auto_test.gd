@@ -221,12 +221,15 @@ func _physics_process(delta: float) -> void:
 			if at(0.0):
 				p.global_position = main.world.spawn_point
 				main.money = 100
+			var civ := 0
 			if t > 3.0:
-				var civ := 0
 				for n in main.npcs.npcs():
 					if n.kind == "civ" and n.state != "dead":
 						civ += 1
-				_check("pedestrians walk the city", civ >= 8, "%d civilians" % civ)
+			# People appear a few at a time around you: give them up to 8 s (it
+			# failed now and then at exactly 3 s with 7 of the 8 out yet).
+			if t > 3.0 and (civ >= 8 or t > 8.0):
+				_check("pedestrians walk the city", civ >= 8, "%d civilians after %.1f s" % [civ, t])
 				var moving := false
 				for n in main.npcs.npcs():
 					if n.velocity.length() > 0.5:

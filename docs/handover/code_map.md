@@ -349,7 +349,7 @@ Option rows have < > arrows: tapping < steps back. The character creator has "Ba
 ### tests/audio_pad_test.gd (32 lines)
 Every made-in-code sound must have sample data past the last sample Godot reads (looping: index loop_end is read; one-shot: index len-1). Without it Godot 4.5.1 read past the buffer and Android crashed the game (0.13/0.14).
 
-### tests/auto_test.gd (1902 lines)
+### tests/auto_test.gd (1905 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
 
 ### tests/autodrive_probe.gd (44 lines)
