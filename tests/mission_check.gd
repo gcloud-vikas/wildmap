@@ -22,7 +22,18 @@ func _clear(p: Vector3, shape: Shape3D, xf: Transform3D) -> String:
 		if c is Node and (c.is_in_group("terrain") or c.is_in_group("vehicles") or c.is_in_group("damageable")):
 			continue
 		if c is Node:
-			return "%s %s" % [c.name, c.get_parent().name if c.get_parent() else ""]
+			var par: Node = c.get_parent()
+			var sc := ""
+			for n in [c, par, par.get_parent() if par else null]:
+				if n != null and n.get_script() != null:
+					sc = n.get_script().resource_path.get_file()
+					break
+			var groups: Array = c.get_groups() + (par.get_groups() if par else [])
+			var shp := ""
+			for ch in c.get_children():
+				if ch is CollisionShape3D and ch.shape is BoxShape3D:
+					shp = str((ch.shape as BoxShape3D).size)
+			return "%s %s [%s %s %s]" % [c.name, par.name if par else "", sc, groups, shp]
 		return "?"
 	return ""
 
@@ -71,6 +82,17 @@ func _check(mid: String, step: Array, kind: String, p) -> void:
 	# A stash crate sits right on its own spot: that's the thing you walk up to.
 	if hit != "" and step.size() > 1 and step[1] is String and String(step[1]).ends_with(":stash"):
 		hit = ""
+	if hit != "" and "terrain.gd" in hit:
+		# A road's solid surface: fine if the spot is on top of it, a real fault
+		# if the spot is under it (the item or person would be buried).
+		var rq := PhysicsRayQueryParameters3D.create(spot + Vector3.UP * 4.0, spot + Vector3.DOWN * 2.0)
+		rq.exclude = [main.player.get_rid()]
+		var rh := get_viewport().get_world_3d().direct_space_state.intersect_ray(rq)
+		var top: float = (rh.position as Vector3).y if not rh.is_empty() else spot.y
+		if top - spot.y > 0.12:
+			hit += " (spot %.2f m under the road surface)" % (top - spot.y)
+		else:
+			hit = ""
 	if hit != "":
 		bad.append("%s %s: blocked by %s at %s" % [mid, step[0], hit, spot])
 

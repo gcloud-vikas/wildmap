@@ -92,7 +92,7 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (3472 lines)
+### scripts/humanoid.gd (3474 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
 Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_hat_shell`, `_hat_fill`, `_hat_r`, `_hat_dir`, `_hat_band`, `_hat_crown`, `_hat_sheet`, `_real_hat`, `_hat_crown_band`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_snap_details`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
@@ -212,7 +212,7 @@ Special places around the island: discovery, name signs, hidden stashes, guards 
 
 Functions: `setup`, `_fix`, `places`, `info`, `reset`, `to_save`, `from_save`, `count_found`, `count_total`, `map_markers`, `_near_point`, `context_label`, `activate`, `_sleep_menu`, `sleep_until_morning`, `_open_stash`, `_process`, `_update_guards`
 
-### scripts/player.gd (1175 lines)
+### scripts/player.gd (1194 lines)
 The player: walk, run, jump, climb, mantle, sit, drive, fight, shoot, eat, emote and dance. Uses the shared skinned humanoid body.
 
 Functions: `_ready`, `rebuild_body`, `facing_dir`, `is_driving`, `is_sitting`, `is_dead`, `cheat`, `_ray`, `_ray_forward`, `nearest_vehicle`, `nearest_boat`, `_climb_into_boat`, `nearest_kiosk`, `context_actions`, `context_label`, `_take_action`, `board_lift`, `leave_lift`, `set_auto`, `_find_ledge`, `heading`, `take_damage`, `heal`, `_die`, `revive_at`, `give_weapon`, `next_weapon`, `eat_meal`, `emote`, `_vehicle_gone`, `_physics_process`, `respawn`, `_aim_target`, `_do_attack`, `_do_normal`, `is_swimming`, `change_swimwear`, `_swim_look`, `_update_swimwear`, `_start_swim`, `_do_swim`, `_try_step`, `_ground_below`, `_climbable`, `_start_climb`, `_do_climb`, `_start_mantle`, `_do_mantle`, `_start_sit`, `_do_sit`, `_try_enter_vehicle`, `_try_enter_vehicle_at`, `_do_drive`, `_autopilot`, `_exit_vehicle`, `_animate`
@@ -267,10 +267,10 @@ Tattoos: the designs (pictures in tattoos/, drawn by tools/tattoos/make_tattoos.
 
 Functions: `spot`, `design_name`, `design_index`, `of`, `place`, `material`
 
-### scripts/terrain.gd (3216 lines)
+### scripts/terrain.gd (3253 lines)
 The island outside the city: 9 km x 9 km, generated from noise and streamed in 128 m chunks around the camera, so it costs almost no storage.  Layout follows a climate gradient, cold north to hot south (north = -Z): far north: snow mountains -> forest belt -> city with meadows in the middle east: farmland           west: dry grassland (savanna)
 
-Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `is_water`, `_fillet_corners`, `_build_roads`, `_bridge_wet_runs`, `_build_corner_arcs`, `_blend_road_height`, `_walk_arm`, `_add_arc`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `rebuild_all`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_style`, `big_bridge_index`, `_add_bridge`, `_bridge_cols`, `_suspension`, `_add_clutter`, `_add_props`, `_box_col`, `_house_model`, `_model`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
+Functions: `setup`, `_city_k`, `land_mask`, `biome_weights`, `biome_at`, `base_height`, `height`, `ground_height`, `road_top`, `is_water`, `_fillet_corners`, `_build_roads`, `_bridge_wet_runs`, `_build_corner_arcs`, `_blend_road_height`, `_walk_arm`, `_add_arc`, `_gkey`, `_find_crowded`, `_limit_grades`, `_relax`, `_write_heights`, `_build_houses`, `_add_houses`, `_structure`, `_road_info`, `on_road`, `on_dirt`, `_build_villages`, `near_settlement`, `_build_settlements`, `_ring_of`, `_place`, `_color`, `_ring_res`, `_process`, `_exit_tree`, `_job`, `_ahead_keys`, `_plan`, `rebuild_all`, `ensure_loaded`, `has_collision_at`, `loaded_chunks`, `pending_jobs`, `_compute_chunk`, `_vertex_color`, `bake_fingerprint`, `bake_chunk_bytes`, `load_baked`, `_bake_bytes`, `_baked_unpack`, `_instantiate`, `_add_roads`, `big_bridge_style`, `big_bridge_index`, `_add_bridge`, `_bridge_cols`, `_suspension`, `_add_clutter`, `_add_props`, `_box_col`, `_house_model`, `_model`, `_pine`, `_round_tree`, `_acacia`, `_bush`, `_palm`, `_cactus`, `_rock`, `_build_map_rows`, `_draw_map_roads`, `map_ready`, `_map_color`, `_avg_h`, `_dist_to_lines`, `_build_places`, `_add_pad`, `_add_track`, `_build_trails`, `place_at`, `_pp`, `_part`, `_fence_square`, `_place_parts`, `_house_pad`, `_register`, `_add_lamp`, `_house_near`, `_build_lamps`, `_build_fuel`
 
 ### scripts/text_input.gd (64 lines)
 A small on-screen box for typing a line of text (the phone's keyboard pops up on Android). ask(title, current, done(text)).
@@ -349,7 +349,7 @@ Option rows have < > arrows: tapping < steps back. The character creator has "Ba
 ### tests/audio_pad_test.gd (32 lines)
 Every made-in-code sound must have sample data past the last sample Godot reads (looping: index loop_end is read; one-shot: index len-1). Without it Godot 4.5.1 read past the buffer and Android crashed the game (0.13/0.14).
 
-### tests/auto_test.gd (1905 lines)
+### tests/auto_test.gd (1911 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
 
 ### tests/autodrive_probe.gd (44 lines)
@@ -390,7 +390,7 @@ Lists bridge spans (runs of bridge segments) by length.
 
 ### tests/bump_probe.gd (20 lines)
 
-### tests/call_test.gd (41 lines)
+### tests/call_test.gd (55 lines)
 After a mission the next job's giver rings: a real "Incoming call" you can answer, not a "...is calling" note. Finish the first mission, close the "Mission complete" box, and check the call screen appears and can be answered.
 
 ### tests/car_shot.gd (36 lines)
@@ -460,7 +460,7 @@ Inside any place you must never see the sea or the sky, and the try-on camera mu
 ### tests/ink_free_shot.gd (43 lines)
 Tattoo anywhere: the pointer and the tried-on tattoo at a few heights / turns; then buys one and checks it stays (and a top over it hides it).
 
-### tests/ink_mask_test.gd (46 lines)
+### tests/ink_mask_test.gd (47 lines)
 Tattoos are cut by what covers the skin: a bikini band over the shoulder blade hides the part under it, a tank top hides the collarbone, bare skin shows everything. Also times the mask work.
 
 ### tests/ink_shot.gd (48 lines)
@@ -478,8 +478,8 @@ Memory leak check: carry the player round a big loop at driving speed for a whil
 
 ### tests/legal_shot.gd (14 lines)
 
-### tests/legs_test.gd (32 lines)
-Walking animals move their legs (diagonal pairs swing opposite ways).
+### tests/legs_test.gd (40 lines)
+Walking animals move their legs (box animals: diagonal pairs swing opposite ways; real model animals: the walk/gallop clip plays).
 
 ### tests/lineup.gd (49 lines)
 
@@ -517,10 +517,10 @@ Sample sheet of the MakeHuman bodies (tools/mh_body.py): front, three-quarter, s
 ### tests/minimap_shot.gd (29 lines)
 Pictures of the minimap in different places (river, forest, coast, city).
 
-### tests/mission_check.gd (125 lines)
+### tests/mission_check.gd (147 lines)
 Checks every mission step that uses a place: the spot the game will use must be reachable (not inside a building, not in water unless swimming), and vehicles must have room on a road.
 
-### tests/mission_play.gd (197 lines)
+### tests/mission_play.gd (203 lines)
 Plays every mission start to finish the way a player would (teleporting between places to save time): walks/drives to markers, gets in vehicles, picks things up, fights, answers dialogs. Reports any step that never completes. Time-based steps (wait for night, escape the police, survive, races and chases) are skipped forward and listed separately.
 
 ### tests/mission_routes.gd (34 lines)
@@ -581,7 +581,7 @@ Drive every road end to end against the real collision: at car height (0.6 m) no
 
 ### tests/route_check.gd (18 lines)
 
-### tests/scene_audit.gd (219 lines)
+### tests/scene_audit.gd (220 lines)
 Checks every library scene, line by line, the way the camera sees it: - the person speaking is in the picture (not off screen, not behind the camera, not hidden behind someone else) - the speaker faces the people they talk to or the camera, not away - nobody stands inside someone else (unless hugging / holding hands) - the camera is not inside a person
 
 ### tests/scene_flow_dump.gd (46 lines)

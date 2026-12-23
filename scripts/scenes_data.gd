@@ -184,7 +184,7 @@ const SCENES := {
 		"beats": [[0.5, 1, "move", Vector3(0.28, 0, 0)], [0.5, 0, "move", Vector3(-0.28, 0, 0)], [0.5, 0, "hold", "hug"], [0.5, 1, "hold", "hug"]],
 		"lines": [[1, "I was an idiot."], [0, "We both were."], [1, "{Brothers}?"], [0, "Always."]]},
 	"best_man": {"set": "wedding", "time": "day", "cast": ["you", "rohan", "xf", "x", "x", "x"],
-		"actors": [[0, Vector3(1.2, 0, -1.0), 180, "idle", "toast"], [1, Vector3(-0.3, 0, -1.2), 180, "idle", ""], [2, Vector3(0.3, 0, -1.2), 180, "idle", ""], [3, Vector3(-1.6, 0, 1.6), 0, "sit", ""], [4, Vector3(0.6, 0, 1.6), 0, "sit", ""], [5, Vector3(1.6, 0, 1.6), 0, "sit", ""]],
+		"actors": [[0, Vector3(1.2, 0, -1.0), 180, "idle", "toast"], [1, Vector3(-0.3, 0, -1.2), 180, "idle", ""], [2, Vector3(0.3, 0, -1.2), 180, "idle", ""], [3, Vector3(-1.6, 0, 1.6), 0, "sit", ""], [4, Vector3(-0.6, 0, 1.6), 0, "sit", ""], [5, Vector3(1.6, 0, 1.6), 0, "sit", ""]],
 		"shots": [[0.0, Vector3(0, 1.6, 4.2), Vector3(0, 1.55, 3.6), Vector3(0.3, 1.4, -1.1)], [0.5, Vector3(-1.6, 1.6, 0.4), Vector3(-1.4, 1.6, 0.6), Vector3(1.2, 1.5, -1.0)]],
 		"beats": [[0.6, 3, "play", "laugh"], [0.6, 5, "play", "clap"]],
 		"lines": [[0, "I've known Rohan since we were kids..."], [0, "...and he's still terrible at cooking."], [-1, "Everyone laughs. Rohan pretends not to cry."]]},
@@ -453,7 +453,7 @@ const SCENES := {
 	# ---------------------------------------------------------------- yoga class (Wildmap Life)
 	"yoga_class": {"set": "yoga", "time": "indoor", "cast": ["you", "xf", "xm", "xf", "xf"],
 		"actors": [[0, Vector3(-1.0, 0, 0.8), 0, "idle", ""], [1, Vector3(-3.0, 0, 0.8), 0, "idle", ""], [2, Vector3(1.0, 0, 0.8), 0, "idle", ""], [3, Vector3(3.0, 0, 0.8), 0, "idle", ""], [4, Vector3(0, 0, -2.6), 180, "idle", ""]],
-		"shots": [[0.0, Vector3(0, 2.4, 4.0), Vector3(0, 2.3, 3.6), Vector3(0, 0.9, -0.5)], [0.4, Vector3(-0.4, 1.6, 3.6), Vector3(-0.5, 1.55, 3.3), Vector3(-1.4, 1.0, 0.6)], [0.72, Vector3(1.6, 2.6, -2.6), Vector3(1.4, 2.5, -2.3), Vector3(-0.3, 0.9, 0.6)]],
+		"shots": [[0.0, Vector3(0, 2.4, 4.0), Vector3(0, 2.3, 3.6), Vector3(0, 0.9, -0.5)], [0.4, Vector3(-0.4, 1.6, 3.6), Vector3(-0.5, 1.55, 3.3), Vector3(-1.4, 1.0, 0.6)], [0.72, Vector3(3.0, 2.1, 3.6), Vector3(2.7, 2.0, 3.3), Vector3(-0.4, 0.9, -1.0)]],
 		"beats": [[0.05, 4, "hold", "hands_up"], [0.08, 0, "hold", "hands_up"], [0.08, 1, "hold", "hands_up"], [0.08, 2, "hold", "hands_up"], [0.08, 3, "hold", "hands_up"],
 			[0.3, 4, "hold", "yoga_tree"], [0.33, 0, "hold", "yoga_tree"], [0.33, 1, "hold", "yoga_tree"], [0.33, 2, "hold", "yoga_tree"], [0.33, 3, "hold", "yoga_tree"],
 			[0.6, 4, "hold", "yoga_warrior"], [0.63, 0, "hold", "yoga_warrior"], [0.63, 1, "hold", "yoga_warrior"], [0.63, 2, "hold", "yoga_warrior"], [0.63, 3, "hold", "yoga_warrior"],

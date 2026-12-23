@@ -5,6 +5,7 @@ extends Node
 var main
 var f := 0
 var seen := []
+var closed_ms := -1
 func _process(_d):
 	f += 1
 	if main == null:
@@ -29,13 +30,26 @@ func _process(_d):
 		seen.append(main.dialog.title)
 	if f == 400:
 		main.dialog.close()      # tap OK on "Mission complete"
-	if f == 900:
-		print("CALL titles seen: ", seen)
-		var ok: bool = main.dialog.title == "Incoming call" and main.dialog.is_open and main.papps.ringing
-		print("CALL ringing=%s dialog=%s open=%s phone=%s" % [main.papps.ringing, main.dialog.title, main.dialog.is_open, main.phone.open])
-		if ok:
-			main.papps._answer()
-			print("CALL answered -> ", main.dialog.title, " rows=", main.dialog.rows.size())
-			ok = main.dialog.rows.size() >= 2
-		print("CALL: ", "PASS" if ok else "FAIL")
-		get_tree().quit()
+		closed_ms = Time.get_ticks_msec()
+	# Check by real time, not frames (fast headless or slow rendered): as soon as
+	# the call screen is up, or give up after 20 s (it rings for 25 s).
+	if closed_ms >= 0 and ((main.dialog.is_open and main.dialog.title == "Incoming call" and Time.get_ticks_msec() - closed_ms > 1000) or Time.get_ticks_msec() - closed_ms > 20000):
+		closed_ms = -2
+		_finish()
+
+
+func _finish() -> void:
+	var S = main.story
+	var nx := []
+	for id in S.order.slice(0, 6):
+		nx.append("%s off=%s av=%s done=%s" % [id, S.offered.has(id), S.available(id), S.is_done(id)])
+	print("CALL debug: cut=%s active=%s held=%d tut=%s next=%s" % [main.cutscene.playing, S.active, main.papps._held.size(), main.tutorial.active() if main.tutorial else "-", nx])
+	print("CALL titles seen: ", seen)
+	var ok: bool = main.dialog.title == "Incoming call" and main.dialog.is_open and main.papps.ringing
+	print("CALL ringing=%s dialog=%s open=%s phone=%s" % [main.papps.ringing, main.dialog.title, main.dialog.is_open, main.phone.open])
+	if ok:
+		main.papps._answer()
+		print("CALL answered -> ", main.dialog.title, " rows=", main.dialog.rows.size())
+		ok = main.dialog.rows.size() >= 2
+	print("CALL: ", "PASS" if ok else "FAIL")
+	get_tree().quit()

@@ -871,8 +871,14 @@ func _physics_process(delta: float) -> void:
 				p.global_position = _car.global_position + Vector3(-2.5, 0, 0)
 			if at(1.0):
 				ui.press("action")
-			if at(1.2):
-				_car.linear_velocity = Vector3.ZERO
+			if at(1.15) and p.vehicle != _car:
+				# (the button takes the nearest car; dropped from 1 m this one can
+				# bounce out of reach: then get into it directly)
+				if p.is_driving():
+					p._exit_vehicle()
+				p._try_enter_vehicle_at(_car)
+			if t > 1.2 and t < 3.0:
+				_car.linear_velocity = Vector3.ZERO      # parked by the passenger while they get in
 			if at(3.5):
 				_check("passenger gets in", main.jobs.step == 1, "step %d driving=%s" % [main.jobs.step, p.is_driving()])
 				_target = {"m": main.money}

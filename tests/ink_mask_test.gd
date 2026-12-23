@@ -3,6 +3,7 @@ extends Node
 # blade hides the part under it, a tank top hides the collarbone, bare skin
 # shows everything. Also times the mask work.
 const H = preload("res://scripts/humanoid.gd")
+const MB = preload("res://scripts/mesh_builder.gd")
 var main
 var f := 0
 var bad := 0
@@ -11,7 +12,7 @@ func _check(name: String, ok: bool, info := "") -> void:
 	if not ok:
 		bad += 1
 func _share(look: Dictionary, sid: String) -> float:
-	var key := var_to_str(look)
+	var key := var_to_str(look) + str(MB.shape)
 	H.warm(look)
 	var info: Dictionary = H._skin_cache[key]
 	var t0 := Time.get_ticks_usec()

@@ -1044,26 +1044,45 @@ func _autopilot() -> Vector2:
 			left -= l
 			target = route[k]
 			k += 1
+	# Keep to the right-hand lane like the traffic does (2.6 m right of the
+	# road's middle; less on a narrow track), not on the centre line where it
+	# met oncoming cars head-on.
+	var sd: Vector3 = route[mini(k, route.size() - 1)] - route[maxi(k - 1, 0)]
+	sd.y = 0.0
+	if sd.length() > 0.5:
+		var lane := 2.6
+		var rd = main.terrain._road_info(target.x, target.z) if main.terrain != null else null
+		if rd != null:
+			lane = minf(2.6, float(rd[2]) * 0.25)
+		target += Vector3(-sd.z, 0, sd.x).normalized() * lane
 	# How sharp is the road ahead (for braking)?
 	var probe := mini(k + 2, route.size() - 1)
 	var ahead_dir := Vector2(route[probe].x - pos.x, route[probe].z - pos.z)
 	if ahead_dir.length() > 1.0:
 		bend = absf(prev_dir.angle_to(ahead_dir.normalized()))
 	# Something in the way? Aim to the left of it.
-	var hit = _ray(pos + Vector3.UP * 0.8 + fwd * 2.6, pos + Vector3.UP * 0.8 + fwd * (8.0 + absf(spd) * 0.9))
+	var hit = _ray(pos + Vector3.UP * 0.8 + fwd * 2.6, pos + Vector3.UP * 0.8 + fwd * (8.0 + absf(spd) * 1.6))
 	var to := target - pos
 	to.y = 0.0
-	if hit != null and not hit.collider.is_in_group("terrain"):
+	# (ground and the road's own surface on a slope don't count: only things
+	# standing up in the way, like a parked car, a wall or a post)
+	var block := -1.0
+	if hit != null and not hit.collider.is_in_group("terrain") and (hit.normal as Vector3).y < 0.6:
 		to += Vector3(-fwd.z, 0, fwd.x) * -4.0
+		block = (hit.position as Vector3).distance_to(pos + Vector3.UP * 0.8)
 	var left_m: float = main.nav.distance_left()
 	if left_m < 45.0:
-		to += Vector3(-fwd.z, 0, fwd.x) * 2.6
+		to += Vector3(-fwd.z, 0, fwd.x) * 1.0
 	var ang := Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z))
 	var steer := clampf(ang * 2.2, -1.0, 1.0)
 	var want := lerpf(48.0, 12.0, clampf(bend / 1.2, 0.0, 1.0))
 	# Slow down early so the car stops at the marker, not past it
 	# (braking about 5 m/s² from far enough out), and pull over to the right.
 	want = minf(want, sqrt(2.0 * 3.0 * maxf(left_m - 14.0, 0.0)) + 1.0)
+	# Brake for it too (about 6 m/s², stopping a few metres short), never just
+	# swerve at full speed into it.
+	if block >= 0.0:
+		want = minf(want, sqrt(2.0 * 6.0 * maxf(block - 4.0, 0.0)) + 2.0)
 	var thr := clampf((want - spd) * 0.25, -1.0, 1.0)
 	# The route is behind us and we're slow (e.g. parked facing the wrong way):
 	# a three-point turn, reversing with the wheels the other way, instead of a

@@ -39,3 +39,8 @@ Untitled Needleworks, new collection (drawn by Vikas on the new bodies):
 - Home: the sofa is the right depth (legs hang in front of it), and a napping partner's blanket lies on the bed.
 - Low graphics: hats have proper shapes (cap with peak and button, cuffed beanie, sun hat, cowboy hat with curled brim, rounded helmet) and no hair pokes through.
 - Tops end in a straight hem at the sides (no jagged spikes, most of all on kids), and swimwear waistbands are smoother at the hips.
+- Auto drive keeps to the right-hand lane like the traffic and brakes for anything in the road instead of swerving at full speed.
+- Mission items, people and markers on roads stand on the road surface, not sunk into it.
+- Ink Studio: spots on bare skin no longer say "under your clothes" on Medium graphics and up.
+- Scenes: the best man's speech and the end of the yoga class are framed so you see who is speaking.
+

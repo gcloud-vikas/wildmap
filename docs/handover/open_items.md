@@ -1,13 +1,14 @@
 # Open items and next steps (keep this current)
 
-Last updated 2026-12-23 (evening).
+Last updated 2026-12-23 (late night).
 
 ## Before a public release
 - Developer console: settings.gd dev_console now defaults Off and the switch is in hidden studio tools (phone Developer options title, 10 taps). Check dev_console.gd ENABLED_DEFAULT before public release.
 
 ## Waiting
 - **Next build (after 0.15.0): waiting for Vikas's "build".** Everything since 0.15.0 is in code and pushed (docs/releases/next.md): new bodies + Needleworks v2, inners, Stick-On Set, scene and people fixes, cuddle scene, desktop CI (Windows/Linux/macOS), the 2026-12-23 perfection pass. Then he tests on the phone and the desktop zips from the CI release.
-- **Just finished (2026-12-23 evening):** money is Vix (coin, all prices, Sam's line on arrival).
+- **Just finished (2026-12-23 late night):** every check script run and passing; faults fixed (mission spots under road surfaces, Ink Studio bare skin on Medium+, auto drive lane + braking, scene framings). Ready to ask Vikas for "build".
+- **Earlier (2026-12-23 evening):** money is Vix (coin, all prices, Sam's line on arrival).
 - **Earlier (2026-12-23 evening):** sitting poses (legs in the ground) fixed and measured; seats 0.45 m.
 - **Earlier (2026-12-23 late afternoon):** Vikas's picture review (seats, hats, delivery sheet, box props) and boarding a boat from the water. See memory.md.
 - **Earlier (2026-12-23):** all 149 scenes checked in motion and ~45 fixed; full story playthrough; auto drive from a wrong-way start; floating furniture in scene sets. See memory.md.
@@ -29,7 +30,7 @@ Last updated 2026-12-23 (evening).
 ## Small known things
 - 2026-12-23: "auto drive follows the route" failed when the car started facing away (it circled into a kerb and stayed stuck). Autopilot now does a three-point turn and escalating back-ups; suite 331/331 twice since. Watch it.
 - 2026-12-23 night: "auto drive brakes and parks at the marker" (flaky, drv false) fixed: the test now gets into its own car. "pedestrians walk the city" (7 of 8 at 3 s) now waits up to 8 s. Watch both.
-- The taxi test ("passenger gets in") failed once and passed on re-run. Watch it.
+- 2026-12-23 late night: taxi test ("passenger gets in") now gets into its own car and keeps it parked. Watch it.
 - "auto drive brakes and parks at the marker" failed once (2026-12-16 night), passed on re-run. Watch it.
 
 ## Performance plan for public release (agreed direction 2026-12-16, start when Vikas says)

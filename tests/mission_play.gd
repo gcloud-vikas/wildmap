@@ -57,6 +57,12 @@ func _play(id: String) -> void:
 			main.people.rel[m.giver].partner = true
 			main.people.rel[m.giver].close = 100
 	main.player.health = 100.0
+	# A player saves up with jobs before a mission that buys something (c1_4's
+	# City Loft): the harness does no jobs, so it gets that money first.
+	var need: int = S.cost_of(id) if S.has_method("cost_of") else 0
+	if need > 0 and main.money < need:
+		print("MISSION %s: earning %d vix first (jobs, as a player would)" % [id, need - main.money])
+		main.money = need
 	S.start(id)
 	played += 1
 	var last_i := -1

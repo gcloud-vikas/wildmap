@@ -105,4 +105,5 @@
 - tools/ci/set_version.py also sets the Windows four-number version.
 - Desktop keys in touch_ui.gd; first-run quality on an exported desktop game is High (settings.default_quality).
 - Not yet run in CI: the first run will be the first desktop export.
+- Run the check scripts headless (`godot --headless --path . -- --tscript=NAME`): rendered in the sandbox they crawl at 1-2 fps. indoor_view_test needs pictures: run it rendered at 480x270.
 

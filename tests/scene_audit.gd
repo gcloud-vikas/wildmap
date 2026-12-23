@@ -17,7 +17,7 @@ const SOLID := {
 	"garage": [[-2.2, -2.0, 1.9, 4.2]],
 	"pub": [[-3.0, -3.6, 3.6, 0.8]],
 }
-const CLOSE_OK := ["hug", "kiss", "hold_hand", "hold_hand_l", "slow_dance", "heart_hands", "carry"]
+const CLOSE_OK := ["cuddle_a", "cuddle_b", "hug", "kiss", "hold_hand", "hold_hand_l", "slow_dance", "heart_hands", "carry"]
 var issues := 0
 var main
 
@@ -51,6 +51,7 @@ const INTENDED := {
 	"big_catch": "fishing off the pier",
 	"cove_raid": "watching the boat escape",
 	"intro_ferry": "looking at the island from the bow",
+	"love": "lying in bed: the side shot frames their heads on the pillow",
 	"movie_marathon": "watching the screen",
 	"ph_arcade": "playing the machine",
 	"pickup_drive": "talking while driving",

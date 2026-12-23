@@ -3371,7 +3371,9 @@ static func bare_zones(look: Dictionary) -> Dictionary:
 	var garments: Array = look.get("garments", [])
 	if not garments.is_empty():
 		l = Garment.base_look(look)
-	var key := var_to_str(l)
+	# (same key as warm(): the look plus the graphics level, or nothing is found
+	# and every spot reads as covered)
+	var key := var_to_str(l) + str(MB.shape)
 	if not _skin_cache.has(key):
 		warm(l)
 	var info: Dictionary = _skin_cache.get(key, {})

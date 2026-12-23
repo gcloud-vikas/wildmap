@@ -28,7 +28,8 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 
 ## 2. Where things stand (update this block at the end of every session)
 
-- **Last updated:** 2026-12-23 night (later): kids' and everyday tops have a straight hem at the sides (no spikes), swimwear waistband smoother. Suite 331/331. Not built; last APK 0.15.0.
+- **Last updated:** 2026-12-23 late night: every check script run and passing (mission spots on the road surface, Ink Studio bare-skin fix, auto drive keeps right and brakes, 2 scene framings, test fixes). Suite 331/331, whole story 212 played / 0 stuck, mission_check 0 bad, scene_audit 0 issues. Not built; last APK 0.15.0.
+- Earlier 2026-12-23 night (later): kids' and everyday tops have a straight hem at the sides (no spikes), swimwear waistband smoother. Suite 331/331. Not built; last APK 0.15.0.
 - Earlier 2026-12-23 night: every known issue fixed (light line on the back of men's tops, home sofa and nap blanket, Low hats in steps, kids' hats checked, flaky auto-drive test, full story playthrough 212/0 stuck). Suite 331/331. Not built; last APK 0.15.0.
 - Earlier 2026-12-23 evening: the island's money is Vix (coin: six pips in a V, on screen and phone; every price in vix; Sam explains it on arrival). Suite 331/331. Not built; last APK 0.15.0.
 - Earlier 2026-12-23 evening: sitting/kneeling poses fixed on the real bodies (legs no longer in the ground; tests/sit_probe.gd PASS), seats 0.45 m, riverbank bridge on piers and cables. Suite 331/331. Not built; last APK 0.15.0.

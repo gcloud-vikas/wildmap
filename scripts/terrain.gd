@@ -207,10 +207,47 @@ func height(x: float, z: float) -> float:
 
 
 # Ground height including the city slabs (used for spawning and teleports).
+# On a road it is the top of the road's solid surface (0.17 m above the ground
+# under it), so mission items, people and markers stand on the road, not in it.
 func ground_height(x: float, z: float) -> float:
 	if absf(x) < city_half and absf(z) < city_half:
 		return 0.2
-	return height(x, z)
+	var h := height(x, z)
+	var rt := road_top(x, z)
+	return maxf(h, rt) if rt > -INF else h
+
+
+# Top of a road's solid surface at x, z, or -INF where there is none (off the
+# road, on a bridge, at a junction, on a road squeezed beside another, in town).
+# Same rules as the surfaces built in _add_roads.
+func road_top(x: float, z: float) -> float:
+	var key := Vector2i(floori(x / CHUNK), floori(z / CHUNK))
+	if not _road_grid.has(key) or _city_k(x, z) > 0.9:
+		return -INF
+	var p := Vector2(x, z)
+	var best := -INF
+	for i in _road_grid[key]:
+		if (i < road_bridge.size() and road_bridge[i]) or _crowded.has(i):
+			continue
+		var a: Vector3 = roads[i][0]
+		var b: Vector3 = roads[i][1]
+		var a2 := Vector2(a.x, a.z)
+		var ab := Vector2(b.x, b.z) - a2
+		var l0 := ab.length()
+		if l0 < 1.0:
+			continue
+		var t := clampf((p - a2).dot(ab) / (l0 * l0), 0.0, 1.0)
+		var rw: float = (TRACK_W if road_dirt[i] else ROAD_W) + 1.0
+		if p.distance_to(a2 + ab * t) > rw * 0.5:
+			continue
+		var along := t * l0
+		var cut := minf(12.0, l0 * 0.5)
+		if _junctions.has(_gkey(a2)) and along < cut:
+			continue
+		if _junctions.has(_gkey(Vector2(b.x, b.z))) and l0 - along < cut:
+			continue
+		best = maxf(best, lerpf(a.y, b.y, t) + (0.08 if road_dirt[i] else 0.12))
+	return best
 
 
 func is_water(x: float, z: float) -> bool:
