@@ -39,8 +39,8 @@ const SCENES := {
 		"lines": [[1, "Too many bubbles?"], [0, "There's no such thing."], [1, "This is the best idea you've ever had."]]},
 	"love": {"set": "bedroom", "time": "night", "cast": ["you", "partner"],
 		"actors": [[0, Vector3(-0.42, 0.78, 0.55), 0, "lie", ""], [1, Vector3(0.42, 0.78, 0.55), 0, "lie", ""]],
-		"shots": [[0.0, Vector3(0, 2.7, -1.2), Vector3(0, 2.5, -0.7), Vector3(0, 0.8, 1.7)]],
-		"beats": [[0.25, -1, "dim", 0.15], [0.3, 0, "move", Vector3(0.16, 0, 0)], [0.3, 1, "move", Vector3(-0.16, 0, 0)], [0.85, -1, "dim", 0.0]],
+		"shots": [[0.0, Vector3(0, 2.7, -1.2), Vector3(0, 2.5, -0.7), Vector3(0, 0.8, 1.7)], [0.45, Vector3(-1.45, 1.55, 1.55), Vector3(-1.3, 1.5, 1.7), Vector3(0, 0.75, 2.15)]],
+		"beats": [[0.25, -1, "dim", 0.15], [0.3, 0, "move", Vector3(0.2, 0, 0)], [0.3, 1, "move", Vector3(-0.2, 0, 0)], [0.85, -1, "dim", 0.0]],
 		"lines": [[1, "Come here..."], [0, "I love you."], [1, "Love you more."], [-1, "A soft kiss goodnight. Warm, close, and very still."]]},
 	# ---------------------------------------------------------------- gifts
 	"gift": {"set": "street", "time": "day", "cast": ["you", "partner"],
