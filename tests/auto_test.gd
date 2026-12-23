@@ -1575,7 +1575,10 @@ func _physics_process(delta: float) -> void:
 				_car.rotation.y = 0.0
 				p.global_position = _car.global_position + Vector3(1.6, 0, 0)
 			if at(0.8):
-				p._try_enter_vehicle()
+				# Get into this test's own car (not whichever is nearest: a car left
+				# from an earlier check could be closer, and the drive then went with
+				# the wrong one about one run in three).
+				p._try_enter_vehicle_at(_car)
 				_target = {"dest": Vector3(main.world._road_center(6) + 1.6, 0, main.world._road_center(8))}
 				main.nav.set_destination(_target.dest)
 				p.set_auto(true)

@@ -2,7 +2,8 @@ extends SceneTree
 # Turnaround of people wearing Needleworks pieces on a plain grey backdrop:
 # front, three-quarter, side, back for each look. No city, no stage.
 #   xvfb-run godot --path . --rendering-driver opengl3 -s tests/wear_sheet.gd
-# env LOOKS="f:f_wrap_top,f_jeans|m:m_tee,m_shorts" (one row per look), OUT, Q (quality 0-3),
+# env LOOKS="f:f_wrap_top,f_jeans|m:m_tee,m_shorts|k:|kf:" (one row per look; k = boy, kf = girl), OUT, Q (quality 0-3),
+# HAT=1..5, or HAT=cols (hats 1-4 across the row, HAT0=1 for 2-5),
 #     FEET=1 (close-up of the lower legs), SKIN (index 0-5), POSE (walk/run/sit, frame WAIT)
 
 const Hum := preload("res://scripts/humanoid.gd")
@@ -40,7 +41,8 @@ func _init() -> void:
 	var people := []
 	for r in rows:
 		var parts := looks[r].split(":")
-		var fem := parts[0].begins_with("f")
+		var fem := parts[0].begins_with("f") or parts[0] == "kf"
+		var kid := parts[0].begins_with("k")      # "k:" a boy, "kf:" a girl
 		var g := []
 		for id in parts[1].split(","):
 			if id != "":
@@ -50,7 +52,12 @@ func _init() -> void:
 			root.add_child(hm)
 			var lk := {"female": fem, "skin": SKINS[(r * 2 + (3 if fem else 1)) % 6 if OS.get_environment("SKIN") == "" else int(OS.get_environment("SKIN"))],
 				"hair_style": (int(OS.get_environment("HAIR")) if OS.get_environment("HAIR") != "" else (1 if fem else 0)), "hair": Color("2a1a10"), "garments": g}
-			if OS.get_environment("HAT") != "":
+			if kid:
+				lk["kid"] = true
+			if OS.get_environment("HAT") == "cols":
+				lk["hat"] = k + 1 + (int(OS.get_environment("HAT0")) if OS.get_environment("HAT0") != "" else 0)
+				lk["hat_color"] = Color("c62828")
+			elif OS.get_environment("HAT") != "":
 				lk["hat"] = int(OS.get_environment("HAT"))     # 1 cap .. 5 helmet
 				lk["hat_color"] = Color("c62828")
 			if OS.get_environment("TOP") != "":
@@ -63,7 +70,7 @@ func _init() -> void:
 				lk["top"] = int(OS.get_environment("TOPM"))
 			hm.build(lk)
 			hm.position = Vector3(-1.95 + k * 1.3, -r * row_h - (0.0 if not feet else 0.0), 0)
-			hm.rotation_degrees.y = yaws[k] + 180.0
+			hm.rotation_degrees.y = (-35.0 if OS.get_environment("HAT") == "cols" else yaws[k]) + 180.0
 			if OS.get_environment("POSE") != "":
 				hm.mode = OS.get_environment("POSE")
 				hm.speed = 1.4

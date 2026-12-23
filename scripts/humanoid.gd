@@ -2427,21 +2427,35 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 		mb.bone = _idx["head"]
 		_real_hat(mb, sex, hm_name, global_rest["head"], hat, hat_col)
 		hat = -hat
+	# Low graphics (box people): hats built in steps, each a little narrower on
+	# top, so they read as a cap, beanie, sun hat or cowboy hat and not one more
+	# box; every crown is as wide as the hair so no hair pokes through.
 	match hat:
-		1:      # cap with a peak
-			box.call("head", Vector3(0, 0.37, 0.01), Vector3(0.31, 0.08, 0.31), hat_col)
-			box.call("head", Vector3(0, 0.34, -0.2), Vector3(0.26, 0.03, 0.14), hat_col.darkened(0.15))
-		2:      # beanie
-			box.call("head", Vector3(0, 0.36, 0.01), Vector3(0.32, 0.12, 0.32), hat_col)
-			box.call("head", Vector3(0, 0.3, 0.01), Vector3(0.33, 0.04, 0.33), hat_col.darkened(0.2))
-		3:      # wide sun hat
-			box.call("head", Vector3(0, 0.36, 0.01), Vector3(0.5, 0.03, 0.5), hat_col)
-			box.call("head", Vector3(0, 0.41, 0.01), Vector3(0.28, 0.08, 0.28), hat_col)
-		4:      # cowboy hat
-			box.call("head", Vector3(0, 0.37, 0.01), Vector3(0.54, 0.03, 0.42), hat_col)
-			box.call("head", Vector3(0, 0.43, 0.01), Vector3(0.27, 0.12, 0.27), hat_col.darkened(0.1))
-		5:      # helmet with visor
-			box.call("head", Vector3(0, 0.25, 0.0), Vector3(0.36, 0.36, 0.36), hat_col)
+		1:      # cap with a peak and a button
+			box.call("head", Vector3(0, 0.355, 0.01), Vector3(0.325, 0.07, 0.325), hat_col)
+			box.call("head", Vector3(0, 0.403, 0.015), Vector3(0.27, 0.03, 0.27), hat_col)
+			box.call("head", Vector3(0, 0.423, 0.015), Vector3(0.04, 0.012, 0.04), hat_col.darkened(0.25))
+			box.call("head", Vector3(0, 0.33, -0.215), Vector3(0.26, 0.025, 0.15), hat_col.darkened(0.15))
+		2:      # beanie: cuff, body, rounded top
+			box.call("head", Vector3(0, 0.31, 0.01), Vector3(0.335, 0.05, 0.335), hat_col.darkened(0.2))
+			box.call("head", Vector3(0, 0.37, 0.01), Vector3(0.325, 0.08, 0.325), hat_col)
+			box.call("head", Vector3(0, 0.425, 0.01), Vector3(0.25, 0.04, 0.25), hat_col)
+		3:      # wide sun hat: brim, band, crown, top
+			box.call("head", Vector3(0, 0.35, 0.01), Vector3(0.5, 0.025, 0.5), hat_col)
+			box.call("head", Vector3(0, 0.375, 0.01), Vector3(0.33, 0.03, 0.33), hat_col.darkened(0.3))
+			box.call("head", Vector3(0, 0.41, 0.01), Vector3(0.32, 0.05, 0.32), hat_col)
+			box.call("head", Vector3(0, 0.445, 0.01), Vector3(0.25, 0.025, 0.25), hat_col)
+		4:      # cowboy hat: brim curled up at the sides, dented crown
+			box.call("head", Vector3(0, 0.36, 0.01), Vector3(0.42, 0.025, 0.44), hat_col)
+			for sx in [-1.0, 1.0]:
+				box.call("head", Vector3(sx * 0.235, 0.38, 0.01), Vector3(0.06, 0.04, 0.4), hat_col)
+			box.call("head", Vector3(0, 0.385, 0.01), Vector3(0.33, 0.025, 0.33), hat_col.darkened(0.35))
+			box.call("head", Vector3(0, 0.43, 0.01), Vector3(0.3, 0.07, 0.3), hat_col.darkened(0.1))
+			for sx in [-1.0, 1.0]:
+				box.call("head", Vector3(sx * 0.075, 0.48, 0.01), Vector3(0.12, 0.03, 0.26), hat_col.darkened(0.1))
+		5:      # helmet with visor, rounded on top
+			box.call("head", Vector3(0, 0.245, 0.0), Vector3(0.36, 0.35, 0.36), hat_col)
+			box.call("head", Vector3(0, 0.435, 0.0), Vector3(0.29, 0.03, 0.29), hat_col)
 			box.call("head", Vector3(0, 0.22, -0.18), Vector3(0.3 if MB.shape == 0 else 0.19, 0.12 if MB.shape == 0 else 0.07, 0.02), Color("263238"))
 	# Eyes: whites and an iris, brows, ears.
 	if not mq and MB.shape == 0:

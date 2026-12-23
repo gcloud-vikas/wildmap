@@ -547,7 +547,9 @@ func _build_home() -> void:
 	_station(Vector3(-5.6, 0, -3.6), 1.3, "WASHROOM", _washroom_menu)
 	# Living area on the left: sofa facing the TV.
 	var sofa: Color = [Color("6d4c41"), Color("1e88e5"), Color("78909c"), Color("f5f5f5")][lv]
-	_box(Vector3(-4.0, 0.25, 1.0), Vector3(1.0, 0.5, 2.6 if lv < 2 else 3.4), sofa)
+	# (seat 0.7 deep, so a seated person's knees reach its front edge and the
+	# lower legs hang in front of it, not inside it)
+	_box(Vector3(-3.85, 0.25, 1.0), Vector3(0.7, 0.5, 2.6 if lv < 2 else 3.4), sofa)
 	_box(Vector3(-3.6, 0.7, 1.0), Vector3(0.25, 0.6, 2.6 if lv < 2 else 3.4), sofa.darkened(0.1))
 	var tv_w: float = [1.0, 1.4, 2.2, 2.8][lv]
 	_box(Vector3(-W + 0.12, 1.4, 1.0), Vector3(0.08, tv_w * 0.58, tv_w), Color("111111"), false)
@@ -687,7 +689,8 @@ func _build_home() -> void:
 				# Sleeping (at night) or a nap (in the day), under the blanket.
 				pos += Vector3(3.0 - bed_w * 0.25 + spot * 0.5, 0.72, 3.75)
 				mode = "sleeping"
-				_box(Vector3(3.0 - bed_w * 0.25 + spot * 0.5, 0.86, 4.35), Vector3(0.62, 0.1, 1.5), bed_col.darkened(0.1), false)
+				# (the blanket comes down to the mattress, so it never hovers over it)
+				_box(Vector3(3.0 - bed_w * 0.25 + spot * 0.5, 0.78, 4.35), Vector3(0.62, 0.25, 1.5), bed_col.darkened(0.1), false)
 		var g = main.people._spawn(pid, pos, look)
 		# _spawn drops people onto the floor: put them on the seat / bed / in the tub.
 		g.global_position = pos

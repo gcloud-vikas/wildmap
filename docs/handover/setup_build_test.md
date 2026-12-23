@@ -90,7 +90,10 @@
 - Money on screen and phone (Vix coin): `xvfb-run -a godot --path . --rendering-driver opengl3 -- --tscript=vix_shot` -> /tmp/vix_hud.png, /tmp/vix_phone.png.
 - Sitting poses against ground and seat (skinned bodies): `xvfb-run -a godot --path . --rendering-driver opengl3 -s tests/sit_probe.gd` (SHAPE=0 for Low; prints SITP: PASS).
 - Boarding a boat from the water: `godot --headless --path . -- --tscript=boat_climb_test` (prints BOAT: PASS).
-- Needleworks back neckline: items.json "back_neck" (metres above the chest bone) drops back-facing cloth above that height within the neck's width (fashion_body.py); rebuild the item for body.json and BODY=body_lo.json.
+- Needleworks back neckline: items.json "back_neck" (metres above the chest bone) drops back-facing cloth above that height within the neck's width (fashion_body.py); rebuild the item for body.json and BODY=body_lo.json. The body faces touching that bare band are kept in the game (not in cov), so nothing shows through past the cloth's edge.
+- Needleworks small holes: fashion_body.py fill_small_holes() closes boundary rings under 0.25 m round inside one picture's uv area ("closed N small holes" in the build output).
+- Open-world sitting pictures: `xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --tscript=sit_world_shot` -> /tmp/sitw/bench.png, bench_side.png, cafe.png. Home seats: `--tscript=act_shot` -> /tmp/fshots/act_*.png.
+- Hats on the sheet: tests/wear_sheet.gd LOOKS "k:" (boy) / "kf:" (girl); HAT=cols puts hats 1-4 across the row (HAT0=1 for 2-5); Q=0 for Low.
 - Auto drive on its own: `godot --headless --path . -- --tscript=autodrive_probe` (YAW=radians to start the car facing another way; FINE=1 prints every frame between 5.5 and 8 s). Run several times: it is timing-sensitive under CPU load.
 - Whole story: `PLAYSHOTS=/dir xvfb-run ... -- --tscript=mission_play` (frame every 2 s; prints MISSION STUCK lines and a MISSION PLAY summary). c1_4 always stops (needs $1,200; the harness does no jobs).
 - Pictures while playing: PLAYSHOTS=/dir on `opening_test` / `mission_play` saves a frame every 2 s.

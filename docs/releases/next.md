@@ -35,3 +35,7 @@ Untitled Needleworks, new collection (drawn by Vikas on the new bodies):
 - Men's tops have a clean neckline at the back of the neck.
 - People sitting on the ground, kneeling or sitting on benches and chairs: legs and feet stay on top of the ground and floor, never inside it.
 - New: the island has its own money, Vix, with its own coin (six pips in a V). Sam tells you on arrival that your mainland money is no good here.
+- No more thin light line across the upper back of men's tops, and small gaps in clothes are closed.
+- Home: the sofa is the right depth (legs hang in front of it), and a napping partner's blanket lies on the bed.
+- Low graphics: hats have proper shapes (cap with peak and button, cuffed beanie, sun hat, cowboy hat with curled brim, rounded helmet) and no hair pokes through.
+

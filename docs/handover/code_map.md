@@ -92,12 +92,12 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (3453 lines)
+### scripts/humanoid.gd (3467 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
 Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_hat_shell`, `_hat_fill`, `_hat_r`, `_hat_dir`, `_hat_band`, `_hat_crown`, `_hat_sheet`, `_real_hat`, `_hat_crown_band`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_snap_details`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
 
-### scripts/interiors.gd (1515 lines)
+### scripts/interiors.gd (1518 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
 
 Functions: `setup`, `inside`, `enter`, `_spawn_local`, `leave`, `outside_pos`, `_clear`, `fade`, `_indoor_view`, `clamp_inside`, `_flash`, `_size`, `_begin`, `max_cam_dist`, `_box`, `_end`, `_station`, `_label`, `_person`, `_walker`, `_walker_next`, `_diner`, `_upset`, `_update_life`, `_process`, `context_label`, `activate`, `station_pos`, `home_level`, `is_guest`, `_build_home`, `_frosted`, `_washroom_menu`, `_sleep_menu`, `_fridge_menu`, `_wardrobe_menu`, `_laptop_menu`, `_watch_tv`, `_build_hospital`, `_hospital_menu`, `_build_shop`, `_build_life`, `_juice_menu`, `_build_boutique`, `_logo`, `preview_spot`, `_shop_menu`, `_build_cafe`, `_cafe_counter`, `_table`, `_cafe_menu`, `_build_pub`, `_pub_menu`, `_dance_menu`, `_build_mall`, `_shop_front`, `_upper_floor`, `_col_only`, `_ramp`, `_stairs`, `_escalator`, `_update_escalators`, `_gift_menu`, `_grocery_menu`, `_food_court`, `_cinema_menu`
@@ -349,7 +349,7 @@ Option rows have < > arrows: tapping < steps back. The character creator has "Ba
 ### tests/audio_pad_test.gd (32 lines)
 Every made-in-code sound must have sample data past the last sample Godot reads (looping: index loop_end is read; one-shot: index len-1). Without it Godot 4.5.1 read past the buffer and Android crashed the game (0.13/0.14).
 
-### tests/auto_test.gd (1899 lines)
+### tests/auto_test.gd (1902 lines)
 Automated gameplay test. Run with: godot --headless --path . -- --test Drives the real game through walking, jumping, sitting, climbing, mantling, driving and saving, then prints PASS/FAIL lines and exits.
 
 ### tests/autodrive_probe.gd (44 lines)
@@ -605,6 +605,9 @@ Swim to the bank and walk out, at many river and coast spots around the island. 
 ### tests/sit_probe.gd (109 lines)
 Sitting poses against the ground and the seat, measured on the skinned real bodies (every vertex moved by its bones on the CPU): xvfb-run -a godot --path . --rendering-driver opengl3 -s tests/sit_probe.gd sit_ground / kneel: nothing below the ground (y 0). sit_bench (as scenes place it: feet level + 0.48 + SIT): feet not below the floor, the seat of the trousers on the 0.45-0.48 m seat (not floating).
 
+### tests/sit_world_shot.gd (70 lines)
+Pictures of sitting in the open world: you on a street bench, and the diners in the café. Also measures where the seated player's lowest point and hips are against the bench's seat (feet on the ground, hips on the wood). xvfb-run -a godot --path . --rendering-driver opengl3 --resolution 1280x720 -- --tscript=sit_world_shot Pictures go to /tmp/sitw/.
+
 ### tests/soak.gd (48 lines)
 Stress test: travel all over the island, drive, fight, day and night, for a few minutes, printing memory as it goes. Run: godot --path . -- --soak [minutes]
 
@@ -653,8 +656,8 @@ Screenshot of the money on screen and in the phone (the Vix coin): xvfb-run -a g
 ### tests/waiting_test.gd (42 lines)
 "Wait for the evening" doesn't hold you: the mission waits on the side, you can play another one, and it comes back by itself when its time comes.
 
-### tests/wear_sheet.gd (97 lines)
-Turnaround of people wearing Needleworks pieces on a plain grey backdrop: front, three-quarter, side, back for each look. No city, no stage. xvfb-run godot --path . --rendering-driver opengl3 -s tests/wear_sheet.gd env LOOKS="f:f_wrap_top,f_jeans|m:m_tee,m_shorts" (one row per look), OUT, Q (quality 0-3), FEET=1 (close-up of the lower legs), SKIN (index 0-5), POSE (walk/run/sit, frame WAIT)
+### tests/wear_sheet.gd (104 lines)
+Turnaround of people wearing Needleworks pieces on a plain grey backdrop: front, three-quarter, side, back for each look. No city, no stage. xvfb-run godot --path . --rendering-driver opengl3 -s tests/wear_sheet.gd env LOOKS="f:f_wrap_top,f_jeans|m:m_tee,m_shorts|k:|kf:" (one row per look; k = boy, kf = girl), OUT, Q (quality 0-3), HAT=1..5, or HAT=cols (hats 1-4 across the row, HAT0=1 for 2-5), FEET=1 (close-up of the lower legs), SKIN (index 0-5), POSE (walk/run/sit, frame WAIT)
 
 ### tests/where.gd (20 lines)
 

@@ -252,6 +252,87 @@ def clip_face(tri, ins, V, N, B, J, W, off):
     return out
 
 
+def fill_small_holes(verts, norms, uvs, bns, wts, idx, max_perim=0.25):
+    """Fan-fills boundary loops shorter than max_perim (metres): holes inside the
+    cloth, not its real edges (hems, necklines and sleeves are much longer)."""
+    P = np.round(np.array(verts, float), 4)
+    key = {}
+    wid = np.array([key.setdefault(tuple(p), len(key)) for p in P])
+    T = np.array(idx, int).reshape(-1, 3)
+    cnt = {}
+    for t in T:
+        for k in range(3):
+            a, b = wid[t[k]], wid[t[(k + 1) % 3]]
+            e = (min(a, b), max(a, b))
+            cnt[e] = cnt.get(e, 0) + 1
+    rep = {}      # welded id -> one real vertex index
+    fwd = set()   # boundary edges as they run in their face (a, b)
+    adj = {}
+    for t in T:
+        for k in range(3):
+            a, b = wid[t[k]], wid[t[(k + 1) % 3]]
+            rep.setdefault(a, t[k])
+            rep.setdefault(b, t[(k + 1) % 3])
+            if cnt[(min(a, b), max(a, b))] == 1:
+                fwd.add((a, b))
+                adj.setdefault(a, []).append(b)
+                adj.setdefault(b, []).append(a)
+    seen = set()
+    new_tris = []
+    filled = 0
+    sizes = []
+    for start in list(adj):
+        if start in seen:
+            continue
+        # walk the boundary piece this point is on (undirected, so faces turned
+        # the wrong way round don't break the walk); only simple rings are holes
+        comp, stack = [], [start]
+        seen.add(start)
+        while stack:
+            v = stack.pop()
+            comp.append(v)
+            for n in adj[v]:
+                if n not in seen:
+                    seen.add(n)
+                    stack.append(n)
+        if len(comp) < 3 or len(comp) > 64 or any(len(adj[v]) != 2 for v in comp):
+            continue
+        loop = [start, adj[start][0]]
+        while True:
+            n0, n1 = adj[loop[-1]]
+            n = n1 if n0 == loop[-2] else n0
+            if n == start:
+                break
+            loop.append(n)
+        if len(loop) != len(comp):
+            continue
+        pts = np.array([verts[rep[w]] for w in loop], float)
+        per = sum(np.linalg.norm(pts[i] - pts[(i + 1) % len(pts)]) for i in range(len(pts)))
+        if per > max_perim:
+            continue
+        uu = np.array([uvs[rep[w]] for w in loop], float)
+        if np.ptp(uu, axis=0).max() > 0.06:
+            continue      # its edge runs across two pictures: a fill would smear between them
+        c = len(verts)
+        r0 = rep[loop[0]]
+        verts.append(list(pts.mean(0)))
+        nn = np.mean([norms[rep[w]] for w in loop], 0)
+        norms.append(list(nn / max(np.linalg.norm(nn), 1e-9)))
+        uvs.append(list(uvs[r0]))      # colour of a neighbour (loop points can sit in different pictures)
+        bns.append(bns[r0])
+        wts.append(wts[r0])
+        for i in range(len(loop)):
+            wa, wb = loop[i], loop[(i + 1) % len(loop)]
+            a, b = rep[wa], rep[wb]
+            # opposite way round to the face the edge runs in
+            new_tris += [b, a, c] if (wa, wb) in fwd else [a, b, c]
+        filled += 1
+        sizes.append(per)
+    if filled:
+        print("   closed %d small holes (%s)" % (filled, ", ".join("%.2f m" % x for x in sizes)))
+    return list(idx) + new_tris
+
+
 def build(item_id, it, bare):
     sex = "f" if it["body"] == "female" else "m"
     slot = it["slot"]
@@ -535,6 +616,7 @@ def build(item_id, it, bare):
                             tq = [tq[0], tq[2], tq[1]]
                         add_tri(tq, nn, ("side", [np.array([0.0, p_[1], p_[2]]) for p_ in tq]), [wt] * 3, True)
 
+    bn_cut = set()      # body points on faces left bare by the back_neck rule
     for t, tri in (enumerate(I) if slot not in ("ears",) and not (slot == "face" and v2) else []):
         own = J[tri, 0]
         if slot == "back":
@@ -563,6 +645,7 @@ def build(item_id, it, bare):
             continue
         if "back_neck" in it and REST and FN[t][2] > 0.15 and np.abs(V[tri, 0]).max() < 0.085 and \
                 V[tri, 1].max() > _glob(REST)["chest"][1] + it["back_neck"]:
+            bn_cut.update(tuple(np.round(V[v], 4)) for v in tri)
             continue      # a plain back neckline: no cloth spikes up the back of the neck
         c = B[tri].mean(0)
         n = FN[t]
@@ -981,6 +1064,19 @@ def build(item_id, it, bare):
                 keep[sel] = False
         if not keep.all():
             idx = [int(x) for x in T[keep].ravel()]
+
+    if bn_cut:
+        # The body just under that lowered back neckline stays in the game: the
+        # cloth sits a little off the skin, and looking down past its edge would
+        # otherwise see straight through (a thin light line across the upper back).
+        covered = [t for t in covered
+                   if not any(tuple(np.round(V[v], 4)) in bn_cut for v in I[t])]
+
+    if it.get("slot") not in ("face", "ears", "neck", "wrist") and len(idx) >= 3:
+        # Close small holes inside the cloth (a missing face or two where the
+        # drawing's edge crossed a fold): the body under the cloth is left out
+        # in the game, so a hole would show straight through to the background.
+        idx = fill_small_holes(verts, norms, uvs, bns, wts, idx)
 
     lo = os.environ.get("BODY", "body.json") != "body.json"
     if not lo:          # the piece itself comes from the full body; the low one only lists its covered faces
