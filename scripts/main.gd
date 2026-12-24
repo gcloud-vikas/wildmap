@@ -591,49 +591,130 @@ func preview_avatar(on: bool) -> void:
 		player.human.mode = "idle"
 		cam_rig.set_target(null)
 		cam_rig.arm.spring_length = 0.0
-		# Face the player toward the most open direction, then put the camera as
-		# far back as the room allows and widen the lens so the whole outfit,
-		# head to shoes, fits in the right part of the screen beside the menu.
-		var space := get_world_3d().direct_space_state
-		var spot: Dictionary = interiors.preview_spot()
-		if not spot.is_empty():
-			player.global_position = spot.pos
-			player.facing = spot.facing
-		var chest: Vector3 = player.global_position + Vector3.UP * 1.2
-		var best_a: float = player.facing
-		var best_d := 0.0
-		for k in (1 if not spot.is_empty() else 16):
-			var a: float = player.facing + k * PI / 8.0
-			var d := Vector3(-sin(a), 0, -cos(a))
-			var q := PhysicsRayQueryParameters3D.create(chest, chest + d * 4.0)
-			q.exclude = [player.get_rid()]
-			var hit := space.intersect_ray(q)
-			var free: float = 4.0 if hit.is_empty() else chest.distance_to(hit.position)
-			if not spot.is_empty():
-				free = minf(free, spot.dist + 0.35)
-			if free > best_d + 0.05:
-				best_d = free
-				best_a = a
-		player.facing = best_a
-		player.human.rotation.y = player.facing
-		var f: Vector3 = player.facing_dir()
-		var right := Vector3(-f.z, 0, f.x)
-		var dist: float = clampf(best_d - 0.35, 1.1, 3.4)
-		# Vertical view needed: body 2.0 m plus margins, at this distance.
-		cam_rig.cam.fov = clampf(rad_to_deg(2.0 * atan(1.5 / dist)), 45.0, 100.0)
-		var side: float = dist * 0.32
-		cam_rig.global_position = player.global_position + f * dist + Vector3.UP * 1.0 + right * side
-		if interiors.inside():
-			cam_rig.global_position = interiors.clamp_inside(cam_rig.global_position)
-		cam_rig.look_at(player.global_position + Vector3.UP * 0.95 + right * (side + dist * 0.17))
-		_hide_between(cam_rig.global_position, player.global_position + Vector3.UP * 1.0)
+		# The fitting stage: a plain, evenly lit studio high above where you are
+		# (the world around you stays loaded), so what you try on, your tattoos
+		# and your face are always seen clearly, whatever the room or the hour.
+		if not _on_stage:
+			_stage_home = player.global_position
+			_stage_facing = player.facing
+			_on_stage = true
+		var base := _stage_home + Vector3.UP * STAGE_UP
+		_stage_at(base)
+		player.global_position = base
+		player.facing = 0.0
+		player.human.rotation.y = 0.0
+		_frame_preview()
 	else:
 		_unhide_between()
+		_preview_focus = {}
+		if _on_stage:
+			_on_stage = false
+			player.global_position = _stage_home
+			player.facing = _stage_facing
+			player.human.rotation.y = player.facing
+			if _stage != null:
+				_stage.visible = false
 	if not on and not in_menu:
 		cam_rig.cam.fov = 70.0
 		ui.visible = true
 		player.set_physics_process(true)
 		cam_rig.set_target(player)
+
+
+const STAGE_UP := 600.0
+var _stage: Node3D
+var _on_stage := false
+var _stage_home := Vector3.ZERO
+var _stage_facing := 0.0
+var _preview_focus := {}       # {"bone": name, "h": metres of view} for a close-up
+
+
+func _stage_at(base: Vector3) -> void:
+	if _stage == null:
+		_stage = Node3D.new()
+		_stage.name = "FittingStage"
+		add_child(_stage)
+		# floor: a soft grey disc, and a backdrop all round (inside of a dome)
+		var fl := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 3.0
+		cy.bottom_radius = 3.0
+		cy.height = 0.04
+		fl.mesh = cy
+		var fm := StandardMaterial3D.new()
+		fm.albedo_color = Color("c9ced6")
+		fm.roughness = 0.95
+		fl.material_override = fm
+		fl.position = Vector3(0, -0.02, 0)
+		_stage.add_child(fl)
+		var dome := MeshInstance3D.new()
+		var sp := SphereMesh.new()
+		sp.radius = 6.0
+		sp.height = 12.0
+		sp.flip_faces = true
+		dome.mesh = sp
+		var dm := StandardMaterial3D.new()
+		dm.albedo_color = Color("e3e7ed")
+		dm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		dome.material_override = dm
+		dome.position = Vector3(0, 1.0, 0)
+		dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_stage.add_child(dome)
+		# key light front-left, fill front-right, a rim light behind
+		for l in [[Vector3(-1.6, 2.4, -2.4), 2.6, 7.0], [Vector3(1.9, 1.6, -2.2), 1.3, 7.0], [Vector3(0.4, 2.6, 2.0), 1.6, 6.0]]:
+			var o := OmniLight3D.new()
+			o.position = l[0]
+			o.light_energy = l[1]
+			o.omni_range = l[2]
+			o.omni_attenuation = 0.6
+			o.light_color = Color(1.0, 0.97, 0.93)
+			_stage.add_child(o)
+	_stage.global_position = base
+	_stage.visible = true
+
+
+# Puts the preview camera on you: the whole of you, or a close-up of one part
+# (_preview_focus), in the part of the screen beside the menu on the left.
+func _frame_preview() -> void:
+	var f: Vector3 = player.facing_dir()
+	var fov := 34.0
+	var target: Vector3 = player.global_position + Vector3.UP * 0.92
+	var view_h := 2.12
+	if not _preview_focus.is_empty():
+		target = player.human.bone_world(String(_preview_focus.bone)) + Vector3.UP * float(_preview_focus.get("off", 0.0))
+		view_h = float(_preview_focus.get("h", 0.6))
+	var dist: float = view_h * 0.5 / tan(deg_to_rad(fov * 0.5))
+	var vs: Vector2 = get_viewport().get_visible_rect().size
+	var aspect: float = vs.x / maxf(vs.y, 1.0)
+	# the menu covers the left part (about 510 px at the dialog's scale)
+	var panel: float = clampf(510.0 * (dialog._s() if dialog.has_method("_s") else 1.0) / maxf(vs.x, 1.0), 0.0, 0.6)
+	var ndc: float = 2.0 * (panel + (1.0 - panel) * 0.5) - 1.0
+	var half_w: float = tan(deg_to_rad(fov * 0.5)) * aspect
+	var look := -f
+	var cam_right := look.cross(Vector3.UP).normalized()
+	var cam_pos: Vector3 = target + f * dist - cam_right * (ndc * half_w * dist)
+	cam_rig.cam.fov = fov
+	cam_rig.global_position = cam_pos
+	cam_rig.look_at(cam_pos + look)
+
+
+# Where you really are in the world: on the fitting stage that's the spot you
+# left (so people, traffic and the land around you stay as they are).
+func world_pos() -> Vector3:
+	return _stage_home if _on_stage else player.global_position
+
+
+# A close-up on part of you (tattoos), or back to all of you ({}).
+func preview_focus(focus: Dictionary) -> void:
+	_preview_focus = focus
+	if avatar_preview:
+		_frame_preview()
+
+
+# Dragging on yourself (beside the menu) turns you round.
+func preview_turn(dx: float) -> void:
+	if avatar_preview and player != null and player.human != null:
+		player.human.rotation.y += dx * 0.012
 
 
 # Trying clothes on: anyone (a shopkeeper, a mannequin, a shopper) standing

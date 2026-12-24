@@ -12,10 +12,10 @@ Sound effects, all made in code at start-up (no audio files): gunshots, punches,
 
 Functions: `_ready`, `_mdb`, `next_station`, `scene_music`, `sting`, `_db`, `at`, `ui`, `talk`, `shot`, `ambulance`, `_process`, `_update_siren`, `_update_menu_music`, `_update_radio`, `_loop`, `_update_music`, `_update_ambience`, `_wav`, `_buf`, `_generate_all`, `_exit_tree`, `_generate_music`, `_wav16`, `_shot`, `_punch`, `_horn`, `_siren_wail`, `_hilo`, `_note`, `_ringtone`, `_ringback`, `_notify`, `_engine_loop`, `_rotor`, `_flush`, `_bark`, `_jet`, `_splash`, `_bird`, `_gravel_loop`, `_screech_loop`, `_city_loop`, `_waves_loop`, `_babble`, `_reson`
 
-### scripts/avatar.gd (843 lines)
+### scripts/avatar.gd (908 lines)
 Avatar creator: pick skin, hair, clothes and build. Live preview on the player.
 
-Functions: `un_female`, `un_slot`, `un_owns`, `un_worn`, `un_colour`, `_set_worn`, `un_wear`, `un_take_off`, `un_set_colour`, `_un_clear`, `un_menu`, `_un_item_menu`, `_un_open`, `current_look`, `_base_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `_swim_pieces`, `worn_swim`, `is_swim_outfit`, `look_in`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`, `ink_menu`, `ink_free`, `_free_done`, `_show_pointer`, `_ink_spot`, `_ink_turn`, `_ink_clear_try`, `_ink_open`
+Functions: `un_female`, `un_slot`, `un_owns`, `un_worn`, `un_colour`, `_set_worn`, `un_wear`, `un_take_off`, `un_set_colour`, `_un_clear`, `un_menu`, `_un_item_menu`, `_un_open`, `current_look`, `_base_look`, `to_save`, `from_save`, `is_female`, `interested_in`, `interested_in_label`, `can_date`, `_swim_pieces`, `worn_swim`, `is_swim_outfit`, `look_in`, `wear`, `reset`, `_apply`, `open`, `_cycle`, `_show`, `_finish`, `ink_menu`, `ink_free`, `_free_done`, `_show_pointer`, `_ink_studio_wear`, `_ink_view`, `_ink_spot`, `_ink_turn`, `_ink_clear_try`, `_ink_open`
 
 ### scripts/beach_party.gd (148 lines)
 Night beach party at Sunny Bay: a bonfire, coloured lights and people dancing from 8pm to 2am. Walk up to the fire to dance (and slow dance with your partner if they came with you).
@@ -52,7 +52,7 @@ Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1890 lines)
+### scripts/cutscene.gd (1908 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
 Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_soft_sheet`, `_legs`, `_chair`, `_stool`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_door`, `_glass`, `_walls`, `_build_set`
@@ -67,7 +67,7 @@ Crash diagnostics. Logs to user://logs (file logging is on for phones too), writ
 
 Functions: `_ready`, `_set_flag`, `_notification`, `log_event`, `_process`, `_android_ctx`, `read_exit_reasons`, `_tombstone`, `_decode_tombstone`, `_pb`, `_varint`, `used_mb`, `heartbeat`, `report`, `copy_report`
 
-### scripts/dialog_ui.gd (310 lines)
+### scripts/dialog_ui.gd (327 lines)
 A simple touch dialog: a title, an optional message and a list of buttons. Used by the main menu, pause menu, settings, shops, homes and jobs. open(title, rows, message := "", on_close := Callable()) rows: [{label, sub, call: Callable, enabled := true, value := ""}]
 
 Functions: `_ready`, `_s`, `open`, `close`, `_stop_voice`, `_back_home`, `_wrap`, `refresh`, `_input`, `_visible_rows`, `_process`, `_draw`, `_row_h`, `scroll_to_end`, `_text`
@@ -92,10 +92,10 @@ Arcade helicopter. Left stick: fly forward/back and turn. UP / DOWN buttons clim
 
 Functions: `_ready`, `forward_speed`, `seat_transform`, `_physics_process`
 
-### scripts/humanoid.gd (3623 lines)
+### scripts/humanoid.gd (3637 lines)
 A low-poly human body on a skeleton, animated entirely in code. One skinned mesh = one draw call per character, so crowds stay cheap.  Owner sets:  mode  ("idle", "walk", "run", "jump", "fall", "climb", "mantle", "sit_bench", "sit_ground", "dead") speed (m/s, drives the step rate)
 
-Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_hat_shell`, `_hat_fill`, `_hat_r`, `_hat_dir`, `_hat_band`, `_hat_crown`, `_hat_sheet`, `_real_hat`, `_hat_crown_band`, `_on_head`, `_body`, `_emit_cached`, `_surface_z`, `_snap_details`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_bary`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
+Functions: `body_key`, `rest_for`, `build`, `old_rest`, `torso_y`, `f_torso_y`, `_bkind`, `_wrap_kind`, `_skirt`, `body_data`, `_tri_owners`, `_hat_shell`, `_hat_fill`, `_hat_r`, `_hat_dir`, `_hat_band`, `_hat_crown`, `_hat_sheet`, `_real_hat`, `_hat_crown_band`, `_on_head`, `_body`, `_cache_room`, `_emit_cached`, `_surface_z`, `_snap_details`, `_swim_fields`, `_swim_f`, `_subdiv`, `_string_f`, `_stick_f`, `_split_fn`, `_split_x`, `_split_y`, `_bary`, `_paint_at`, `_paint`, `_wear`, `_on_cloth`, `_un_patches`, `warm_async`, `_warm_task`, `is_ready`, `flush_warm`, `wait_all`, `_await`, `warm`, `_build_mesh`, `set_held`, `play`, `hold`, `clear`, `is_dancing`, `animate`, `bone_world`, `_target_pose`, `_ink_masks`, `_mask_one`, `free_basis`, `free_mask`, `pick_skin`, `_masks_of`, `bare_zones`, `_tattoos`, `_on_skin`, `_parent_of`, `_free_tattoo`
 
 ### scripts/interiors.gd (1518 lines)
 Walk-in interiors: your home (bed, fridge, wardrobe, furniture upgrades, TV), the hospital, gun shop, clothes shop, café and the Wildmap Mall (shops, salon, supermarket, food court, café and cinema). Like GTA, going through a door fades to black and puts you in the room, which is built far away from the island; leaving puts you back outside.
@@ -137,10 +137,10 @@ The real brand logos as flat pictures, so they look exactly like the artwork eve
 
 Functions: `material`, `quad`
 
-### scripts/main.gd (925 lines)
+### scripts/main.gd (1006 lines)
 Wildmap entry point. Builds the world, player, people, camera, controls, phone, sky and saves, and runs cheats.
 
-Functions: `_wants_loading_screen`, `_load_step`, `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `_new_game_profile`, `_new_game_look`, `preview_avatar`, `_hide_between`, `_unhide_between`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`, `_on_back`
+Functions: `_wants_loading_screen`, `_load_step`, `_ready`, `_load_or_spawn`, `apply_save`, `reset_state`, `enter_menu`, `exit_menu`, `start_from_save`, `new_game`, `_new_game_profile`, `_new_game_look`, `preview_avatar`, `_stage_at`, `_frame_preview`, `world_pos`, `preview_focus`, `preview_turn`, `_hide_between`, `_unhide_between`, `save_now`, `player_died`, `on_chunk_built`, `_setup_fixed_vehicles`, `_update_fixed_vehicles`, `spawn_vehicle`, `teleport`, `set_cheat_apps`, `set_cheat`, `run_cheat`, `_process`, `_notification`, `_on_back`
 
 ### scripts/menu.gd (216 lines)
 Home screen (over a slow camera flight around the city) and the pause menu.
@@ -302,10 +302,10 @@ Vix, Wildmap's money (VI6 Games). The coin: gold with six pips set in a V (the V
 
 Functions: `draw_coin`, `amount`
 
-### scripts/voice.gd (85 lines)
+### scripts/voice.gd (152 lines)
 Characters speak their lines with the phone's own text-to-speech (works offline). Each person gets a steady voice: pitch and speed from who they are.
 
-Functions: `_check`, `available`, `stop`, `say`
+Functions: `_check`, `available`, `stop`, `estimate`, `speaking`, `say`, `_sentences`
 
 ### scripts/water.gd (54 lines)
 Sea, rivers and lakes share one water surface at sea level. The plane follows the camera so it always reaches the horizon.
@@ -429,8 +429,11 @@ Top-down pictures of road junctions and bends (rounded corners check).
 ### tests/couple_shot.gd (52 lines)
 Poses check: a kissing couple, a dancing couple and the four bump stages, set up on the open floor of a home interior (known, clear layout).
 
-### tests/couples_test.gd (60 lines)
+### tests/couples_test.gd (62 lines)
 Street couples: never spawn or walk on roads; solid (you can't walk through); a punch makes them run off (and calls the police).
+
+### tests/creator_shot.gd (67 lines)
+Pictures of the screens where you look at yourself, as the game shows them: the character creator (whole body, then a face close-up), Needleworks try-on, and an Ink Studio close-up. Run rendered, e.g. xvfb-run -a -s "-screen 0 1280x576x24" godot --path . --rendering-driver opengl3 \ --resolution 1280x576 -- --tscript=creator_shot --quality=1 Pictures: /tmp/fshots/creator_*.png
 
 ### tests/face_audit.gd (27 lines)
 

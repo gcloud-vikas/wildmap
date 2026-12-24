@@ -18,6 +18,8 @@ var kind := ""
 var last_kind := ""          # the last scene asked for (also when skipped)
 var _t := 0.0
 var _len := 8.0
+var _hold := 0.0      # seconds the scene has waited for a line to finish being said
+const VoiceScript = preload("res://scripts/voice.gd")
 var _lines: Array = []
 var _line := -1
 var _actors: Array = []
@@ -74,7 +76,14 @@ func play(k: String, cast: Array, lines: Array, done: Callable = Callable()) -> 
 	_beat_i = 0
 	_beats.clear()
 	_shots.clear()
-	_len = maxf(8.0, lines.size() * 2.8 + 1.5)
+	# Long enough for every line to be heard: each line gets an equal slice of
+	# the scene, so the slice must fit the longest-to-say line (capped, and a
+	# line still being spoken holds the scene a moment: see _process).
+	var slice := 2.8
+	for ln in lines:
+		slice = maxf(slice, minf(VoiceScript.estimate(String(ln[1])) + 0.3, 5.5))
+	_len = maxf(8.0, lines.size() * slice + 1.5)
+	_hold = 0.0
 	playing = true
 	global_position = SET
 	_props.clear()
@@ -161,6 +170,13 @@ func _process(delta: float) -> void:
 	if not playing:
 		return
 	_t += delta
+	# Don't move on to the next line (or end) while this one is still being
+	# said: the voice was cut off mid-sentence. Waits at most 6 s per line.
+	if not _lines.is_empty() and _line >= 0 and main != null and main.voice != null and main.voice.speaking() and _hold < 6.0:
+		var nxt := mini(int(clampf(_t / _len, 0.0, 1.0) * _lines.size() * 1.05), _lines.size() - 1)
+		if nxt != _line or _t >= _len:
+			_t -= delta
+			_hold += delta
 	var f := clampf(_t / _len, 0.0, 1.0)
 	# Fade in, and out at the end.
 	var fade_out_start := _len - 0.7
@@ -174,6 +190,7 @@ func _process(delta: float) -> void:
 		var li := mini(int(f * _lines.size() * 1.05), _lines.size() - 1)
 		if li != _line:
 			_line = li
+			_hold = 0.0
 			var ln: Array = _lines[li]
 			var who: int = ln[0]
 			var txt: String = ln[1]
@@ -183,8 +200,9 @@ func _process(delta: float) -> void:
 			if who >= 0 and who < _cast.size():
 				var nm: String = _cast[who].name if _cast[who].name != "" else ("Kid" if _cast[who].get("kid", false) else "")
 				_caption.text = ("%s: %s" % [nm, txt]) if nm != "" else txt
-				if who > 0 and main != null and main.voice != null:
-					main.voice.say(txt, _cast[who].get("id", ""), _cast[who].female)
+				if main != null and main.voice != null:
+					# (cast 0 is you: your own lines are spoken too, in your voice)
+					main.voice.say(txt, "player" if who == 0 else String(_cast[who].get("id", "")), _cast[who].female)
 			else:
 				_caption.text = txt
 	# Camera.

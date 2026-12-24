@@ -28,7 +28,8 @@ repo hard-codes the owner. Find the current address with `git remote get-url ori
 
 ## 2. Where things stand (update this block at the end of every session)
 
-- **Last updated:** 2026-12-24 00:30: faces rebuilt after Vikas's creator screenshot (no skin mask, lips on the mouth, real eyes and eyebrows, smooth face). Pushed. If 0.16.0 was already built, the next run is 0.16.1 (notes ready). Suite 331/331.
+- **Last updated:** 2026-12-25: 0.16.1 (1601) set up for Vikas's GitHub run: melting faces fixed at the cause (face muscles were on the chest bone) + more detailed heads, fitting stage for try-on / tattoos / creator, tattoo close-ups with studio wear, voices finish their lines and you speak yours, body cache limited. Suite 331/331. Not built.
+- Earlier 2026-12-24 00:30: faces rebuilt after Vikas's creator screenshot (no skin mask, lips on the mouth, real eyes and eyebrows, smooth face). Pushed. If 0.16.0 was already built, the next run is 0.16.1 (notes ready). Suite 331/331.
 - Earlier 2026-12-23 23:45: **0.16.0 (1600) set up for Vikas's GitHub run** (Actions -> Build Wildmap, platforms android_desktop; release notes docs/releases/v0.16.0.md). New splash picture (today's look) and a real loading bar; computer builds exported and played here (Linux), wheel scrolling + computer wording + keyboard tutorial. Suite 331/331. Waiting for his phone and laptop test.
 - Earlier 2026-12-23 late night: every check script run and passing (mission spots on the road surface, Ink Studio bare-skin fix, auto drive keeps right and brakes, 2 scene framings, test fixes). Suite 331/331, whole story 212 played / 0 stuck, mission_check 0 bad, scene_audit 0 issues. Not built; last APK 0.15.0.
 - Earlier 2026-12-23 night (later): kids' and everyday tops have a straight hem at the sides (no spikes), swimwear waistband smoother. Suite 331/331. Not built; last APK 0.15.0.

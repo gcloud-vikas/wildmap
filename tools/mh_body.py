@@ -1,9 +1,9 @@
 """Realistic human bodies from MakeHuman (CC0 since 2020: base mesh, targets, skeleton
 weights) -> assets/body/body.json for Medium graphics and up.
 
-  python3 tools/mh_body.py <makehuman/data dir> [tris] [out.json]
-  (the game uses 6000 -> assets/body/body.json for High/Ultra and
-   3000 -> assets/body/body_lo.json for Medium)
+  python3 tools/mh_body.py <makehuman/data dir> [tris] [out.json] [head tris]
+  (the game uses 6800 2600 -> assets/body/body.json for High/Ultra and
+   3500 1400 -> assets/body/body_lo.json for Medium: the head gets its own share)
 
 makehuman/data comes from github.com/makehumancommunity/makehuman (sparse checkout of
 makehuman/data/3dobjs, targets/macrodetails, rigs).
@@ -27,6 +27,9 @@ import fast_simplification as fs
 DATA = sys.argv[1]
 TRIS = int(sys.argv[2]) if len(sys.argv) > 2 else 6000
 OUT = sys.argv[3] if len(sys.argv) > 3 else __file__.rsplit('/', 2)[0] + '/assets/body/body.json'
+# Triangles kept for the head on its own (0: cut the whole body evenly, as before).
+# The game uses 6800 / head 2600 for body.json and 3500 / head 1400 for body_lo.json.
+HEAD_TRIS = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 
 OUR = ["hips", "spine", "chest", "head", "ua_l", "la_l", "ua_r", "la_r",
        "th_l", "sh_l", "ft_l", "th_r", "sh_r", "ft_r"]
@@ -44,7 +47,10 @@ def our_bone(mh):
         return "hips"
     if b in ("spine05", "spine04", "spine03"):
         return "spine"
-    if b in ("spine02", "spine01") or b.startswith(("clavicle", "breast", "special04", "levator")):
+    # (MakeHuman's "levator05/06" are face muscles - cheeks and upper lip - not
+    # the shoulder's levator: on the chest they stretched the face sideways
+    # every time the head turned. They fall through to the head below.)
+    if b in ("spine02", "spine01") or b.startswith(("clavicle", "breast", "special04")):
         return "chest"
     if b.startswith(("shoulder", "upperarm")):
         return "ua" + s
@@ -204,7 +210,43 @@ def build(key, V0, F, G, W, sexes, age, muscle, weight, smul=1.0):
         return np.array(out)
     Tb = tris("body")
     used = np.unique(Tb)
-    Vs, Ts = fs.simplify(P[used].astype(np.float32), np.searchsorted(used, Tb).astype(np.int32), target_count=TRIS)
+    if HEAD_TRIS > 0:
+        # The head (face, ears, scalp) is cut down on its own with a bigger
+        # share: cut evenly with the body, the face kept too few triangles and
+        # came out creased and melted-looking. The neck seam is kept exactly
+        # (pyfqmr preserve_border) so the two halves weld back together.
+        import pyfqmr
+        hb = OUR.index("head")
+        neck_y = gr["head"][1] - 0.03
+        hv = (Bw[:, hb] > 0.5) & (P[:, 1] > neck_y)
+        is_head = hv[Tb].all(1)
+        parts = []
+        for sel, count in ((is_head, HEAD_TRIS), (~is_head, TRIS - HEAD_TRIS)):
+            T = Tb[sel]
+            u = np.unique(T)
+            m = pyfqmr.Simplify()
+            m.setMesh(P[u].astype(np.float64), np.searchsorted(u, T).astype(np.int32))
+            m.simplify_mesh(target_count=int(count), aggressiveness=5, preserve_border=True, verbose=False)
+            pv, pt, _ = m.getMesh()
+            parts.append((pv, pt))
+        # weld the two halves along the seam (identical border positions)
+        allv = np.concatenate([parts[0][0], parts[1][0]])
+        allt = np.concatenate([parts[0][1], parts[1][1] + len(parts[0][0])])
+        wkey = {}
+        remap = np.zeros(len(allv), int)
+        keep = []
+        for i, v in enumerate(np.round(allv, 6)):
+            k = tuple(v)
+            if k not in wkey:
+                wkey[k] = len(keep)
+                keep.append(allv[i])
+            remap[i] = wkey[k]
+        Vs = np.array(keep, np.float32)
+        Ts = remap[allt].astype(np.int32)
+        Ts = Ts[(Ts[:, 0] != Ts[:, 1]) & (Ts[:, 1] != Ts[:, 2]) & (Ts[:, 0] != Ts[:, 2])]
+        print("  head", int(is_head.sum()), "->", len(parts[0][1]), "tris; body", int((~is_head).sum()), "->", len(parts[1][1]))
+    else:
+        Vs, Ts = fs.simplify(P[used].astype(np.float32), np.searchsorted(used, Tb).astype(np.int32), target_count=TRIS)
     # weights for the new vertices: from the nearest original body vertex
     src = P[used]
     near = np.array([np.argmin(((src - v) ** 2).sum(1)) for v in Vs])

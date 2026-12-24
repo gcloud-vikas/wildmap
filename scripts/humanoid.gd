@@ -153,9 +153,7 @@ func build(look: Dictionary) -> void:
 	var mesh: ArrayMesh = _mesh_cache.get(key, null)
 	if mesh == null or not _skin_cache.has(key):
 		mesh = _build_mesh(look, global_rest)
-		if _mesh_cache.size() > 400:
-			_mesh_cache.clear()
-			_skin_cache.clear()
+		_cache_room()
 		_mesh_cache[key] = mesh
 		_skin_cache[key] = _last_skin
 	var mi := MeshInstance3D.new()
@@ -1133,6 +1131,9 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 					n_tr += 1
 			if (n_in > 0 and n_in < probe.size()) or (n_tr > 0 and n_tr < probe.size()):
 				plain = false
+		var near_lips: bool = bname == "head" and region == 0 and absf((a.x + b2.x + c2.x) / 3.0) < LIP_W + 0.02 and absf(cy3 - gr["head"].y - mouth) < LIP_LO + 0.02
+		if near_lips:
+			plain = false
 		if plain:
 			pieces = [[[a, i0], [b2, i1], [c2, i2]]]
 		else:
@@ -1173,6 +1174,18 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 					for pc in pieces:
 						nxt.append_array(_split_y(pc, e[1]) if e[0] == 1 else _split_x(pc, e[1]))
 					pieces = nxt
+			# Lips: cut exactly round their outline (an oval, flatter above), so
+			# the lip colour has a smooth edge instead of whole triangles' teeth.
+			if near_lips:
+				var my_: float = gr["head"].y + mouth
+				var lipf := func(q: Vector3) -> float:
+					var lh: float = LIP_HI if q.y > my_ else LIP_LO
+					return 1.0 - pow(q.x / LIP_W, 2.0) - pow((q.y - my_) / lh, 2.0)
+				var fine3: Array = []
+				for pc in pieces:
+					for sp in _subdiv(pc):
+						fine3.append_array(_split_fn(sp, lipf))
+				pieces = fine3
 		for pc in pieces:
 			if pc.size() < 3:
 				continue
@@ -1187,7 +1200,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 				if inside and sw_trim >= 0 and _swim_f(sw, ctr, swz, true) > 0.0:
 					lin = sw_trim
 			elif region == 1:
-				lin = 0      # the mesh eyeball, under the lids: skin (the eye is drawn on top, below)
+				lin = 1      # the eyeball (white); the iris is drawn on its front, below
 			elif region == 2:
 				lin = 2
 			else:
@@ -1293,53 +1306,31 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 		eye_tris.append([p0, p1, p2, col])
 	var ew := 0.0135 if sex != "k" else 0.0125
 	var eh := 0.0052 if sex != "k" else 0.0058
+	# The iris and pupil on the front of each eyeball (the eyeball itself is the
+	# white): flat discs a hair in front of the ball, so they turn with the head
+	# and sit inside the lids, seen from any side.
+	var eye_front := {}
+	for t in range(0, ii.size(), 3):
+		if rg.size() > t / 3 and rg[t / 3] == 1:
+			for q in 3:
+				var pe: Vector3 = pts[ii[t + q]]
+				var kk := 0 if pe.x < 0.0 else 1
+				eye_front[kk] = minf(float(eye_front.get(kk, INF)), pe.z)
 	for ec in [eye_l, eye_r]:
-		var side: float = signf(ec.x)
-		var cz: float = skin_z.call(ec.x, ec.y, ec.z)
-		var n := 16
-		var rim: Array = []
-		var zf: float = cz
-		for k in n:
-			var an := TAU * k / n
-			var sy := sin(an)
-			# almond: rounder on top, flatter below, outer corner a touch higher
-			var x: float = ec.x + cos(an) * ew
-			var y: float = ec.y + sy * eh * (1.0 if sy > 0.0 else 0.75) + (cos(an) * side) * 0.0012
-			rim.append(Vector2(x, y))
-			zf = minf(zf, skin_z.call(x, y, cz))
-		# Flat layers just in front of the skin's front-most point there: white,
-		# then the iris, the shine and the lash line on top of it.
-		var zw := zf - 0.0007
-		var cen := Vector3(ec.x, ec.y, zw)
-		for k in n:
-			var r0: Vector2 = rim[k]
-			var r1: Vector2 = rim[(k + 1) % n]
-			emit.call(cen, Vector3(r0.x, r0.y, zw), Vector3(r1.x, r1.y, zw), 1)      # white
-		var ir := 0.0047 if sex != "k" else 0.0052
-		var ic := Vector3(ec.x, ec.y - 0.0007, zw - 0.0006)      # a little under the upper lid
-		for k in 14:
-			var a0 := TAU * k / 14.0
-			var a1 := TAU * (k + 1) / 14.0
-			# clipped to the almond's height so the iris sits inside the lids
-			var q0 := ic + Vector3(cos(a0) * ir, clampf(sin(a0) * ir, -eh * 0.62, eh * 0.78), 0)
-			var q1 := ic + Vector3(cos(a1) * ir, clampf(sin(a1) * ir, -eh * 0.62, eh * 0.78), 0)
-			emit.call(ic, q0, q1, 3)                                  # iris
-		var sh := ic + Vector3(0.0017 * side * -1.0 + 0.0, 0.0017, -0.0005)
+		var kk2 := 0 if ec.x < 0.0 else 1
+		var fz: float = float(eye_front.get(kk2, ec.z))
+		var ir := 0.0058 if sex != "k" else 0.0062
+		var ic := Vector3(ec.x, ec.y, fz - 0.0004)
+		for k in 16:
+			var a0 := TAU * k / 16.0
+			var a1 := TAU * (k + 1) / 16.0
+			emit.call(ic, ic + Vector3(cos(a0), sin(a0), 0.0012) * ir, ic + Vector3(cos(a1), sin(a1), 0.0012) * ir, 3)   # iris
+		var pc := ic + Vector3(0, 0, -0.0003)
+		var sh := pc + Vector3(0.0018, 0.0018, -0.0003)
 		for k in 6:
 			var a0 := TAU * k / 6.0
 			var a1 := TAU * (k + 1) / 6.0
 			emit.call(sh, sh + Vector3(cos(a0), sin(a0), 0) * 0.0011, sh + Vector3(cos(a1), sin(a1), 0) * 0.0011, 1)   # shine
-		# lash line along the upper lid (hair colour), thicker at the outer corner
-		var zl := zw - 0.0012
-		for k in range(0, n / 2):
-			var r0: Vector2 = rim[k]
-			var r1: Vector2 = rim[k + 1]
-			var t0 := 0.0009 + 0.0010 * clampf((r0.x - ec.x) * side / ew, 0.0, 1.0)
-			var t1 := 0.0009 + 0.0010 * clampf((r1.x - ec.x) * side / ew, 0.0, 1.0)
-			var b0 := Vector3(r0.x, r0.y - 0.0003, zl)
-			var b1 := Vector3(r1.x, r1.y - 0.0003, zl)
-			emit.call(b0, b0 + Vector3(0, t0, 0), b1 + Vector3(0, t1, 0), 2)
-			emit.call(b0, b1 + Vector3(0, t1, 0), b1, 2)
 	# Eyebrows (hair colour) above each eye, following the brow's own curve:
 	# fuller and straighter for men, finer and more arched for women.
 	var bt := 0.0046 if sex == "m" else (0.0030 if sex == "f" else 0.0034)
@@ -1419,7 +1410,7 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 		surf.append([bmax, pts[i]])
 	var entry := {"v": OV, "n": ON, "b": OB, "w": OW, "s": OS_, "surf": surf}
 	_shape_lock.lock()
-	if _shape_cache.size() > 120:
+	if _shape_cache.size() > SHAPE_CACHE_MAX:
 		_shape_cache.clear()
 	_shape_cache[skey] = entry
 	_shape_lock.unlock()
@@ -1428,6 +1419,18 @@ func _body(mb, sex: String, wraps: Array, skin: Color, gr: Dictionary, eye_col: 
 
 
 static var _shape_cache := {}
+# How many built people are kept ready. A real body is about 3-5 MB built, so
+# the old limit (400 meshes, and no limit at all on the skin data) could grow
+# past a phone's memory over a long session; people already on screen keep
+# their own mesh when the cache is emptied.
+const MESH_CACHE_MAX := 90
+const SHAPE_CACHE_MAX := 48
+
+
+static func _cache_room() -> void:
+	if _mesh_cache.size() >= MESH_CACHE_MAX or _skin_cache.size() >= MESH_CACHE_MAX + 20:
+		_mesh_cache.clear()
+		_skin_cache.clear()
 
 
 static func _emit_cached(mb, e: Dictionary, pal: Array) -> void:
@@ -1983,6 +1986,7 @@ static func flush_warm() -> void:
 	_done.clear()
 	_done_lock.unlock()
 	for d in got:
+		_cache_room()
 		_mesh_cache[d[0]] = d[1].build(MB.vc_material())
 		_skin_cache[d[0]] = d[2]
 		if _pending.has(d[0]):
@@ -2022,6 +2026,7 @@ static func warm(look: Dictionary) -> void:
 		h._idx[b[0]] = i
 		global_rest[b[0]] = (global_rest[b[1]] if b[1] != "" else Vector3.ZERO) + rt[b[0]]
 		i += 1
+	_cache_room()
 	_mesh_cache[key] = h._build_mesh(look, global_rest)
 	_skin_cache[key] = h._last_skin
 	h.free()
@@ -2210,7 +2215,9 @@ func _build_mesh(look: Dictionary, global_rest: Dictionary, defer := false) -> A
 	var acc: Dictionary = look.get("acc", {})      # earrings, necklace, watch, backpack, scarf, gloves, tattoo
 	# Natural lips: the skin's own colour, a little rosier and darker (a fixed
 	# maroon looked like a gash on light skin and vanished on dark skin).
-	var lips: Color = look.get("lips", skin.lerp(Color("c4545c") if female else Color("a85a52"), 0.42 if female else 0.3).darkened(0.12))
+	var lips: Color = skin.lerp(Color("c4545c") if female else Color("a85a52"), 0.42 if female else 0.3).darkened(0.12)
+	if look.get("lips") != null:
+		lips = look.get("lips")
 	var eyes: Color = look.get("eyes", Color("1a1a1a"))
 	var puffy := top in [11]
 	var hw_bikini := top == 30
@@ -2946,6 +2953,13 @@ func animate(delta: float) -> void:
 		skel.set_bone_pose_rotation(_idx[b], Quaternion.from_euler(_cur[b]))
 	_hips_off = _hips_off.lerp(res[1], k)
 	skel.set_bone_pose_position(_idx["hips"], _rest["hips"] + _hips_off)
+
+
+# Where a bone's joint is in the world right now ("" or unknown: the body).
+func bone_world(b: String) -> Vector3:
+	if skel == null or not _idx.has(b):
+		return global_position + Vector3.UP
+	return skel.global_transform * skel.get_bone_global_pose(_idx[b]).origin
 
 
 func _target_pose() -> Array:

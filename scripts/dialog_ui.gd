@@ -17,6 +17,7 @@ var on_close := Callable()
 var big_title := false           # main menu style
 var transparent := false         # draw over the live world without dimming much
 var left := false                # panel on the left (avatar preview on the right)
+var _turn_i := -1                # a finger turning you round beside the left panel
 var logo: Texture2D
 var text_mul := 1.0              # Settings > Text size
 
@@ -122,6 +123,22 @@ func refresh(r: Array) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not is_open:
+		return
+	# With the menu on the left (trying on, tattoos, your look), dragging on you
+	# beside it turns you round instead of scrolling the list.
+	if left and event is InputEventScreenTouch and event.pressed and _press_i == -1 and event.position.x > 510.0 * _s():
+		_turn_i = event.index
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenTouch and not event.pressed and event.index == _turn_i:
+		_turn_i = -1
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventScreenDrag and event.index == _turn_i:
+		var sc = get_tree().current_scene
+		if sc != null and sc.has_method("preview_turn"):
+			sc.preview_turn(event.relative.x / _s())
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed and _press_i == -1:

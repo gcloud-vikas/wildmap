@@ -288,6 +288,8 @@ var _ink_try := {}
 
 func current_look() -> Dictionary:
 	var d := _base_look()
+	if d.get("lips") == null:
+		d.erase("lips")       # natural: the body works it out from the skin
 	var tt := tattoos.duplicate()
 	for k in _ink_try:
 		if _ink_try[k] == null:
@@ -302,6 +304,10 @@ func current_look() -> Dictionary:
 			g.append([UN_ITEMS[p[0]].id, p[1]])
 	if not g.is_empty():
 		d["garments"] = g
+	# In the Ink Studio while you choose: studio wear that shows that spot.
+	if not _ink_wear.is_empty():
+		d.merge(_ink_wear, true)
+		d.erase("garments")
 	return d
 
 
@@ -315,7 +321,7 @@ func _base_look() -> Dictionary:
 		"top": int(_idx.top), "shoe": int(_idx.shoe), "glasses": int(_idx.glasses), "pattern": int(_idx.get("pattern", 0)),
 		"hair_tex": int(_idx.get("hair_tex", 0)), "hair_type": int(_idx.get("hair_type", 0)), "print": int(_idx.get("print", 0)), "belt": int(_idx.get("belt", 0)),
 		"eyes": EYES[int(_idx.eyes)],
-		"lips": LIPS[int(_idx.lips)] if int(_idx.lips) >= 0 else (LIPS[0] if _idx.female == 1 else LIPS[1]),
+		"lips": LIPS[int(_idx.lips)] if int(_idx.lips) >= 0 else null,
 		"acc": {"earrings": _idx.earrings == 1, "necklace": _idx.necklace == 1, "watch": _idx.watch == 1,
 			"backpack": _idx.backpack == 1, "scarf": _idx.scarf == 1, "gloves": _idx.gloves == 1,
 			"tattoo": _idx.tattoo == 1, "scarf_color": SHIRTS[(_idx.shirt + 3) % SHIRTS.size()],
@@ -624,6 +630,10 @@ var _ink_turned := false
 
 func ink_menu() -> void:
 	_ink_clear_try()
+	if not _ink_wear.is_empty():
+		_ink_wear = {}
+		_apply()
+	main.preview_focus({})
 	var rows: Array = []
 	var bare := preload("res://scripts/humanoid.gd").bare_zones(current_look())
 	for sp in Tattoo.SPOTS:
@@ -759,13 +769,65 @@ func _show_pointer(hit: Dictionary) -> void:
 	_pointer.global_position = (hit.world as Vector3) + (hit.normal as Vector3) * 0.01
 
 
+# Close-up for each tattoo place: [bone, height offset, metres in view, turn]
+# (turn: "side" shows that bone's side to the camera, "back", or "front").
+const INK_VIEW := {
+	"ua": [0.0, -0.15, 0.55, "side"], "fa": [0.0, -0.12, 0.45, "side"],
+	"wrist": [0.0, -0.24, 0.35, "side"], "hand": [0.0, -0.3, 0.35, "side"],
+	"nape": [0.0, 0.08, 0.4, "back"], "back": [0.0, 0.05, 0.6, "back"],
+	"collar": [0.0, 0.17, 0.45, "front"], "calf": [0.0, -0.2, 0.6, "back"],
+	"ankle": [0.0, -0.4, 0.4, "side"],
+}
+
+
+var _ink_wear := {}       # studio wear while choosing a tattoo (shows the spot)
+
+
+# What to wear in the studio so the spot shows: a tank top for arms and the
+# collarbone, the top off (men) or a sports top (women) for the back and neck,
+# shorts for calves and ankles. Your own clothes come back when you leave.
+func _ink_studio_wear(zone: String) -> void:
+	var w := {}
+	match zone:
+		"ua", "fa", "wrist", "hand", "collar":
+			w = {"top": 6}
+		"nape", "back":
+			w = {"top": 9}
+		"calf", "ankle":
+			w = {"bottom": 1}
+	if w != _ink_wear:
+		_ink_wear = w
+		_apply()
+
+
+func _ink_view(sp: Array) -> void:
+	var v: Array = INK_VIEW.get(String(sp[3]), [])
+	if v.is_empty() or main.player == null or main.player.human == null:
+		main.preview_focus({})
+		return
+	var bone := String(sp[2])
+	var hm = main.player.human
+	var sx: float = signf(hm.to_local(hm.bone_world(bone)).x)
+	var turn := 0.0
+	match String(v[3]):
+		"side": turn = sx * 1.25
+		"back": turn = PI
+	if _ink_turned:
+		turn += PI
+	hm.rotation.y = turn
+	main.preview_focus({"bone": bone, "off": float(v[1]), "h": float(v[2])})
+
+
 func _ink_spot(sid: String) -> void:
 	var sp: Array = Tattoo.spot(sid)
 	var cur = _ink_try.get(sid, tattoos.get(sid, null))
 	if cur == null:
 		cur = [Tattoo.DESIGNS[0][0], 0]
 	_ink_try[sid] = cur
+	_ink_wear = {}
+	_ink_studio_wear(String(sp[3]))
 	_apply()
+	_ink_view(sp)
 	var di: int = Tattoo.design_index(String(cur[0]))
 	var ink := int(cur[1])
 	var nd := Tattoo.DESIGNS.size()
@@ -838,6 +900,9 @@ func _ink_open(title: String, rows: Array, msg: String) -> void:
 		_show_pointer({})
 		if main.player != null and main.player.human != null:
 			main.player.human.rotation.y = 0.0
+		if not _ink_wear.is_empty():
+			_ink_wear = {}
+			_apply()
 		_ink_clear_try())
 	if not main.avatar_preview:
 		main.preview_avatar(true)

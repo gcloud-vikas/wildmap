@@ -358,7 +358,7 @@ func _blocked(c: Dictionary) -> Array:
 func _physics_process(delta: float) -> void:
 	if main == null or main.in_menu or nodes.is_empty():
 		return
-	var pp: Vector3 = main.player.global_position
+	var pp: Vector3 = main.world_pos()
 	_spawn_t -= delta
 	# Let the ground around you finish loading before cars come (spreads the work).
 	if main.terrain.pending_jobs() > 6:

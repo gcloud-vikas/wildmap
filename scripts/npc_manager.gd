@@ -398,7 +398,7 @@ func _physics_process(delta: float) -> void:
 	_warm_looks()
 	if player == null:
 		return
-	var ppos: Vector3 = player.global_position
+	var ppos: Vector3 = main.world_pos() if main != null and main.has_method("world_pos") else player.global_position
 	var all := npcs()
 
 	# Despawn far or long-dead people.

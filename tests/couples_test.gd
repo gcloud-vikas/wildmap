@@ -22,6 +22,8 @@ func _process(_d):
 		main.story._t = 9999.0
 		main.sky.set_hour(17.0)
 		main.npcs.set_wanted(0)
+		# couples stroll in the park by the start: begin there whatever the saved game says
+		main.player.global_position = main.world.spawn_point + Vector3.UP * 0.5
 	if f > 5 and f < 3000 and L.couples.size() < 2:
 		L._cpl_t = 0.0
 	if f > 10 and f % 10 == 0:
