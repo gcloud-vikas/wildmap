@@ -8,6 +8,7 @@ Last updated 2026-12-25.
 ## Waiting
 - **0.16.2 (1602) set up 2026-12-25: Vikas runs Actions -> Build Wildmap (android_desktop), then listens.** Acted voices for every scene and mission line. Notes docs/releases/v0.16.2.md (includes 0.16.1).
 - **His ears decide the voices:** if a line sounds wrong, change its direction in tools/voice/acting.tsv and record that line again (ONLY=key). If they still sound fake, the next step (from the Barefoot King chat) is Vikas acting lines on his phone and a voice-conversion tool turning his voice into each character.
+- Just finished: random freeze + memory blow-up when building some bodies fixed (humanoid._parts). Watch his next phone report for "low memory" closes.
 - Not voiced yet (phone voice): people chatting around the island (greetings, topics, gift thanks), generated lines with names or places in them. Could be recorded per person next if he wants.
 - (Before:) 0.16.1 (1601) set up 2026-12-25 (faces, fitting stage, voices finish lines).
 - (Before:) **0.16.0 (1600) set up 2026-12-23: Vikas runs Actions -> Build Wildmap (android_desktop), then tests on his phone and laptop.** Release notes docs/releases/v0.16.0.md.

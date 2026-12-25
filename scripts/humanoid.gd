@@ -1728,7 +1728,7 @@ static func _split_fn(poly: Array, f: Callable) -> Array:
 			var m := [p[0].lerp(q[0], u), wd]
 			ins.append(m)
 			outs.append(m)
-	return [ins, outs]
+	return _parts([ins, outs])
 
 
 # Same as _split_y, across x.
@@ -1742,6 +1742,18 @@ static func _split_x(poly: Array, x: float) -> Array:
 		for p in part:
 			back.append([Vector3(p[0].y, p[0].x, p[0].z), p[1]])
 		out.append(back)
+	return out
+
+
+# The parts of a cut that are real polygons. An empty side must not be kept:
+# every later cut would split it again, doubling the pieces each time, and a
+# look with many colour areas never finished building (the game froze while
+# memory ran out; seen in the story test, 2026-12-25).
+static func _parts(ps: Array) -> Array:
+	var out: Array = []
+	for p in ps:
+		if p.size() >= 3:
+			out.append(p)
 	return out
 
 
@@ -1765,7 +1777,7 @@ static func _split_y(poly: Array, y: float) -> Array:
 			var m := [p[0].lerp(q[0], f), wd]
 			below.append(m)
 			above.append(m)
-	return [below, above]
+	return _parts([below, above])
 
 
 # Colour of the body at a point owned by a bone. Past the top of a limb's bands the
