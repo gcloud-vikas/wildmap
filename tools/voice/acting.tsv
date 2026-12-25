@@ -1,0 +1,441 @@
+# speaker	line (as written in the game)	how it is said	what is spoken, if different (gender words like {Bro} are filled for both players)	real sound: laugh/chuckle/gasp/sigh, > before the line, < after it
+partner	Hey! That water's freezing!	Shrieks in mock outrage, then giggles, splashing, laughing at the end.
+you	Oops. My bad.	Not sorry at all, cheeky, grinning.
+partner	Come here, you.	Playful, low, smiling, pulling him close.
+partner	Too many bubbles?	Amused, teasing, half laughing, foam everywhere.
+you	There's no such thing.	Relaxed, contented, lazy smile.
+partner	This is the best idea you've ever had.	Blissful, warm, sleepy-happy, drawn out.
+partner	Come here...	Soft, sleepy, tender, almost a whisper.
+you	I love you.	Quiet, sincere, tender, close.
+partner	Love you more.	Whispered, smiling, sleepy and fond.
+you	This is for you.	Shy, hopeful, a little nervous.
+partner	For me? What is it?	Surprised, delighted, curious, voice going up.
+partner	{gift}! I love it!	Squeals with real delight, excited.	Oh my God! I love it!	gasp>
+sam	There you are! Welcome to the island!	Calls out across the pier, overjoyed, waving, laughing.
+sam	One thing first: your mainland money is no good here. The island runs on vix, so you'll need to start earning.	Chatty, teasing, explaining with a grin, brisk.
+sam	Come on, car's this way. Throw your bag in the back.	Brisk, cheerful, already walking.
+sam	That's the city. Mall, beach, the garage... you'll learn it fast.	Proud tour guide, pointing out of the car window, easy.
+you	It's so green. Nothing like the mainland.	Quiet wonder, looking out the window.
+sam	First things first: you look starved. Lunch in the park, my treat.	Teasing, mothering, playful.
+sam	Then we find you some work. That's why you came, right?	Lighter, nudging, a bit more serious.
+you	That's why I came.	Determined, calm, a small smile.
+you	Okay. That's the best thing I've eaten all year.	Mouth half full, amazed, laughing.
+sam	Told you. Now, work. My friend runs the taxi company and they're always short of drivers.	Smug, then brisk and practical.
+sam	Here: the keys. There's a cab by the park with your name on it. Three fares, easy money.	Tossing keys, upbeat, encouraging.
+you	My first job on the island. Let's go!	Excited, pumped, energetic.
+man	Here are your keys. It's all yours.	A friendly landlord, handing over keys, warm.
+you	My own place!	Disbelieving joy, a little breathless.
+marco	Dex, meet the new kid.	Big, amused, a hand on the shoulder.
+dex	Hm. Can you even drive?	Unimpressed, looking him up and down, smirking.
+you	Faster than you.	Cool, confident, deadpan.
+dex	Ha! I like this one.	A surprised laugh, then grudging respect.	I like this one.	laugh>
+marco	To the new family member!	Raising a glass, booming, proud, cheerful toast.
+viper	Ride with the Cobras.	Low, cold, slow, an offer that is also a threat.
+kara	Or run with the Wolves.	Cool, sly, half smile, answering him.
+dev	You look just like your father did.	Quiet, moved, a catch in the voice.
+dev	He'd be proud. Here, keep this photo.	Gentle, emotional, holding back tears.
+dev	Hold her steady!	Shouting over a storm, urgent, straining.
+you	I'm trying!	Shouting back over wind and waves, panicked, straining.
+man	Out here you can hear yourself think.	Calm, peaceful, slow.
+tom	Thirty years I've lived up here.	Slow, gravelly, distant, remembering.
+tom	I saw what they buried in that mountain.	Low, haunted, almost a whisper.
+you	Tell me everything.	Urgent, hushed, leaning in.
+man	There. See the light on the peak?	Hushed, pointing, uneasy.
+you	That's no star.	Low, uneasy realisation.
+raj	Fort Granite. Three gates, one way in.	Briefing, calm, clipped, precise.
+lin	And the files are on the top floor.	Precise, nervous but steady.
+asha	Then we go tonight.	Firm, quiet decision.
+asha	Whatever happens in there... thank you.	Quiet, sincere, rare softness.
+woman	Breaking news: Minister Varga arrested tonight.	A TV news reader, crisp, urgent, professional.
+woman	Sources name a newcomer to the island...	A TV news reader, intrigued, professional.
+partner	That's you! You're famous!	Pointing at the TV, shrieking with excitement, laughing.
+partner	So... what now?	Soft, hopeful, a little shy.
+you	Now we live.	Calm, warm, content.
+you	Welcome to the Island Challenge!	Reading out loud, excited, eager.
+zane	You? You won't last a day.	Sneering, mocking laugh in the voice.
+maya	And the winner is... {name}!	Big announcer build-up, a pause, then a triumphant shout.	And the winner is... our newcomer!
+maya	A true Island Legend!	Booming announcer, thrilled, crowd-pleasing.
+maya	The grand prize! One big cheque.	Announcer, playful, excited.
+you	I'm rich!	Overjoyed, shouting, laughing.
+you	This prize goes to the island's kids.	Proud, warm, generous.
+maya	Disqualified for cheating.	Disappointed, cold announcer.
+rohan	{Bro}! It's been forever!	Bellowing with joy, crushing hug, laughing.
+you	Can't... breathe...	Squeezed, wheezing, laughing.
+rohan	TURN IT UP!	Yelling over loud music, wild, laughing.
+rohan	I was an idiot.	Ashamed, quiet, sincere.
+you	We both were.	Gentle, forgiving.
+rohan	{Brothers}?	Hopeful, a little choked up.
+you	Always.	Warm, certain, smiling.
+you	I've known Rohan since we were kids...	A wedding speech, warm, a bit nervous.
+you	...and he's still terrible at cooking.	A wedding speech punchline, cheeky, timing the joke.
+kabir	Who picked this movie?	Whining, bored, sprawled on the couch.
+priya	You did!	Laughing at him, accusing.
+tara	Shh! This is the good part!	Hissing whisper, gripped by the film.
+you	Just one episode...	Sleepy, guilty, lazy.
+tara	Best. Night. Ever.	Each word punched out, happy, a bit hoarse from shouting.
+kabir	...and then the light went out. And a voice said...	Spooky campfire storyteller, slow, low, drawing it out.
+kabir	BOO!	A sudden loud jump-scare shout.
+priya	Say cheese!	Cheerful, holding up a camera.
+you	The keys. She's all yours.	Proud, handing over the keys, warm.
+sam	My own car! I'm going to cry.	Overwhelmed with joy, voice breaking, laughing and tearful.
+meera	Eat, eat! You're all bones.	Bossy, fussing, loving.
+you	Grandma, this is my third plate.	Full, laughing, protesting.
+meera	And this is your mother at your age.	Tender, nostalgic, soft.
+you	She had the same hair!	Delighted surprise, laughing.
+meera	And the same stubborn face.	Teasing, dry, loving.
+anya	Three, two, one...	Excited countdown, building up.
+anya	We're SO winning!	Bouncing with excitement, triumphant.
+anya	You can see the whole island!	Breathless wonder, high up.
+you	And all the candy floss you ate.	Teasing big brother or sister, laughing.
+dev	Pull! PULL!	Shouting, straining against a big fish.
+you	Leave. Now.	Cold, low, dangerous, very calm.
+partner	My hero.	Teasing but impressed, smiling.
+partner	One whole year. Can you believe it?	Soft, happy, a little amazed.
+you	Best year of my life.	Sincere, warm.
+partner	Same. Now open your present!	Bubbly, excited, impatient.
+you	Will you marry me?	Nervous, breathless, sincere, voice shaking a little.
+partner	YES! Yes, a thousand times!	Gasping, crying with joy, laughing.		gasp>
+you	I do.	Moved, steady, quiet.
+partner	I do.	Tearful, happy, quiet.
+partner	Last box!	Puffing, relieved, cheerful.
+you	Welcome home.	Warm, tender.
+partner	Our home.	Soft, happy correction.
+woman	You're awake! You gave us quite a scare.	A nurse, relieved, kind.
+woman	You're patched up. Try to be more careful.	A nurse, kind but firm, mock scolding.
+partner	Happy birthday to you...	Singing softly and sweetly, a little off-key.
+rohan	Speech! Speech!	Chanting, clapping, cheering.
+marco	Cut the ribbon, partner!	Booming, proud, celebrating.
+man	Fresh off the truck. Enjoy her.	A car dealer, proud, easy salesman.
+you	Look at that shine!	Amazed, delighted.
+man	Thank you, thank you!	Grateful, flustered, happy.
+meena	Welcome to our home! Mind the boxes.	Cheerful host, a bit frazzled, laughing.
+rohan	Our first dance in our own place.	Soft, happy, romantic.
+you	You two are disgustingly cute.	Teasing, mock disgust, smiling.
+meena	Married life: ten out of ten.	Happy, cheeky, laughing.
+rohan	Week twenty. Say 'bump'!	Holding a camera, excited, goofy.
+meena	Bump!	Posing, laughing.
+meena	Okay, now one where I don't look like a whale.	Mock grumpy, laughing at herself.
+rohan	You look beautiful.	Sincere, soft, tender.
+priya	Tiny socks! Look at the tiny socks!	Squealing, melting.
+meena	One more dance before I can't see my feet.	Laughing, playful.
+kabir	Everybody on the dance floor!	Shouting over music, party host.
+rohan	Next time we dance, there'll be three of us.	Tender, emotional, smiling.
+rohan	Okay. Sit down. We've got news.	Nervous, excited, trying to be serious.
+meena	We're having a baby!	Bursting with joy, squealing.
+you	WHAT?! Congratulations!	Shocked, then overjoyed shouting.
+rohan	And we want you to be the godparent.	Choked up, sincere.
+doc	A little cold gel... and there we are.	Calm, gentle, reassuring.
+doc	That flicker? That's the heartbeat.	Warm, gentle, smiling.
+rohan	That's... our baby.	Awed, voice breaking, close to tears.
+meena	Don't cry, you'll make me cry.	Laughing and tearful.
+meena	Okay, what about this one?	Twirling in a dress, hopeful.
+you	That's the one. You look amazing.	Sincere, warm.
+rohan	Can we buy it before she tries on ten more?	Pleading, tired, joking.
+meena	A little to the left. No, the other left.	Directing, amused, patient.
+rohan	Who knew a crib had two hundred screws?	Exhausted, grumbling, comic.
+meena	It's perfect.	Soft, emotional.
+you	Pickles and ice cream, as ordered.	Playful waiter, presenting a tray.
+meena	You're my favourite person right now.	Delighted, grateful, cheeky.
+rohan	Hey! I'm right here!	Mock offended.
+meena	Feet up, snacks, a cushion. I could get used to this.	Contented sigh, relaxed.		sigh>
+doc	You're doing so well, Meena. One more big push...	Calm, steady, encouraging.
+rohan	You've got this! Breathe, breathe!	Panicking but trying to help, fast.
+doc	It's a girl! Healthy and loud.	Joyful, warm, laughing.
+nurse	A quick wash, a warm towel... there.	Gentle, soothing, brisk.
+meena	Hello, little one. Hello.	Exhausted, tearful, overwhelmed with love, whisper.
+meena	We're calling her Asha... after the detective who never gave up on us.	Tender, tearful, proud.
+rohan	I haven't slept in three days, and I've never been happier.	Exhausted, punchy, laughing.
+you	You're going to be a great dad.	Sincere, warm.
+rohan	Ask me again at 3 a.m.	Dry, tired joke.	Ask me again at three in the morning.
+meena	Warm water, check. Bubbles, check. Rubber duck, check.	Cheerful checklist, sing-song.
+rohan	She splashed me more than I washed her!	Laughing, soaked.
+you	Towel's ready. Wrapped up like a little burrito.	Soft, cooing, amused.
+meena	Nappy time. Who wants to learn?	Sing-song, teasing.
+rohan	Not it! Absolutely not it.	Quick, panicked, comic.
+meena	See? Thirty seconds. You're next, godparent.	Smug, teasing.
+you	I'll hold the wipes. From over here.	Nervous, comic, backing away.
+rohan	Little Asha, meet your godparent.	Soft, proud, tender.
+you	Hi, tiny. I'll always look out for you.	Whispered, tender, emotional.
+meena	Family photo! Everyone squeeze in.	Cheerful, bossy, laughing.
+man	Come on! Two more!	A gym trainer, shouting encouragement.
+you	Ugh... done!	Straining, gasping, then relieved.
+woman	Same time tomorrow?	Out of breath, cheerful.
+you	If my legs still work.	Panting, joking.
+woman	And step, and clap, and turn!	A fitness instructor, rhythmic, energetic.
+man	I can't feel my legs.	Exhausted, groaning, comic.
+woman	Great class everyone! See you Thursday!	A fitness instructor, upbeat, out of breath.
+fr1	Serve it, {name}!	Shouting across a beach volleyball court, hyped.	Serve it!
+fr2	Mine! Mine!	Shouting, diving for the ball.
+you	POINT! Match point to us!	Shouting, triumphant.
+fr3	Rematch next weekend. I mean it.	Sore loser, half joking.
+fr3	Two-all! Next goal wins!	Shouting, breathless, intense.
+you	Pass it! Pass it!	Shouting, running.
+fr1	GOOOAL!	Shouting with joy, celebrating a goal, jumping.	Goal! What a goal!	
+fr2	That was offside and you know it.	Grumbling, protesting.
+partner	You made sandwiches? Actual sandwiches?	Amused, impressed, teasing.
+you	I'm full of surprises.	Smug, playful.
+partner	This is the best Saturday.	Contented, sleepy-happy.
+fr1	Hit the high note! HIT IT!	Cheering wildly at karaoke.
+fr3	My ears. My poor ears.	Deadpan, wincing, comic.
+fr2	ENCORE!	Shouting, clapping, laughing.
+fr2	You can't buy the harbour, I own the harbour!	Indignant, playing a board game, heated.
+you	Read the rules. I just did.	Smug, calm.
+fr3	Rule one: {name} always wins. Suspicious.	Dry, suspicious.	Rule one: you always win. Suspicious.
+fr1	Same time next week. Bring snacks.	Cheerful, easy.
+fr1	We made it! Selfie, everyone!	Out of breath, thrilled.
+fr2	I can see my house from here.	Joking, panting.
+you	Totally worth the blisters.	Tired, happy.
+fr1	Dolphins! Over there, look!	Excited, pointing, shouting.
+fr2	Got it! Best photo ever.	Thrilled.
+you	We should do this every weekend.	Content, relaxed.
+woman	Breathe in... arms up... and breathe out.	A yoga teacher, slow, soft, calming.
+woman	Tree pose. Find a point, stay steady.	A yoga teacher, calm, gentle.
+woman	Warrior two. Strong legs, soft face.	A yoga teacher, calm, a little smile.
+woman	Lovely. Namaste, everyone.	A yoga teacher, warm, closing the class.
+kid	Go left! LEFT!	Shouting at an arcade game, frantic.
+kid	Whoa, you're on the board!	Amazed, impressed.
+kid	Race you to the ceiling!	Giggling, bouncing.
+you	Ha! I can almost touch it!	Laughing, bouncing, out of breath.	I can almost touch it!	laugh>
+kid	Grown-ups aren't allowed! ...Okay, fine.	Bossy, then giving in with a sigh.
+kid	Found a sock!	Proud, giggly.
+you	Not mine. Definitely not mine.	Quick, embarrassed denial, laughing.
+kid	You have to get it past the windmill.	Serious, explaining.
+you	Easy. Watch this.	Overconfident.
+kid	No way! Do it again!	Amazed, delighted.
+you	...Okay. Why not. Fresh start.	Thinking it over, then deciding, a small hopeful breath.
+you	Forests, mountains, beaches, a whole city...	Quiet wonder, on a ferry deck.
+you	Okay, island. Let's see what you've got.	Confident, a grin.
+you	First time leaving the island since I arrived.	Thoughtful, a bit nostalgic.
+woman	Something to drink?	A flight attendant, polite, friendly.
+you	Orange juice, please.	Polite, relaxed.
+woman	Look at you! All tanned and grown up!	An aunt, gushing, delighted.
+man	Sam says you practically run that island now.	An uncle, impressed, proud, chuckling.
+kid	Did you bring me a present?	Eager, cheeky.
+marco	Not a scratch. Okay, {name}. You're hired.	Inspecting the car, impressed, then decisive.	Not a scratch. Okay, kid. You're hired.
+you	When do I start?	Eager.
+marco	You just did.	Amused, gruff, a chuckle.
+meera	My {grandchild}! You're too thin!	Overjoyed, then fussing, hugging tight.
+sam	Told you. She'll feed you till you burst.	Laughing, teasing.
+sam	Thank you. Seriously.	Shaken, grateful, quiet.
+you	Anyone touches you, they deal with me.	Protective, firm, low.
+dex	Fine. You're good.	Grudging, out of breath.
+dex	Maybe too good for Marco. Think about that.	Sly, hinting.
+asha	You. Marco's new driver. We should talk.	Cool, flat, authoritative.
+asha	Not now. I'll call you.	Clipped, glancing around.
+viper	Nice. The Wolves will be angry.	Cold, quietly pleased.
+viper	Good.	Cold, a thin smile.
+meera	Trouble, is it? Sit. Eat.	Unbothered, practical, loving.
+meera	Nobody bothers me on my farm.	Proud, stern.
+man	Okay! Okay! Viper AND Kara. Same man pays them both.	Terrified, babbling, begging.
+man	A man in a suit. I swear that's all I know.	Desperate, shaky.
+marco	...Then the gangs are puppets.	Grim, slow realisation.
+viper	The north-east is ours. You're a Cobra now, {name}.	Cold satisfaction, welcoming.	The north-east is ours. You're a Cobra now.
+kara	Welcome to the pack, {name}.	Cool, approving, a hint of a smile.	Welcome to the pack.
+marco	You held them off. Both gangs.	Impressed, gruff, relieved.
+woman	That's the one who said no to both of them!	A bystander, excited whisper-shout, pointing.
+viper	Truce. For now.	Cold, reluctant.
+kara	For now.	Dry, cool.
+you	Now let's find the man in the suit.	Determined, focused.
+you	Got you.	Low, satisfied.
+asha	This is it. Ledgers. Payments.	Hushed, intense, flipping pages.
+asha	Every page signed with two initials: M.V.	Grim, slow.
+dev	I've heard those initials before. Never in a good way.	Low, worried, gravelly.
+asha	They knew we'd come.	Tense, angry whisper.
+asha	Someone inside the police is helping M.V.	Bitter, shocked, quiet.
+you	Then we trust nobody.	Cold, determined.
+asha	The boss got away.	Frustrated, out of breath.
+asha	But we have names now.	Determined, calmer.
+asha	M.V. Minister Varga.	Stunned, quiet.
+asha	Government Palace. Untouchable.	Bitter, dark.
+you	Unless we follow the money.	Sly, determined.
+kid	We made you a medal!	Proud, excited, shy.
+you	Best medal I ever got.	Touched, warm.
+asha	I'm fine. Stop looking at me like that.	In pain, gruff, brushing it off.
+asha	Someone inside Nova is helping us. A scientist. Dr Lin.	Weak, urgent, quiet.
+you	Rest. I'll find her.	Gentle, firm.
+man	All right! Lin's at Fort Granite. Varga's holding her there.	Terrified, giving in, fast.
+asha	You were my partner.	Hurt, betrayed, cold.
+lin	You came. You actually came.	Shaky, relieved, close to tears.
+raj	Fort Granite won't forget that landing.	Proud, dry humour.
+you	Now let's stop that machine.	Determined, urgent.
+marco	Driver's ready.	Gruff, steady.
+dev	Boat's ready.	Calm, solid.
+sam	And I make great sandwiches.	Comic, cheerful.
+viper	Cobras and Wolves, together for once.	Cold, wry.
+kara	Don't get used to it.	Dry, cool.
+rattler	And the Coyotes. We owe you.	Rough drawl, loyal.
+varga	Do you know who I am?!	Outraged, blustering, shouting.
+asha	Minister Varga, you're under arrest.	Cold, satisfied, final.
+priya	So YOU'RE the famous {name}.	Teasing, impressed, looking them over.	So YOU'RE the famous newcomer.
+kabir	Rule one: Kabir always wins at cards.	Cocky, grinning.
+tara	Rule two: Kabir always cheats at cards.	Dry, laughing at him.
+rohan	Welcome to the crew.	Warm, big, welcoming.
+kabir	Oops. Those were water balloons.	Giggling, guilty.
+kabir	And that was a police officer.	Sudden dread, a nervous laugh.
+man	YOU TWO!	A soaked policeman, furious shout.
+anya	{name}!!! I missed you!	Screaming with joy, running into a hug.	I missed you!!!
+anya	Is it true you drive fast cars now?	Excited, awed.
+you	Only on Sundays.	Teasing, playful.
+woman	Lie face down and relax. Shoulders first.	A spa therapist, soft, soothing.
+woman	Now the legs. You carry a lot of tension here.	A spa therapist, calm, professional.
+you	Best money I ever spent.	Melting, relaxed, groggy.
+woman	Ooh, these shoulders. Desk job?	A spa therapist, friendly, sympathetic.
+you	Something like that.	Evasive, a small laugh.
+kabir	...and that's why I never lose at cards.	Smug, finishing a story.
+man	Nice spot. It's ours now.	A thug, menacing, mocking.
+rohan	Find another one.	Firm, standing up to him.
+man	Wrong answer.	A thug, low, threatening.
+tara	{name}!	A terrified scream.	No!!!
+priya	You're bleeding... stay with me. Stay with me!	Panicked, crying, desperate.
+rohan	Kabir, the car! Hospital, NOW!	Frantic, commanding shout.
+doc	Bullet's close to the heart. Steady hands, everyone.	A surgeon, calm, focused, low.
+nurse	Forceps.	Brisk, quiet.
+doc	Got it. Stitch {him} up and dress it.	Relieved, calm, decisive.
+nurse	Bandaged. Pulse is strong.	Calm, relieved.
+priya	Look who's awake.	Soft, relieved, smiling.
+rohan	You scared us half to death. Grapes. Don't argue.	Relieved, gruff, loving.
+kabir	The guy who shot you? Police got him at the bridge.	Serious, satisfied.
+doc	Rest for a few days. No fights, no running.	Kind but firm.
+viper	Welcome to the Cobras.	Cold, approving.
+you	Let's run this city.	Confident, hungry.
+kara	Welcome to the pack.	Cool, approving.
+you	Let's go to work.	Calm, ready.
+viper	You'll regret this.	Quiet, menacing.
+kara	Nobody walks away from us.	Cold, threatening.
+you	Watch me.	Defiant, cool.
+tara	Ow... just a bit further.	In pain, breathless, brave.
+you	Lean on me. We finish together.	Kind, strong.
+maya	Tara and {name}, together all the way!	Announcer, moved, cheering.	Tara and her teammate, together all the way!
+maya	Fastest time of the day! ...Where's your partner?	Announcer, excited, then puzzled.
+you	She'll get here.	Awkward, guilty.
+you	Flag five. Fair and square.	Proud, breathless.
+zane	...Fine. Well run.	Grudging, sour.
+maya	A clean win for {name}!	Announcer, proud, cheering.	A clean win!
+zane	Last flag's behind the old wall. We split the points.	Sly, whispering.
+you	Nobody needs to know.	Whispering, sly.
+you	All mine.	Greedy, satisfied.
+you	Grab a handful, everyone!	Generous, laughing.
+tara	Are you serious? Thank you!	Amazed, grateful.
+man	For the villages? This fixes the well and the school roof!	A village elder, overwhelmed, grateful.
+you	It belongs to the island.	Humble, warm.
+marco	Partners! Officially!	Booming, proud, laughing.
+sam	Cut the ribbon, boss!	Excited, teasing.
+sam	First coffee's on the house, partner!	Cheerful, proud.
+sam	Opening night! The whole island is here!	Shouting over a crowd, thrilled.
+marco	Any friend of {name}'s. You start Monday.	Warm, gruff.	Any friend of yours. You start Monday.
+rohan	A real job! With overalls!	Overjoyed, comic.
+rohan	Rohan's Rolls! First customer: you.	Proud, presenting food.
+you	...These are amazing.	Mouth full, amazed.
+rohan	Forget it.	Hurt, cold, walking away.
+sam	Two thousand?! Are you serious?!	Shocked, squealing.
+you	Go make the best coffee on the island.	Warm, encouraging.
+sam	That last delivery paid it off! We did it ourselves!	Overjoyed, proud.
+you	You did. I just drove.	Modest, warm.
+man	Hey! I'm talking to you!	An angry ex, shouting, aggressive.
+partner	Keep walking.	Calm, cold, steering away.
+you	Not worth it.	Calm, controlled.
+man	You think you can take me?	Threatening, puffed up.
+man	...This isn't over.	Beaten, sulking, out of breath.
+partner	Yes it is. Let's go.	Cool, final, then softer.
+partner	Look. The first star. That one's ours.	Soft, wonder, romantic.
+you	Every one of them is ours tonight.	Soft, romantic.
+dev	Pull! PULL!	Shouting, straining against a big fish.
+# ---- mission talk lines (scripts/story_data.gd)
+sam	There you are! Look at you, fresh off the ferry with one bag and 100 vix. Typical.	Delighted, teasing, laughing at the state of him, warm.	There you are! Look at you, fresh off the ferry with one bag and a hundred vix. Typical.	
+sam	Don't worry, I'll show you how things work here. Rule one: eat. Rule two: never trust a Red Cobra.	Breezy, then a mock-serious warning on the last part.		
+sam	Better? Save my number. If you need anything, call me. The PHONE has a map.	Cheerful, practical, motherly.	Better? Save my number. If you need anything, call me. The phone has a map.	
+sam	Pick something that says 'I live here now'. Tap BUY at the counter inside.	Playful, shopping with a friend.	Pick something that says, I live here now. Then pay at the counter inside.	
+sam	Much better. You almost look like a local.	Approving, teasing.		
+sam	See? Easy money. The Jobs app has more whenever you need it.	Pleased, encouraging.		
+sam	It's small, but it'll be all yours. Sleep there, keep your clothes, store food in the fridge.	Warm, showing a little flat, proud.		
+marco	So you're the cousin. Sam says you're honest. I don't need honest. I need fast.	Sizing him up, gruff, dry, unimpressed.		
+sam	The north is forest and snow. South is beaches. West is desert. East is farms. And everywhere, secrets.	Tour guide, pointing around, the last words lower and mysterious.		
+sam	Red Cobras. They think I owe them money because my café... I mean, the café I want to open... never mind.	Nervous, flustered, backtracking, embarrassed.		
+sam	Welcome home, cuz. This island's going to change your life.	Warm, happy, sincere.		
+marco	Good. The less you know, the better you sleep.	Low, dry, a warning with a smile.		
+dex	So you're Marco's new driver. Cute. Try to keep up.	Smug, mocking, revving.		
+dex	Lucky. Next time I won't go easy.	Sour, out of breath, proud.		
+marco	Twenty rare cars, five super bikes, all over the island. Bring them to the garage and they're yours to keep.	Excited, conspiratorial, a car lover.		
+marco	The Garage app on your phone shows what you've found. Happy hunting.	Friendly, gruff.		
+marco	To {name}! Best driver on the island! Now dance, you're making it awkward.	A booming party toast, then teasing, laughing.	To the best driver on the island! Now dance, you're making it awkward.	
+marco	Red Cobras in the southwest, Blue Wolves in the northeast. Both want you. Both are dangerous.	Serious, low, worried.		
+viper	Marco's driver. Work for me and you'll never be broke again.	Cold, smooth, tempting.		
+kara	Viper's a snake. Work for me and you'll be family.	Cool, persuasive, a little warm.		
+marco	Somebody told both gangs you were working for the other. Somebody who knew everything.	Grim, suspicious, slow.		
+marco	Whatever you chose, I'm with you. It's your story.	Warm, loyal, gruff.		
+viper	He didn't show. But his guards did.	Cold, angry, quiet.		
+viper	To {name}! Now... the coast. Someone there knows the man in the suit.	A cold toast, then serious and low.	To you! Now... the coast. Someone there knows the man in the suit.	
+kara	The coast, {name}. Someone there knows who he is.	Cool, serious.	The coast. Someone there knows who he is.	
+viper	Why should I listen to you?	Cold, suspicious, contempt.		
+kara	Because, Viper, the same man paid us both to kill each other.	Sharp, angry, cutting.		
+you	Stop fighting each other. Help me find the man in the suit.	Firm, commanding, calm.		
+sam	The whole city's talking. You're a hero, {name}. Now — that detective's been calling.	Excited and proud, then a little worried.	The whole city's talking. You're a hero! Now... that detective's been calling.	
+asha	Smugglers move goods through the south coast. The money goes to the man in the suit. I can't prove it. You can.	Low, focused, clipped.		
+asha	Help me, and I'll keep Marco out of jail.	Flat, a deal, no warmth.		
+dev	{name}! My favourite {sibling}'s child! Smugglers? Night boats, no lights. Saltwater Cove side.	Overjoyed hug, then lowering his voice, conspiratorial.	Ah! My favourite {sibling}'s child! Smugglers? Night boats, no lights. Saltwater Cove side.	
+dev	You're crazy. You're family. Same thing.	Laughing, fond.		
+rattler	Strangers don't last long out here.	Slow, menacing drawl.		
+rattler	Huh. You're alright.	Grudging respect, amused.		
+rattler	Coyotes don't forget friends. If you need us, we ride.	Proud, loyal, rough.		
+asha	The prototype parts came from Nova. A crashed plane in the forest was carrying more. Find it.	Brisk, focused, urgent.		
+tom	Saw it come down. Saw who came after. Men in white coats and men in uniforms.	Slow, haunted, gravelly.		
+tom	You want the truth? Starview Observatory. Up in the snow. Mind the cold.	Grumpy, cryptic, then a dry warning.		
+sam	There, a ski jacket. Don't freeze.	Caring, brisk.		
+lin	The prototype is a weather machine. Varga wants to sell it — and blame the island when it fails.	Frightened, urgent, quiet.	The prototype is a weather machine. Varga wants to sell it, and blame the island when it fails.	
+lin	I need you to get it out of the lab before he moves it to Fort Granite.	Pleading, urgent.		
+asha	It was my partner at the station. The inside man. He's running to Fort Granite.	Hurt, angry, controlled.		
+raj	Varga's turned this base into his private army. I'll get you in. You get Lin out.	Calm, military, clipped.		
+asha	He'll show it to buyers at the palace in two days. We need everyone.	Urgent, determined.		
+asha	Marco, Sam, Dev, your friends... and whoever you made peace with.	Thoughtful, counting them off, determined.		
+dex	Every cop on the island is chasing me now. You're welcome.	Breathless, cocky, laughing.		
+sam	Minister Varga arrested, the machine destroyed, the island saved. By MY cousin.	Bursting with pride, laughing.		
+marco	And Marco's garage is now 100% legal. Mostly.	Proud, then a sly aside.	And Marco's garage is now a hundred percent legal. Mostly.	
+sam	With your reward money we could run something. Your choice.	Excited, scheming, hopeful.		
+sam	It's settled! You'll get a share every day. And this island? It's home now.	Happy, warm, a little emotional.		
+maya	Welcome, {name}! Eight events. Mountains, sea, desert, snow, mud. Your rival: Zane. Three-time champion.	TV host, bright, dramatic build-up.	Welcome! Eight events. Mountains, sea, desert, snow, mud. Your rival: Zane. Three-time champion.	
+zane	Don't take it personally when I win.	Smug, condescending.		
+tara	Ow! My ankle... I can walk, but slowly.	In pain, wincing, brave.		
+zane	Lucky current. Enjoy it.	Sour, sarcastic.		
+zane	Psst. I know where the last flag is. Split the win?	Whispering, sly.		
+zane	Ugh. Mud everywhere.	Disgusted, whining.		
+maya	Amazing shots! And... you found something at the wreck? A chest?	Excited host, then surprised and curious.		
+maya	Zane confessed you two cheated. Your title is gone, {name}.	Disappointed, stern.	Zane confessed you two cheated. Your title is gone.	
+zane	Sorry. Couldn't live with it. Maybe win it back next season?	Guilty, awkward.		
+maya	Champion of the Island Challenge! And the treasure... all yours.	Big announcer, then a knowing tone.		
+tara	Congratulations. We'll see you around, I guess.	Hurt, cool, distant.		
+maya	Champion! And you gave the treasure to the villages. Pinewood got a school, Oasis Springs a well.	Moved, proud announcer.		
+meera	My {grandchild}, the hero of the island!	Bursting with pride, tearful, loud.		
+maya	Champion of the Island Challenge — and you shared it with your team. A legend!	Big, warm announcer.	Champion of the Island Challenge, and you shared it with your team. A legend!	
+zane	Okay. You're better. Rematch next year?	Humbled, half smile.		
+rohan	Look at you, island life! I've been here two years. Let me show you the good spots.	Big, loud, happy.		
+rohan	Fired. No warning. What do I do now?	Stunned, low, lost.		
+rohan	You're the best, you know that?	Grateful, emotional.		
+rohan	You're always busy with gangs, detectives, races. Where were you when I needed you?	Hurt, angry, raising his voice.		
+rohan	...Whatever. Call me when you remember who your friends are.	Bitter, cold, walking away.		
+rohan	Okay. Okay. Come here.	Choked up, giving in, opening his arms.		
+rohan	I wouldn't be here without you. To my best friend!	A toast, emotional, then loud.		
+priya	Three movies. Snacks are on Kabir.	Cheerful, bossy.		
+kabir	Since when?!	Outraged, comic.		
+tara	Dance-off! Use your MOVES.	Hyped, challenging.	Dance-off! Show me your moves!	
+kabir	...and the ghost still walks the Temple Ruins at night, looking for her lost locket...	Spooky storyteller, slow, hushed.		
+priya	Kabir, stop! Wait — what was that noise?!	Scared, then panicked.	Kabir, stop! Wait... what was that noise?!	
+tara	It's Rohan with the marshmallows. Calm down.	Dry, unimpressed.		
+kabir	Oops. Those were water balloons. And that was a police officer.	Giggling, then sudden dread.		
+kabir	Best day ever.	Happy, satisfied.		
+sam	I've been saving for years. I just need 2,000 vix more for the equipment.	Hopeful, a bit embarrassed.	I've been saving for years. I just need two thousand vix more for the equipment.	
+sam	SAM'S CAFÉ is happening!! You're the best cousin in the world.	Screaming with joy, then tearful and warm.	Sam's Café is happening!! You're the best cousin in the world.	
+marco	For family? Special price.	Warm, gruff, a wink.		
+sam	It's tiny and it's mine and I love it.	Happy, emotional.		
+meera	Good {child} of my {child}! Now eat. You're thin.	Proud, then bossy.		
+meera	This is me at the lighthouse, 1975. And here, the old mine. And the observatory, on my honeymoon!	Nostalgic, chatty, laughing at the end.	This is me at the lighthouse, nineteen seventy-five. And here, the old mine. And the observatory, on my honeymoon!	
+meera	Oh... it's all still there. Thank you, my dear.	Moved, tearful, soft.		
+anya	{name}!!! I missed you! Is it true you drive fast cars now?	Screaming with joy, then awed.	I missed you!!! Is it true you drive fast cars now?	
+anya	I'm going to get an A+!	Bouncing, proud.	I'm going to get an A plus!	
+anya	You're the coolest {sibling} ever.	Adoring, happy.		
+dev	Patience, {name}. Watch the line. Tap FISH at the end of any pier.	Calm, slow, a patient teacher.	Patience. Watch the line. You can fish at the end of any pier.	
+sam	Don't cry. Don't cry. I'm crying.	Laughing and crying at once.		
+partner	Mum, Dad, this is {name}. Be nice.	Nervous, introducing a date to the parents, a tight smile.	Mum, Dad, this is... my date. Be nice.	
+partner	They liked you! Well... mostly.	Relieved, then a teasing wince.		
+partner	That's them. Just... be cool.	Nervous whisper, pointing.		
+partner	Thank you for being there.	Soft, sincere, moved.		
+partner	YES! A thousand times yes!	Gasping, crying with joy.		gasp>

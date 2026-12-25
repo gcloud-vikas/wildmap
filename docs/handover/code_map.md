@@ -52,10 +52,10 @@ Functions: `generate`, `_block_center`, `_road_center`, `_make_building_material
 
 Functions: `setup`, `info`, `is_found`, `_display_index`, `_make`, `deliver`, `_process`
 
-### scripts/cutscene.gd (1908 lines)
+### scripts/cutscene.gd (1934 lines)
 Short in-game "videos" for moments with people: cooking together, a TV night, the cinema, dinner with your partner's parents, a dinner date, a sleepover (goodnight, fade to black, morning), and dressing up. The real characters act them out in their own outfits, with a moving camera, black bars, captions and voices. Tap to skip. The world is paused meanwhile.
 
-Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_process`, `_finish`, `_box`, `_soft_sheet`, `_legs`, `_chair`, `_stool`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_door`, `_glass`, `_walls`, `_build_set`
+Functions: `_ready`, `face`, `play`, `_ui`, `_input`, `_voice_key`, `_process`, `_finish`, `_box`, `_soft_sheet`, `_legs`, `_chair`, `_stool`, `_light`, `_build_room`, `_end_room`, `_actor`, `_screen`, `_stage`, `_environment`, `_sun_setup`, `_generic`, `_set_mode`, `_beat`, `_prop`, `_ground`, `_sea`, `_fire`, `_door`, `_glass`, `_walls`, `_build_set`
 
 ### scripts/dev_console.gd (218 lines)
 Developer console (like a browser's console), on while Wildmap is in testing. Every engine and script error and warning is caught as it happens, with the file, line and the script call stack, shown on screen, saved on the phone (so it survives a crash) and added to problem reports. - A small red/amber counter in the top corner when something went wrong; tap it (or Settings -> Developer console) to open the console.
@@ -197,7 +197,7 @@ Spawns and directs everyone in the streets: pedestrians, cops, gangs. Also handl
 
 Functions: `_ready`, `npcs`, `hostiles`, `cheat`, `_look`, `_make_look`, `spawn`, `_random_corner_near`, `_road_point_around`, `set_wanted`, `on_gunshot`, `on_player_attack`, `_gang_war`, `on_npc_killed`, `on_lost_target`, `_drop`, `reset_after_death`, `_warm_looks`, `prewarm`, `_physics_process`, `_update_villagers`, `_update_turf`, `_update_cops`, `_update_ambush`, `_point_near_player`, `start_event`, `_check_event`, `_update_pickups`, `_update_car_hits`, `crowd_target`, `raining`, `_pick_role`, `_exit_tree`
 
-### scripts/people.gd (1265 lines)
+### scripts/people.gd (1273 lines)
 The people of Wildmap: story characters, friends, relatives and people you can date. Tracks who you know (Contacts), how close you are, partners, living together, birthdays, gifts and memories; puts people in the world at their hangouts; lets them follow you (on foot, in cars, indoors); and does the moments: chat, hug, hold hands, slow dance, kiss, selfies, dates. On screen romance stays at hugs, holding hands, dancing and kissing.
 
 Functions: `setup`, `_new_rel`, `reset`, `to_save`, `from_save`, `id_for_name`, `name_of`, `is_female`, `day`, `know`, `add_close`, `remember`, `message`, `unread`, `partner_id`, `partners`, `home_partners`, `scene`, `sleep_look`, `SD_has`, `parents_of`, `number_of`, `look_of`, `whereabouts`, `home_activity`, `hangout`, `_spawn`, `_despawn`, `node_of`, `_ground`, `_process`, `_update_hangouts`, `nearest`, `context_label`, `activate`, `_meet`, `_hearts`, `talk_menu`, `_limit`, `_chat`, `_compliment`, `_gift_menu`, `_give`, `ignored_invite`, `_check_neglect`, `break_up`, `_ask_out`, `_move_in`, `_doy`, `_make_dog`, `_dog_stride`, `_update_dog`, `moment`, `_play_both`, `follow`, `stop_follow`, `is_following`, `_update_followers`, `bring_followers`, `_new_day`, `_hourly`, `together`, `bedtime_lines`, `good_morning_together`
@@ -257,7 +257,7 @@ Day/night cycle and weather. One in-game hour = one real minute.
 
 Functions: `setup`, `set_hour`, `set_weather`, `is_night`, `_process`, `_apply`, `_build_clouds`, `_move_clouds`
 
-### scripts/story.gd (1893 lines)
+### scripts/story.gd (1901 lines)
 The story engine. Missions are data (scripts/story_data.gd): a list of steps run one after another. Missions arrive as phone messages from the people of the island once they unlock (after earlier missions, a number of in-game days and enough reputation), and start from the Missions app or by talking to the person. Also runs dates, random mini stories and the Island Challenge (choices, alternate endings), and trophies.
 
 Functions: `note`, `setup`, `to_save`, `from_save`, `reset`, `on_new_game`, `_first_job`, `play_intro`, `anchor`, `_in_city`, `blocked_at`, `nearest_road`, `_ground_y`, `vehicle_spot`, `_needs_snap`, `foot_spot`, `_shore`, `where_text`, `is_done`, `available`, `offers`, `offers_from`, `busy_with`, `debug_menu`, `cheat_complete`, `start`, `fail`, `cancel`, `_mission_flags`, `_scene_who`, `_complete`, `_cleanup`, `_step`, `_next`, `_in_hours`, `_park`, `_resume`, `_check_waiting`, `_track_money`, `cost_of`, `_home`, `_try_pay`, `_jump`, `_say`, `_mark`, `_begin_step`, `_physics_process`, `context_label`, `activate`, `status_text`, `_make_vehicle`, `_make_rival`, `_make_item`, `_path_len`, `_along`, `_place_mover`, `_run_race`, `_drive_target`, `_send_offers`, `date_menu`, `_start_date`, `_partner_invites`, `_skipped_invite`, `invite`, `_mini_stories`, `unlock_outfit`, `_bump`, `give_trophy`, `_check_trophies`, `_process`
@@ -302,10 +302,10 @@ Vix, Wildmap's money (VI6 Games). The coin: gold with six pips set in a V (the V
 
 Functions: `draw_coin`, `amount`
 
-### scripts/voice.gd (152 lines)
-Characters speak their lines with the phone's own text-to-speech (works offline). Each person gets a steady voice: pitch and speed from who they are.
+### scripts/voice.gd (245 lines)
+Characters speak their lines. Scene lines are acted recordings (assets/voice/*.ogg, made by tools/voice/make_voices.py); anything without a recording uses the phone's own text-to-speech (works offline), where each person gets a steady voice: pitch and speed from who they are.
 
-Functions: `_check`, `available`, `stop`, `estimate`, `speaking`, `say`, `_sentences`
+Functions: `_ready`, `voice_id`, `clip_path`, `has_clip`, `clip_length`, `play_line`, `_process`, `_check`, `available`, `stop`, `estimate`, `clip_playing`, `speaking`, `say`, `_sentences`
 
 ### scripts/water.gd (54 lines)
 Sea, rivers and lakes share one water surface at sea level. The plane follows the camera so it always reaches the horizon.
@@ -660,6 +660,9 @@ Renders bikes and the helicopter: -- --vehicle-shots <dir>
 
 ### tests/vix_shot.gd (22 lines)
 Screenshot of the money on screen and in the phone (the Vix coin): xvfb-run -a godot --path . --rendering-driver opengl3 -- --tscript=vix_shot
+
+### tests/voice_clips_test.gd (106 lines)
+Every spoken scene line has an acted recording for every voice it can be spoken in (both player genders, both partner genders, man/woman extras...), found the way the game finds it (voice.gd voice_id + clip_path), and a real scene plays it: the voice is heard and the scene waits for it.
 
 ### tests/waiting_test.gd (42 lines)
 "Wait for the evening" doesn't hold you: the mission waits on the side, you can play another one, and it comes back by itself when its time comes.

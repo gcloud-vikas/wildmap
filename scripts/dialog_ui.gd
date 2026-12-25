@@ -57,7 +57,7 @@ func open(t: String, r: Array, msg := "", close_cb := Callable()) -> void:
 	# A person talking: read it aloud.
 	if main != null and main.voice != null and main.people != null and msg != "" and new_words:
 		var who: String = main.people.id_for_name(t)
-		if who != "":
+		if who != "" and not main.voice.clip_playing():
 			main.voice.say(msg, who, main.people.is_female(who))
 	if main and main.ui:
 		main.ui.blocked = true

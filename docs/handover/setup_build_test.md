@@ -111,3 +111,8 @@
 - Bodies: `python3 tools/mh_body.py /tmp/mh/makehuman/data 6800 assets/body/body.json 2600` and `python3 tools/mh_body.py /tmp/mh/makehuman/data 3500 assets/body/body_lo.json 1400` (needs pyfqmr: pip install --break-system-packages pyfqmr). After any body change rebuild every Needleworks piece for both bodies (fashion_body.py, BODY=body_lo.json for the low one).
 - Looking-at-yourself screens: `xvfb-run -a -s "-screen 0 1280x576x24" godot --path . --rendering-driver opengl3 --resolution 1280x576 -- --tscript=creator_shot --quality=1` -> /tmp/fshots/creator_*.png.
 
+
+### Acted voices (2026-12-25)
+- `assets/voice/*.ogg` (579 lines, 8.3 MB) are made by `tools/voice/` (Qwen3-TTS VoiceDesign + real CC0 laughs/gasps), not by the build. Setup, recording, checks and the file-name rule are in `tools/voice/README.md`.
+- After changing any spoken line's text in `scripts/scenes_data.gd` or a `talk` step in `scripts/story_data.gd`, run `--tscript=voice_clips_test`: it lists lines without a recording (they fall back to the phone's voice). Record them with `make_voices.py record WORK` (only missing lines are recorded), `check`, `build`, then `godot --headless --path . --import`.
+- Memory: the recorder needs about 5 GB; don't run the checker or the game tests at the same time on the 7 GB sandbox.

@@ -80,8 +80,20 @@ func play(k: String, cast: Array, lines: Array, done: Callable = Callable()) -> 
 	# the scene, so the slice must fit the longest-to-say line (capped, and a
 	# line still being spoken holds the scene a moment: see _process).
 	var slice := 2.8
+	_vo_lines.clear()
 	for ln in lines:
-		slice = maxf(slice, minf(VoiceScript.estimate(String(ln[1])) + 0.3, 5.5))
+		var w: int = ln[0]
+		var vid := ""
+		var key := ""
+		if w >= 0 and w < _cast.size():
+			vid = VoiceScript.voice_id(_cast[w])
+			key = _voice_key(ln)
+		_vo_lines.append([vid, key])
+		var clip := VoiceScript.clip_length(vid, key)
+		if clip > 0.0:
+			slice = maxf(slice, minf(clip + 0.45, 11.0))      # an acted line is never cut
+		else:
+			slice = maxf(slice, minf(VoiceScript.estimate(String(ln[1])) + 0.3, 5.5))
 	_len = maxf(8.0, lines.size() * slice + 1.5)
 	_hold = 0.0
 	playing = true
@@ -164,6 +176,17 @@ func _input(e: InputEvent) -> void:
 
 
 var was_skipped := false
+var _vo_lines: Array = []      # per line: [recorded voice id, line key] (see voice.gd)
+
+
+# The key of a line's recording: the line as written in the scene (kept as the
+# third item by people.gd) with the player's gender words filled in.
+func _voice_key(ln: Array) -> String:
+	var t: String = String(ln[2]) if ln.size() > 2 else String(ln[1])
+	var fem := false
+	if main != null and main.avatar != null:
+		fem = main.avatar.is_female()
+	return Words.fill(t, "{name}", fem)
 
 
 func _process(delta: float) -> void:
@@ -201,8 +224,11 @@ func _process(delta: float) -> void:
 				var nm: String = _cast[who].name if _cast[who].name != "" else ("Kid" if _cast[who].get("kid", false) else "")
 				_caption.text = ("%s: %s" % [nm, txt]) if nm != "" else txt
 				if main != null and main.voice != null:
+					# The acted recording if there is one, else the phone's voice.
 					# (cast 0 is you: your own lines are spoken too, in your voice)
-					main.voice.say(txt, "player" if who == 0 else String(_cast[who].get("id", "")), _cast[who].female)
+					var vo: Array = _vo_lines[li] if li < _vo_lines.size() else ["", ""]
+					if main.voice.play_line(vo[0], vo[1]) <= 0.0:
+						main.voice.say(txt, "player" if who == 0 else String(_cast[who].get("id", "")), _cast[who].female)
 			else:
 				_caption.text = txt
 	# Camera.

@@ -972,6 +972,14 @@ func _begin_step() -> void:
 			var name: String = main.profile.player_name if who == "me" else (main.people.name_of(who) if who != "" else "")
 			if who != "" and who != "me":
 				main.people.know(who, true)
+			# The acted recording of the line, if there is one (the dialog then
+			# doesn't read it with the phone's voice).
+			if who != "" and main.voice != null:
+				var fem: bool = main.avatar.is_female()
+				var vid: String = ("player_f" if fem else "player_m") if who == "me" else who
+				if main.people.CAST.has(who) and main.people.CAST[who][5]:
+					vid = "partner_f" if main.people.is_female(who) else "partner_m"   # anyone you can date
+				main.voice.play_line(vid, Words.fill(String(s[2]), "{name}", fem))
 			main.dialog.open(name if name != "" else missions[active].title, [{"label": "Next", "call": func():
 				main.dialog.close()
 				_next()}], _say(s[2], who))

@@ -230,7 +230,7 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 	if kind == "parents_cafe":
 		kind = "parents"
 		extra = parents_of(id)
-	var you := {"look": main.avatar.current_look(), "female": main.avatar.is_female(), "name": main.profile.player_name, "id": ""}
+	var you := {"look": main.avatar.current_look(), "female": main.avatar.is_female(), "name": main.profile.player_name, "id": "", "vo": "player"}
 	var cast: Array = [you]
 	var spec: Dictionary = preload("res://scripts/scenes_data.gd").SCENES.get(kind, {})
 	if spec.has("cast") and not spec.has("bespoke"):
@@ -245,34 +245,36 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 				"partner":
 					if vars.has("pp"):
 						# A real player (Play together) as your partner in the scene.
-						cast.append(vars.pp)
+						var ppc: Dictionary = vars.pp.duplicate()
+						ppc["vo"] = "partner"
+						cast.append(ppc)
 						continue
 					var pid: String = id if id != "" else partner_id()
 					if pid == "":
 						pid = "riya"
-					cast.append({"look": look_of(pid), "female": is_female(pid), "name": name_of(pid), "id": pid})
+					cast.append({"look": look_of(pid), "female": is_female(pid), "name": name_of(pid), "id": pid, "vo": "partner"})
 				"f1", "f2", "f3":
 					# Friends picked for this outing (weekend plans), or a stranger.
 					var fl: Array = vars.get("friends", [])
 					var fi: int = int(tok.substr(1)) - 1
 					if fi < fl.size() and rel.has(fl[fi]):
 						var fid: String = fl[fi]
-						cast.append({"look": look_of(fid), "female": is_female(fid), "name": name_of(fid), "id": fid})
+						cast.append({"look": look_of(fid), "female": is_female(fid), "name": name_of(fid), "id": fid, "vo": "fr" + tok.substr(1)})
 						vars[tok] = name_of(fid)
 					else:
 						var lk2: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
 						var nm2: String = (["Mia", "Ravi", "Jo"] if lk2.get("female", false) else ["Alex", "Ravi", "Tom"])[fi % 3]
-						cast.append({"look": lk2, "female": bool(lk2.get("female", false)), "name": nm2, "id": ""})
+						cast.append({"look": lk2, "female": bool(lk2.get("female", false)), "name": nm2, "id": "", "vo": "fr" + tok.substr(1)})
 						vars[tok] = nm2
 				"doc":
 					# The hospital's doctor: white coat, glasses.
 					var dl: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
 					dl.merge({"female": true, "top": 1, "shirt": Color("fafafa"), "pants": Color("546e7a"), "glasses": 2, "hair_style": 3, "pregnant": false}, true)
-					cast.append({"look": dl, "female": true, "name": "Dr Kapoor", "id": ""})
+					cast.append({"look": dl, "female": true, "name": "Dr Kapoor", "id": "", "vo": "doc"})
 				"nurse":
 					var nl: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
 					nl.merge({"female": true, "top": 0, "shirt": Color("4db6ac"), "pants": Color("4db6ac"), "hair_style": 4, "pregnant": false}, true)
-					cast.append({"look": nl, "female": true, "name": "Nurse Joy", "id": ""})
+					cast.append({"look": nl, "female": true, "name": "Nurse Joy", "id": "", "vo": "nurse"})
 				"x", "xf", "xm", "kid":
 					var lk: Dictionary = main.npcs._look("civ", -1, Vector3.ZERO)
 					if tok == "xf":
@@ -281,7 +283,7 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 						lk["female"] = false
 					if tok == "kid":
 						lk["kid"] = true        # the child's body on Medium+
-					cast.append({"look": lk, "female": bool(lk.get("female", false)), "name": "", "id": "", "kid": tok == "kid"})
+					cast.append({"look": lk, "female": bool(lk.get("female", false)), "name": "", "id": "", "kid": tok == "kid", "vo": "kid" if tok == "kid" else "crowd"})
 				_:
 					cast.append({"look": look_of(tok), "female": is_female(tok), "name": name_of(tok), "id": tok})
 		if lines.is_empty():
@@ -290,11 +292,17 @@ func scene(kind: String, id: String, lines: Array, done: Callable = Callable(), 
 				t = t.replace("{name}", main.profile.player_name)
 				for k in vars:
 					t = t.replace("{%s}" % k, str(vars[k]))
-				lines.append([ln[0], t])
+				lines.append([ln[0], t, ln[1]])     # (the line as written: the key of its recording)
 	else:
 		if id != "":
 			cast.append({"look": look_of(id), "female": is_female(id), "name": name_of(id), "id": id})
 		cast.append_array(extra)
+		# A hand-built scene's partner speaks in the partner's acted voice.
+		var toks: Array = spec.get("cast", [])
+		for i in mini(toks.size(), cast.size()):
+			if toks[i] == "partner" and not cast[i].has("vo"):
+				cast[i] = cast[i].duplicate()
+				cast[i]["vo"] = "partner"
 		if lines.is_empty() and spec.has("lines"):
 			lines = spec.lines.duplicate()
 	main.cutscene.play(kind, cast, lines, done)

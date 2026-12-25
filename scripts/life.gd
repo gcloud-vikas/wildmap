@@ -460,7 +460,7 @@ func _buy_menu(h: Dictionary) -> void:
 			main.dialog.close()
 			main.ui.toast("You bought %s!" % h.name)
 			main.save_now(false)
-			main.people.scene("keys", "", [[1, "Here are your keys. %s is all yours." % h.name], [0, "My own place!"]])},
+			main.people.scene("keys", "", [[1, "Here are your keys. %s is all yours." % h.name, "Here are your keys. It's all yours."], [0, "My own place!"]])},
 		{"label": "Not now", "call": func(): main.dialog.close()},
 	], "Your own place: sleep here, change outfits, save.\nYou have %d vix." % main.money)
 

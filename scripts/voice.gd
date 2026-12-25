@@ -1,9 +1,93 @@
-# Characters speak their lines with the phone's own text-to-speech (works
-# offline). Each person gets a steady voice: pitch and speed from who they are.
+# Characters speak their lines. Scene lines are acted recordings
+# (assets/voice/*.ogg, made by tools/voice/make_voices.py); anything without a
+# recording uses the phone's own text-to-speech (works offline), where each
+# person gets a steady voice: pitch and speed from who they are.
 extends Node
+
+const VOICE_DIR := "res://assets/voice/"
 
 var main
 var enabled := true
+var _player: AudioStreamPlayer      # the recorded lines
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS     # scenes pause the game
+	_player = AudioStreamPlayer.new()
+	_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_player)
+
+
+# Which recorded voice a scene's cast member speaks with. Cast members carry
+# "vo" (set in people.gd from the scene's cast token): "player", "partner",
+# "fr1".."fr3" and "crowd" come in a man's and a woman's voice.
+static func voice_id(c: Dictionary) -> String:
+	var f: bool = bool(c.get("female", false))
+	var vo: String = String(c.get("vo", ""))
+	if vo == "":
+		if bool(c.get("kid", false)):
+			return "kid"
+		vo = String(c.get("id", ""))
+		if vo == "":
+			vo = "crowd"
+	match vo:
+		"player":
+			return "player_f" if f else "player_m"
+		"partner":
+			return "partner_f" if f else "partner_m"
+		"fr1", "fr2", "fr3":
+			return vo + ("_f" if f else "_m")
+		"crowd":
+			return "woman" if f else "man"
+	return vo
+
+
+# The file of an acted line: <line> is the line as written in the scene, with
+# the player's gender words filled in but {name} left as it is.
+static func clip_path(vid: String, line: String) -> String:
+	return VOICE_DIR + ("%s|%s" % [vid, line]).md5_text().substr(0, 12) + ".ogg"
+
+
+static func has_clip(vid: String, line: String) -> bool:
+	return vid != "" and ResourceLoader.exists(clip_path(vid, line))
+
+
+# How long the acted recording of a line is (0 if there is none).
+static func clip_length(vid: String, line: String) -> float:
+	if not has_clip(vid, line):
+		return 0.0
+	var s: AudioStream = load(clip_path(vid, line))
+	return s.get_length() if s != null else 0.0
+
+
+# Plays the acted recording of a line. Returns its length in seconds, or 0
+# when there is no recording (then say() can read it with the phone's voice).
+func play_line(vid: String, line: String) -> float:
+	if not enabled or main == null or main.settings == null or not main.settings.voices:
+		return 0.0
+	var vol: int = clampi(main.settings.sound, 0, 3)
+	if vol == 0 or not has_clip(vid, line):
+		return 0.0
+	var s: AudioStream = load(clip_path(vid, line))
+	if s == null:
+		return 0.0
+	stop()
+	_player.stream = s
+	_player.volume_db = [-80.0, -7.0, -2.5, 1.0][vol]
+	_player.play()
+	if main.diag != null:
+		main.diag.log_event("voice clip")
+	return s.get_length()
+
+
+# Scene music steps back while someone is talking.
+func _process(_d: float) -> void:
+	if main == null or main.audio == null or main.audio.get("_scene_mp") == null:
+		return
+	var mp: AudioStreamPlayer = main.audio._scene_mp
+	if mp.playing:
+		var want: float = main.audio._mdb() - (9.0 if _player.playing else 0.0)
+		mp.volume_db = lerpf(mp.volume_db, want, 0.15)
 var _voice := ""
 var _ok := false
 var _checked := false
@@ -68,6 +152,8 @@ func available() -> bool:
 
 
 func stop() -> void:
+	if _player != null:
+		_player.stop()
 	if _ok:
 		DisplayServer.tts_stop()
 
@@ -78,8 +164,15 @@ static func estimate(text: String, rate := 1.0) -> float:
 	return words / (2.6 * maxf(rate, 0.5)) + 0.6
 
 
+# True while an acted recording is playing.
+func clip_playing() -> bool:
+	return _player != null and _player.playing
+
+
 # True while a line is still being spoken.
 func speaking() -> bool:
+	if _player != null and _player.playing:
+		return true
 	return _ok and enabled and DisplayServer.tts_is_speaking()
 
 

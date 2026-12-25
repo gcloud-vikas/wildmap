@@ -1,0 +1,580 @@
+# key	voice	seconds	line (the game finds the file by md5("voice|line"))
+ac6b30debcd2	anya	2.4	Three, two, one...
+8c229f8b33e9	anya	1.9	We're SO winning!
+3020028fd53d	anya	2.0	You can see the whole island!
+706fb8901119	anya	1.4	{name}!!! I missed you!
+6f9c43449164	anya	2.7	Is it true you drive fast cars now?
+2a48d85a2490	anya	4.9	{name}!!! I missed you! Is it true you drive fast cars now?
+7b056b679538	anya	2.2	I'm going to get an A+!
+42e4cbdce757	anya	2.0	You're the coolest brother ever.
+ae4460cc2100	anya	2.0	You're the coolest sister ever.
+e28fbdc3d01c	asha	1.3	Then we go tonight.
+7a5d95a62d7c	asha	3.3	Whatever happens in there... thank you.
+f6f79a4f8e12	asha	4.0	You. Marco's new driver. We should talk.
+f04c8e3e9955	asha	2.3	Not now. I'll call you.
+54c01800569e	asha	4.4	This is it. Ledgers. Payments.
+6c05be0da3b3	asha	4.0	Every page signed with two initials: M.V.
+f0df37b0ca48	asha	1.4	They knew we'd come.
+90f511f77d7c	asha	2.4	Someone inside the police is helping M.V.
+82364ba07aca	asha	3.3	The boss got away.
+f52acec97fb2	asha	1.5	But we have names now.
+02f57ea3dfb0	asha	2.3	M.V. Minister Varga.
+76a7a1636dd3	asha	3.2	Government Palace. Untouchable.
+0fbccb957304	asha	4.2	I'm fine. Stop looking at me like that.
+a031fe7aba05	asha	4.9	Someone inside Nova is helping us. A scientist. Dr Lin.
+43263b4b7345	asha	2.0	You were my partner.
+1a8a4bccdfbb	asha	2.8	Minister Varga, you're under arrest.
+fe555d6b22f4	asha	7.5	Smugglers move goods through the south coast. The money goes to the man in the suit. I can't prove it. You can.
+666e8f903a98	asha	2.7	Help me, and I'll keep Marco out of jail.
+50d473e77287	asha	6.3	The prototype parts came from Nova. A crashed plane in the forest was carrying more. Find it.
+8ba3429333b2	asha	6.0	It was my partner at the station. The inside man. He's running to Fort Granite.
+935ec9bf0265	asha	4.3	He'll show it to buyers at the palace in two days. We need everyone.
+5b11537a6548	asha	4.9	Marco, Sam, Dev, your friends... and whoever you made peace with.
+0f2c2a41724a	dev	3.3	You look just like your father did.
+705d7ebb8b89	dev	4.4	He'd be proud. Here, keep this photo.
+b60950f865da	dev	1.3	Hold her steady!
+cb5b4f378e48	dev	1.3	Pull! PULL!
+ac9ad3d0eaf1	dev	4.3	I've heard those initials before. Never in a good way.
+38f305a219c8	dev	1.2	Boat's ready.
+6f65f97cbb30	dev	10.8	{name}! My favourite brother's child! Smugglers? Night boats, no lights. Saltwater Cove side.
+35deec4ba64f	dev	8.3	{name}! My favourite sister's child! Smugglers? Night boats, no lights. Saltwater Cove side.
+04002780c25f	dev	4.2	You're crazy. You're family. Same thing.
+926377467157	dev	5.2	Patience, {name}. Watch the line. Tap FISH at the end of any pier.
+ee804e338cb0	dex	2.6	Hm. Can you even drive?
+a7d47deff0b9	dex	2.5	Ha! I like this one.
+51383e7ce5d7	dex	1.7	Fine. You're good.
+95b4f322f0a8	dex	3.0	Maybe too good for Marco. Think about that.
+01aefc41c83a	dex	4.5	So you're Marco's new driver. Cute. Try to keep up.
+3a45036caf57	dex	4.4	Lucky. Next time I won't go easy.
+be2d3dd48f66	dex	3.8	Every cop on the island is chasing me now. You're welcome.
+072fcb266505	doc	3.4	A little cold gel... and there we are.
+7119f3ef58f3	doc	2.6	That flicker? That's the heartbeat.
+7aab60300bd4	doc	3.9	You're doing so well, Meena. One more big push...
+276b046e2a60	doc	2.9	It's a girl! Healthy and loud.
+d042e598f042	doc	3.7	Bullet's close to the heart. Steady hands, everyone.
+cdcc43478ea8	doc	2.7	Got it. Stitch him up and dress it.
+c02a911570e0	doc	2.2	Got it. Stitch her up and dress it.
+e1367c7b73bf	doc	3.6	Rest for a few days. No fights, no running.
+0dc5db589d36	fr1_f	1.0	Serve it, {name}!
+8d32056646c7	fr1_f	2.5	GOOOAL!
+69cc2a3feef0	fr1_f	1.7	Hit the high note! HIT IT!
+7b0b7a69a0de	fr1_f	3.3	Same time next week. Bring snacks.
+a9aca3b4a8cf	fr1_f	3.1	We made it! Selfie, everyone!
+6541ab2fc4d2	fr1_f	2.4	Dolphins! Over there, look!
+53ac1e26bf76	fr1_m	1.1	Serve it, {name}!
+255c48f66ae2	fr1_m	2.2	GOOOAL!
+ebc66def9b88	fr1_m	2.4	Hit the high note! HIT IT!
+3f5712f6234e	fr1_m	3.4	Same time next week. Bring snacks.
+349360611ca0	fr1_m	3.9	We made it! Selfie, everyone!
+0ac4334da3a5	fr1_m	2.5	Dolphins! Over there, look!
+0c982b9d7c92	fr2_f	1.8	Mine! Mine!
+da482a19e807	fr2_f	2.2	That was offside and you know it.
+0a8c15f479c5	fr2_f	1.5	ENCORE!
+feb772efdd9c	fr2_f	3.4	You can't buy the harbour, I own the harbour!
+f42f535fb916	fr2_f	2.7	I can see my house from here.
+c4ac140a7024	fr2_f	2.5	Got it! Best photo ever.
+c826263e98c5	fr2_m	1.2	Mine! Mine!
+c8c243fa515f	fr2_m	2.3	That was offside and you know it.
+0d4fab420355	fr2_m	1.3	ENCORE!
+eb6702d3b30d	fr2_m	4.1	You can't buy the harbour, I own the harbour!
+8c637664c72f	fr2_m	2.3	I can see my house from here.
+e4b18d713d09	fr2_m	2.5	Got it! Best photo ever.
+b3b40a7f2176	fr3_f	3.1	Rematch next weekend. I mean it.
+6ec2feb607df	fr3_f	3.1	Two-all! Next goal wins!
+0c271137dc71	fr3_f	3.5	My ears. My poor ears.
+a373f5ed9eea	fr3_f	5.0	Rule one: {name} always wins. Suspicious.
+dd97d3735ecc	fr3_m	3.2	Rematch next weekend. I mean it.
+d97ff7b4d8b2	fr3_m	3.3	Two-all! Next goal wins!
+6c327b902f7f	fr3_m	3.3	My ears. My poor ears.
+b3e75a939866	fr3_m	4.5	Rule one: {name} always wins. Suspicious.
+ae81bddbd9a4	kabir	1.7	Who picked this movie?
+087f57b087d5	kabir	4.4	...and then the light went out. And a voice said...
+99b6e315eab1	kabir	1.0	BOO!
+b98e4c141d50	kabir	1.7	Everybody on the dance floor!
+0ab80af5360f	kabir	3.6	Rule one: Kabir always wins at cards.
+7b184cd5c557	kabir	3.0	Oops. Those were water balloons.
+9e30fb0829bf	kabir	5.0	And that was a police officer.
+a7e1a80dccc8	kabir	3.3	...and that's why I never lose at cards.
+5300dc4b1401	kabir	4.2	The guy who shot you? Police got him at the bridge.
+02698ed9037f	kabir	1.6	Since when?!
+987c42d154bb	kabir	5.9	...and the ghost still walks the Temple Ruins at night, looking for her lost locket...
+5b86af26a730	kabir	5.6	Oops. Those were water balloons. And that was a police officer.
+1d03d0b9d856	kabir	2.0	Best day ever.
+e64d020fcb38	kara	2.0	Or run with the Wolves.
+c716419ff621	kara	1.4	Welcome to the pack, {name}.
+1f36f5aaaf22	kara	0.8	For now.
+d376c76244c7	kara	2.4	Don't get used to it.
+b029ceebc812	kara	1.7	Welcome to the pack.
+4e19a80366a4	kara	2.1	Nobody walks away from us.
+755cd1efded3	kara	3.6	Viper's a snake. Work for me and you'll be family.
+d9aac2980270	kara	3.0	The coast, {name}. Someone there knows who he is.
+1bfaf5252244	kara	4.1	Because, Viper, the same man paid us both to kill each other.
+714ab9d30bba	kid	2.2	Go left! LEFT!
+4105f524e811	kid	2.5	Whoa, you're on the board!
+470f40553b5b	kid	2.3	Race you to the ceiling!
+772a5928a4c6	kid	3.2	Grown-ups aren't allowed! ...Okay, fine.
+2dc953dcf344	kid	1.7	Found a sock!
+714b8072794f	kid	2.3	You have to get it past the windmill.
+fc00e448585a	kid	2.2	No way! Do it again!
+6a5694b85b36	kid	1.3	Did you bring me a present?
+8925eb06639c	kid	2.0	We made you a medal!
+032c5dff6a9c	lin	2.5	And the files are on the top floor.
+d44629d00777	lin	3.0	You came. You actually came.
+08538b33138a	lin	6.2	The prototype is a weather machine. Varga wants to sell it — and blame the island when it fails.
+c287494a5852	lin	3.2	I need you to get it out of the lab before he moves it to Fort Granite.
+80b904c8c928	man	2.3	Here are your keys. It's all yours.
+fc1b914c5a35	man	2.5	Out here you can hear yourself think.
+d954777adcdd	man	2.9	There. See the light on the peak?
+fb1fb64df015	man	2.8	Fresh off the truck. Enjoy her.
+efc3d433fea2	man	1.6	Thank you, thank you!
+2656e4838fa5	man	1.8	Come on! Two more!
+c7abae6ea282	man	2.3	I can't feel my legs.
+e82bf3f9bbd1	man	2.9	Sam says you practically run that island now.
+3c61add709d9	man	5.0	Okay! Okay! Viper AND Kara. Same man pays them both.
+a60373d00595	man	3.1	A man in a suit. I swear that's all I know.
+6eee544cd62a	man	3.3	All right! Lin's at Fort Granite. Varga's holding her there.
+83b6ec53192b	man	1.0	YOU TWO!
+daa48c12e117	man	2.5	Nice spot. It's ours now.
+399f53121543	man	1.3	Wrong answer.
+7c6af67298e7	man	3.6	For the villages? This fixes the well and the school roof!
+ea36597fdfdf	man	2.2	Hey! I'm talking to you!
+7e16d8028082	man	1.7	You think you can take me?
+5039dff6b63e	man	2.7	...This isn't over.
+99cb2d069b0d	marco	2.5	Dex, meet the new kid.
+78c20c6044b4	marco	2.1	To the new family member!
+c5e38caf48f0	marco	1.8	Cut the ribbon, partner!
+c2400d93dc22	marco	3.6	Not a scratch. Okay, {name}. You're hired.
+167a0bc43afd	marco	1.9	You just did.
+418abbb5a7c2	marco	2.3	...Then the gangs are puppets.
+45e87c4ba650	marco	2.7	You held them off. Both gangs.
+beb342720709	marco	1.2	Driver's ready.
+d11d539ba549	marco	2.6	Partners! Officially!
+b5a6a5dae5de	marco	3.3	Any friend of {name}'s. You start Monday.
+cd500475c8a2	marco	6.3	So you're the cousin. Sam says you're honest. I don't need honest. I need fast.
+7cb0c0acd522	marco	3.7	Good. The less you know, the better you sleep.
+4bf15b9011e8	marco	8.5	Twenty rare cars, five super bikes, all over the island. Bring them to the garage and they're yours to keep.
+09177e366891	marco	4.6	The Garage app on your phone shows what you've found. Happy hunting.
+83c98b515664	marco	5.7	To {name}! Best driver on the island! Now dance, you're making it awkward.
+c44e85b46f8e	marco	6.9	Red Cobras in the southwest, Blue Wolves in the northeast. Both want you. Both are dangerous.
+018bcd4539fe	marco	7.5	Somebody told both gangs you were working for the other. Somebody who knew everything.
+ba6e3dc23dbc	marco	5.0	Whatever you chose, I'm with you. It's your story.
+0154b6ab2d32	marco	5.0	And Marco's garage is now 100% legal. Mostly.
+43b2b31514fa	marco	3.6	For family? Special price.
+91384926df14	maya	3.4	And the winner is... {name}!
+3d7e2d87d48e	maya	1.7	A true Island Legend!
+cbd47820a711	maya	2.7	The grand prize! One big cheque.
+687162feee49	maya	1.8	Disqualified for cheating.
+eddeaf118839	maya	3.2	Tara and {name}, together all the way!
+c3f667e49163	maya	4.7	Fastest time of the day! ...Where's your partner?
+35a335285756	maya	1.6	A clean win for {name}!
+9ad63d6d90b8	maya	8.6	Welcome, {name}! Eight events. Mountains, sea, desert, snow, mud. Your rival: Zane. Three-time champion.
+b651e0af5bbc	maya	5.7	Amazing shots! And... you found something at the wreck? A chest?
+9ccedf8cb54d	maya	3.4	Zane confessed you two cheated. Your title is gone, {name}.
+655d26aefd44	maya	5.8	Champion of the Island Challenge! And the treasure... all yours.
+a2b7c07fe072	maya	7.7	Champion! And you gave the treasure to the villages. Pinewood got a school, Oasis Springs a well.
+e00909332959	maya	4.9	Champion of the Island Challenge — and you shared it with your team. A legend!
+e0f11dbe92a9	meena	3.7	Welcome to our home! Mind the boxes.
+25afb913f460	meena	2.5	Married life: ten out of ten.
+e3f5febfacf8	meena	1.0	Bump!
+17194acff748	meena	4.1	Okay, now one where I don't look like a whale.
+168311f954c5	meena	4.5	One more dance before I can't see my feet.
+91c03b9cb30a	meena	1.6	We're having a baby!
+46a278bc8bc0	meena	4.1	Don't cry, you'll make me cry.
+ba20dab38276	meena	2.4	Okay, what about this one?
+e6e36a104922	meena	3.5	A little to the left. No, the other left.
+34fd2ac41e83	meena	1.4	It's perfect.
+543ebf81fc18	meena	2.9	You're my favourite person right now.
+f56bcc786e6b	meena	5.3	Feet up, snacks, a cushion. I could get used to this.
+8e18210a7470	meena	2.6	Hello, little one. Hello.
+59ebc5128136	meena	4.6	We're calling her Asha... after the detective who never gave up on us.
+3663809a4c7c	meena	4.7	Warm water, check. Bubbles, check. Rubber duck, check.
+a946466f7bc6	meena	2.3	Nappy time. Who wants to learn?
+6246011a2768	meena	4.1	See? Thirty seconds. You're next, godparent.
+69ecd9d3febb	meena	2.8	Family photo! Everyone squeeze in.
+1c617dd33a19	meera	4.9	Eat, eat! You're all bones.
+0336cebaa25d	meera	2.9	And this is your mother at your age.
+d3017b79eeae	meera	2.4	And the same stubborn face.
+539a88e99534	meera	3.8	My grandson! You're too thin!
+52d855a08333	meera	3.5	My granddaughter! You're too thin!
+59840ac64e8d	meera	3.3	Trouble, is it? Sit. Eat.
+4cdf8fccf421	meera	2.9	Nobody bothers me on my farm.
+e31315aea1d9	meera	4.1	My grandson, the hero of the island!
+874190f3a858	meera	3.9	My granddaughter, the hero of the island!
+aaee3ae9b0a1	meera	4.5	Good son of my son! Now eat. You're thin.
+83f9866afe46	meera	5.1	Good daughter of my daughter! Now eat. You're thin.
+2951a75f20b8	meera	9.8	This is me at the lighthouse, 1975. And here, the old mine. And the observatory, on my honeymoon!
+280f821de7cb	meera	5.2	Oh... it's all still there. Thank you, my dear.
+0a3e38a1585a	nurse	4.1	A quick wash, a warm towel... there.
+9acb7a4fdc0b	nurse	0.9	Forceps.
+3950df23f23d	nurse	2.0	Bandaged. Pulse is strong.
+d5a39b805c1e	partner_f	2.4	Hey! That water's freezing!
+e7120da8aa40	partner_f	1.0	Come here, you.
+1fd705010129	partner_f	2.8	Too many bubbles?
+b71cbbf51985	partner_f	2.9	This is the best idea you've ever had.
+2133d8cce18b	partner_f	1.2	Come here...
+0e609c3bd3b0	partner_f	1.3	Love you more.
+27d75fb0fcee	partner_f	2.2	For me? What is it?
+701dfe836c81	partner_f	3.0	{gift}! I love it!
+1ad5f44afa04	partner_f	3.0	That's you! You're famous!
+4ed42d3bca1a	partner_f	2.0	So... what now?
+be6a2fda3215	partner_f	1.3	My hero.
+7e61ef3545d0	partner_f	2.6	One whole year. Can you believe it?
+af6fd1bed480	partner_f	2.7	Same. Now open your present!
+1e541a51a400	partner_f	5.2	YES! Yes, a thousand times!
+3cc09ca18bfe	partner_f	1.0	I do.
+445dd2bc9e2d	partner_f	1.2	Last box!
+95b4dd5824c1	partner_f	1.0	Our home.
+362ef35f3536	partner_f	2.1	Happy birthday to you...
+b72c1b9c1f04	partner_f	4.6	You made sandwiches? Actual sandwiches?
+0625cea473ca	partner_f	2.9	This is the best Saturday.
+2d201b1c1ef5	partner_f	1.1	Keep walking.
+162d1bece23e	partner_f	2.2	Yes it is. Let's go.
+4b776afa03ec	partner_f	4.1	Look. The first star. That one's ours.
+761d243fbc63	partner_f	4.4	Mum, Dad, this is {name}. Be nice.
+1f163a971d3f	partner_f	4.2	They liked you! Well... mostly.
+9497b6412774	partner_f	3.2	That's them. Just... be cool.
+de921118bb99	partner_f	1.8	Thank you for being there.
+8c479da401b1	partner_f	5.4	YES! A thousand times yes!
+17e36deaaae4	partner_m	4.6	Hey! That water's freezing!
+a7cd2b0ed484	partner_m	1.2	Come here, you.
+517b3641c8f8	partner_m	1.6	Too many bubbles?
+003f2f10ed19	partner_m	5.4	This is the best idea you've ever had.
+9b20f7715237	partner_m	1.8	Come here...
+d266e18921d5	partner_m	1.0	Love you more.
+bbca4cd109ce	partner_m	2.0	For me? What is it?
+c085d41eaf58	partner_m	2.4	{gift}! I love it!
+6259c162581c	partner_m	2.6	That's you! You're famous!
+4f95bfaac026	partner_m	2.8	So... what now?
+8150b06828e3	partner_m	1.3	My hero.
+7b60c67836c6	partner_m	3.0	One whole year. Can you believe it?
+5444c23b8c1d	partner_m	2.4	Same. Now open your present!
+a38e11bff2a3	partner_m	5.4	YES! Yes, a thousand times!
+f744a6e98b71	partner_m	1.1	I do.
+c4f003222eaf	partner_m	1.9	Last box!
+c12240b4bdc5	partner_m	1.1	Our home.
+8d4ebb78d9b1	partner_m	2.2	Happy birthday to you...
+03c5b9f091b8	partner_m	4.0	You made sandwiches? Actual sandwiches?
+07e83aa56b24	partner_m	1.8	This is the best Saturday.
+86b5eace7109	partner_m	1.2	Keep walking.
+1e53dc613b59	partner_m	2.3	Yes it is. Let's go.
+30ba4bf76920	partner_m	4.4	Look. The first star. That one's ours.
+56b72a727a86	partner_m	5.7	Mum, Dad, this is {name}. Be nice.
+7aa5df6b0564	partner_m	5.0	They liked you! Well... mostly.
+bd61e7f6678c	partner_m	4.0	That's them. Just... be cool.
+7bf827a04b31	partner_m	1.9	Thank you for being there.
+55c05dbc65c1	partner_m	4.6	YES! A thousand times yes!
+c11c531b78c3	player_f	1.4	Oops. My bad.
+fdf848c52bef	player_f	1.7	There's no such thing.
+17ba78f69578	player_f	0.9	I love you.
+effb9d4cd40c	player_f	1.2	This is for you.
+30b66eb727fc	player_f	3.2	It's so green. Nothing like the mainland.
+178f19bdf50a	player_f	1.4	That's why I came.
+1a2c47aaf41a	player_f	3.9	Okay. That's the best thing I've eaten all year.
+088a03c352e8	player_f	2.4	My first job on the island. Let's go!
+2a08567a1c54	player_f	1.4	My own place!
+1c1331cbb7e3	player_f	1.4	Faster than you.
+507e30d08f4a	player_f	1.2	I'm trying!
+0e58f772a0e1	player_f	1.3	Tell me everything.
+bf5cd8fae3ca	player_f	1.5	That's no star.
+55ac69914ab4	player_f	1.0	Now we live.
+710e40a4ea03	player_f	2.1	Welcome to the Island Challenge!
+f28f915269c3	player_f	0.9	I'm rich!
+19fbb131a6de	player_f	2.3	This prize goes to the island's kids.
+c80d090b4d68	player_f	2.3	Can't... breathe...
+d1409a18f853	player_f	1.1	We both were.
+57628f9dc339	player_f	1.0	Always.
+c7341c257536	player_f	2.2	I've known Rohan since we were kids...
+cfe945d8327a	player_f	2.1	...and he's still terrible at cooking.
+c57318afab32	player_f	1.9	Just one episode...
+91be8df4da56	player_f	2.5	The keys. She's all yours.
+ce846a4dfda8	player_f	2.5	Grandma, this is my third plate.
+131623458b76	player_f	2.1	She had the same hair!
+4feee03dae43	player_f	1.9	And all the candy floss you ate.
+eb6abae6d15a	player_f	2.1	Leave. Now.
+2b8b9089ecf7	player_f	1.6	Best year of my life.
+84a060d9995c	player_f	2.7	Will you marry me?
+51b23d41f7ca	player_f	1.0	I do.
+5451800320ee	player_f	1.0	Welcome home.
+73b410152fa2	player_f	1.5	Look at that shine!
+e1fb1ad5c9dd	player_f	3.0	You two are disgustingly cute.
+cbf67f3f23ee	player_f	2.6	WHAT?! Congratulations!
+f74d29c9f0c8	player_f	2.5	That's the one. You look amazing.
+bb14fa5917a5	player_f	2.0	Pickles and ice cream, as ordered.
+1d8e9a6fcb18	player_f	1.9	You're going to be a great dad.
+cd2fe6043319	player_f	3.7	Towel's ready. Wrapped up like a little burrito.
+1101f46a26a9	player_f	2.8	I'll hold the wipes. From over here.
+e6058eefa3b9	player_f	3.9	Hi, tiny. I'll always look out for you.
+4b706eb7e8c3	player_f	2.2	Ugh... done!
+6214f073fcc8	player_f	2.9	If my legs still work.
+fc9cd6f0ad73	player_f	2.2	POINT! Match point to us!
+d4d537190546	player_f	1.8	Pass it! Pass it!
+1bf4c2872428	player_f	1.9	I'm full of surprises.
+26319ea3b5ac	player_f	2.2	Read the rules. I just did.
+03b698412898	player_f	1.7	Totally worth the blisters.
+447cd59681f3	player_f	2.2	We should do this every weekend.
+eb7d129484a2	player_f	2.5	Ha! I can almost touch it!
+eb213197f3cd	player_f	3.7	Not mine. Definitely not mine.
+6c2ce75b8664	player_f	2.4	Easy. Watch this.
+17f7b0183e53	player_f	3.1	...Okay. Why not. Fresh start.
+b1dfa64f00b0	player_f	4.4	Forests, mountains, beaches, a whole city...
+6455f99ea2c7	player_f	2.8	Okay, island. Let's see what you've got.
+98065f917851	player_f	2.6	First time leaving the island since I arrived.
+dd4dbae13b8b	player_f	1.3	Orange juice, please.
+879b4dffc786	player_f	1.7	When do I start?
+6840f92c0d0a	player_f	2.8	Anyone touches you, they deal with me.
+2606b6d89508	player_f	1.8	Now let's find the man in the suit.
+a6f860d39ae4	player_f	0.9	Got you.
+b819e9054a8c	player_f	1.6	Then we trust nobody.
+29d41949382f	player_f	1.7	Unless we follow the money.
+ebc3377e9855	player_f	1.4	Best medal I ever got.
+22fc9ca76102	player_f	2.1	Rest. I'll find her.
+7ae667c6a34e	player_f	1.7	Now let's stop that machine.
+493038fda40c	player_f	1.5	Only on Sundays.
+97706b0a6155	player_f	2.2	Best money I ever spent.
+09f90102b806	player_f	1.3	Something like that.
+bd4cfd81760f	player_f	1.3	Let's run this city.
+0bf72535f9cf	player_f	1.0	Let's go to work.
+c938e06dc8e7	player_f	0.9	Watch me.
+eeb35e13a419	player_f	1.8	Lean on me. We finish together.
+fb065840e8bf	player_f	1.0	She'll get here.
+401ee9320b78	player_f	2.3	Flag five. Fair and square.
+6e4a48bb88ce	player_f	1.5	Nobody needs to know.
+d031031688fe	player_f	1.1	All mine.
+d0bb12f70071	player_f	1.6	Grab a handful, everyone!
+e061d1138851	player_f	1.6	It belongs to the island.
+b0025e5d6b82	player_f	1.7	...These are amazing.
+6f8c3fa45cb6	player_f	2.2	Go make the best coffee on the island.
+b756c9c16302	player_f	2.4	You did. I just drove.
+8d20e11e364c	player_f	1.8	Not worth it.
+4f17d1d97bad	player_f	2.2	Every one of them is ours tonight.
+e790267ab7e5	player_f	3.5	Stop fighting each other. Help me find the man in the suit.
+45d27995856e	player_m	1.9	Oops. My bad.
+973f3602c5e2	player_m	1.3	There's no such thing.
+761f9e326e13	player_m	0.9	I love you.
+6428a8c46513	player_m	0.9	This is for you.
+2a38f1267d4d	player_m	3.3	It's so green. Nothing like the mainland.
+6ec5a69b2a85	player_m	1.2	That's why I came.
+9a2dbf03f7ed	player_m	3.6	Okay. That's the best thing I've eaten all year.
+c6fde4e255eb	player_m	2.1	My first job on the island. Let's go!
+dff27561240e	player_m	1.3	My own place!
+612f993f219b	player_m	1.3	Faster than you.
+2317cb9d3845	player_m	1.2	I'm trying!
+2be145b208e4	player_m	1.0	Tell me everything.
+03a38b6ca293	player_m	1.7	That's no star.
+7448c3ef2370	player_m	0.8	Now we live.
+2cfc96f477af	player_m	2.0	Welcome to the Island Challenge!
+638dc5d54f89	player_m	1.2	I'm rich!
+925687ff1a8e	player_m	3.3	This prize goes to the island's kids.
+ba7a01ed28de	player_m	4.3	Can't... breathe...
+e1eaf6ec1543	player_m	1.0	We both were.
+227632d3a41e	player_m	0.7	Always.
+effba968f318	player_m	3.3	I've known Rohan since we were kids...
+fdecbfa42d6b	player_m	3.4	...and he's still terrible at cooking.
+001cc8f1ffa5	player_m	2.0	Just one episode...
+33430b04e450	player_m	2.1	The keys. She's all yours.
+a5ef21da5e67	player_m	2.1	Grandma, this is my third plate.
+4ee50f575394	player_m	1.8	She had the same hair!
+a83cc707df48	player_m	2.2	And all the candy floss you ate.
+608db7e6acb1	player_m	2.4	Leave. Now.
+accb4e515998	player_m	1.4	Best year of my life.
+b41a98408469	player_m	1.1	Will you marry me?
+734be0db728f	player_m	0.8	I do.
+a6f7c38c660a	player_m	1.1	Welcome home.
+af098a97eb1a	player_m	1.4	Look at that shine!
+39f38673a0c9	player_m	4.8	You two are disgustingly cute.
+fac002a8a688	player_m	2.4	WHAT?! Congratulations!
+cbb0437862eb	player_m	1.9	That's the one. You look amazing.
+742f20d820bc	player_m	2.3	Pickles and ice cream, as ordered.
+4f239797c1ff	player_m	2.0	You're going to be a great dad.
+f3f263146d57	player_m	3.2	Towel's ready. Wrapped up like a little burrito.
+f4f14c9daf3f	player_m	2.4	I'll hold the wipes. From over here.
+9e13a26bee78	player_m	3.0	Hi, tiny. I'll always look out for you.
+4f77756f8c57	player_m	2.1	Ugh... done!
+c6d04e71f42e	player_m	1.6	If my legs still work.
+967972c2af14	player_m	1.9	POINT! Match point to us!
+4b982cbc911a	player_m	1.5	Pass it! Pass it!
+4a079b87d9be	player_m	2.1	I'm full of surprises.
+4a431f581270	player_m	2.3	Read the rules. I just did.
+16c1f158be4d	player_m	1.9	Totally worth the blisters.
+3ea0a24c2247	player_m	1.8	We should do this every weekend.
+8b6520475988	player_m	2.8	Ha! I can almost touch it!
+a01dfc6fe35f	player_m	4.3	Not mine. Definitely not mine.
+49f38162ef35	player_m	2.8	Easy. Watch this.
+c49566190680	player_m	2.7	...Okay. Why not. Fresh start.
+1385fc6a0a77	player_m	3.8	Forests, mountains, beaches, a whole city...
+893a77d5d412	player_m	3.1	Okay, island. Let's see what you've got.
+4625ac530bdd	player_m	3.0	First time leaving the island since I arrived.
+fa21b4dad56a	player_m	1.3	Orange juice, please.
+68892432557d	player_m	1.4	When do I start?
+4c138f5d1c60	player_m	2.0	Anyone touches you, they deal with me.
+73393761e19f	player_m	2.0	Now let's find the man in the suit.
+d2aae3bcfb3f	player_m	0.9	Got you.
+bda4755bb910	player_m	1.6	Then we trust nobody.
+fe466ce59e1c	player_m	1.4	Unless we follow the money.
+9d56e21d3dd1	player_m	1.7	Best medal I ever got.
+52fd56bd9c58	player_m	1.7	Rest. I'll find her.
+7776ef1c182a	player_m	2.2	Now let's stop that machine.
+063057d33e90	player_m	1.7	Only on Sundays.
+ac2e399af95b	player_m	1.9	Best money I ever spent.
+49dff562c2a2	player_m	1.1	Something like that.
+e250e9403a69	player_m	1.5	Let's run this city.
+40c4766174f7	player_m	0.9	Let's go to work.
+f0274ec45ac2	player_m	0.8	Watch me.
+2d73e92bfe0e	player_m	2.1	Lean on me. We finish together.
+6f578ef8cf57	player_m	1.0	She'll get here.
+12e89520a3d9	player_m	1.7	Flag five. Fair and square.
+7dc6491ef93f	player_m	1.3	Nobody needs to know.
+785959f28ddb	player_m	1.8	All mine.
+684907fb07d2	player_m	1.7	Grab a handful, everyone!
+0b048c11410c	player_m	1.7	It belongs to the island.
+d7cbfaaf091d	player_m	1.4	...These are amazing.
+ec05d31ef336	player_m	1.8	Go make the best coffee on the island.
+51055cc8ca95	player_m	1.9	You did. I just drove.
+add6a54dff5b	player_m	1.1	Not worth it.
+3278bf1add3c	player_m	2.4	Every one of them is ours tonight.
+2573518e9b72	player_m	2.9	Stop fighting each other. Help me find the man in the suit.
+d105c70d67cd	priya	1.4	You did!
+c3656de41177	priya	1.5	Say cheese!
+8d65cf5625a6	priya	3.5	Tiny socks! Look at the tiny socks!
+de13a0e0603c	priya	2.1	So YOU'RE the famous {name}.
+f1939eeaf4b6	priya	3.7	You're bleeding... stay with me. Stay with me!
+0cc119fa2c5b	priya	1.1	Look who's awake.
+758299acce04	priya	2.6	Three movies. Snacks are on Kabir.
+b88a0c685739	priya	4.2	Kabir, stop! Wait — what was that noise?!
+0e017eabeeeb	raj	3.3	Fort Granite. Three gates, one way in.
+9fbb0e0d2de0	raj	2.6	Fort Granite won't forget that landing.
+a6276f55ce86	raj	5.1	Varga's turned this base into his private army. I'll get you in. You get Lin out.
+29f05be30cbf	rattler	3.5	And the Coyotes. We owe you.
+2887f4c7daca	rattler	3.8	Strangers don't last long out here.
+2c44903eaac4	rattler	1.9	Huh. You're alright.
+3b801189e47d	rattler	5.4	Coyotes don't forget friends. If you need us, we ride.
+5e7e411e1b39	rohan	2.4	Bro! It's been forever!
+3485cca192e5	rohan	3.5	Hey you! It's been forever!
+f46d42de1c7d	rohan	1.1	TURN IT UP!
+e3a90424c401	rohan	1.6	I was an idiot.
+6681e0051571	rohan	0.9	Brothers?
+59fdd18f099b	rohan	1.2	Best friends?
+60230bbdd4b3	rohan	1.7	Speech! Speech!
+68f11f0914c5	rohan	2.7	Our first dance in our own place.
+90caadfe1541	rohan	2.9	Week twenty. Say 'bump'!
+9e78bc01cb20	rohan	1.3	You look beautiful.
+f72a13425162	rohan	2.8	Next time we dance, there'll be three of us.
+7190e3133acc	rohan	2.7	Okay. Sit down. We've got news.
+c8abc537c887	rohan	2.4	And we want you to be the godparent.
+42dd90b086ee	rohan	2.0	That's... our baby.
+c95f290ac9cf	rohan	2.3	Can we buy it before she tries on ten more?
+9c077d87d588	rohan	3.6	Who knew a crib had two hundred screws?
+add0ab5e6e08	rohan	2.0	Hey! I'm right here!
+1522c9d7d880	rohan	2.6	You've got this! Breathe, breathe!
+32672cf9d5be	rohan	4.5	I haven't slept in three days, and I've never been happier.
+6f8c58da644e	rohan	2.5	Ask me again at 3 a.m.
+655df98d666b	rohan	2.3	She splashed me more than I washed her!
+4d5492347374	rohan	1.7	Not it! Absolutely not it.
+db3505d63c2d	rohan	2.7	Little Asha, meet your godparent.
+6ded602310f5	rohan	1.8	Welcome to the crew.
+60977e9bea78	rohan	1.7	Find another one.
+3fae377e3572	rohan	3.3	Kabir, the car! Hospital, NOW!
+7ebbcef3a08a	rohan	2.9	You scared us half to death. Grapes. Don't argue.
+41f7851cf619	rohan	3.1	A real job! With overalls!
+8bb86711aa03	rohan	3.4	Rohan's Rolls! First customer: you.
+a92d5ef0cf0b	rohan	0.9	Forget it.
+4cb051e94ac5	rohan	5.6	Look at you, island life! I've been here two years. Let me show you the good spots.
+f532a9440d8a	rohan	3.6	Fired. No warning. What do I do now?
+cb21c4273af8	rohan	1.7	You're the best, you know that?
+6911bb8d7e40	rohan	5.0	You're always busy with gangs, detectives, races. Where were you when I needed you?
+415567502c32	rohan	3.5	...Whatever. Call me when you remember who your friends are.
+582aef7174fd	rohan	2.8	Okay. Okay. Come here.
+a4c982979eb8	rohan	4.4	I wouldn't be here without you. To my best friend!
+40cbe8a30802	sam	2.5	There you are! Welcome to the island!
+fa244fd63918	sam	7.7	One thing first: your mainland money is no good here. The island runs on vix, so you'll need to start earning.
+344399c9be2e	sam	2.9	Come on, car's this way. Throw your bag in the back.
+047e405f1228	sam	5.5	That's the city. Mall, beach, the garage... you'll learn it fast.
+772a4c61abbe	sam	4.8	First things first: you look starved. Lunch in the park, my treat.
+29f3c9de0796	sam	4.5	Then we find you some work. That's why you came, right?
+839e32a7f2b5	sam	4.5	Told you. Now, work. My friend runs the taxi company and they're always short of drivers.
+6243ae897d0b	sam	5.9	Here: the keys. There's a cab by the park with your name on it. Three fares, easy money.
+e8d261cd697e	sam	4.8	My own car! I'm going to cry.
+bd47be75d2a0	sam	2.7	Told you. She'll feed you till you burst.
+3d836924d03d	sam	2.3	Thank you. Seriously.
+dcea24173926	sam	2.2	And I make great sandwiches.
+29842fb254a1	sam	1.5	Cut the ribbon, boss!
+5bbec5f581a1	sam	2.2	First coffee's on the house, partner!
+2ddc78322528	sam	2.5	Opening night! The whole island is here!
+b04ed7afbdb8	sam	2.8	Two thousand?! Are you serious?!
+f9a567999a0f	sam	3.5	That last delivery paid it off! We did it ourselves!
+d23437982730	sam	5.9	There you are! Look at you, fresh off the ferry with one bag and 100 vix. Typical.
+42617213c5af	sam	6.1	Don't worry, I'll show you how things work here. Rule one: eat. Rule two: never trust a Red Cobra.
+7f41a69b819e	sam	4.6	Better? Save my number. If you need anything, call me. The PHONE has a map.
+dc8b9d8e80f2	sam	4.0	Pick something that says 'I live here now'. Tap BUY at the counter inside.
+1e48d3071f02	sam	3.8	Much better. You almost look like a local.
+15efa5476989	sam	4.2	See? Easy money. The Jobs app has more whenever you need it.
+e667b376f860	sam	5.3	It's small, but it'll be all yours. Sleep there, keep your clothes, store food in the fridge.
+afe8c6df4dc1	sam	8.7	The north is forest and snow. South is beaches. West is desert. East is farms. And everywhere, secrets.
+52e0a0e03369	sam	7.7	Red Cobras. They think I owe them money because my café... I mean, the café I want to open... never mind.
+ac297827dd48	sam	4.3	Welcome home, cuz. This island's going to change your life.
+dc5958a55f49	sam	5.6	The whole city's talking. You're a hero, {name}. Now — that detective's been calling.
+bc05b18eecc1	sam	2.3	There, a ski jacket. Don't freeze.
+921b72b8dbcc	sam	4.9	Minister Varga arrested, the machine destroyed, the island saved. By MY cousin.
+13f54829a986	sam	3.1	With your reward money we could run something. Your choice.
+02fc56718825	sam	5.5	It's settled! You'll get a share every day. And this island? It's home now.
+2cea3cc00a03	sam	5.8	I've been saving for years. I just need 2,000 vix more for the equipment.
+8a82979b0ce9	sam	5.4	SAM'S CAFÉ is happening!! You're the best cousin in the world.
+6220d7d2e5e0	sam	3.0	It's tiny and it's mine and I love it.
+85a667e43d15	sam	4.5	Don't cry. Don't cry. I'm crying.
+3f57770da55b	tara	2.4	Shh! This is the good part!
+cfcfe8b67bb3	tara	2.6	Best. Night. Ever.
+41552e4fc150	tara	3.0	Rule two: Kabir always cheats at cards.
+d2a480e409b2	tara	1.1	{name}!
+406cb5605c0a	tara	3.0	Ow... just a bit further.
+cadd953749a5	tara	2.1	Are you serious? Thank you!
+e1d6b95f8442	tara	3.6	Ow! My ankle... I can walk, but slowly.
+0d7d7543dd7d	tara	3.5	Congratulations. We'll see you around, I guess.
+daa9d797af8a	tara	2.2	Dance-off! Use your MOVES.
+3f579d9bdbd2	tara	3.1	It's Rohan with the marshmallows. Calm down.
+cf21025fa238	tom	2.4	Thirty years I've lived up here.
+9f68faa3160c	tom	3.7	I saw what they buried in that mountain.
+3dd221020b69	tom	7.7	Saw it come down. Saw who came after. Men in white coats and men in uniforms.
+cfe38c4aa1a4	tom	7.0	You want the truth? Starview Observatory. Up in the snow. Mind the cold.
+17b457d54849	varga	2.9	Do you know who I am?!
+f2b0ab6b6cb8	viper	2.0	Ride with the Cobras.
+ab84b2b149ba	viper	3.9	Nice. The Wolves will be angry.
+f16992f4120f	viper	0.8	Good.
+2aa15b740c74	viper	4.7	The north-east is ours. You're a Cobra now, {name}.
+43ab44af874a	viper	2.2	Truce. For now.
+6cadcb5142d5	viper	3.6	Cobras and Wolves, together for once.
+cfebaeafd45b	viper	1.8	Welcome to the Cobras.
+147350a02f46	viper	3.1	You'll regret this.
+66ad28dc7aba	viper	6.6	Marco's driver. Work for me and you'll never be broke again.
+586117b5a1df	viper	3.1	He didn't show. But his guards did.
+f088d108cd0a	viper	6.4	To {name}! Now... the coast. Someone there knows the man in the suit.
+5d88781947d5	viper	1.8	Why should I listen to you?
+9dc2382229e7	woman	2.5	Out here you can hear yourself think.
+8893c95d51d9	woman	2.3	There. See the light on the peak?
+c60a5e9a3b08	woman	3.1	Breaking news: Minister Varga arrested tonight.
+41709587b179	woman	2.7	Sources name a newcomer to the island...
+abf6cee0014b	woman	3.3	You're awake! You gave us quite a scare.
+a08ff3ec8011	woman	2.8	You're patched up. Try to be more careful.
+c83408f004ae	woman	1.7	Thank you, thank you!
+06ddaa565119	woman	1.3	Same time tomorrow?
+dd3fbbe9fdb2	woman	2.2	And step, and clap, and turn!
+e89c2de5c842	woman	2.5	I can't feel my legs.
+e4003639a811	woman	2.6	Great class everyone! See you Thursday!
+d5ba3443e3dd	woman	5.0	Breathe in... arms up... and breathe out.
+e8492782e9a1	woman	3.4	Tree pose. Find a point, stay steady.
+164a05372b48	woman	2.8	Warrior two. Strong legs, soft face.
+d8b6efa10e4a	woman	2.2	Lovely. Namaste, everyone.
+ca1fde131869	woman	1.1	Something to drink?
+f54c8a4db4c6	woman	2.9	Look at you! All tanned and grown up!
+bddff0a8e0cb	woman	2.1	That's the one who said no to both of them!
+d6a4d28152ae	woman	3.5	Lie face down and relax. Shoulders first.
+bc0d904875e9	woman	2.9	Now the legs. You carry a lot of tension here.
+a041e996f5b2	woman	3.3	Ooh, these shoulders. Desk job?
+8c17b805c832	zane	2.8	You? You won't last a day.
+7c3bb1ff5625	zane	2.0	...Fine. Well run.
+9c76872c417e	zane	3.9	Last flag's behind the old wall. We split the points.
+e8027589e86b	zane	2.4	Don't take it personally when I win.
+8a55a33e0c3d	zane	2.5	Lucky current. Enjoy it.
+3801e6f5af44	zane	3.9	Psst. I know where the last flag is. Split the win?
+57d989a84b94	zane	2.8	Ugh. Mud everywhere.
+cdc5f2f7b393	zane	4.9	Sorry. Couldn't live with it. Maybe win it back next season?
+55b2f19f2b2e	zane	3.9	Okay. You're better. Rematch next year?
